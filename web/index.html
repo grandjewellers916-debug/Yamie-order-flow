@@ -2079,7 +2079,8 @@ body[data-view="dash"] .hero{display:none}
 .cp-of .sh-row{grid-column:1/-1}
 .cp-of .bdg{justify-self:start;align-self:center}
 .bdg{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:#fff;letter-spacing:.01em}
-.bdg.maroon{background:#702438}.bdg.gold{background:linear-gradient(135deg,#B8894B,#E1BE7A);color:#3A2410}.bdg.green{background:#1F8A4C}.bdg.rose{background:#C2577A}.bdg.navy{background:#1F3A68}.bdg.black{background:#1D1D1F}.cw-pm{font-size:13px;padding:4px 6px;max-width:190px}.cw-live .il-row{grid-template-columns:1fr}.cw-live .il-a{justify-content:flex-start}
+.bdg.maroon{background:#702438}.bdg.gold{background:linear-gradient(135deg,#B8894B,#E1BE7A);color:#3A2410}.bdg.green{background:#1F8A4C}.bdg.rose{background:#C2577A}.bdg.navy{background:#1F3A68}.bdg.black{background:#1D1D1F}.cw-send{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.cw-send input{flex:1 1 160px;min-height:40px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;font:15px var(--body)}
+.cw-pm{font-size:13px;padding:4px 6px;max-width:190px}.cw-live .il-row{grid-template-columns:1fr}.cw-live .il-a{justify-content:flex-start}
 .dh-cust{display:flex;align-items:center;gap:10px;justify-content:center}.dh-cust>span{color:var(--muted)}#dhArr.on{font-weight:700}
 .dh-grid.arr .dh-t{cursor:grab;touch-action:none;outline:2px dashed color-mix(in srgb,var(--db) 35%,transparent);outline-offset:-4px;animation:dhWig .28s ease-in-out infinite alternate}
 .dh-grid.arr .dh-t:nth-child(2n){animation-delay:.14s}.dh-grid .dh-t.drag{cursor:grabbing;animation:none;opacity:.92;transform:scale(1.04);box-shadow:0 12px 28px rgba(60,20,15,.22);z-index:3;position:relative}
@@ -6914,10 +6915,16 @@ async function openLists(){
   paint();
   // V1.9.32 the shop's live customer links
   try{const r=await syncApi('cols');const L=(r&&r.cols)||[];const box=document.createElement('div');box.className='cw-live';
-    box.innerHTML=`<h5>Customer web links <small class="note">· live</small></h5>`+(L.length?L.map(c=>`<div class="il-row" data-c="${esc(c.id)}"><div class="il-t"><b>${esc(c.title)}</b><small>${c.n} item${c.n===1?'':'s'} · ${esc(c.byName||'')} · opened ${c.views||0}× · till ${new Date(c.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small></div><div class="il-a"><select class="cw-pm" data-cp aria-label="Prices on the page">${cwPmOpts(c.pm||'both')}</select><a class="btn sm" target="_blank" rel="noopener" href="${esc(cwUrl(c.id))}">Open</a><button type="button" class="btn sm" data-cc>Copy</button><button type="button" class="btn sm pl-del" data-cs>Stop</button></div></div>`).join(''):'<p class="note">No live links. Make one from Share… › Customer web link.</p>');
+    box.innerHTML=`<h5>Customer web links <small class="note">· live</small></h5>`+(L.length?L.map(c=>`<div class="il-row" data-c="${esc(c.id)}"><div class="il-t"><b>${esc(c.title)}</b><small>${c.n} item${c.n===1?'':'s'} · ${esc(c.byName||'')} · opened ${c.views||0}× · till ${new Date(c.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small></div><div class="il-a"><select class="cw-pm" data-cp aria-label="Prices on the page">${cwPmOpts(c.pm||'both')}</select><a class="btn sm" target="_blank" rel="noopener" href="${esc(cwUrl(c.id))}">Open</a><button type="button" class="btn sm" data-cc>Copy</button><button type="button" class="btn sm primary" data-csend>Send…</button><button type="button" class="btn sm pl-del" data-cs>Stop</button></div><div class="cw-send" hidden><input data-sn maxlength="60" autocomplete="off" placeholder="Customer name (optional)" aria-label="Customer name"><input data-sp inputmode="tel" autocomplete="off" placeholder="Customer WhatsApp no." aria-label="Customer WhatsApp number"><a class="btn sm wa-btn" data-sgo target="_blank" rel="noopener" href="#">Send on WhatsApp</a></div></div>`).join(''):'<p class="note">No live links. Make one from Share… › Customer web link.</p>');
     $('modalBody').appendChild(box);
     box.querySelectorAll('[data-c]').forEach(row=>{const c=L.find(x=>x.id===row.dataset.c),url=cwUrl(c.id);
       row.querySelector('[data-cc]').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){prompt('Copy the link:',url)}};
+      // V1.9.38 send a live link to another customer, number from the phone book
+      const sd=row.querySelector('.cw-send'),sn=sd.querySelector('[data-sn]'),sp=sd.querySelector('[data-sp]'),sgo=sd.querySelector('[data-sgo]');
+      const sh=()=>{let ph=(sp.value||'').replace(/\D/g,'');if(ph.length===10)ph='91'+ph;const nm=sn.value.trim();return `https://wa.me/${ph}?text=${encodeURIComponent(`${nm?`Hi ${nm.split(' ')[0]}, `:''}${c.title} — ${c.n} design${c.n===1?'':'s'} from ${BRAND.full||BRAND.name}:\n${url}\n(Link valid till ${new Date(c.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})})`)}`};
+      row.querySelector('[data-csend]').onclick=()=>{sd.hidden=!sd.hidden;if(!sd.hidden){sgo.href=sh();sp.focus()}};
+      [sn,sp].forEach(x=>['input','change'].forEach(ev=>x.addEventListener(ev,()=>{sgo.href=sh()})));sgo.onclick=()=>{sgo.href=sh()};
+      PB_NAME_EL.set(sp,sn);
       row.querySelector('[data-cp]').onchange=async e=>{const pm=e.target.value;try{await syncApi('colset','POST',{id:c.id,pm});c.pm=pm;toast(pm==='none'?'Prices hidden on this link':'Prices updated on this link')}catch(x){e.target.value=c.pm||'both';toast('Could not change — check the internet',null,true)}};
       row.querySelector('[data-cs]').onclick=async()=>{if(!confirm(`Stop the link “${c.title}”? The customer will see “link expired”.`))return;try{await syncApi('colrevoke','POST',{id:c.id});row.remove();toast('Link stopped')}catch(e){toast('Could not stop — check the internet',null,true)}}})}catch(e){}}
 // V1.9.34 customer links: short /c/<id> on the shop's own address (Settings › Customer web links), else this site
@@ -7030,6 +7037,7 @@ function openShareSel(only){
       ${can('shareItems')?'<button type="button" class="btn primary" id="shWa">WhatsApp</button>':''}${can('sharePdf')?'<button type="button" class="btn" id="shPdf">PDF</button>':''}${can('shareStatus')&&list.length===1?'<button type="button" class="btn" id="shStatus">Status card</button>':''}</div></div>
     <div class="sh-sec"${can('shareItems')?'':' hidden'}><h5>Customer web link <small class="note">· the customer browses these items, with photos</small></h5>
       <div class="sh-row cw-row"><input id="cwTitle" maxlength="80" autocomplete="off" placeholder="Collection title" aria-label="Collection title" value="${esc(store.get('cwTitle','')||'Designs for you')}"><select id="cwDays" aria-label="Link valid for">${[[1,'1 day'],[3,'3 days'],[7,'7 days'],[15,'15 days'],[30,'30 days']].map(([d,l])=>`<option value="${d}"${d===store.get('cwDays',7)?' selected':''}>Valid ${l}</option>`).join('')}</select></div>
+      <div class="sh-row cw-row"><input id="cwToName" maxlength="60" autocomplete="off" placeholder="Customer name (optional)" aria-label="Customer name"><input id="cwTo" inputmode="tel" autocomplete="off" placeholder="Customer WhatsApp no." aria-label="Customer WhatsApp number" value="${esc(($('shPh')&&$('shPh').value)||'')}"></div>
       <div class="sh-row cw-row"><input id="cwWa" inputmode="tel" autocomplete="off" placeholder="Shop WhatsApp for enquiries" aria-label="Shop WhatsApp for enquiries" value="${esc(store.get('cwWa','')||(BRAND.ship&&BRAND.ship.phone)||'')}"><input id="cwNote" maxlength="400" autocomplete="off" placeholder="Message on the page (optional)" aria-label="Message on the page"></div>
       <div class="sh-row cw-row"><select id="cwPm" aria-label="Prices on the page">${cwPmOpts(store.get('cwPm',can('fva')?'both':'label'))}</select></div>
       <div class="sh-row"><button type="button" class="btn primary" id="cwGo">Create link</button><span class="note" id="cwOut" aria-live="polite">Uses the details ticked above. Prices are as of today; you can hide or show them later from Lists.</span></div></div>
@@ -7069,9 +7077,14 @@ function openShareSel(only){
       l:v.filter(k=>!['img','item','pname','price','fv','save','key','shop','category'].includes(k)).map(k=>{const x=shVal(r,k);return x?[SH_F.find(c=>c[0]===k)[1],String(x)]:null}).filter(Boolean)}});
     $('cwGo').disabled=true;$('cwOut').textContent='Making the link…';
     try{const r=await syncApi('colnew','POST',{col:{title,days,wa,pm,brand:BRAND.id,note:$('cwNote').value.trim(),shop:BRAND.full||BRAND.name,by:curUser?curUser.id:'',byName:meName(),items}});
-      const url=cwUrl(r.id),ph=($('shPh').value||'').replace(/\D/g,'').slice(-10);
-      const msg=`${title} — ${items.length} design${items.length===1?'':'s'} from ${BRAND.full||BRAND.name}:\n${url}\n(Link valid till ${new Date(r.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})})`;
-      $('cwOut').innerHTML=`<a href="${esc(url)}" target="_blank" rel="noopener" class="cw-url">${esc(url)}</a> <button type="button" class="btn sm" id="cwCopy">Copy</button> <a class="btn sm primary" id="cwWaGo" target="_blank" rel="noopener" href="https://wa.me/${ph?'91'+ph:''}?text=${encodeURIComponent(msg)}">Send on WhatsApp</a>`;
+      const url=cwUrl(r.id);
+      // V1.9.38 customer number (phone book) for this link; read when Send is tapped so it can be changed after
+      const toMsg=()=>{const nm=$('cwToName').value.trim();return `${nm?`Hi ${nm.split(' ')[0]}, `:''}${title}`};
+      const msg0=`${title} — ${items.length} design${items.length===1?'':'s'} from ${BRAND.full||BRAND.name}:\n${url}\n(Link valid till ${new Date(r.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})})`;
+      $('cwOut').innerHTML=`<a href="${esc(url)}" target="_blank" rel="noopener" class="cw-url">${esc(url)}</a> <button type="button" class="btn sm" id="cwCopy">Copy</button> <a class="btn sm primary" id="cwWaGo" target="_blank" rel="noopener" href="#">Send on WhatsApp</a>`;
+      const waHref=()=>{let ph=($('cwTo').value||$('shPh').value||'').replace(/\D/g,'');if(ph.length===10)ph='91'+ph;return `https://wa.me/${ph}?text=${encodeURIComponent(msg0.replace(title,toMsg()))}`};
+      $('cwWaGo').href=waHref();['input','change'].forEach(ev=>{$('cwTo').addEventListener(ev,()=>{if($('cwWaGo'))$('cwWaGo').href=waHref()});$('cwToName').addEventListener(ev,()=>{if($('cwWaGo'))$('cwWaGo').href=waHref()})});
+      $('cwWaGo').onclick=()=>{$('cwWaGo').href=waHref()};
       $('cwCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){prompt('Copy the link:',url)}};
     }catch(e){$('cwOut').textContent='Could not make the link — check the internet.'}finally{$('cwGo').disabled=false}};
   $('shUserGo').onclick=async()=>{const to=$('shUser').value,u=users.find(x=>x.id===to);if(!to)return;const v=pick();
@@ -9406,7 +9419,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.37',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.38',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -9415,8 +9428,10 @@ async function pickContact(done){
   if(navigator.contacts&&navigator.contacts.select){try{const [c]=await navigator.contacts.select(['name','tel'],{multiple:false});if(c)done({name:(c.name||[])[0]||'',phone:pbClean((c.tel||[])[0]||'')})}catch(e){}return}
   toast('Picking contacts works in the app or Chrome on Android');
 }
-const PB_NAME={qPhone:'qName',ldPhone:'ldName'};
+const PB_NAME={qPhone:'qName',ldPhone:'ldName',cwTo:'cwToName'};
+const PB_NAME_EL=new WeakMap();   // V1.9.38 name box for phone inputs without an id
 function pbNameBox(inp){
+  if(PB_NAME_EL.has(inp))return PB_NAME_EL.get(inp);
   if(PB_NAME[inp.id])return $(PB_NAME[inp.id]);
   if(inp.dataset.k==='phone'){const f=inp.closest('form,.lead-f')?.parentElement||inp.parentElement;return f&&f.querySelector('input[data-k="name"]')}
   return null;

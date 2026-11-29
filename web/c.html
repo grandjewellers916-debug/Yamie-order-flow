@@ -14,6 +14,7 @@
 :root{--maroon:#702438;--deep:#4A1424;--gold:#C9A46A;--goldl:#F3E3C3;--ivory:#FBF7F3;--card:#fff;--sunk:#F6EEEA;--fg:#2A1A1E;--muted:#7A6168;--line:#EBDDD6;--wa:#1F8A4C;
   --serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;--sans:Jost,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{background:var(--ivory)}
 body{margin:0;min-height:100vh;color:var(--fg);font:16px/1.45 var(--sans);-webkit-font-smoothing:antialiased;background:var(--ivory)}
 a{color:inherit}button{font:inherit;color:inherit}
@@ -137,6 +138,41 @@ h1{margin:10px 0 0;font:600 clamp(34px,4.6vw,56px)/1.05 var(--serif);color:var(-
   .foot{font-size:12.5px}.foot .gst{display:none}
 }
 @media (max-width:759px){body.bg-velvet #hero{padding-bottom:62px;margin-bottom:-48px}body.bg-velvet .rates{position:relative;z-index:1}}
+/* V1.9.38 full-screen viewer */
+.fv{position:fixed;inset:0;z-index:20;background:#0E0A0B;color:#fff;display:flex;flex-direction:column;overscroll-behavior:contain}
+.fv[hidden]{display:none}
+.fv-top{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent);transition:opacity .2s}
+.fv-x{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:28px;line-height:1;cursor:pointer}
+.fv-c{font-size:14px;opacity:.9}
+.fv .fv-fav{position:static;background:rgba(255,255,255,.14);color:#fff;width:44px;height:44px}.fv .fv-fav[aria-pressed="true"] svg{fill:#fff}
+.fv-stage{position:relative;flex:1;overflow:hidden;touch-action:pan-y;cursor:grab}
+.fv-track{display:flex;width:300%;height:100%;transform:translateX(-33.3333%);will-change:transform}
+.fv-s{width:33.3333%;height:100%;display:grid;place-items:center;padding:56px 0 8px}
+.fv-s img{max-width:100%;max-height:100%;object-fit:contain;-webkit-user-drag:none;user-select:none;pointer-events:none}
+.fv-none{color:rgba(255,255,255,.6)}
+.fv-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:50px;height:50px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:30px;cursor:pointer}
+.fv-nav[hidden]{display:none}.fv-pv{left:14px}.fv-nx{right:14px}
+@media (hover:none){.fv-nav{display:none}}
+.fv-dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.fv-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}.fv-dots i.on{background:#fff}
+.fv-info{position:relative;z-index:3;background:#fff;color:var(--fg);border-radius:20px 20px 0 0;padding:14px 18px calc(14px + env(safe-area-inset-bottom));max-height:52vh;overflow:auto;transition:transform .22s}
+.fv.clean .fv-top{opacity:0;pointer-events:none}.fv.clean .fv-info{transform:translateY(110%)}
+.fv-b{position:static;flex-direction:row;flex-wrap:wrap;margin-bottom:8px}
+.fv-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.fv-h b{display:block;font:600 24px/1.15 var(--serif);color:var(--maroon)}.fv-h .meta{color:var(--muted);font-size:13.5px}
+.fv-pr .pr{margin-top:0}.fv-pr .now{font-size:21px}
+.fv-more{align-self:flex-start;border:0;background:none;color:var(--maroon);font-weight:600;padding:8px 0 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.fv-dl{margin:8px 0 0}
+.fv-acts{display:flex;gap:10px;margin-top:12px}
+.fv-acts a{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:13px 16px;font-weight:600;text-decoration:none;color:#fff}
+.fv-acts .wa{flex:1;background:var(--wa)}.fv-acts .call{background:var(--maroon)}
+.fv-acts svg{width:21px;height:21px}
+@media (min-width:900px){.fv{flex-direction:row}.fv-stage{flex:1}.fv-info{width:380px;border-radius:0;max-height:none;display:flex;flex-direction:column;justify-content:flex-end;padding:24px}.fv.clean .fv-info{transform:translateX(110%)}.fv-s{padding:64px 70px 20px}}
+/* tiles: WhatsApp + call */
+.tact{display:flex;gap:6px;align-self:end}
+.tb{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.tb svg{width:17px;height:17px}.tb.wa{background:var(--wa)}.tb.call{background:var(--maroon)}
+@media (max-width:759px){.tact{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.tb{width:auto;height:34px;border-radius:10px}.tb svg{width:17px;height:17px}}
 /* detail */
 .dlg{position:fixed;inset:0;background:rgba(30,10,16,.62);display:flex;align-items:flex-end;justify-content:center;z-index:10}
 .dlg[hidden]{display:none}
@@ -182,7 +218,11 @@ h1{margin:10px 0 0;font:600 clamp(34px,4.6vw,56px)/1.05 var(--serif);color:var(-
 </main>
 <a class="fab" id="fab" hidden target="_blank" rel="noopener"></a>
 <div class="pbar" id="pbar" hidden></div>
-<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dName"><div class="sheet" id="sheet"></div></div>
+<div class="fv" id="fv" hidden role="dialog" aria-modal="true" aria-label="Photos">
+  <div class="fv-top"><button type="button" class="fv-x" id="fvX" aria-label="Close">×</button><span class="fv-c" id="fvCount"></span><button type="button" class="fav fv-fav" id="fvFav"></button></div>
+  <div class="fv-stage" id="fvStage"><div class="fv-track" id="fvTrack"></div><button type="button" class="fv-nav fv-pv" id="fvPv" aria-label="Previous photo">‹</button><button type="button" class="fv-nav fv-nx" id="fvNx" aria-label="Next photo">›</button><div class="fv-dots" id="fvDots" aria-hidden="true"></div></div>
+  <div class="fv-info" id="fvInfo"></div>
+</div>
 <script>
 (function(){
 const B=window.BRAND||{};const $=id=>document.getElementById(id);
@@ -243,8 +283,8 @@ function paint(){
   const L=C.items.filter(x=>!cat||(x.c||'Other')===cat);
   $('count').textContent=`${L.length} Design${L.length===1?'':'s'}`;
   $('grid').className='grid'+(view==='list'?' list':'');
-  $('grid').innerHTML=L.length?L.map(x=>`<div class="card" role="button" tabindex="0" data-k="${esc(x.k)}" aria-label="${esc(x.t)}"><div class="ph">${x.n?`<img loading="lazy" src="${img(x.k,1)}" alt="">`:'<span class="none">Photo coming soon</span>'}${badges(x)}${favBtn(x)}${x.n>1?`<span class="np">${x.n} photos</span>`:''}</div><div class="ci"><b>${esc(x.t)}</b><span class="meta">${esc(meta(x))}</span>${price(x)||'<span></span>'}<span class="go">${I.go}</span></div></div>`).join(''):'<p class="empty">Nothing here.</p>';
-  $('grid').querySelectorAll('[data-k]').forEach(b=>{b.onclick=e=>{if(e.target.closest('[data-fav]'))return;open(C.items.find(x=>x.k===b.dataset.k))};b.onkeydown=e=>{if(e.key==='Enter')b.click()}});
+  $('grid').innerHTML=L.length?L.map(x=>`<div class="card" role="button" tabindex="0" data-k="${esc(x.k)}" aria-label="${esc(x.t)}"><div class="ph">${x.n?`<img loading="lazy" src="${img(x.k,1)}" alt="">`:'<span class="none">Photo coming soon</span>'}${badges(x)}${favBtn(x)}${x.n>1?`<span class="np">${x.n} photos</span>`:''}</div><div class="ci"><b>${esc(x.t)}</b><span class="meta">${esc(meta(x))}</span>${price(x)||'<span></span>'}${C.wa?`<span class="tact"><a class="tb wa" href="${wa(itemMsg(x))}" target="_blank" rel="noopener" aria-label="WhatsApp us about ${esc(x.t)}">${I.wa}</a><a class="tb call" href="${tel()}" aria-label="Call us">${I.call}</a></span>`:`<span class="go">${I.go}</span>`}</div></div>`).join(''):'<p class="empty">Nothing here.</p>';
+  lastL=L;$('grid').querySelectorAll('[data-k]').forEach(b=>{b.onclick=e=>{if(e.target.closest('[data-fav],a'))return;open(C.items.find(x=>x.k===b.dataset.k))};b.onkeydown=e=>{if(e.key==='Enter')b.click()}});
   wireFav($('grid'));actions();
 }
 function wireFav(root){root.querySelectorAll('[data-fav]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.fav;FAV.has(k)?FAV.delete(k):FAV.add(k);saveFav();document.querySelectorAll(`[data-fav="${CSS.escape(k)}"]`).forEach(x=>{x.setAttribute('aria-pressed',FAV.has(k));x.setAttribute('aria-label',(FAV.has(k)?'Remove from':'Add to')+' favourites')});actions()})}
@@ -255,19 +295,42 @@ function actions(){if(!C.wa)return;const n=C.items.filter(x=>FAV.has(x.k)).lengt
   const ct=(C.cp&&C.cp.cta)||'To purchase, call / chat with us';
   $('cta').innerHTML=`<span class="t">${esc(ct)}</span><a href="${tel()}">${I.call}${esc(phone||'+'+digits())}</a><a href="${wa(favText())}" target="_blank" rel="noopener">${I.wa}Chat on WhatsApp</a>`;$('cta').hidden=false;
 }
-function open(x){cur=x;ci=1;const n=Math.max(1,x.n||0);
-  $('sheet').innerHTML=`<button type="button" class="x" id="dX" aria-label="Close">×</button>${favBtn(x)}
-    <div class="car">${x.n?`<img id="dImg" src="${img(x.k,1)}" alt="${esc(x.t)}">`:'<div style="display:grid;place-items:center;height:100%;color:var(--muted)">Photo coming soon</div>'}${badges(x)}${x.n>1?`<button type="button" class="nav pv" id="dPv" aria-label="Previous photo">‹</button><button type="button" class="nav nx" id="dNx" aria-label="Next photo">›</button><div class="dots" id="dDots">${Array.from({length:n},(_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}</div>
-    <div class="dt"><h2 id="dName">${esc(x.t)}</h2><div class="meta">${esc(meta(x))}</div>${price(x)}
-    ${x.l&&x.l.length?`<dl class="dl">${x.l.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`:''}</div>
-    ${C.wa?`<div class="ask"><a class="call" href="${tel()}" aria-label="Call">${I.call}</a><a target="_blank" rel="noopener" href="${wa(`Hi ${shop()}, I'm interested in ${x.t} (${x.k})${pTxt(x)} from “${C.title}”.`)}">${I.wa}Ask about this design</a></div>`:''}`;
-  $('dlg').hidden=false;document.body.style.overflow='hidden';$('dX').onclick=close;wireFav($('sheet'));
-  const go=d=>{ci=((ci-1+d+n)%n)+1;$('dImg').src=img(x.k,ci);[...$('dDots').children].forEach((e,i)=>e.classList.toggle('on',i===ci-1))};
-  if($('dPv')){$('dPv').onclick=()=>go(-1);$('dNx').onclick=()=>go(1);let sx=0;const c=$('sheet').querySelector('.car');c.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});c.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>40)go(d<0?1:-1)})}
+// V1.9.38 full-screen photo viewer: swipe left / right through every photo of every design on show
+let SEQ=[],si=0,lastL=[],fvDet=false,fvHist=false;
+const itemMsg=x=>`Hi ${shop()}, I'm interested in ${x.t} (${x.k})${pTxt(x)} from “${C.title}”.`;
+function seqBuild(){SEQ=[];(lastL.length?lastL:C.items).forEach(x=>{const n=Math.max(1,x.n||0);for(let i=1;i<=n;i++)SEQ.push({x,i,n})})}
+const slide=q=>q?(q.x.n?`<img src="${img(q.x.k,q.i)}" alt="${esc(q.x.t)}" draggable="false">`:'<div class="fv-none">Photo coming soon</div>'):'';
+function open(x){seqBuild();si=Math.max(0,SEQ.findIndex(q=>q.x===x));cur=x;fvDet=false;$('fv').hidden=false;$('fv').classList.remove('clean');document.body.style.overflow='hidden';
+  if(!fvHist){try{history.pushState({fv:1},'');fvHist=true}catch(e){}}fvRender();$('fvX').focus()}
+function close(fromPop){if($('fv').hidden)return;$('fv').hidden=true;document.body.style.overflow='';cur=null;if(fvHist&&!fromPop){fvHist=false;try{history.back()}catch(e){}}fvHist=false}
+window.addEventListener('popstate',()=>{if(!$('fv').hidden){fvHist=false;close(true)}});
+function fvRender(){const q=SEQ[si];if(!q)return;const x=q.x;cur=x;
+  $('fvTrack').style.transition='none';$('fvTrack').style.transform='translateX(-33.3333%)';
+  $('fvTrack').innerHTML=[SEQ[si-1],q,SEQ[si+1]].map(z=>`<div class="fv-s">${slide(z)}</div>`).join('');
+  const designs=[...new Set(SEQ.map(z=>z.x))],di=designs.indexOf(x)+1;
+  $('fvCount').textContent=`${di} / ${designs.length}${q.n>1?` · photo ${q.i} of ${q.n}`:''}`;
+  $('fvFav').outerHTML=favBtn(x).replace('class="fav"','class="fav fv-fav" id="fvFav"');wireFav($('fv'));
+  $('fvPv').hidden=si===0;$('fvNx').hidden=si===SEQ.length-1;
+  $('fvDots').innerHTML=q.n>1?Array.from({length:q.n},(_,i)=>`<i class="${i===q.i-1?'on':''}"></i>`).join(''):'';
+  $('fvInfo').innerHTML=`${badges(x).replace('class="bdgs"','class="bdgs fv-b"')}<div class="fv-h"><div><b id="fvName">${esc(x.t)}</b><span class="meta">${esc(meta(x))}</span></div>${price(x)?`<div class="fv-pr">${price(x)}</div>`:''}</div>
+    ${x.l&&x.l.length?`<button type="button" class="fv-more" id="fvMore" aria-expanded="${fvDet}">${fvDet?'Hide details':'Details'}</button><dl class="dl fv-dl"${fvDet?'':' hidden'}>${x.l.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`:''}
+    ${C.wa?`<div class="fv-acts"><a class="call" href="${tel()}" aria-label="Call us">${I.call}<span>Call</span></a><a class="wa" target="_blank" rel="noopener" href="${wa(itemMsg(x))}">${I.wa}<span>Ask about this design</span></a></div>`:''}`;
+  if($('fvMore'))$('fvMore').onclick=()=>{fvDet=!fvDet;fvRender()};
+  [SEQ[si+2],SEQ[si-2]].forEach(z=>{if(z&&z.x.n){const im=new Image();im.src=img(z.x.k,z.i)}});
 }
-function close(){$('dlg').hidden=true;document.body.style.overflow='';cur=null}
-$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))close()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)close();if(cur&&$('dPv')&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))(e.key==='ArrowLeft'?$('dPv'):$('dNx')).click()});
+function fvGo(d){const ni=si+d;if(ni<0||ni>=SEQ.length){fvSnap();return}const t=$('fvTrack');t.style.transition='transform .22s ease-out';t.style.transform=`translateX(${d>0?-66.6667:0}%)`;
+  let done=false;const fin=()=>{if(done)return;done=true;si=ni;fvRender()};t.addEventListener('transitionend',fin,{once:true});setTimeout(fin,300)}
+function fvSnap(){const t=$('fvTrack');t.style.transition='transform .2s ease-out';t.style.transform='translateX(-33.3333%)'}
+(function(){const st=$('fvStage');let sx=0,sy=0,dx=0,drag=false,moved=false;
+  st.addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;drag=true;moved=false;sx=e.clientX;sy=e.clientY;dx=0;$('fvTrack').style.transition='none';try{st.setPointerCapture(e.pointerId)}catch(_){}});
+  st.addEventListener('pointermove',e=>{if(!drag)return;dx=e.clientX-sx;if(Math.abs(dx)>6)moved=true;const w=st.clientWidth||1,edge=(dx>0&&si===0)||(dx<0&&si===SEQ.length-1);$('fvTrack').style.transform=`translateX(calc(-33.3333% + ${edge?dx/3:dx}px))`});
+  const up=e=>{if(!drag)return;drag=false;const dy=e.clientY-sy;
+    if(!moved){$('fv').classList.toggle('clean');return}
+    if(Math.abs(dx)>Math.max(50,st.clientWidth*.15)&&Math.abs(dx)>Math.abs(dy))fvGo(dx<0?1:-1);else if(dy>120&&Math.abs(dy)>Math.abs(dx)*1.5)close();else fvSnap()};
+  st.addEventListener('pointerup',up);st.addEventListener('pointercancel',()=>{drag=false;fvSnap()});
+  $('fvPv').onclick=()=>fvGo(-1);$('fvNx').onclick=()=>fvGo(1);$('fvX').onclick=()=>close();
+})();
+document.addEventListener('keydown',e=>{if($('fv').hidden)return;if(e.key==='Escape')close();else if(e.key==='ArrowLeft')fvGo(-1);else if(e.key==='ArrowRight')fvGo(1)});
 $('vw').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;$('vw').querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));paint()});
 function foot(){const city=(street.match(/Kadavanthra[^-]*/i)||[''])[0].replace(/,\s*Kerala.*/,'').trim();
   const parts=[street&&`<span class="addr">${I.pin}${esc(window.innerWidth<760&&city?city:street)}</span>`,phone&&window.innerWidth>=760&&`<span>${I.call}<a href="tel:${esc(phone.replace(/\s/g,''))}">${esc(phone)}</a></span>`,web&&`<span>${I.web}<a href="https://${esc(web.replace(/^https?:\/\//,''))}" target="_blank" rel="noopener">${esc(web)}</a></span>`,gst&&window.innerWidth>=760&&`<span>${esc(gst)}</span>`,window.innerWidth<760&&B.tagline&&`<span>${esc(B.tagline.replace(/^Legacy\s/i,'Legacy of '))}</span>`].filter(Boolean);
