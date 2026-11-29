@@ -138,6 +138,15 @@ h1{margin:10px 0 0;font:600 clamp(34px,4.6vw,56px)/1.05 var(--serif);color:var(-
   .foot{font-size:12.5px}.foot .gst{display:none}
 }
 @media (max-width:759px){body.bg-velvet #hero{padding-bottom:62px;margin-bottom:-48px}body.bg-velvet .rates{position:relative;z-index:1}}
+/* V1.9.40 who to message / call */
+.pick{position:fixed;inset:0;z-index:30;background:rgba(30,10,16,.55);display:flex;align-items:flex-end;justify-content:center}
+.pk-box{background:#fff;width:min(440px,100%);border-radius:22px 22px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.2)}
+@media (min-width:760px){.pick{align-items:center}.pk-box{border-radius:22px}}
+.pk-box h3{margin:2px 4px 12px;font:600 24px var(--serif);color:var(--maroon)}
+.pk{display:flex;align-items:center;gap:12px;width:100%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px;cursor:pointer;text-align:left}
+.pk b{display:block;font-weight:600}.pk small{color:var(--muted);font-size:13px}
+.pk-i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}.pk-i.wa{background:var(--wa)}.pk-i.call{background:var(--maroon)}.pk-i svg{width:21px;height:21px}
+.pk-x{width:100%;border:0;background:var(--sunk);border-radius:14px;padding:13px;font-weight:600;cursor:pointer;margin-top:4px}
 /* V1.9.38 full-screen viewer */
 .fv{position:fixed;inset:0;z-index:20;background:#0E0A0B;color:#fff;display:flex;flex-direction:column;overscroll-behavior:contain}
 .fv[hidden]{display:none}
@@ -218,6 +227,7 @@ h1{margin:10px 0 0;font:600 clamp(34px,4.6vw,56px)/1.05 var(--serif);color:var(-
 </main>
 <a class="fab" id="fab" hidden target="_blank" rel="noopener"></a>
 <div class="pbar" id="pbar" hidden></div>
+<div class="pick" id="pick" hidden role="dialog" aria-modal="true" aria-labelledby="pickT"><div class="pk-box"><h3 id="pickT"></h3><div id="pickL"></div><button type="button" class="pk-x" id="pickX">Cancel</button></div></div>
 <div class="fv" id="fv" hidden role="dialog" aria-modal="true" aria-label="Photos">
   <div class="fv-top"><button type="button" class="fv-x" id="fvX" aria-label="Close">×</button><span class="fv-c" id="fvCount"></span><button type="button" class="fav fv-fav" id="fvFav"></button></div>
   <div class="fv-stage" id="fvStage"><div class="fv-track" id="fvTrack"></div><button type="button" class="fv-nav fv-pv" id="fvPv" aria-label="Previous photo">‹</button><button type="button" class="fv-nav fv-nx" id="fvNx" aria-label="Next photo">›</button><div class="fv-dots" id="fvDots" aria-hidden="true"></div></div>
@@ -250,6 +260,21 @@ const saveFav=()=>{try{localStorage.setItem(FK,JSON.stringify([...FAV]))}catch(e
 const digits=()=>{let n=String(C&&C.wa||'').replace(/\D/g,'');if(n.length===10)n='91'+n;return n};
 const wa=t=>'https://wa.me/'+digits()+'?text='+encodeURIComponent(t);
 const tel=()=>'tel:+'+digits();
+// V1.9.40 several WhatsApp / call numbers: with more than one, ask who to reach
+let PEOPLE=[];
+const d12=v=>{let n=String(v||'').replace(/\D/g,'');if(n.length===10)n='91'+n;return n};
+function people(cp){const L=[];const add=(n,ph)=>{const d=d12(ph);if(d.length>=11&&!L.some(x=>x.d===d))L.push({n:n||'',d})};
+  add(shop(),C.wa);(cp&&cp.contacts||[]).forEach(x=>add(x.n,x.ph));return L}
+const showNo=d=>'+'+d.replace(/^(\d{2})(\d{5})(\d+)$/,'$1 $2 $3');
+function chooser(kind,text){const sh=$('pick');
+  $('pickT').textContent=kind==='wa'?'Chat on WhatsApp with…':'Call…';
+  $('pickL').innerHTML=PEOPLE.map((p,i)=>`<button type="button" class="pk" data-i="${i}"><span class="pk-i ${kind}">${kind==='wa'?I.wa:I.call}</span><span><b>${esc(p.n||showNo(p.d))}</b>${p.n?`<small>${esc(showNo(p.d))}</small>`:''}</span></button>`).join('');
+  $('pickL').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const p=PEOPLE[+b.dataset.i];sh.hidden=true;
+    if(kind==='wa')window.open('https://wa.me/'+p.d+(text!=null?'?text='+encodeURIComponent(text):''),'_blank','noopener');else location.href='tel:+'+p.d});
+  sh.hidden=false;$('pickL').querySelector('button').focus()}
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="https://wa.me/"],a[href^="tel:"]');if(!a||PEOPLE.length<2||a.closest('.foot'))return;
+  e.preventDefault();e.stopPropagation();const h=a.getAttribute('href');
+  if(h.startsWith('tel:'))chooser('call');else{const q=h.indexOf('?text=');chooser('wa',q>=0?decodeURIComponent(h.slice(q+6)):null)}},true);
 const shop=()=>C&&C.shop||B.full||B.name||'';
 const addr=B.address||[],web=(addr.find(x=>/^Website:/i.test(x))||'').replace(/^Website:\s*/i,''),gst=(addr.find(x=>/^GSTIN/i.test(x))||''),phone=(B.ship&&B.ship.phone)||'';
 const street=(B.addr2&&B.addr2[0])||'';
@@ -331,6 +356,8 @@ function fvSnap(){const t=$('fvTrack');t.style.transition='transform .2s ease-ou
   $('fvPv').onclick=()=>fvGo(-1);$('fvNx').onclick=()=>fvGo(1);$('fvX').onclick=()=>close();
 })();
 document.addEventListener('keydown',e=>{if($('fv').hidden)return;if(e.key==='Escape')close();else if(e.key==='ArrowLeft')fvGo(-1);else if(e.key==='ArrowRight')fvGo(1)});
+$('pickX').onclick=()=>{$('pick').hidden=true};$('pick').addEventListener('click',e=>{if(e.target===$('pick'))$('pick').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pick').hidden){$('pick').hidden=true;e.stopImmediatePropagation()}},true);
 $('vw').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;$('vw').querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));paint()});
 function foot(){const city=(street.match(/Kadavanthra[^-]*/i)||[''])[0].replace(/,\s*Kerala.*/,'').trim();
   const parts=[street&&`<span class="addr">${I.pin}${esc(window.innerWidth<760&&city?city:street)}</span>`,phone&&window.innerWidth>=760&&`<span>${I.call}<a href="tel:${esc(phone.replace(/\s/g,''))}">${esc(phone)}</a></span>`,web&&`<span>${I.web}<a href="https://${esc(web.replace(/^https?:\/\//,''))}" target="_blank" rel="noopener">${esc(web)}</a></span>`,gst&&window.innerWidth>=760&&`<span>${esc(gst)}</span>`,window.innerWidth<760&&B.tagline&&`<span>${esc(B.tagline.replace(/^Legacy\s/i,'Legacy of '))}</span>`].filter(Boolean);
@@ -340,7 +367,7 @@ if(!id){fail('Link not complete','Please open the full link that was sent to you
 fetch(api('col'),{cache:'no-store'}).then(async r=>{const j=await r.json().catch(()=>({}));
   if(r.status===410){fail('This link has expired','Ask us for a new link — we will be happy to share our latest designs.');return}
   if(!r.ok||!j.items){fail('Link not found','This collection link is not available. Ask us for a new link.');return}
-  C=j;const cp=C.cp||{};document.title=`${C.title} · ${shop()}`;
+  C=j;const cp=C.cp||{};if(!C.wa&&cp.contacts&&cp.contacts[0])C.wa=cp.contacts[0].ph;PEOPLE=people(cp);document.title=`${C.title} · ${shop()}`;
   look(cp);rates(cp);
   $('ttl').textContent=C.title||cp.head||'Curated Designs for You';
   $('sub').textContent=C.note||cp.sub||'';

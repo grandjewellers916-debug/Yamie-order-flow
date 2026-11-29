@@ -2064,6 +2064,7 @@ body[data-view="dash"] .hero{display:none}
 @media (max-width:640px){.il-row{grid-template-columns:1fr}.il-a{justify-content:flex-start}}
 :where(.find-in){position:relative}.find-x{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;border:0;background:var(--dbl,#F6EEF0);color:var(--db,#6E1E33);font:600 20px/32px var(--body);cursor:pointer;padding:0}.find-x:hover{filter:brightness(.96)}#findQ::-webkit-search-cancel-button{display:none}#findQ{padding-right:46px}
 .cw-row input,.cw-row select{flex:1;min-width:150px}.cw-url{word-break:break-all;font-size:13px}.cw-live{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}.cw-live h5{margin:0 0 8px}
+.cp-ct{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.cp-ct input{flex:1 1 150px;min-height:42px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;font:15px var(--body);background:var(--surface);color:var(--fg)}
 .cp-h{margin:14px 0 6px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .cp-bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
 .cp-bg{border:2px solid var(--line);border-radius:14px;padding:0;background:var(--surface);cursor:pointer;overflow:hidden;text-align:center;font:13px var(--body);color:var(--fg)}
@@ -3088,6 +3089,10 @@ body:not([data-view="quote"]):not([data-view="home"]) #bill.qv{display:none!impo
       <label class="cp-l">Heading (used when the link has no title of its own)<input id="cpHead" maxlength="70" autocomplete="off"></label>
       <label class="cp-l">Line under the heading (used when there is no message)<input id="cpSub" maxlength="100" autocomplete="off"></label>
       <label class="cp-l">Call / chat bar<input id="cpCta" maxlength="60" autocomplete="off"></label>
+      <h4 class="cp-h">WhatsApp numbers</h4>
+      <p class="note" style="margin:0 0 8px">Besides the shop number on each link, customers can message or call these people. With more than one number, the page asks who they want to reach.</p>
+      <div id="cpCt"></div>
+      <div class="sh-row" style="margin-top:8px"><button class="btn" type="button" id="cpCtAdd">+ Add number</button></div>
       <label class="cp-c"><input type="checkbox" id="cpRates"> Show today's gold rates strip</label>
       <div class="cp-rk" id="cpRk"></div>
       <h4 class="cp-h">Offer badges</h4>
@@ -5531,7 +5536,7 @@ $('xpSave').onclick=()=>withPerm('plists','Needs permission: Product property li
 const CP_BGS=[['silk','Ivory silk','linear-gradient(135deg,#FBF6F1,#F3E6DE 55%,#E9D3C8)'],['velvet','Maroon top','linear-gradient(180deg,#5A1628 0 42%,#F8F1EC 42%)'],['blush','Blush','linear-gradient(160deg,#FFF8F5,#F6DCD6)'],['plain','Plain','#FAF7F3'],['custom','Your picture','repeating-linear-gradient(45deg,#eee 0 8px,#f8f8f8 8px 16px)']];
 const CP_COLS=[['maroon','Maroon'],['gold','Gold'],['green','Green'],['rose','Rose'],['navy','Navy'],['black','Black']];
 const CP_RK=[['r22','22K'],['r18','18K'],['r14','14K'],['r9','9K'],['platinum','Platinum'],['silver','Silver']];
-function cpGet(){const d={bg:'silk',bgv:0,hasD:false,hasM:false,rates:true,rk:['r22','r18','r14','r9'],tag:'Everyday fine jewellery',head:'Your Curated Jewellery Edit',sub:'Handpicked designs, selected just for you',cta:'To purchase, call / chat with us',offers:[],wp:[],wtxt:'Web-exclusive prices — extra savings when you enquire from this page'};return Object.assign(d,JSON.parse(JSON.stringify((settings.cpage&&settings.cpage[BRAND.id])||{})))}
+function cpGet(){const d={bg:'silk',bgv:0,hasD:false,hasM:false,rates:true,rk:['r22','r18','r14','r9'],tag:'Everyday fine jewellery',head:'Your Curated Jewellery Edit',sub:'Handpicked designs, selected just for you',cta:'To purchase, call / chat with us',offers:[],wp:[],contacts:[],wtxt:'Web-exclusive prices — extra savings when you enquire from this page'};return Object.assign(d,JSON.parse(JSON.stringify((settings.cpage&&settings.cpage[BRAND.id])||{})))}
 let CPW=null;
 function cpImg(sl){return `${SYNC_BASE||location.origin}/api/sync?op=cpbgimg&b=${BRAND.id}&s=${sl}&v=${CPW&&CPW.bgv||0}`}
 function paintCp(){const c=CPW;
@@ -5556,6 +5561,11 @@ function paintCp(){const c=CPW;
       if(f==='t'||f==='c'){const b=row.querySelector('.bdg');b.className='bdg '+o.c;b.textContent=o.t||'Preview'}
       if(f==='to')paintCp()})});
     row.querySelector('[data-del]').onclick=()=>{c.offers.splice(+row.dataset.i,1);paintCp()}});
+  // V1.9.40 WhatsApp numbers
+  $('cpCt').innerHTML=c.contacts.length?c.contacts.map((x,i)=>`<div class="cp-ct" data-ci="${i}"><input data-cn maxlength="40" placeholder="Name, e.g. Anu – Sales" value="${esc(x.n)}" aria-label="Name"><input data-cp2 inputmode="tel" placeholder="WhatsApp no." value="${esc(x.ph)}" aria-label="WhatsApp number"><button class="btn sm" type="button" data-cdel aria-label="Remove number">Remove</button></div>`).join(''):'<p class="note" style="margin:0">Only the shop number on each link.</p>';
+  $('cpCt').querySelectorAll('.cp-ct').forEach(row=>{const x=c.contacts[+row.dataset.ci],n=row.querySelector('[data-cn]'),ph=row.querySelector('[data-cp2]');
+    ['input','change'].forEach(ev=>{n.addEventListener(ev,()=>{x.n=n.value});ph.addEventListener(ev,()=>{x.ph=ph.value})});PB_NAME_EL.set(ph,n);
+    row.querySelector('[data-cdel]').onclick=()=>{c.contacts.splice(+row.dataset.ci,1);paintCp()}});
   // V1.9.36 web-only prices
   const WK=[['lpct','% off label price'],['fpct','% off fair value'],['mpct','% off making'],['flat','₹ off the price']];
   $('cpWtxt').value=c.wtxt||'';
@@ -5580,6 +5590,7 @@ function paintCp(){const c=CPW;
 $('setCp').addEventListener('toggle',()=>{if($('setCp').open){CPW=cpGet();paintCp()}});
 $('cpRates').onchange=()=>{CPW.rates=$('cpRates').checked;paintCp()};
 $('cpRk').addEventListener('change',e=>{const k=e.target.dataset.rk;if(!k)return;CPW.rk=CP_RK.map(x=>x[0]).filter(x=>x===k?e.target.checked:CPW.rk.includes(x))});
+$('cpCtAdd').onclick=()=>{CPW.contacts.push({n:'',ph:''});paintCp();const l=[...$('cpCt').querySelectorAll('[data-cn]')].pop();if(l)l.focus()};
 $('cpWpAdd').onclick=()=>{CPW.wp.push({id:Math.random().toString(36).slice(2,9),t:'Web price',on:true,k:'lpct',v:0,to:'all',vs:[],till:''});paintCp();const l=[...$('cpWp').querySelectorAll('[data-f="v"]')].pop();if(l)l.focus()};
 $('cpAdd').onclick=()=>{CPW.offers.push({id:Math.random().toString(36).slice(2,9),t:'',c:'maroon',on:true,to:'all',v:[],till:''});paintCp();const l=[...$('cpOffers').querySelectorAll('[data-f="t"]')].pop();if(l)l.focus()};
 let cpSlot='d';
@@ -5588,7 +5599,7 @@ function cpShrink(file,maxW,maxH){return new Promise((ok,no)=>{const u=URL.creat
 $('cpFile').onchange=()=>withPerm('users','Needs permission: Users.',async()=>{const f=$('cpFile').files[0];if(!f)return;$('cpSt').textContent='Uploading the picture…';
   try{const d=await cpShrink(f,cpSlot==='d'?2200:1300,cpSlot==='d'?1400:2400);await syncApi('cpbg','POST',{brand:BRAND.id,slot:cpSlot,img:d},adminCreds);CPW['has'+cpSlot.toUpperCase()]=true;CPW.bgv=Date.now();CPW.bg='custom';cpCommit('Picture saved')}catch(e){$('cpSt').textContent='Could not upload — '+(e.message||'check the internet')}},true);
 document.querySelectorAll('[data-cprm]').forEach(b=>b.onclick=()=>withPerm('users','Needs permission: Users.',async()=>{const sl=b.dataset.cprm;try{await syncApi('cpbg','POST',{brand:BRAND.id,slot:sl,img:''},adminCreds);CPW['has'+sl.toUpperCase()]=false;CPW.bgv=Date.now();cpCommit('Picture removed')}catch(e){$('cpSt').textContent='Could not remove — check the internet'}},true));
-function cpCommit(msg){const c=CPW;c.tag=$('cpTag').value.trim();c.head=$('cpHead').value.trim();c.sub=$('cpSub').value.trim();c.cta=$('cpCta').value.trim();c.wtxt=$('cpWtxt').value.trim();c.offers=c.offers.filter(o=>o.t.trim());c.wp=c.wp.filter(o=>o.v>0);
+function cpCommit(msg){const c=CPW;c.tag=$('cpTag').value.trim();c.head=$('cpHead').value.trim();c.sub=$('cpSub').value.trim();c.cta=$('cpCta').value.trim();c.wtxt=$('cpWtxt').value.trim();c.offers=c.offers.filter(o=>o.t.trim());c.wp=c.wp.filter(o=>o.v>0);c.contacts=c.contacts.map(x=>({n:String(x.n||'').trim(),ph:String(x.ph||'').replace(/[^\d+]/g,'')})).filter(x=>x.ph.replace(/\D/g,'').length>=10);
   settings.cpage={...(settings.cpage||{}),[BRAND.id]:JSON.parse(JSON.stringify(c))};saveSettings();paintCp();$('cpSt').textContent=msg||'Saved. Customers see it the next time they open a link.';toast(msg||'Customer page saved')}
 $('cpSave').onclick=()=>withPerm('users','Needs permission: Users.',()=>cpCommit(),true);
 // V1.9.34 own address for customer web links (per shop)
@@ -9419,7 +9430,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.39',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.40',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};

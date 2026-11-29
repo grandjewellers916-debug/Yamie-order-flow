@@ -44,6 +44,8 @@ function cleanCp(v: any) {
       to: ["all", "type", "labels"].includes(x?.to) ? x.to : "all", v: (Array.isArray(x?.v) ? x.v : []).map((y: any) => s(y, 60)).filter(Boolean).slice(0, 200),
       till: /^\d{4}-\d{2}-\d{2}$/.test(String(x?.till || "")) ? String(x.till) : "",
     })).filter((x: any) => x.t),
+    // V1.9.40 more WhatsApp / call numbers on the customer page (name + number)
+    contacts: (Array.isArray(o.contacts) ? o.contacts : []).slice(0, 8).map((x: any) => ({ n: s(x?.n, 40), ph: String(x?.ph ?? "").replace(/[^\d+]/g, "").slice(0, 16) })).filter((x: any) => x.ph.replace(/\D/g, "").length >= 10),
     // V1.9.36 web-only prices: extra savings for customers who enquire through a link
     wtxt: s(o.wtxt ?? "Web-exclusive prices — extra savings when you enquire from this page", 100),
     wp: (Array.isArray(o.wp) ? o.wp : []).slice(0, 20).map((x: any) => ({
