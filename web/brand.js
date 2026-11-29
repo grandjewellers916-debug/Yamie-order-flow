@@ -6,6 +6,7 @@
     yamie:{
       id:'yamie',name:'Yamie',full:'Yamie Fine Jewellery',wm:'YAMIE',wsub:'FINE JEWELLERY',app:'Yamie Price Check',short:'Price Check',
       site:'https://yamie-price-check.netlify.app',
+      look:'https://look.yamiejewellery.com',   // V1.9.39 customer web links use the shop's own address by default
       orderDesk:'https://yamie-order-desk.netlify.app',
       manifest:'manifest.webmanifest',icon:'icons/icon-192.png',touch:'icons/icon-180.png',
       theme:'#491525',
@@ -36,6 +37,7 @@
     grand:{
       id:'grand',name:'Grand',full:'Grand Jewellers',erp:'Acme',wm:'GRAND',wsub:'JEWELLERS',app:'Grand Price Check',short:'Grand Price',
       site:'https://grand-price-check.netlify.app',
+      look:'https://look.grandjewellers.com',
       manifest:'manifest-grand.webmanifest',icon:'icons/grand-192.png',appIcon:'icons/grand-192.png',touch:'icons/grand-180.png',
       labelLogo:'brand/grand/logo-black.png',ship:{name:'Grand Jewellers',lines:[],phone:'',email:'',gstin:'',ipCust:''},
       theme:'#8C0D24',

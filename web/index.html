@@ -3103,8 +3103,8 @@ body:not([data-view="quote"]):not([data-view="home"]) #bill.qv{display:none!impo
   </details>
   <details class="card datacard setcard" id="setLook" data-pane="settings" data-perm="users">
     <summary><span class="dc-t">Customer web links</span><span class="dc-s" id="lookMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>
-      <p class="note" style="margin-block:4px 0">Your own web address for links sent to customers, e.g. <b>https://look.yamiejewellery.com</b>. Point it at this app first (a CNAME record to this site, added as a domain in Netlify); then links look like <b>look.yamiejewellery.com/c/k7m2p9xq</b>. Leave empty to use the app's address.</p>
-      <div class="sh-row cw-row"><input id="lookIn" inputmode="url" autocomplete="off" placeholder="https://look.yamiejewellery.com" aria-label="Customer link address"><button class="btn" type="button" id="lookTest">Test</button><button class="btn primary" type="button" id="lookSave">Save</button></div>
+      <p class="note" style="margin-block:4px 0">Your own web address for links sent to customers, e.g. <b>https://look.yamiejewellery.com</b>. Point it at this app first (a CNAME record to this site, added as a domain in Netlify); then links look like <b>look.yamiejewellery.com/c/k7m2p9xq</b>. Leave empty to use your shop's own address.</p>
+      <div class="sh-row cw-row"><input id="lookIn" inputmode="url" autocomplete="off" placeholder="Leave empty to use your shop's address" aria-label="Customer link address"><button class="btn" type="button" id="lookTest">Test</button><button class="btn primary" type="button" id="lookSave">Save</button></div>
       <p class="note" id="lookSt" aria-live="polite"></p>
   </details>
   <details class="card datacard setcard" id="setXp" data-pane="settings" data-perm="plists">
@@ -5592,7 +5592,7 @@ function cpCommit(msg){const c=CPW;c.tag=$('cpTag').value.trim();c.head=$('cpHea
   settings.cpage={...(settings.cpage||{}),[BRAND.id]:JSON.parse(JSON.stringify(c))};saveSettings();paintCp();$('cpSt').textContent=msg||'Saved. Customers see it the next time they open a link.';toast(msg||'Customer page saved')}
 $('cpSave').onclick=()=>withPerm('users','Needs permission: Users.',()=>cpCommit(),true);
 // V1.9.34 own address for customer web links (per shop)
-function paintLook(){const v=(settings.look&&settings.look[BRAND.id])||'';$('lookIn').value=v;$('lookMini').textContent=v?v.replace(/^https?:\/\//,''):'App address';$('lookSt').textContent='Links now: '+cwBase()+'/c/…'}
+function paintLook(){const v=(settings.look&&settings.look[BRAND.id])||'';$('lookIn').value=v;$('lookMini').textContent=(v||BRAND.look||'App address').replace(/^https?:\/\//,'');$('lookSt').textContent='Links now: '+cwBase()+'/c/…'}
 $('setLook').addEventListener('toggle',()=>{if($('setLook').open)paintLook()});
 function lookVal(){let v=$('lookIn').value.trim().replace(/\/+$/,'');if(v&&!/^https?:\/\//i.test(v))v='https://'+v;return v}
 $('lookTest').onclick=async()=>{const v=lookVal();if(!v){$('lookSt').textContent='Type the address first.';return}$('lookSt').textContent='Checking '+v+' …';
@@ -6928,7 +6928,7 @@ async function openLists(){
       row.querySelector('[data-cp]').onchange=async e=>{const pm=e.target.value;try{await syncApi('colset','POST',{id:c.id,pm});c.pm=pm;toast(pm==='none'?'Prices hidden on this link':'Prices updated on this link')}catch(x){e.target.value=c.pm||'both';toast('Could not change — check the internet',null,true)}};
       row.querySelector('[data-cs]').onclick=async()=>{if(!confirm(`Stop the link “${c.title}”? The customer will see “link expired”.`))return;try{await syncApi('colrevoke','POST',{id:c.id});row.remove();toast('Link stopped')}catch(e){toast('Could not stop — check the internet',null,true)}}})}catch(e){}}
 // V1.9.34 customer links: short /c/<id> on the shop's own address (Settings › Customer web links), else this site
-function cwBase(){const v=settings.look&&settings.look[BRAND.id];return (v?String(v).replace(/\/+$/,''):'')||SYNC_BASE||location.origin}
+function cwBase(){const v=settings.look&&settings.look[BRAND.id];return (v?String(v).replace(/\/+$/,''):'')||BRAND.look||SYNC_BASE||location.origin}
 function cwUrl(id){return cwBase()+'/c/'+id}
 // V1.9.33 what prices a customer web link shows
 function cwPmOpts(cur){const o=[['both','Show label + fair price'],['label','Show label price only'],['fair','Show fair price only'],['none','Hide prices']].filter(x=>can('fva')||x[0]==='label'||x[0]==='none');if(!o.some(x=>x[0]===cur))cur=o[0][0];return o.map(([v,l])=>`<option value="${v}"${v===cur?' selected':''}>${l}</option>`).join('')}
@@ -9419,7 +9419,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.38',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.39',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
