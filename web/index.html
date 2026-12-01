@@ -3,119 +3,295 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#702438">
+<meta name="theme-color" content="#7a1f2e">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Yamie Orders &amp; Repairs</title>
+<title>Yamie Care Desk · Orders &amp; Repairs</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Yamie Orders & Repairs — shell: one login, two sections (Orders = old Order Desk, Repairs = old Repair Desk) */
-:root{--bur:#702438;--deep:#491525;--rose:#C99583;--nude:#D6B29E;--silk:#F2E4DB;--ivory:#FAF7F3}
+/* Yamie Care Desk — shell: sign-in, dashboard, cross-section pages; Orders (old Order Desk) and Repairs (old Repair Desk) open in frames */
+:root{--red:#8f1d2c;--red2:#a52a3a;--deep:#5a1424;--ink:#2e1a1f;--mut:#8a7178;--line:#efe2e2;--blush:#fbf1ee;--blush2:#f6e3de;--card:#fffaf8;--ivory:#fdf8f6;
+  --serif:"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Georgia,serif;--sans:-apple-system,"SF Pro Text","SF Pro Display",system-ui,Roboto,"Segoe UI",Arial,sans-serif;--side:292px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--ivory);font-family:-apple-system,"SF Pro Text","SF Pro Display",system-ui,Roboto,"Segoe UI",Arial,sans-serif;overflow:hidden}
-.sec{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:var(--ivory);visibility:hidden}
-.sec.on{visibility:visible}
-#lock{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 18px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(160deg,#491525,#702438 55%,#A65369);color:#fff;overflow:auto}
-#lock[hidden]{display:none}
-#lock .logo{width:118px;height:118px;border-radius:28px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
-#lock h1{font-size:15px;letter-spacing:3px;font-weight:700;margin:16px 0 2px;color:var(--silk)}
-#lock .ver{font-size:11px;color:rgba(255,255,255,.6);margin-bottom:18px}
-.box{width:100%;max-width:360px;text-align:center}
-.users{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:18px}
-.users button{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:22px;padding:9px 15px;font-size:14px;font-weight:600}
-.users button.on{background:var(--silk);color:var(--deep);border-color:var(--silk)}
-.dots{display:flex;gap:14px;justify-content:center;margin:6px 0 18px}
-.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--silk)}
-.dots i.f{background:var(--silk)}
-.pad{display:grid;grid-template-columns:repeat(3,74px);gap:12px;justify-content:center}
-.pad button{height:62px;border-radius:31px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:24px;font-weight:500}
-.pad button:active{background:rgba(255,255,255,.3)}
-.msg{min-height:20px;margin-top:14px;font-size:13px;color:var(--silk)}
-.box input{width:100%;padding:13px;border-radius:12px;border:0;margin-bottom:10px;font-size:16px}
-.btn{width:100%;padding:13px;border-radius:12px;border:0;background:var(--silk);color:var(--deep);font-weight:800;font-size:15px}
+html,body{margin:0;height:100%;background:var(--ivory);font-family:var(--sans);color:var(--ink);overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
 
-/* ---------- Home dashboard ---------- */
-#home{position:fixed;inset:0;overflow:auto;background:var(--ivory);color:#2b1a20;visibility:hidden;-webkit-overflow-scrolling:touch}
-#home.on{visibility:visible}
-.hw{max-width:1180px;margin:0 auto;padding:14px 16px calc(28px + env(safe-area-inset-bottom))}
-.htop{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-.htop img{width:40px;height:40px;border-radius:11px}
-.htop .t{flex:1;min-width:0}.htop .t b{display:block;font-size:15px;letter-spacing:.3px;color:var(--deep)}.htop .t small{font-size:10px;letter-spacing:2px;color:#9a7f88;font-weight:700}
-.hbtn{border:0;background:#fff;border:1px solid #eedfe3;color:var(--bur);font-weight:800;font-size:12px;border-radius:12px;padding:9px 12px}
-.hero{background:linear-gradient(135deg,#491525,#702438 60%,#A65369);color:#fff;border-radius:22px;padding:18px 18px 14px;box-shadow:0 12px 28px rgba(73,21,37,.22)}
-.hero .d{font-size:10.5px;letter-spacing:2px;font-weight:800;color:var(--nude);text-transform:uppercase}
-.hero h1{margin:4px 0 2px;font-size:24px;letter-spacing:-.5px}
-.hero .s{font-size:12px;color:#f2e4dbcc}
-.rates{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:14px}
-.rates div{background:rgba(255,255,255,.1);border-radius:12px;padding:8px 6px;text-align:center}
-.rates span{display:block;font-size:9.5px;letter-spacing:1px;color:var(--nude);font-weight:800}
-.rates b{display:block;font-size:13.5px;margin-top:2px;font-variant-numeric:tabular-nums}
-.rates.none div b{color:#f2e4db88}
-.rnote{font-size:10.5px;color:#f2e4dbaa;margin-top:8px}
-.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 4px}
-.qa button{border:1px solid #eedfe3;background:#fff;border-radius:16px;padding:12px 4px 10px;color:var(--deep);font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:5px}
-.qa button i{font-style:normal;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:17px;background:var(--silk)}
-.qa button.p i{background:linear-gradient(135deg,#702438,#A65369);color:#fff}
-.qa button:disabled{opacity:.4}
-.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
-.panel{background:#fff;border:1px solid #f0e4e7;border-radius:20px;padding:15px}
-.ph{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-.ph h2{margin:0;font-size:15px;flex:1;color:var(--deep)}
-.ph .tag{font-size:10px;font-weight:800;letter-spacing:1.2px;color:#9a7f88}
-.ph button{border:0;background:var(--silk);color:var(--bur);font-weight:800;font-size:11.5px;border-radius:10px;padding:7px 10px}
-.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.tile{border:1px solid #f0e4e7;background:var(--ivory);border-radius:15px;padding:11px 12px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:74px}
-.tile b{font-size:24px;line-height:1.1;color:var(--deep);font-variant-numeric:tabular-nums}
-.tile span{font-size:11.5px;font-weight:700;color:#4a3036}
-.tile small{font-size:10px;color:#9a7f88}
-.tile.red{background:#fdecee;border-color:#f6c9cf}.tile.red b{color:#b3261e}
-.tile.green{background:#eef7f0;border-color:#cfe8d5}.tile.green b{color:#1e7a3c}
-.tile.gold{background:#fbf3ee;border-color:#ecd9cc}.tile.gold b{color:#8a5a3c}
-.tile.zero{opacity:.6}
-.today{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.today div{background:var(--ivory);border-radius:14px;padding:10px;border:1px solid #f0e4e7}
-.today span{display:block;font-size:10px;font-weight:800;letter-spacing:.8px;color:#9a7f88;text-transform:uppercase}
-.today b{display:block;font-size:17px;margin-top:3px;color:var(--deep);font-variant-numeric:tabular-nums}
-.money{display:flex;gap:8px;margin-top:8px}.money div{flex:1;background:var(--silk);border-radius:12px;padding:9px 11px}.money span{font-size:10px;color:#7d5b66;font-weight:800;letter-spacing:.6px}.money b{display:block;font-size:15px;color:var(--deep)}
-.todo{display:flex;flex-direction:column}
-.trow{display:flex;gap:10px;align-items:flex-start;border:0;background:none;text-align:left;padding:10px 2px;border-top:1px solid #f4eaec;width:100%}
-.trow:first-child{border-top:0}
-.trow i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:#d9a441}
-.trow i.r{background:#c0392b}.trow i.g{background:#2e8b57}
-.trow div{flex:1;min-width:0}.trow b{display:block;font-size:12.5px;color:#2b1a20}.trow small{display:block;font-size:10.5px;color:#9a7f88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.trow em{flex:none;font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.8px;border-radius:8px;padding:3px 6px;background:var(--silk);color:var(--bur)}
-.trow em.r{background:#efe6f5;color:#5b3a7a}
-.seg{display:flex;gap:6px;margin-bottom:6px}.seg button{border:1px solid #eedfe3;background:#fff;border-radius:20px;padding:6px 11px;font-size:11.5px;font-weight:700;color:#7d5b66}.seg button.on{background:var(--bur);color:#fff;border-color:var(--bur)}
-.empty{padding:16px 4px;text-align:center;color:#9a7f88;font-size:12.5px}
-.loading{color:#9a7f88;font-size:12px;padding:10px 0}
-.todoP{order:-1}
-@media (min-width:860px){.todoP{order:0}.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cols .wide{grid-column:1/-1}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.qa{grid-template-columns:repeat(6,1fr)}.hero{display:grid;grid-template-columns:1fr 1.2fr;gap:18px;align-items:end}.rates{margin-top:0}}
-#boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:var(--bur);font-size:14px;z-index:5;background:var(--ivory)}
-#boot[hidden]{display:none}
+/* ---------- sections (frames) ---------- */
+.sec{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:var(--ivory);visibility:hidden;z-index:2}
+.sec.on{visibility:visible}
+
+/* ---------- sign-in ---------- */
+#lock{position:fixed;inset:0;z-index:30;overflow:auto;background:linear-gradient(160deg,#fdf6f3 0%,#f9e9e4 55%,#f5ddd6 100%);display:flex;align-items:center;justify-content:center;padding:28px 18px calc(28px + env(safe-area-inset-bottom))}
+#lock .waves{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.signin{position:relative;z-index:1;width:100%;max-width:1120px;display:grid;grid-template-columns:1fr;gap:34px;align-items:center;justify-items:center}
+.brand{text-align:center}
+.brand img{width:min(250px,62vw);height:auto;display:block;margin:0 auto}
+.brand h2{font-weight:800;letter-spacing:.32em;color:var(--red);font-size:clamp(17px,4.6vw,25px);margin:20px 0 6px;padding-left:.32em}
+.brand p{margin:0;color:#7d5b4b;font-size:clamp(14px,3.6vw,17px);letter-spacing:.06em}
+.card{width:100%;max-width:430px;background:rgba(255,250,248,.86);border:1px solid #f1e0dc;border-radius:28px;padding:30px 26px;box-shadow:0 24px 60px rgba(120,40,50,.12);backdrop-filter:blur(8px)}
+.card h1{margin:0 0 22px;color:var(--red);font-size:30px;letter-spacing:-.4px}
+.fld{display:flex;align-items:center;gap:12px;border:1px solid #ead8d5;background:#fffdfc;border-radius:18px;padding:0 16px;margin-bottom:14px;color:#8a6a5c}
+.fld input{flex:1;border:0;background:none;font:inherit;font-size:16px;padding:16px 0;color:var(--ink);outline:none;min-width:0}
+.fld:focus-within{border-color:var(--red2);box-shadow:0 0 0 3px rgba(165,42,58,.1)}
+.fld button{border:0;background:none;color:#8a6a5c;padding:6px;display:flex}
+.row2{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 20px;font-size:14px;color:#6e5560}
+.chk{display:flex;align-items:center;gap:9px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--red);margin:0}
+.lnk{border:0;background:none;color:var(--red);font-weight:600;font-size:14px;padding:0}
+.go{width:100%;border:0;border-radius:18px;padding:16px;font-size:18px;font-weight:700;color:#fff;background:linear-gradient(180deg,#b23446,#7e1a2a);box-shadow:0 10px 22px rgba(126,26,42,.28);display:flex;align-items:center;justify-content:center;gap:10px}
+.go:disabled{opacity:.6}
+.msg{min-height:20px;margin-top:14px;font-size:13.5px;color:var(--red);text-align:center}
+.hint{font-size:12.5px;color:var(--mut);margin:-6px 2px 14px;line-height:1.5}
+.ver{text-align:center;font-size:11px;color:#b09aa0;margin-top:14px}
+@media (min-width:900px){.signin{grid-template-columns:1fr 460px;gap:60px}.card{max-width:460px;padding:38px 34px}}
+
+/* ---------- app shell ---------- */
+#app{position:fixed;inset:0;z-index:1}
+#side{position:fixed;top:0;bottom:0;left:0;width:var(--side);background:#fff9f7;border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:20;transform:translateX(-102%);transition:transform .22s ease}
+#side.open{transform:none}
+.sbrand{position:relative;background:linear-gradient(160deg,#5a1424,#8f1d2c 70%,#a4384a);color:#fff;text-align:center;padding:34px 16px 46px;overflow:hidden;flex:none}
+.sbrand svg.w{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:46px}
+.logoT{font-family:var(--serif);font-weight:600;letter-spacing:.32em;line-height:1;padding-left:.32em}
+.sbrand .logoT{font-size:42px}
+.sub2{font-family:var(--serif);letter-spacing:.3em;font-size:19px;margin-top:8px;padding-left:.3em}
+.tagl{font-size:14px;margin-top:14px;opacity:.92}
+#snav{padding:16px 14px;overflow:auto;flex:1}
+.nv{display:flex;align-items:center;gap:16px;width:100%;border:0;background:none;border-radius:14px;padding:13px 16px;font-size:16.5px;color:var(--ink);text-align:left;margin-bottom:4px}
+.nv svg{color:#5b3a40}
+.nv.on{background:var(--blush2);color:var(--red);font-weight:600}.nv.on svg{color:var(--red)}
+.nv:hover{background:var(--blush)}
+.nsep{height:1px;background:var(--line);margin:12px 8px}
+#drawerBg{position:fixed;inset:0;background:rgba(40,10,20,.35);z-index:19}
+#top{position:fixed;top:0;left:0;right:0;height:64px;display:flex;align-items:center;gap:8px;padding:0 10px;background:rgba(253,246,244,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);z-index:10}
+#top .ttl{display:none;font-size:22px;font-weight:700;color:var(--deep);min-width:150px}
+.ib{border:0;background:none;color:var(--ink);padding:8px;border-radius:12px;display:flex;position:relative}
+.ib .dot{position:absolute;top:6px;right:7px;width:9px;height:9px;border-radius:50%;background:#d92d3a;border:2px solid #fdf6f4}
+.mlogo{flex:1;text-align:center;color:var(--red);cursor:pointer}
+.mlogo .logoT{font-size:25px}.mlogo .sub2{font-size:11.5px;margin-top:3px;letter-spacing:.32em}
+.srch{position:relative;display:none;flex:1;max-width:560px;margin:0 auto}
+.sbox{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #ead8d5;border-radius:16px;padding:0 14px;color:#6e5560}
+.sbox input{flex:1;border:0;background:none;font:inherit;font-size:15px;padding:13px 0;outline:none;min-width:0;color:var(--ink)}
+.sres{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(90,20,36,.14);overflow:hidden;z-index:40;max-height:70vh;overflow-y:auto}
+.user{display:none;align-items:center;gap:10px;border:0;background:none;padding:4px 6px 4px 18px;border-left:1px solid var(--line);margin-left:6px}
+.av{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#8f1d2c,#b5505f);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.user b{font-size:15.5px;font-weight:600}
+#umenu{position:fixed;top:62px;right:14px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(90,20,36,.14);z-index:41;min-width:220px;padding:6px}
+#umenu button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:11px 12px;border-radius:10px;font-size:14.5px;color:var(--ink);text-align:left}
+#umenu button:hover{background:var(--blush)}
+#page{position:fixed;top:64px;left:0;right:0;bottom:0;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(84px + env(safe-area-inset-bottom));background:radial-gradient(1200px 400px at 70% -10%,#fbe9e4 0%,rgba(251,233,228,0) 70%),var(--ivory)}
+.pw{max-width:1380px;margin:0 auto;padding:20px 16px}
+#bnav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fffaf8;border-top:1px solid var(--line);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:10;box-shadow:0 -8px 24px rgba(90,20,36,.05)}
+#bnav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;color:#6e5560;padding:4px 0}
+#bnav button.on{color:var(--red);font-weight:700}
+#bnav button.on svg{fill:var(--red);stroke:var(--red)}
+body.insec #top,body.insec #page,body.insec #bnav{visibility:hidden}
+
+/* ---------- dashboard ---------- */
+.greet{display:flex;align-items:flex-start;gap:12px;margin-bottom:18px}
+.greet h1{font-family:var(--serif);font-weight:700;font-size:clamp(30px,7.4vw,40px);margin:0;color:#3d0f1a;letter-spacing:-.2px;line-height:1.1}
+.greet p{margin:6px 0 0;font-size:16px;color:#5e4850}
+.greet .gx{flex:1;min-width:0}
+.datep{display:none;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 16px;font-size:15px;color:var(--ink);white-space:nowrap}
+.msrch{margin:0 0 18px;position:relative}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:6px}
+.bigb{display:flex;align-items:center;gap:12px;border:0;border-radius:20px;padding:18px 14px;font-size:clamp(16px,4.4vw,24px);font-weight:600;text-align:left;box-shadow:0 12px 26px rgba(120,30,45,.14)}
+.bigb span{flex:1;white-space:nowrap}
+.bigb .pl{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none}
+.bigb.o{background:linear-gradient(135deg,#8f1d2c,#6a1422);color:#fff}.bigb.o .pl{background:rgba(255,255,255,.2)}
+.bigb.r{background:linear-gradient(135deg,#f7ddd6,#f3d2ca);color:#5a1424}.bigb.r .pl{background:rgba(143,29,44,.1);color:var(--red)}
+.bigb svg.i{width:30px;height:30px}
+.bigb .pl svg.i{width:20px;height:20px}
+.bigb:disabled{opacity:.45}
+.sech{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 12px}
+.sech h2{font-size:20px;margin:0;color:var(--ink);font-weight:700}
+.va{border:0;background:none;color:var(--red);font-size:15px;font-weight:500;display:flex;align-items:center;gap:2px;padding:0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:16px 6px 14px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 6px 16px rgba(120,30,45,.05);text-align:center;color:var(--ink)}
+.kpi b{font-size:clamp(24px,6.4vw,36px);color:#4d0f1c;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.kpi .kl{font-size:13.5px;color:#5e4850;line-height:1.2}
+.kpi .kh{display:flex;align-items:center;gap:8px}
+.kpi.red b{color:#b3261e}
+.qgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.qt{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:18px 6px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:14px;color:var(--ink);line-height:1.2;text-align:center;box-shadow:0 6px 16px rgba(120,30,45,.05);position:relative;min-height:112px;justify-content:center}
+.qt svg.i{width:34px;height:34px;color:var(--red);stroke-width:1.4}
+.qt em{position:absolute;top:8px;right:8px;font-style:normal;background:var(--red);color:#fff;font-size:11px;font-weight:700;border-radius:10px;padding:2px 7px}
+.qt:hover,.kpi:hover{border-color:#e4c9c6}
+.dq{display:none}.dqi{display:none}
+.rcol{display:none}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 6px 16px rgba(120,30,45,.05)}
+.panel+.panel{margin-top:14px}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px}
+.ph h3{margin:0;font-size:20px;color:#3d0f1a;display:flex;align-items:center;gap:10px}
+.tk{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:12px 2px;border-bottom:1px solid #f3e6e5;text-align:left;font-size:15px;color:var(--ink)}
+.tk:last-child{border-bottom:0}
+.tk .bx{width:20px;height:20px;border:1.6px solid #b9a1a6;border-radius:5px;flex:none}
+.tk .bx.r{border-color:#c0392b}
+.al{display:flex;align-items:center;gap:14px;width:100%;border:1px solid var(--line);border-left:4px solid #d9a441;background:#fff;border-radius:14px;padding:14px;margin-top:10px;text-align:left;font-size:15px;color:var(--ink)}
+.al.g{border-left-color:#3f8a5a}.al.b{border-left-color:#b0644c}
+.al .t{flex:1}.al svg.i{color:#b0644c}
+.month{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:linear-gradient(135deg,#fbece8,#f7e0da);border:1px solid #f0d9d4;border-radius:22px;padding:16px;margin-top:16px}
+.month .mh{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-size:20px;font-weight:700;color:#5a1424}
+.month .mh svg.i{color:var(--red);width:30px;height:30px}
+.month div.m{text-align:center;padding:6px}
+.month b{display:block;font-size:clamp(20px,5vw,26px);color:#4d0f1c;font-variant-numeric:tabular-nums}
+.month span{font-size:14px;color:#5e4850}
+.empty{padding:22px 6px;text-align:center;color:var(--mut);font-size:14px}
+
+/* ---------- lists / pages ---------- */
+.pt{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
+.pt h1{margin:0;font-size:28px;color:#3d0f1a;font-family:var(--serif);font-weight:700;flex:1}
+.back{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;display:flex;color:var(--ink)}
+.chips{display:flex;gap:8px;overflow:auto;padding-bottom:6px;margin-bottom:8px}
+.chip{border:1px solid #ead8d5;background:#fff;border-radius:20px;padding:8px 14px;font-size:13.5px;white-space:nowrap;color:#5e4850}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.list{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:14px 16px;border-top:1px solid #f4e9e8;text-align:left;color:var(--ink)}
+.li:first-child{border-top:0}
+.li:hover{background:var(--blush)}
+.li .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--blush2);color:var(--red);flex:none}
+.li .ic.r{background:#efe6f5;color:#5b3a7a}
+.li .tx{flex:1;min-width:0}
+.li b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li small{display:block;font-size:12.5px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .rt{text-align:right;font-size:13px;color:#5e4850;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.tag{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.8px;border-radius:8px;padding:3px 7px;background:var(--blush2);color:var(--red)}
+.tag.r{background:#efe6f5;color:#5b3a7a}.tag.red{background:#fdecee;color:#b3261e}.tag.g{background:#eaf5ee;color:#2f7a4a}
+.day{margin:18px 4px 8px;font-size:13px;font-weight:800;letter-spacing:1px;color:#8a6a72;text-transform:uppercase}
+.day.late{color:#b3261e}
+.ccard{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ccard .av{width:54px;height:54px;font-size:18px}
+.ccard b{font-size:19px}.ccard small{display:block;color:var(--mut);margin-top:3px}
+.acts{display:flex;gap:8px;margin-left:auto}
+.pill{border:1px solid #ead8d5;background:#fff;border-radius:12px;padding:9px 12px;font-size:13.5px;color:var(--red);font-weight:600;display:flex;gap:6px;align-items:center}
+.pill svg.i{width:18px;height:18px}
+.sumbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.sumbar div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.sumbar span{font-size:12px;color:var(--mut)}.sumbar b{display:block;font-size:20px;color:#4d0f1c;margin-top:2px}
+.note{margin:-4px 2px 12px;color:var(--mut);font-size:14px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:#3d0f1a;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.2s;z-index:60;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1;transform:translateX(-50%)}
+
+/* ---------- desktop ---------- */
+@media (min-width:1024px){
+  #side{transform:none}
+  #drawerBg,.mob{display:none!important}
+  #top{left:var(--side);height:78px;padding:0 28px;gap:12px}
+  #top .ttl{display:block}
+  .srch{display:block}
+  .user{display:flex}
+  #page{left:var(--side);top:78px;padding-bottom:30px}
+  #umenu{top:74px}
+  #bnav{display:none}
+  .sec{left:var(--side);width:calc(100% - var(--side))}
+  .pw{padding:26px 32px}
+  .msrch{display:none}
+  .datep{display:flex}
+  .dash{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:22px;align-items:start}
+  .rcol{display:block}
+  .big{margin-bottom:18px}
+  .bigb{padding:22px 24px}
+  .kpi{flex-direction:row;justify-content:center;gap:14px;padding:22px 12px;text-align:left}
+  .kpi .kv{display:flex;flex-direction:column;gap:4px}
+  .dq{display:grid}.dqi{display:inline}
+  .dq.q5{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:10px}
+  .month{grid-template-columns:auto repeat(4,minmax(0,1fr));align-items:center;padding:18px 24px}
+  .month .mh{grid-column:auto;padding-right:24px;border-right:1px solid #e8cfc9}
+  .month div.m+div.m{border-left:1px solid #e8cfc9}
+  .sumbar{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .mtodo{display:none}
+}
+@media (max-width:1023px){.kpi .kv{display:contents}.kpi .kh svg{display:none}.kpi .kh{flex-direction:column;gap:6px}}
+@media (max-width:440px){.bigb{font-size:17px}.bigb svg.i{width:24px;height:24px}.bigb .pl{width:28px;height:28px}.qgrid{gap:8px}.qt{font-size:13px;min-height:104px;padding:14px 4px 12px}.kpis{gap:8px}.kpi .kl{font-size:12.5px}.bigb{gap:8px;padding:16px 10px}}
 </style>
 </head>
 <body>
-<div id="home" role="main" aria-label="Home"></div>
+<!-- ================= sign-in ================= -->
+<div id="lock" hidden>
+  <svg class="waves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="wg" x1="0" x2="1"><stop offset="0" stop-color="#f3d3c8" stop-opacity="0"/><stop offset=".5" stop-color="#e9b9a8" stop-opacity=".6"/><stop offset="1" stop-color="#f3d3c8" stop-opacity=".1"/></linearGradient></defs>
+    <path d="M0 640 C 300 560, 560 760, 860 690 S 1300 560, 1440 600 L1440 900 L0 900Z" fill="#f7e2dc" opacity=".7"/>
+    <path d="M0 700 C 320 620, 600 820, 900 740 S 1320 620, 1440 660" fill="none" stroke="url(#wg)" stroke-width="2"/>
+    <path d="M0 760 C 360 690, 640 860, 960 800 S 1340 700, 1440 720" fill="none" stroke="#e7b9a6" stroke-opacity=".45" stroke-width="1.4"/>
+    <path d="M900 0 C 1100 120, 1200 60, 1440 180" fill="none" stroke="#efd0c4" stroke-opacity=".7" stroke-width="1.4"/>
+    <path d="M1000 0 C 1180 160, 1300 110, 1440 260" fill="none" stroke="#efd0c4" stroke-opacity=".5" stroke-width="1.2"/></svg>
+  <div class="signin">
+    <div class="brand"><img src="/logo-red.png" alt="Yamie · Legacy 1986"><h2>ORDER &amp; REPAIR DESK</h2><p>Orders · Repairs · Customer Care</p></div>
+    <div class="card" id="box"></div>
+  </div>
+</div>
+
+<!-- ================= app ================= -->
+<div id="app" hidden>
+  <aside id="side">
+    <div class="sbrand"><div class="logoT">YAMIE</div><div class="sub2">CARE DESK</div><div class="tagl">Orders · Repairs · Customer Care</div>
+      <svg class="w" viewBox="0 0 300 46" preserveAspectRatio="none"><path d="M0 30 C 80 0, 160 46, 300 14 L300 46 L0 46Z" fill="#fff9f7"/><path d="M0 30 C 80 0, 160 46, 300 14" fill="none" stroke="#e8b9a4" stroke-width="1.5"/></svg></div>
+    <div id="snav"></div>
+  </aside>
+  <div id="drawerBg" hidden onclick="drawer(false)"></div>
+  <header id="top">
+    <button class="ib mob" onclick="drawer(true)" aria-label="Menu"><svg class="i" style="width:28px;height:28px"><use href="#i-menu"/></svg></button>
+    <div class="ttl" id="ttl">Home</div>
+    <div class="mlogo mob" onclick="nav('home')"><div class="logoT">YAMIE</div><div class="sub2">CARE DESK</div></div>
+    <div class="srch" id="srchD"></div>
+    <button class="ib" onclick="nav('alerts')" aria-label="Alerts"><svg class="i" style="width:27px;height:27px"><use href="#i-bell"/></svg><span class="dot" id="bellDot" hidden></span></button>
+    <button class="user" onclick="umenu()"><span class="av" id="uAv">?</span><b id="uName"></b><svg class="i" style="width:18px;height:18px"><use href="#i-down"/></svg></button>
+  </header>
+  <div id="umenu" hidden></div>
+  <main id="page"></main>
+  <nav id="bnav"></nav>
+</div>
 <iframe class="sec" id="f-orders" title="Orders"></iframe>
 <iframe class="sec" id="f-repairs" title="Repairs"></iframe>
-<div id="boot" hidden>Opening…</div>
-<div id="lock" hidden>
-  <img class="logo" src="/icon-192.png" alt="Yamie Orders &amp; Repairs">
-  <h1>ORDERS &amp; REPAIRS</h1>
-  <div class="ver" id="ver"></div>
-  <div class="box" id="box"></div>
-</div>
+<div class="toast" id="toast"></div>
+
+<!-- line icons -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.3 5.3L3.6 17.4a2 2 0 0 0 2.8 2.8l5.8-5.8a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.4-.4-2.4z"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 15h7M9 19h4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2.2"/><circle cx="19" cy="10" r="2.2"/><path d="M6.5 20a5.5 5.5 0 0 1 11 0M1.5 19a3.6 3.6 0 0 1 5-3.3M22.5 19a3.6 3.6 0 0 0-5-3.3"/></symbol>
+  <symbol id="i-factory" viewBox="0 0 24 24"><path d="M2 21V11l6 3v-3l6 3V5h3v4h3v12z"/><path d="M6 17h1M10 17h1M14 17h1M18 13v4"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11"/><path d="M16 12h5v4h-5a2 2 0 0 1 0-4z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V14h4v6zM10 20V9h4v11zM16 20V4h4v16z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v6M3 7v10l9 4M3 7l9 4 9-4M12 11v10"/><path d="m15 18 2 2 4-4"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3.2 5.6L3 19l1.3-3.6A7 7 0 0 1 4 12z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></symbol>
+</svg>
+
 <script>
 // ======================================================================
-// Yamie Orders & Repairs — shell
+// Yamie Care Desk (Yamie Orders & Repairs) — shell
 // /orders/  = Orders section (Order Desk V3.1), API /api/o/*
 // /repairs/ = Repairs section (Repair Desk V1.8), API /api/r/*
-// Staff log in once here. The token works for both APIs (shared staff list and signing key on the server);
-// the shell hands it to each section through the keys they already use (yod_token, yrd_token).
-// Sections reach the shell through window.parent.YOR: lock, switch section, task counts, the phone bridge.
+// Staff sign in once here (name or mobile + 4-digit PIN). The token works for both APIs (shared staff list and
+// signing key on the server); the shell hands it to each section through the keys they already use (yod_token, yrd_token).
+// Sections reach the shell through window.parent.YOR and send their data with YOR.summary, which feeds the dashboard
+// and the cross-section pages (ready, approvals, follow-ups, customers, payments, calendar, search).
 // ======================================================================
-const SHELL_VERSION = '1.0';
+const SHELL_VERSION = '1.1';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[x]);
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
@@ -125,8 +301,16 @@ const appVer = (() => { try { return N && N.version ? N.version() : ''; } catch 
 const API = (localStorage.getItem('yor_api') || '') + '/api/o/';
 const SECS = { orders: { key: 'o', frame: 'f-orders', src: '/orders/' }, repairs: { key: 'r', frame: 'f-repairs', src: '/repairs/' } };
 const KEY2SEC = { o: 'orders', r: 'repairs' };
+const I = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
+const rs = (n) => (n < 0 ? '−' : '') + '₹' + Math.abs(Math.round(Number(n || 0))).toLocaleString('en-IN');
+const ymdL = (d) => { if (!d) return ''; d = new Date(d); if (isNaN(d)) return ''; d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const todayS = () => ymdL(new Date());
+const dLbl = (s) => new Date(s + 'T12:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' });
+const dShort = (t) => (t ? new Date(t).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '');
+const d10 = (p) => String(p || '').replace(/\D/g, '').slice(-10);
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); }
 
-let tab = 'home';
+let tab = 'home', page = 'home', pageArg = '', stack = [];
 let loggedIn = false, lastAct = Date.now(), autoLock = 20, counts = { o: 0, r: 0 };
 let pendingNew = null, pendingOpen = null, contactSec = 'orders', hT = 0;
 const sum = { o: null, r: null };
@@ -149,77 +333,90 @@ function loadSections(fresh) {
   }
   showTab(tab);
 }
+/** 'home' = the shell's own pages; 'orders' / 'repairs' = that section */
 function showTab(sec) {
   tab = sec;
-  $('home').classList.toggle('on', sec === 'home');
+  document.body.classList.toggle('insec', sec !== 'home');
   for (const s of Object.keys(SECS)) $(SECS[s].frame).classList.toggle('on', s === sec);
-  if (sec === 'home') { renderHome(); $('home').scrollTop = 0; } else try { $(SECS[sec].frame).focus(); } catch (e) { /* ignore */ }
+  drawer(false); $('umenu').hidden = true;
+  if (sec === 'home') render(); else { drawSide(); try { $(SECS[sec].frame).focus(); } catch (e) { /* ignore */ } }
 }
-/** Open a section at a place: { filter }, { id }, { new: 1 } (sections define window.YOR_go) */
+/** Open a section at a place: { filter }, { id }, { new: 1 }, { sub }, { view } (sections define window.YOR_go) */
 function openIn(sec, a) {
   showTab(sec);
   const w = win(sec);
   try { if (w && w.YOR_go) w.YOR_go(a || {}); } catch (e) { /* still loading */ }
 }
 
-// ---------------- login ----------------
-let L = load('yor_loginlist', null), pick = load('yor_lastuser', null), pin = '', mode = 'pin', setupTok = '', setupUser = null;
+// ---------------- sign-in ----------------
+let L = load('yor_loginlist', null), mode = 'pin', setupTok = '';
 function showLock(reason) {
-  loggedIn = false; mode = 'pin'; pin = '';
+  loggedIn = false; mode = 'pin';
   ['yor_token', 'yod_token', 'yrd_token'].forEach((k) => store(k, null));
-  $('lock').hidden = false; $('boot').hidden = true;
-  draw(reason || '');
-  api('login-list').then((d) => { L = d; store('yor_loginlist', d); draw(reason || ''); }).catch(() => draw('Offline — logging in needs the internet'));
+  try { sessionStorage.removeItem('yor_live'); } catch (e) { /* ignore */ }
+  $('lock').hidden = false; $('app').hidden = true;
+  for (const s of Object.keys(SECS)) $(SECS[s].frame).classList.remove('on');
+  drawSignIn(reason || '');
+  api('login-list').then((d) => { L = d; store('yor_loginlist', d); if (mode === 'pin' && $('siWho') && !$('siWho').value && L.setup) $('siWho').value = 'Admin'; drawHint(); }).catch(() => { if ($('siMsg')) $('siMsg').textContent = 'Offline — signing in needs the internet'; });
 }
-function draw(msg) {
-  if (mode !== 'pin') return;
-  if (!L) { $('box').innerHTML = '<div class="msg">Connecting…</div>'; return; }
-  if (!pick || !L.users.find((u) => u.id === pick)) pick = L.users.length === 1 ? L.users[0].id : null;
-  $('box').innerHTML = `<div class="users">${L.users.map((u) => `<button class="${u.id === pick ? 'on' : ''}" onclick="pick='${u.id}';pin='';draw()">${esc(u.name)}</button>`).join('')}</div>
-    ${L.setup ? '<div class="msg" style="margin:0 0 12px">First start: log in as Admin with the PIN set in Netlify (or 1986), then set your own name and PIN.</div>' : ''}
-    <div class="dots">${[0, 1, 2, 3].map((i) => `<i class="${i < pin.length ? 'f' : ''}"></i>`).join('')}</div>
-    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map((k) => k === '' ? '<span></span>' : `<button onclick="key('${k}')">${k}</button>`).join('')}</div>
-    <div class="msg">${esc(msg || '')}</div>`;
+function drawSignIn(msg) {
+  const remember = load('yor_remember', true), who = remember ? load('yor_who', '') : '';
+  $('box').innerHTML = `<h1>Sign In</h1>
+    <div class="fld">${I('user')}<input id="siWho" placeholder="User ID or Mobile" autocomplete="username" autocapitalize="words" value="${esc(who)}"></div>
+    <div class="fld">${I('lock')}<input id="siPin" type="password" inputmode="numeric" maxlength="4" placeholder="Password (4-digit PIN)" autocomplete="current-password"><button type="button" onclick="const p=$('siPin');p.type=p.type==='password'?'text':'password'" aria-label="Show PIN">${I('eye')}</button></div>
+    <div id="siHint"></div>
+    <div class="row2"><label class="chk"><input type="checkbox" id="siRem" ${remember ? 'checked' : ''}>Remember me</label><button class="lnk" type="button" onclick="forgot()">Forgot Password?</button></div>
+    <button class="go" id="siGo" onclick="signIn()">Sign In ${I('right', 'width:22px;height:22px')}</button>
+    <div class="msg" id="siMsg">${esc(msg)}</div>
+    <div class="ver">Yamie Care Desk v${esc(YOR.version)}</div>`;
+  drawHint();
+  $('siPin').addEventListener('keydown', (e) => { if (e.key === 'Enter') signIn(); });
+  $('siPin').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); if (e.target.value.length === 4 && $('siWho').value.trim()) signIn(); });
+  $('siWho').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('siPin').focus(); });
+  setTimeout(() => { try { ($('siWho').value ? $('siPin') : $('siWho')).focus(); } catch (e) { /* ignore */ } }, 60);
 }
-function key(k) {
-  if (!pick) return draw('Tap your name first');
-  if (k === '⌫') pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
-  draw();
-  if (pin.length === 4) login();
+function drawHint() {
+  const h = $('siHint'); if (!h) return;
+  h.innerHTML = L && L.setup ? '<p class="hint">First start: User ID <b>Admin</b>, PIN set in Netlify (or 1986). You will then set your own name and PIN.</p>' : '';
 }
-document.addEventListener('keydown', (e) => {
-  if ($('lock').hidden || mode !== 'pin' || (e.target && e.target.matches && e.target.matches('input'))) return;
-  if (/^[0-9]$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('⌫');
-});
-async function login() {
-  const p = pin;
+function forgot() { $('siMsg').innerHTML = 'Ask your admin to reset your PIN<br><span style="color:var(--mut)">(Orders → More → Staff logins)</span>'; }
+async function signIn() {
+  const who = $('siWho').value.trim(), pin = $('siPin').value.trim();
+  if (!who) { $('siMsg').textContent = 'Enter your name or mobile number'; return; }
+  if (!/^\d{4}$/.test(pin)) { $('siMsg').textContent = 'Enter your 4-digit PIN'; return; }
+  if ($('siGo').disabled) return;
+  $('siGo').disabled = true; $('siMsg').textContent = '';
   try {
-    const r = await api('login', { userId: pick, pin: p });
-    store('yor_lastuser', r.user.id);
+    const r = await api('login', { who, pin });
+    const remember = $('siRem').checked; store('yor_remember', remember); store('yor_who', remember ? who : '');
     if (r.user.mustChange) return firstSetup(r.token, r.user);
     begin(r.token, r.user);
-  } catch (e) { pin = ''; draw(isNet(e) ? 'No internet — cannot log in' : e.message); }
+  } catch (e) { $('siGo').disabled = false; $('siPin').value = ''; $('siMsg').textContent = isNet(e) ? 'No internet — cannot sign in' : e.message; }
 }
 function firstSetup(tok, user) {
-  mode = 'setup'; setupTok = tok; setupUser = user;
-  $('box').innerHTML = `<div class="msg" style="margin:0 0 12px">Set your own name and a new 4-digit PIN. It is the same for Orders and Repairs.</div>
-    <input id="fsName" placeholder="Your name" value="${esc(user.name === 'Admin' ? '' : user.name)}">
-    <input id="fsPin" placeholder="New 4-digit PIN" inputmode="numeric" maxlength="4" type="password">
-    <button class="btn" onclick="saveFirst()">Save &amp; continue</button><div class="msg" id="fsMsg"></div>`;
+  mode = 'setup'; setupTok = tok;
+  $('box').innerHTML = `<h1>Welcome</h1><p class="hint" style="margin:0 0 16px">Set your own name and a new 4-digit PIN. It works for Orders and Repairs.</p>
+    <div class="fld">${I('user')}<input id="fsName" placeholder="Your name" value="${esc(user.name === 'Admin' ? '' : user.name)}"></div>
+    <div class="fld">${I('lock')}<input id="fsPin" placeholder="New 4-digit PIN" inputmode="numeric" maxlength="4" type="password"></div>
+    <button class="go" onclick="saveFirst()">Save &amp; continue ${I('right', 'width:22px;height:22px')}</button><div class="msg" id="fsMsg"></div>`;
 }
 async function saveFirst() {
   const name = $('fsName').value.trim(), p = $('fsPin').value.trim();
   if (!name || !/^\d{4}$/.test(p)) { $('fsMsg').textContent = 'Enter your name and 4 digits'; return; }
-  try { const r = await api('mypin', { pin: p, name, _tok: setupTok }); mode = 'pin'; begin(setupTok, r.user); }
+  try { const r = await api('mypin', { pin: p, name, _tok: setupTok }); mode = 'pin'; store('yor_who', name); begin(setupTok, r.user); }
   catch (e) { $('fsMsg').textContent = isNet(e) ? 'No internet — try again' : e.message; }
 }
 function begin(tok, user) {
   ['yor_token', 'yod_token', 'yrd_token'].forEach((k) => store(k, tok));
   store('yod_lastuser', user.id); store('yrd_lastuser', user.id); store('yor_me', user);
+  try { sessionStorage.setItem('yor_live', '1'); } catch (e) { /* ignore */ }
   loggedIn = true; lastAct = Date.now();
-  $('lock').hidden = true;
+  $('lock').hidden = true; $('app').hidden = false;
+  page = 'home'; pageArg = ''; stack = [];
   loadSections(true);
 }
+const meU = () => (sum.o && { name: sum.o.name, role: sum.o.role }) || load('yor_me', {}) || {};
+const initials = (n) => String(n || '?').trim().split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
 
 // ---------------- API for the sections (window.parent.YOR) ----------------
 function setReminders(k, json) {
@@ -245,7 +442,6 @@ window.YOR = {
   lock(reason) { if (loggedIn || $('lock').hidden) showLock(reason); },
   logout() { showLock(''); },
   show(sec) { if (SECS[sec] || sec === 'home') showTab(sec); },
-  summary(k, d) { sum[k] = d; if (tab === 'home') { clearTimeout(hT); hT = setTimeout(renderHome, 120); } },
   act() { lastAct = Date.now(); },
   ready(k, o) {
     if (k === 'o' && o && o.autoLock != null) autoLock = +o.autoLock || 0;
@@ -253,6 +449,7 @@ window.YOR = {
     if (pendingOpen && pendingOpen[0] === k) { const p = pendingOpen; pendingOpen = null; openFromNative(p); }
     pushCounts();
   },
+  summary(k, d) { sum[k] = d; clearTimeout(hT); hT = setTimeout(() => { if (tab === 'home') render(); else drawSide(); }, 150); },
   count(k, n) { counts[k] = n; pushCounts(); },
   reload() { location.reload(); },
 };
@@ -261,6 +458,7 @@ function pushCounts() {
   // the Home button in each section shows everything waiting (orders + repairs)
   try { wo && wo.YOR_otherCount && wo.YOR_otherCount(counts.o + counts.r); } catch (e) { /* loading */ }
   try { wr && wr.YOR_otherCount && wr.YOR_otherCount(counts.o + counts.r); } catch (e) { /* loading */ }
+  const d = $('bellDot'); if (d) d.hidden = !(counts.o + counts.r);
 }
 
 // one auto-lock for both sections (Orders → More → Settings → Auto-lock; 0 = never)
@@ -270,10 +468,15 @@ setInterval(() => { if (loggedIn && autoLock > 0 && Date.now() - lastAct > autoL
 // ---------------- from the phone (APK) ----------------
 window.onNativeBack = function () {
   if (!$('lock').hidden) return false;
-  if (tab === 'home') return false;
-  const w = win(tab);
-  try { if (w && w.onNativeBack && w.onNativeBack()) return true; } catch (e) { /* ignore */ }
-  showTab('home'); return true;
+  if ($('side').classList.contains('open')) { drawer(false); return true; }
+  if (!$('umenu').hidden) { $('umenu').hidden = true; return true; }
+  if (tab !== 'home') {
+    const w = win(tab);
+    try { if (w && w.onNativeBack && w.onNativeBack()) return true; } catch (e) { /* ignore */ }
+    showTab('home'); return true;
+  }
+  if (page !== 'home') { goBack(); return true; }
+  return false;
 };
 function openFromNative(p) {
   const sec = KEY2SEC[p[0]], id = p[1], w = win(sec);
@@ -289,102 +492,288 @@ window.onNativeOpen = function (ref) {   // "o:<order id>" or "r:<repair no>" fr
 };
 window.onContactPicked = function (r) { const w = win(contactSec); try { if (w && w.onContactPicked) w.onContactPicked(r); } catch (e) { /* ignore */ } };
 
+// ======================================================================
+// Data from the sections
+// ======================================================================
+const OR = () => (sum.o && sum.o.recs) || [];
+const RR = () => (sum.r && sum.r.recs) || [];
+const openO = (o) => ['ord', 'ready'].includes(o.stage) && o.status !== 'hold';
+const openR = (r) => r.status !== 'closed';
+function D() {
+  const t = todayS(), o = OR(), r = RR();
+  return {
+    t, o, r,
+    activeO: o.filter(openO), activeR: r.filter(openR),
+    dueO: o.filter((x) => x.stage === 'ord' && x.status !== 'hold' && (x.promise === t || (x.etd === t && ['vendor', 'production', 'rework'].includes(x.status)))),
+    dueR: r.filter((x) => x.status === 'workshop' && x.due === t),
+    lateO: o.filter((x) => x.late), lateR: r.filter((x) => x.late),
+    readyO: o.filter((x) => x.stage === 'ready'), readyR: r.filter((x) => x.status === 'ready'),
+    apprO: o.filter((x) => ['estimate', 'final'].includes(x.status) || x.noAdvWait),
+    enq: o.filter((x) => x.stage === 'enq' && x.status !== 'hold'),
+  };
+}
+const allTasks = () => [...((sum.o && sum.o.tasks) || []).map((x) => Object.assign({ s: 'o' }, x)), ...((sum.r && sum.r.tasks) || []).map((x) => Object.assign({ s: 'r' }, x))]
+  .sort((a, b) => (a.c === 'r' ? 0 : 1) - (b.c === 'r' ? 0 : 1) || (a.at || 0) - (b.at || 0));
+function taskGroups() {
+  const g = {};
+  allTasks().forEach((x) => { const k = x.g || x.text; (g[k] = g[k] || { k, l: x.gl || x.text, n: 0, red: 0, s: x.s }).n++; if (x.c === 'r') g[k].red++; });
+  return Object.values(g).sort((a, b) => b.red - a.red || b.n - a.n);
+}
+const FU = ['fu-est', 'est-exp', 'est-soon', 'fu-vendor', 'collect', 'late', 'r-delay', 'r-delayinf', 'r-inform', 'r-pickup', 'r-smith'];
 
-// ---------------- Home dashboard ----------------
-// Figures come from the sections themselves (YOR.summary), so they match the sections' own lists and work offline.
-const rs = (n) => '₹' + Math.round(Number(n || 0)).toLocaleString('en-IN');
-const agoT = (t) => { const m = (Date.now() - new Date(t)) / 6e4; return m < 60 ? Math.max(1, Math.round(m)) + ' min ago' : m < 2880 ? Math.round(m / 60) + ' h ago' : Math.floor(m / 1440) + ' days ago'; };
-let todoF = 'all';
-function tile(n, label, sub, cls, act) { return `<button class="tile ${cls || ''}${n ? '' : ' zero'}" onclick="${act}"><b>${n}</b><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`; }
-function renderHome() {
-  if (tab !== 'home') return;
-  const o = sum.o, r = sum.r, me = load('yor_me', {}) || {};
-  const hr = new Date().getHours(), name = ((o && o.name) || me.name || '').split(' ')[0];
-  const rt = (o && o.rates) || {}, hasR = !!rt.k22;
-  const rate = (k, l) => `<div><span>${l}</span><b>${rt[k] ? rs(rt[k]) : '—'}</b></div>`;
-  const oc = o ? o.counts : null, rc = r ? r.counts : null;
-  const waiting = (o ? o.taskN : 0) + (r ? r.taskN : 0);
-  const tasks = [...(o && todoF !== 'r' ? o.tasks.map((x) => Object.assign({ s: 'o' }, x)) : []), ...(r && todoF !== 'o' ? r.tasks.map((x) => Object.assign({ s: 'r' }, x)) : [])]
-    .sort((a, b) => (a.c === 'r' ? 0 : 1) - (b.c === 'r' ? 0 : 1)).slice(0, 10);
-  const pcUrl = o && o.pcUrl;
-  $('home').innerHTML = `<div class="hw">
-    <div class="htop"><img src="/icon-192.png" alt=""><div class="t"><b>Yamie Orders &amp; Repairs</b><small>${esc((o && o.shop) || 'YAMIE FINE JEWELLERY').toUpperCase()}</small></div>
-      <button class="hbtn" onclick="showLock('')" title="Lock / switch user">🔒 ${esc(name || 'Lock')}</button></div>
-    <section class="hero"><div>
-      <div class="d">${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-      <h1>Good ${hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening'}${name ? ', ' + esc(name) : ''}</h1>
-      <div class="s">${waiting ? `<b>${waiting}</b> thing${waiting > 1 ? 's need' : ' needs'} action today` : (o || r) ? 'Everything is on time ✓' : 'Loading…'}</div></div>
-      <div><div class="rates ${hasR ? '' : 'none'}">${rate('k22', '22K')}${rate('k18', '18K')}${rate('k14', '14K')}${rate('k9', '9K')}${rate('pt', 'PT')}</div>
-      <div class="rnote">${hasR ? 'Gold rate per gram · ' + (rt.src === 'kiosk' || /kiosk/i.test(rt.by || '') ? 'kiosk' : 'typed') + (rt.at ? ' · ' + agoT(rt.at) : '') : 'Gold rates not set yet (Orders → More → Gold rates)'}</div></div>
-    </section>
-    <div class="qa">
-      <button class="p" ${o && o.canNew ? '' : 'disabled'} onclick="openIn('orders',{new:1})"><i>＋</i>New enquiry</button>
-      <button class="p" ${r && r.canNew ? '' : 'disabled'} onclick="openIn('repairs',{new:1})"><i>＋</i>New repair</button>
-      <button onclick="openIn('orders',{})"><i>📋</i>Orders</button>
-      <button onclick="openIn('repairs',{})"><i>🛠</i>Repairs</button>
-      ${pcUrl ? `<button onclick="openPC()"><i>🏷</i>Price Check</button>` : ''}
-      ${o && o.grand ? `<button onclick="openIn('orders',{grand:1})"><i>📦</i>Grand orders</button>` : ''}
-    </div>
-    <div class="cols">
-      <section class="panel"><div class="ph"><h2>Orders</h2><span class="tag">${oc ? oc.ord + ' IN PROGRESS' : ''}</span><button onclick="openIn('orders',{filter:'all'})">All ›</button></div>
-        ${oc ? `<div class="tiles">
-          ${tile(oc.enq, 'Enquiries', oc.pc ? oc.pc + ' new from Price Check' : 'to quote', '', "openIn('orders',{filter:'enq'})")}
-          ${tile(oc.estimate, 'Awaiting approval', 'estimate sent', 'gold', "openIn('orders',{filter:'estimate'})")}
-          ${tile(oc.approved, 'Advance / confirm', 'approved by customer', '', "openIn('orders',{filter:'approved'})")}
-          ${tile(oc.vendorq, 'With vendor', 'in production', '', "openIn('orders',{filter:'vendorq'})")}
-          ${tile(oc.qcq, 'QC & final price', 'received in store', '', "openIn('orders',{filter:'qcq'})")}
-          ${tile(oc.ready, 'Ready', 'customer to collect', 'green', "openIn('orders',{filter:'ready'})")}
-          ${tile(oc.overdue, 'Overdue', 'promise or ETD passed', oc.overdue ? 'red' : '', "openIn('orders',{filter:'overdue'})")}
-          ${tile(o.taskN, 'To do', 'reminders', o.taskN ? 'gold' : '', "openIn('orders',{})")}
-        </div>${o.money ? `<div class="money"><div><span>OPEN ORDER VALUE</span><b>${rs(o.money.open)}</b></div><div><span>BALANCE TO COLLECT</span><b>${rs(o.money.due)}</b></div></div>` : ''}` : '<div class="loading">Loading orders…</div>'}
-      </section>
-      <section class="panel"><div class="ph"><h2>Repairs</h2><span class="tag">${rc ? rc.open + ' OPEN' : ''}</span><button onclick="openIn('repairs',{filter:'active'})">All ›</button></div>
-        ${rc ? `<div class="tiles">
-          ${tile(rc.received, 'Awaiting smith', 'received, not issued', '', "openIn('repairs',{filter:'received'})")}
-          ${tile(rc.workshop, 'At workshop', 'with smiths', '', "openIn('repairs',{filter:'workshop'})")}
-          ${tile(rc.smithLate, 'Smith overdue', 'past due date', rc.smithLate ? 'red' : '', "openIn('repairs',{filter:'alerts'})")}
-          ${tile(rc.back, 'QC due', 'back from smith', 'gold', "openIn('repairs',{filter:'back'})")}
-          ${tile(rc.ready, 'Ready for pickup', 'customer to collect', 'green', "openIn('repairs',{filter:'ready'})")}
-          ${tile(rc.notInformed, 'Not informed', 'call / WhatsApp customer', rc.notInformed ? 'red' : '', "openIn('repairs',{filter:'ready'})")}
-          ${tile(r.taskN, 'Reminders', 'need action', r.taskN ? 'gold' : '', "openIn('repairs',{filter:'alerts'})")}
-          ${tile(rc.open, 'All open', 'not delivered yet', '', "openIn('repairs',{filter:'active'})")}
-        </div>` : '<div class="loading">Loading repairs…</div>'}
-      </section>
-      <section class="panel"><div class="ph"><h2>Today</h2></div>
-        <div class="today">
-          <div><span>New enquiries</span><b>${o ? o.today.enq : '—'}</b></div>
-          <div><span>Orders confirmed</span><b>${o ? o.today.confirmed : '—'}</b></div>
-          <div><span>Repairs received</span><b>${r ? r.today.received : '—'}</b></div>
-          <div><span>Repairs delivered</span><b>${r ? r.today.delivered : '—'}</b></div>
-          ${o && o.canMoney ? `<div><span>Order payments</span><b>${rs(o.today.paid)}</b></div>` : ''}
-          ${r && r.today.collected != null ? `<div><span>Repair collections</span><b>${rs(r.today.collected)}</b></div>` : ''}
-        </div>
-      </section>
-      <section class="panel todoP"><div class="ph"><h2>Needs action</h2><span class="tag">${waiting || ''}</span></div>
-        <div class="seg">${[['all', 'All'], ['o', 'Orders' + (o ? ' ' + o.taskN : '')], ['r', 'Repairs' + (r ? ' ' + r.taskN : '')]].map(([k, l]) => `<button class="${todoF === k ? 'on' : ''}" onclick="todoF='${k}';renderHome()">${l}</button>`).join('')}</div>
-        <div class="todo">${tasks.length ? tasks.map((t) => `<button class="trow" onclick="openIn('${t.s === 'o' ? 'orders' : 'repairs'}',{id:'${esc(t.id)}'})"><i class="${t.c === 'r' ? 'r' : t.c === 'g' ? 'g' : ''}"></i><div><b>${esc(t.text)}</b><small>${esc(t.sub)}</small></div><em class="${t.s}">${t.s === 'o' ? 'ORDER' : 'REPAIR'}</em></button>`).join('') : `<div class="empty">${o || r ? '✓ Nothing waiting' : 'Loading…'}</div>`}</div>
-      </section>
-    </div>
-  </div>`;
+// rows
+function rowO(x, right) {
+  return `<button class="li" onclick="openIn('orders',{id:'${esc(x.id)}'})"><span class="ic">${I('bag')}</span><span class="tx"><b>${esc(x.cust || 'Customer')} · ${esc(x.ref)}</b><small>${esc(x.items)} · ${esc(x.st)}</small></span><span class="rt">${right != null ? right : x.val ? rs(x.val) : ''}<i class="tag">ORDER</i></span></button>`;
 }
-function openPC() {
-  const u = sum.o && sum.o.pcUrl; if (!u) return;
-  try { if (N && N.openUrl) return N.openUrl(u); } catch (e) { /* ignore */ }
-  window.open(u, '_blank', 'noopener');
+function rowR(x, right) {
+  return `<button class="li" onclick="openIn('repairs',{id:'${esc(x.id)}'})"><span class="ic r">${I('wrench')}</span><span class="tx"><b>${esc(x.cust || 'Customer')} · ${esc(x.id)}</b><small>${esc(x.item)} · ${esc(x.st)}${x.smith && x.status === 'workshop' ? ' · ' + esc(x.smith) : ''}</small></span><span class="rt">${right != null ? right : x.price ? rs(x.price) : ''}<i class="tag r">REPAIR</i></span></button>`;
 }
-setInterval(() => { if (tab === 'home' && loggedIn) renderHome(); }, 60000);
+function rowT(x) {
+  return `<button class="li" onclick="openIn('${x.s === 'o' ? 'orders' : 'repairs'}',{id:'${esc(x.id)}'})"><span class="ic ${x.s}">${I(x.c === 'r' ? 'alert' : 'clock')}</span><span class="tx"><b>${esc(x.text)}</b><small>${esc(x.sub)}</small></span><span class="rt"><i class="tag ${x.s === 'r' ? 'r' : ''}${x.c === 'r' ? ' red' : ''}">${x.s === 'o' ? 'ORDER' : 'REPAIR'}</i></span></button>`;
+}
+const listOf = (rows, empty) => (rows.length ? `<div class="list">${rows.join('')}</div>` : `<div class="list"><div class="empty">${empty || 'Nothing here'}</div></div>`);
+
+// ======================================================================
+// Navigation
+// ======================================================================
+const NAV = [['home', 'Home', 'home'], ['orders', 'Orders', 'bag'], ['repairs', 'Repairs', 'wrench'], ['enq', 'Enquiries & Quotes', 'doc'], ['customers', 'Customers', 'users'],
+  ['vendors', 'Vendors & Workshops', 'factory'], ['payments', 'Payments', 'wallet'], ['reports', 'Reports', 'chart'], ['calendar', 'Job Calendar', 'cal']];
+const TITLES = { home: 'Home', alerts: 'Alerts & Reminders', ready: 'Ready for Delivery', approvals: 'Pending Approvals', followups: 'Follow-ups', customers: 'Customers', customer: 'Customer',
+  payments: 'Advances & Payments', calendar: 'Job Calendar', vendors: 'Vendors & Workshops', reports: 'Reports', settings: 'Settings', more: 'More', search: 'Search', due: 'Due Today', overdue: 'Overdue', active: 'Active Jobs' };
+function nav(k, arg) {
+  if (k === 'orders') return openIn('orders', { filter: 'all' });
+  if (k === 'repairs') return openIn('repairs', { filter: 'active' });
+  if (k === 'enq') return openIn('orders', { filter: 'enq' });
+  if (k === 'home') stack = []; else if (tab === 'home' && (page !== k || pageArg !== (arg || ''))) stack.push([page, pageArg]);
+  page = k; pageArg = arg || '';
+  if (tab !== 'home') showTab('home'); else { drawer(false); render(); }
+  $('page').scrollTop = 0;
+}
+function goBack() { const p = stack.pop() || ['home', '']; page = p[0]; pageArg = p[1]; render(); }
+function drawer(open) { $('side').classList.toggle('open', !!open); $('drawerBg').hidden = !open; }
+function drawSide() {
+  const cur = tab === 'orders' ? 'orders' : tab === 'repairs' ? 'repairs' : page;
+  $('snav').innerHTML = NAV.map(([k, l, ic]) => `<button class="nv ${cur === k ? 'on' : ''}" onclick="nav('${k}')">${I(ic)}${esc(l)}</button>`).join('') +
+    `<div class="nsep"></div><button class="nv ${cur === 'settings' ? 'on' : ''}" onclick="nav('settings')">${I('gear')}Settings</button><button class="nv" onclick="showLock('')">${I('lock')}Lock / switch user</button>`;
+  $('bnav').innerHTML = [['home', 'Home', 'home'], ['orders', 'Orders', 'bag'], ['repairs', 'Repairs', 'wrench'], ['customers', 'Customers', 'users'], ['more', 'More', 'dots']]
+    .map(([k, l, ic]) => `<button class="${cur === k || (k === 'more' && !['home', 'orders', 'repairs', 'customers', 'customer'].includes(cur)) || (k === 'customers' && cur === 'customer') ? 'on' : ''}" onclick="nav('${k}')">${I(ic, 'width:26px;height:26px')}${l}</button>`).join('');
+  const u = meU(); $('uAv').textContent = initials(u.name); $('uName').textContent = u.name || '';
+  $('ttl').textContent = TITLES[page] || 'Home';
+  pushCounts();
+}
+function umenu() {
+  const m = $('umenu'); if (!m.hidden) { m.hidden = true; return; }
+  const u = meU();
+  m.innerHTML = `<div style="padding:10px 12px 8px;font-size:13px;color:var(--mut)">${esc(u.name || '')} · ${esc(u.role || '')}</div>
+    <button onclick="$('umenu').hidden=true;openIn('orders',{sub:'pin'})">${I('lock')}Change my PIN</button>
+    <button onclick="$('umenu').hidden=true;nav('settings')">${I('gear')}Settings</button>
+    <button onclick="showLock('')">${I('user')}Lock / switch user</button>`;
+  m.hidden = false;
+}
+document.addEventListener('click', (e) => {
+  if (!$('umenu').hidden && !e.target.closest('#umenu,.user')) $('umenu').hidden = true;
+  if (!e.target.closest('.srch,.msrch')) document.querySelectorAll('.sres').forEach((x) => x.remove());
+});
+
+// ---------------- search ----------------
+function searchBox(id) {
+  return `<div class="sbox">${I('search')}<input id="${id}" placeholder="Search by job ID, customer, mobile or SKU" autocomplete="off" oninput="liveSearch(this)" onkeydown="if(event.key==='Enter'&&this.value.trim()){nav('search',this.value.trim())}">${id === 'qM' ? I('scan', 'color:var(--red)') : ''}</div>`;
+}
+function searchAll(q) {
+  q = String(q || '').trim().toLowerCase(); if (!q) return [];
+  const dq = q.replace(/\D/g, ''), hit = (s) => String(s || '').toLowerCase().includes(q);
+  const o = OR().filter((x) => hit(x.ref) || hit(x.id) || hit(x.cust) || hit(x.keys) || hit(x.items) || (dq.length >= 4 && d10(x.phone).includes(dq))).map((x) => ['o', x]);
+  const r = RR().filter((x) => hit(x.id) || hit(x.ys) || hit(x.cust) || hit(x.item) || (dq.length >= 4 && d10(x.phone).includes(dq))).map((x) => ['r', x]);
+  return [...o, ...r];
+}
+function liveSearch(inp) {
+  const host = inp.closest('.srch,.msrch'); host.querySelectorAll('.sres').forEach((x) => x.remove());
+  const q = inp.value.trim(); if (!q) return;
+  const res = searchAll(q), d = document.createElement('div'); d.className = 'sres';
+  d.innerHTML = res.length ? res.slice(0, 7).map(([s, x]) => (s === 'o' ? rowO(x) : rowR(x))).join('') + (res.length > 7 ? `<button class="li" onclick="nav('search',${esc(JSON.stringify(q))})"><span class="tx"><b style="color:var(--red)">See all ${res.length} results</b></span></button>` : '') : '<div class="empty">No match</div>';
+  host.appendChild(d);
+}
+
+// ======================================================================
+// Pages
+// ======================================================================
+function render() {
+  if (tab !== 'home' || $('app').hidden) return;
+  drawSide();
+  if (!$('srchD').firstChild) $('srchD').innerHTML = searchBox('qD');
+  const fn = { home: pHome, alerts: pAlerts, ready: pReady, approvals: pAppr, followups: pFollow, customers: pCustomers, customer: pCustomer, payments: pPayments, calendar: pCalendar,
+    vendors: pVendors, reports: pReports, settings: pSettings, more: pMore, search: pSearch, due: pDue, overdue: pOverdue, active: pActive }[page] || pHome;
+  const ae = document.activeElement, keepId = ae && ae.closest && ae.closest('#page') && ae.id, keepV = keepId ? ae.value : null;
+  $('page').innerHTML = `<div class="pw">${page === 'home' ? '' : `<div class="pt"><button class="back" onclick="goBack()" aria-label="Back">${I('left')}</button><h1>${esc(TITLES[page] || '')}</h1></div>`}${fn()}</div>`;
+  if (keepId && $(keepId)) { const el = $(keepId); el.value = keepV; el.focus(); try { el.setSelectionRange(keepV.length, keepV.length); } catch (e) { /* ignore */ } }
+}
+const loading = () => !sum.o && !sum.r;
+
+function pHome() {
+  const d = D(), u = meU(), o = sum.o, r = sum.r, hr = new Date().getHours();
+  const first = (u.name || '').split(' ')[0], nm = first ? first[0].toUpperCase() + first.slice(1) : '';
+  const shop = (o && o.shop) || 'Yamie Fine Jewellery';
+  const groups = taskGroups(), tasksN = allTasks().length;
+  const money = (o && o.canMoney) || (r && r.canMoney);
+  const mS = d.t.slice(0, 8) + '01';
+  const mO = d.o.filter((x) => ymdL(x.created) >= mS), mR = d.r.filter((x) => ymdL(x.created) >= mS);
+  const mOv = d.o.filter((x) => x.conf && ymdL(x.conf) >= mS).reduce((s, x) => s + (x.val || 0), 0);
+  const mRv = d.r.filter((x) => x.closedAt && ymdL(x.closedAt) >= mS).reduce((s, x) => s + (x.paid || 0), 0);
+  const fuN = allTasks().filter((x) => FU.includes(x.g)).length;
+  const kpi = (n, l, ic, k, red) => `<button class="kpi ${red && n ? 'red' : ''}" onclick="nav('${k}')"><span class="kh">${I(ic, 'width:34px;height:34px;color:#a6646c;stroke-width:1.4')}<span class="kv"><b>${String(n).padStart(2, '0')}</b><span class="kl">${l}</span></span></span></button>`;
+  const qt = (l, ic, act, n) => `<button class="qt" onclick="${act}">${I(ic)}<span>${l}</span>${n ? `<em>${n}</em>` : ''}</button>`;
+  const todo = `<div class="panel"><div class="ph"><h3>Today's Tasks</h3><button class="va" onclick="nav('alerts')">View All ${I('right', 'width:18px;height:18px')}</button></div>
+      ${groups.length ? groups.slice(0, 5).map((g) => `<button class="tk" onclick="nav('alerts',${esc(JSON.stringify(g.k))})"><span class="bx ${g.red ? 'r' : ''}"></span><span>${esc(g.l)} – ${g.n} ${g.n > 1 ? 'items' : 'item'}</span></button>`).join('') : `<div class="empty">${loading() ? 'Loading…' : '✓ Nothing waiting today'}</div>`}</div>`;
+  const alerts = `<div class="panel"><div class="ph"><h3>${I('bell', 'width:26px;height:26px;color:#7a2a36')}Alerts &amp; Reminders</h3><button class="va" onclick="nav('alerts')">View All ${I('right', 'width:18px;height:18px')}</button></div>
+      <button class="al" onclick="nav('overdue')">${I('alert', 'color:#d9a441')}<span class="t"><b>${d.lateO.length + d.lateR.length}</b> overdue jobs</span>${I('right', 'width:18px;height:18px;color:#555')}</button>
+      <button class="al g" onclick="nav('ready')">${I('box', 'color:#3f8a5a')}<span class="t"><b>${d.readyO.length + d.readyR.length}</b> items ready for collection</span>${I('right', 'width:18px;height:18px;color:#555')}</button>
+      <button class="al b" onclick="nav('approvals')">${I('clock')}<span class="t"><b>${d.apprO.length}</b> approvals pending</span>${I('right', 'width:18px;height:18px;color:#555')}</button></div>`;
+  return `<div class="dash"><div>
+    <div class="greet"><div class="gx"><h1>Good ${hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : 'Evening'}${nm ? ', ' + esc(nm) : ''}</h1><p>${esc(shop)} · Kadavanthra<span class="dqi">, Kochi</span></p></div>
+      <div class="datep">${I('cal', 'color:var(--red)')}${new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</div></div>
+    <div class="msrch">${searchBox('qM')}</div>
+    <div class="big">
+      <button class="bigb o" ${o && o.canNew ? '' : 'disabled'} onclick="openIn('orders',{new:1})">${I('bag')}<span>New Order</span><i class="pl">${I('plus')}</i></button>
+      <button class="bigb r" ${r && r.canNew ? '' : 'disabled'} onclick="openIn('repairs',{new:1})">${I('wrench')}<span>New Repair</span><i class="pl">${I('plus')}</i></button>
+    </div>
+    <div class="sech mob"><h2>Today's Workspace</h2><button class="va" onclick="nav('alerts')">View All ${I('right', 'width:18px;height:18px')}</button></div>
+    <div class="kpis">${kpi(d.activeO.length, 'Active Orders', 'bag', 'active', 0)}${kpi(d.activeR.length, 'Active Repairs', 'wrench', "active','r", 0)}${kpi(d.dueO.length + d.dueR.length, 'Due Today', 'cal', 'due', 0)}${kpi(d.lateO.length + d.lateR.length, 'Overdue', 'alert', 'overdue', 1)}</div>
+    <div class="mtodo" style="margin-top:16px">${tasksN ? todo : ''}</div>
+    <div class="sech"><h2>Quick Access</h2></div>
+    <div class="qgrid mob">
+      ${qt('Orders', 'bag', "nav('orders')")}${qt('Repairs', 'wrench', "nav('repairs')")}${qt('Enquiries &amp; Quotes', 'doc', "nav('enq')", d.enq.length)}${qt('Ready for Delivery', 'box', "nav('ready')", d.readyO.length + d.readyR.length)}
+      ${qt('Pending Approvals', 'clip', "nav('approvals')", d.apprO.length)}${qt('Follow-ups', 'chat', "nav('followups')", fuN)}${qt('Customers', 'users', "nav('customers')")}${qt('Vendors &amp; Workshops', 'factory', "nav('vendors')")}
+      ${qt('Advances &amp; Payments', 'wallet', "nav('payments')")}${qt('Reports', 'chart', "nav('reports')")}${qt('Job Calendar', 'cal', "nav('calendar')")}${qt('Settings', 'gear', "nav('settings')")}
+    </div>
+    <div class="qgrid dq">${qt('Enquiries &amp; Quotes', 'doc', "nav('enq')", d.enq.length)}${qt('Ready for Delivery', 'box', "nav('ready')", d.readyO.length + d.readyR.length)}${qt('Pending Approvals', 'clip', "nav('approvals')", d.apprO.length)}${qt('Follow-ups', 'chat', "nav('followups')", fuN)}</div>
+    <div class="qgrid dq q5">${qt('Customers', 'users', "nav('customers')")}${qt('Vendors &amp; Workshops', 'factory', "nav('vendors')")}${qt('Advances &amp; Payments', 'wallet', "nav('payments')")}${qt('Reports', 'chart', "nav('reports')")}${qt('Job Calendar', 'cal', "nav('calendar')")}</div>
+    <div class="mtodo" style="margin-top:16px">${tasksN ? '' : todo + '<div style="height:14px"></div>'}${alerts}</div>
+    <div class="month">
+      <div class="mh">${I('chart')}This Month</div>
+      <div class="m"><b>${mO.length}</b><span>Total Orders</span></div>
+      <div class="m"><b>${mR.length}</b><span>Total Repairs</span></div>
+      ${money ? `<div class="m"><b>${rs(mOv)}</b><span>Order Value</span></div><div class="m"><b>${rs(mRv)}</b><span>Repair Value</span></div>` : ''}
+    </div>
+  </div>
+  <div class="rcol">${todo}<div style="height:14px"></div>${alerts}</div></div>`;
+}
+function pAlerts() {
+  const g = taskGroups(), ts = allTasks().filter((x) => !pageArg || (x.g || x.text) === pageArg);
+  return `<div class="chips"><button class="chip ${!pageArg ? 'on' : ''}" onclick="pageArg='';render()">All ${allTasks().length}</button>${g.map((x) => `<button class="chip ${pageArg === x.k ? 'on' : ''}" onclick="pageArg=${esc(JSON.stringify(x.k))};render()">${esc(x.l)} ${x.n}</button>`).join('')}</div>
+    ${listOf(ts.map(rowT), loading() ? 'Loading…' : '✓ Nothing waiting')}`;
+}
+function pReady() {
+  const d = D();
+  return listOf([...d.readyO.map((x) => rowO(x, x.bal ? 'Due ' + rs(x.bal) : 'Paid')), ...d.readyR.map((x) => rowR(x, x.informed ? 'Informed ' + dShort(x.informed) : '<b style="color:#b3261e">Not informed</b>'))], 'Nothing ready for collection');
+}
+function pAppr() {
+  const d = D(), lab = (x) => (x.noAdvWait ? 'Admin: confirm without advance' : x.status === 'final' ? 'Manager: approve final price' : 'Customer: approve estimate');
+  return `<p class="note">Estimates waiting for the customer, final prices waiting for a manager, and no-advance requests waiting for the admin.</p>` +
+    listOf(d.apprO.map((x) => rowO(x, `<span style="font-size:12px">${esc(lab(x))}</span>`)), 'No approvals pending');
+}
+function pFollow() { return `<p class="note">Estimates to chase, vendors and smiths to follow up, customers to call.</p>` + listOf(allTasks().filter((x) => FU.includes(x.g)).map(rowT), '✓ No follow-ups due'); }
+function pDue() { const d = D(); return listOf([...d.dueO.map((x) => rowO(x, x.promise === d.t ? 'Promise today' : 'Vendor ETD today')), ...d.dueR.map((x) => rowR(x, 'Smith due today'))], 'Nothing due today'); }
+function pOverdue() {
+  const d = D();
+  return listOf([...d.lateO.map((x) => rowO(x, `<b style="color:#b3261e">${x.promise && x.promise < d.t ? 'Promise ' + dShort(x.promise + 'T12:00') : 'ETD ' + dShort(x.etd + 'T12:00')}</b>`)), ...d.lateR.map((x) => rowR(x, `<b style="color:#b3261e">Due ${dShort(x.due + 'T12:00')}</b>`))], '✓ Nothing overdue');
+}
+function pActive() {
+  const d = D();
+  return `<div class="chips"><button class="chip ${pageArg !== 'r' ? 'on' : ''}" onclick="pageArg='';render()">Orders ${d.activeO.length}</button><button class="chip ${pageArg === 'r' ? 'on' : ''}" onclick="pageArg='r';render()">Repairs ${d.activeR.length}</button></div>` +
+    (pageArg === 'r' ? listOf(d.activeR.map((x) => rowR(x)), 'No open repairs') : listOf(d.activeO.map((x) => rowO(x)), 'No orders in progress'));
+}
+function custMap() {
+  const m = new Map();
+  const add = (s, x) => {
+    const k = d10(x.phone) || 'n:' + String(x.cust || '').trim().toLowerCase(); if (k === 'n:') return;
+    const c = m.get(k) || { k, name: x.cust, phone: x.phone, o: [], r: [], last: 0 };
+    c[s].push(x); const t = s === 'o' ? x.upd || x.created : new Date(x.created).getTime() || 0; if (t > c.last) { c.last = t; c.name = x.cust || c.name; }
+    m.set(k, c);
+  };
+  OR().forEach((x) => add('o', x)); RR().forEach((x) => add('r', x));
+  return [...m.values()].sort((a, b) => b.last - a.last);
+}
+function pCustomers() {
+  const q = (pageArg || '').toLowerCase(), qd = q.replace(/\D/g, ''), all = custMap();
+  const list = all.filter((c) => !q || String(c.name).toLowerCase().includes(q) || (qd.length >= 3 && d10(c.phone).includes(qd)));
+  return `<div class="sbox" style="margin-bottom:12px">${I('search')}<input id="qC" placeholder="Search customer name or mobile" value="${esc(pageArg)}" oninput="pageArg=this.value;clearTimeout(window._cq);window._cq=setTimeout(render,250)"></div>
+    <p class="note">${all.length} customers from orders and repairs</p>` +
+    listOf(list.slice(0, 300).map((c) => `<button class="li" onclick="nav('customer',${esc(JSON.stringify(c.k))})"><span class="av" style="width:40px;height:40px;font-size:13px">${esc(initials(c.name))}</span><span class="tx"><b>${esc(c.name || 'Customer')}</b><small>${esc(c.phone || '')}</small></span><span class="rt"><span>${c.o.length ? c.o.length + ' order' + (c.o.length > 1 ? 's' : '') : ''}${c.o.length && c.r.length ? ' · ' : ''}${c.r.length ? c.r.length + ' repair' + (c.r.length > 1 ? 's' : '') : ''}</span><span style="font-size:11.5px;color:var(--mut)">${c.last ? dShort(c.last) : ''}</span></span></button>`), loading() ? 'Loading…' : 'No customers found');
+}
+function pCustomer() {
+  const c = custMap().find((x) => x.k === pageArg); if (!c) return '<div class="empty">Customer not found</div>';
+  const ph = d10(c.phone);
+  return `<div class="ccard"><span class="av">${esc(initials(c.name))}</span><div><b>${esc(c.name || 'Customer')}</b><small>${esc(c.phone || '')}</small></div>
+      ${ph ? `<div class="acts"><button class="pill" onclick="ext('tel:${ph}')">${I('phone')}Call</button><button class="pill" onclick="ext('https://wa.me/91${ph}')">${I('chat')}WhatsApp</button></div>` : ''}</div>
+    <div class="sech" style="margin-top:4px"><h2>Orders (${c.o.length})</h2></div>${listOf(c.o.map((x) => rowO(x)), 'No orders')}
+    <div class="sech"><h2>Repairs (${c.r.length})</h2></div>${listOf(c.r.map((x) => rowR(x)), 'No repairs')}`;
+}
+function ext(u) { try { if (N && N.openUrl) return N.openUrl(u); } catch (e) { /* ignore */ } if (/^tel:/.test(u)) location.href = u; else window.open(u, '_blank', 'noopener'); }
+function pPayments() {
+  const o = sum.o; if (!o) return '<div class="empty">Loading…</div>';
+  if (!o.canMoney && !o.canVerify) return `<div class="list"><div class="empty">Payments need the Reports or Verify permission.<br>Open an order to record a payment.</div></div>`;
+  const t = todayS(), ps = o.pays, un = ps.filter((p) => !p.ok), today = ps.filter((p) => ymdL(p.at) === t);
+  const mS = t.slice(0, 8) + '01', month = ps.filter((p) => ymdL(p.at) >= mS);
+  const bal = OR().filter(openO).reduce((s, x) => s + (x.bal || 0), 0);
+  const rowP = (p) => `<button class="li" onclick="openIn('orders',{id:'${esc(p.id)}'})"><span class="ic">${I('wallet')}</span><span class="tx"><b>${esc(p.cust)} · ${esc(p.ref)}</b><small>${esc(p.kind)}${p.mode ? ' · ' + esc(p.mode) : ''}${p.at ? ' · ' + new Date(p.at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''}${p.by ? ' · ' + esc(p.by) : ''}</small></span><span class="rt"><b>${rs(p.amt)}</b><i class="tag ${p.ok ? 'g' : 'red'}">${p.ok ? 'VERIFIED' : 'TO VERIFY'}</i></span></button>`;
+  const rToday = RR().filter((x) => x.closedAt && ymdL(x.closedAt) === t);
+  return `<div class="sumbar"><div><span>Received today</span><b>${rs(today.reduce((s, p) => s + p.amt, 0))}</b></div><div><span>This month</span><b>${rs(month.reduce((s, p) => s + p.amt, 0))}</b></div>
+      <div><span>To verify</span><b>${un.length}</b></div><div><span>Balance to collect</span><b>${rs(bal)}</b></div></div>
+    ${un.length ? `<div class="sech" style="margin-top:6px"><h2>To verify</h2></div>${listOf(un.map(rowP))}` : ''}
+    <div class="sech"><h2>Recent order payments</h2></div>${listOf(ps.filter((p) => p.ok).slice(0, 60).map(rowP), 'No payments yet')}
+    ${sum.r && sum.r.canMoney ? `<div class="sech"><h2>Repair collections today</h2></div>${listOf(rToday.map((x) => rowR(x, rs(x.paid))), 'None today')}` : ''}`;
+}
+function pCalendar() {
+  const t = todayS(), ev = [];
+  OR().filter((x) => x.stage === 'ord' && x.status !== 'hold').forEach((x) => {
+    if (x.promise) ev.push({ d: x.promise, h: rowO(x, 'Promise date') });
+    if (x.etd && ['vendor', 'production', 'rework'].includes(x.status)) ev.push({ d: x.etd, h: rowO(x, 'Vendor ETD' + (x.vendor ? ' · ' + esc(x.vendor) : '')) });
+  });
+  RR().filter((x) => x.status === 'workshop' && x.due).forEach((x) => ev.push({ d: x.due, h: rowR(x, 'Smith due') }));
+  const by = {}; ev.forEach((e) => (by[e.d] = by[e.d] || []).push(e.h));
+  const days = Object.keys(by).sort(), late = days.filter((d) => d < t), next = days.filter((d) => d >= t);
+  return `<p class="note">Promise dates, vendor ETDs and smith due dates.</p>` +
+    (late.length ? `<div class="day late">Overdue</div>${listOf(late.flatMap((d) => by[d]))}` : '') +
+    (next.length ? next.map((d) => `<div class="day">${d === t ? 'Today · ' : ''}${dLbl(d)}</div>${listOf(by[d])}`).join('') : `<div class="list"><div class="empty">${loading() ? 'Loading…' : 'No dates ahead'}</div></div>`);
+}
+function chooser(items) {
+  return `<div class="list">${items.filter(Boolean).map(([t, s, ic, act, cls]) => `<button class="li" onclick="${act}"><span class="ic ${cls || ''}">${I(ic)}</span><span class="tx"><b>${t}</b><small>${s}</small></span>${I('right', 'width:18px;height:18px;color:#aaa')}</button>`).join('')}</div>`;
+}
+function pVendors() {
+  return chooser([['Order vendors', 'Makers for customer orders · contacts', 'factory', "openIn('orders',{sub:'vendors'})"], ['Repair smiths', 'Workshops for repairs · phone and speciality', 'wrench', "openIn('repairs',{sub:'smiths'})", 'r'],
+    sum.o && sum.o.grand ? ['Grand orders', 'Vendor orders for Grand Jewellers', 'box', "openIn('orders',{grand:1})"] : null]);
+}
+function pReports() {
+  return chooser([['Order reports', 'Enquiries, conversions, values, vendors · CSV', 'chart', "openIn('orders',{view:'reports'})"], ['Repair reports', 'Received, delivered, smith charges, margin · CSV', 'chart', "openIn('repairs',{view:'reports'})", 'r'],
+    ['Payments', 'Order payments and repair collections', 'wallet', "nav('payments')"]]);
+}
+function pSettings() {
+  return chooser([['Orders settings', 'Gold rates, pricing & policy, staff, permissions, reminders, backup', 'gear', "openIn('orders',{view:'more'})"], ['Repairs settings', 'Services, smiths, staff, permissions, backup', 'gear', "openIn('repairs',{view:'more'})", 'r'],
+    ['Change my PIN', 'Same PIN for Orders and Repairs', 'lock', "openIn('orders',{sub:'pin'})"], ['Lock / switch user', 'Back to the sign-in page', 'user', "showLock('')"]]) +
+    `<p style="text-align:center;color:var(--mut);font-size:12px;margin-top:16px">Yamie Care Desk v${esc(YOR.version)}</p>`;
+}
+function pMore() {
+  return chooser([['Enquiries &amp; Quotes', 'Orders section', 'doc', "nav('enq')"], ['Ready for Delivery', 'Orders and repairs to collect', 'box', "nav('ready')"], ['Pending Approvals', 'Estimates, final prices, no-advance', 'clip', "nav('approvals')"],
+    ['Follow-ups', 'Customers, vendors and smiths', 'chat', "nav('followups')"], ['Vendors &amp; Workshops', 'Order vendors, repair smiths', 'factory', "nav('vendors')"], ['Advances &amp; Payments', 'Order payments, repair collections', 'wallet', "nav('payments')"],
+    ['Reports', 'Orders and repairs', 'chart', "nav('reports')"], ['Job Calendar', 'Promise, ETD and smith dates', 'cal', "nav('calendar')"], sum.o && sum.o.pcUrl ? ['Price Check', 'Open the Price Check app', 'tag', `ext(${esc(JSON.stringify(sum.o.pcUrl))})`] : null,
+    ['Settings', 'Orders and repairs settings, PIN', 'gear', "nav('settings')"], ['Lock / switch user', 'Back to the sign-in page', 'lock', "showLock('')"]]);
+}
+function pSearch() { const res = searchAll(pageArg); return `<p class="note">“${esc(pageArg)}” · ${res.length} found</p>` + listOf(res.map(([s, x]) => (s === 'o' ? rowO(x) : rowR(x))), 'No match'); }
+setInterval(() => { if (tab === 'home' && loggedIn && page === 'home') render(); }, 60000);
 
 // ---------------- start ----------------
-$('ver').textContent = 'v' + YOR.version;
 // /new?o=<id> (link from Price Check) opens that enquiry in Orders
 if (/^\/new/.test(location.pathname)) { pendingNew = location.search; try { history.replaceState(null, '', '/'); } catch (e) { /* ignore */ } }
 const sp = new URLSearchParams(location.search);
-if (sp.get('s') && (SECS[sp.get('s')] || sp.get('s') === 'home')) tab = sp.get('s');
-if (load('yor_token', null)) {
-  // already logged in on this phone: open straight away (works offline with the saved data);
+if (sp.get('s') && SECS[sp.get('s')]) tab = sp.get('s');
+const live = (() => { try { return !!sessionStorage.getItem('yor_live'); } catch (e) { return true; } })();
+if (load('yor_token', null) && (load('yor_remember', true) || live)) {
+  // already signed in on this device: open straight away (works offline with the saved data);
   // a section that finds the login expired asks the shell to lock
   loggedIn = true;
+  try { sessionStorage.setItem('yor_live', '1'); } catch (e) { /* ignore */ }
   ['yod_token', 'yrd_token'].forEach((k) => { if (!load(k, null)) store(k, load('yor_token', null)); });
+  $('app').hidden = false;
   loadSections(false);
 } else showLock('');
 </script>

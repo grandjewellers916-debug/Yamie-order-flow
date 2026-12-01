@@ -46,20 +46,24 @@ rep('<button class="secSw" id="secSw" onclick="EMB && EMB.show(\'orders\')" titl
     '<button class="secSw" id="secSw" onclick="EMB && EMB.show(\'home\')" title="Home: orders and repairs" hidden>⌂ Home<em id="secSwN" hidden></em></button>')
 rep('window.YOR_otherCount = function(n) {', '''function shellSummary() {
   if (!EMB || !me) return;
-  const c = (k) => jobs.filter((j) => j.status === k).length, t = today(), al = alerts();
-  const closedToday = jobs.filter((j) => j.status === "closed" && ymd(hTlast(j, "closed")) === t);
+  const al = alerts();
+  const GL = { issue: "Issue repairs to smith", inform: "Inform customers (back from smith)", delay: "Check delays with smiths", delayinf: "Tell customers about delays", smith: "Follow up overdue smiths", pickup: "Call customers to collect" };
   EMB.summary("r", {
     canNew: can("intake"), canMoney: can("reports"),
-    counts: { received: c("received"), workshop: c("workshop"), smithLate: jobs.filter(isOverdue).length, back: c("back"), ready: c("ready"), notInformed: jobs.filter((j) => (j.status === "ready" || j.status === "back") && !j.informedAt).length, open: jobs.filter((j) => j.status !== "closed").length },
-    today: { received: jobs.filter((j) => ymd(j.created) === t).length, delivered: closedToday.length, collected: can("reports") ? closedToday.reduce((s, j) => s + (j.closedInfo ? +j.closedInfo.paid || 0 : 0), 0) : null },
-    tasks: al.slice(0, 12).map((a) => ({ id: a.j.id, text: a.title, c: a.type === "pickup" || a.type === "inform" ? "w" : "r", sub: `${a.j.id} \\xB7 ${a.j.name} \\xB7 ${a.j.item} \\xB7 ${a.msg}` })),
+    recs: jobs.map((j) => ({ id: j.id, ys: j.issue && j.issue.no || "", cust: j.name || "", phone: j.phone || "", item: [j.item, j.purity].filter(Boolean).join(" "), st: STATUS[j.status] ? STATUS[j.status][0] : j.status, status: j.status,
+      due: j.issue && j.issue.due || "", smith: j.issue && j.issue.smith || "", created: j.created || "", closedAt: j.status === "closed" ? hTlast(j, "closed") || "" : "", paid: j.closedInfo ? +j.closedInfo.paid || 0 : 0, informed: j.informedAt || "", late: isOverdue(j), price: j.status === "closed" ? 0 : finalPrice(j) || 0 })),
+    tasks: al.map((a) => ({ id: a.j.id, text: a.title, c: a.type === "pickup" || a.type === "inform" ? "w" : "r", g: "r-" + a.type, gl: GL[a.type] || a.title, sub: `${a.j.id} \\xB7 ${a.j.name} \\xB7 ${a.j.item} \\xB7 ${a.msg}` })),
     taskN: al.length
   });
 }
 window.YOR_go = function(a) {
   if (!me || !a) return;
+  if ($("sheetBg").classList.contains("on")) closeSheet();
   if (a.id) return openJob(a.id);
   if (a.new) return newRepair();
+  if (a.sub) return sub(a.sub);
+  if (a.view === "reports") return go("vReports");
+  if (a.view === "more") return go("vMore");
   if (a.filter) {
     filter = a.filter;
     return go("vJobs");

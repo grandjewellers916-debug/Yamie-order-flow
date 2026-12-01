@@ -674,8 +674,11 @@ export default async (req: Request) => {
     }
     if (path === 'login' && method === 'POST') {
       const users = await getUsers(s);
-      const u = users.find((x) => x.id === body.userId && x.active !== false);
-      if (!u) return err('Unknown user', 401);
+      // sign-in page: "User ID or Mobile" = staff name (any case) or their phone number; the PIN pad sends userId
+      const d10 = (p: any) => String(p || '').replace(/\D/g, '').slice(-10);
+      const who = String(body.who || '').trim().toLowerCase();
+      const u = users.find((x) => x.active !== false && (body.userId ? x.id === body.userId : who && (x.name.trim().toLowerCase() === who || x.id.toLowerCase() === who || (d10(who).length === 10 && d10(x.phone) === d10(who)))));
+      if (!u) return err(body.who ? 'No staff login with that name or mobile' : 'Unknown user', 401);
       const lk: any = (await s.get(`lock/${u.id}`, { type: 'json' })) || { n: 0, until: 0 };
       if (lk.until > now()) return err(`Too many wrong PINs. Try again in ${Math.ceil((lk.until - now()) / 60000)} min.`, 429);
       if (hashPin(body.pin, u.salt) !== u.pinHash) {
