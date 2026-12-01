@@ -739,6 +739,8 @@ export default async (req: Request) => {
     }
     if (path === 'changes') {
       const since = +(url.searchParams.get('since') || 0);
+      // a phone that has not synced for 45+ days (or never): a different resetAt makes it load everything with state
+      if (since < now() - 45 * 864e5) return J({ now: now(), orders: [], jobs: [], deleted: [], cfgv: '', resetAt: 'full-' + now(), me: pubUser(me) });
       const t = now();
       const ch = await changesSince(s, since);
       const cfgv = (await s.get('meta/cfgv')) || '0';

@@ -104,6 +104,6 @@ r = await call(St, 'order', { order: { ...o2, status: 'estimate', ests: [est] },
 ok(r.d.order.estNo.endsWith('-0002'), 'second estimate gets the next number');
 ok((await call(St, 'order-delete', { id: o.id })).s === 403, 'staff cannot delete a confirmed order');
 ok((await call(St, 'bk/list', {})).s === 403 && (await call(A, 'bk/list', {})).s === 200, 'backup is admin only');
-const ch = await call(St, 'changes?since=0');
+const ch = await call(St, 'changes?since=' + (Date.now() - 3600e3) + '');
 ok(ch.d.orders.length >= 2, 'changes feed returns orders');
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

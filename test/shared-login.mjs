@@ -72,5 +72,7 @@ const en = await call('o', Sj, 'order', { create: true, order: { cust: { name: '
 ok(en.s === 200, 'same staff can still create enquiries in Orders');
 ok((await call('o', P, 'state')).d.orders.length === 1 && (await call('r', P, 'state')).d.jobs.length === 1, 'orders and repairs stay in their own stores');
 
+// a phone that never synced (since=0) gets a quick 'load everything' answer instead of a 55-year change scan
+for (const sec of ['o', 'r']) { const t0 = Date.now(); const c = await call(sec, P, 'changes?since=0&cfgv='); ok(c.s === 200 && /^full-/.test(c.d.resetAt) && Date.now() - t0 < 500, `${sec}: changes since 0 answers at once and asks for a full load`); }
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

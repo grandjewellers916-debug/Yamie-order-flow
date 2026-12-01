@@ -5750,7 +5750,7 @@ if (/^\/new/.test(location.pathname)) {
   }).catch(() => {
   });
   if (!token) return showLock();
-  api("changes?since=" + (lastPull || 0) + "&cfgv=" + encodeURIComponent(cfgv)).then(async (d) => {
+  api("changes?since=" + (lastPull || Date.now()) + "&cfgv=" + encodeURIComponent(cfgv)).then(async (d) => {
     me = d.me;
     if (!lastPull || (d.resetAt || "") !== resetAt) await pullAll();
     else {

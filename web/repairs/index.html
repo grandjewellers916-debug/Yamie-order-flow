@@ -2474,9 +2474,9 @@ document.querySelectorAll("[data-logo]").forEach((i) => i.src = LOGO[i.dataset.l
     window._resume = d.inWiz ? d.step || 0 : null;
   }
   if (token) {
-    api("changes?since=" + (lastPull || 0) + "&cfgv=" + encodeURIComponent(cfgv)).then((d2) => {
+    api("changes?since=" + (lastPull || Date.now()) + "&cfgv=" + encodeURIComponent(cfgv)).then((d2) => {
       me = d2.me;
-      if (!lastPull) return pullAll(true).then(startSession);
+      if (!lastPull || (d2.resetAt || "") !== resetAt) return pullAll(true).then(startSession);
       d2.jobs.forEach(mergeJob);
       d2.deleted.forEach((id) => {
         jobs = jobs.filter((j) => j.id !== id);

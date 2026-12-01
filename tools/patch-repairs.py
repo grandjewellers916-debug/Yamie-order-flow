@@ -38,5 +38,7 @@ rep('<small>REPAIR DESK</small></div><div class="card">', '<small>ORDERS &amp; R
 rep('Yamie Repair Desk \\xB7 version ${APP_VERSION}', 'Yamie Orders &amp; Repairs ${EMB ? EMB.version : ""} \\xB7 Repairs ${APP_VERSION}')
 rep('app: "Yamie Repair Desk", appId: "repair-desk", fileBase: "yamie-repair-desk"', 'app: "Yamie Orders & Repairs \u2014 Repairs", appId: "repair-desk", fileBase: "yamie-repairs"')
 rep('not Repair Desk.`', 'not Repairs (Repair Desk).`')
+rep('api("changes?since=" + (lastPull || 0) + "&cfgv="', 'api("changes?since=" + (lastPull || Date.now()) + "&cfgv="')
+rep('      if (!lastPull) return pullAll(true).then(startSession);', '      if (!lastPull || (d2.resetAt || "") !== resetAt) return pullAll(true).then(startSession);')
 open(f, 'w').write(s)
 print('patched', f)

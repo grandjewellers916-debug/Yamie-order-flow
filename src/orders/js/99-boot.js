@@ -33,7 +33,7 @@ if (/^\/new/.test(location.pathname)) { takeNewQuery(location.search); try { his
   showVersion();
   api('ping').then((d) => { serverVer = d.ver || '1.7'; UPD.apkMin = d.apkMin || ''; showVersion(); updCheck(false); }).catch(() => {});
   if (!token) return showLock();
-  api('changes?since=' + (lastPull || 0) + '&cfgv=' + encodeURIComponent(cfgv)).then(async (d) => {
+  api('changes?since=' + (lastPull || Date.now()) + '&cfgv=' + encodeURIComponent(cfgv)).then(async (d) => {
     me = d.me;
     if (!lastPull || (d.resetAt || '') !== resetAt) await pullAll();
     else { d.orders.forEach(mergeOrder); d.deleted.forEach((id) => { orders = orders.filter((o) => o.id !== id); }); if (d.users) applyCfg(d); lastPull = d.now; sortOrders(); cacheLocal(); setNet(true); }
