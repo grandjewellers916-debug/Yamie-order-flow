@@ -170,7 +170,7 @@ body.desk .sticky{justify-content:flex-start;padding-left:36px}body.desk .sticky
 </style></head><body><div class="app" id="app">
 <div id="lockScreen" class="lock" style="display:none"></div>
 <div id="shell" style="display:none">
-<header class="top"><div class="brandL"><img class="lgMark" data-logo="markM" alt=""><div><img class="lgWord" data-logo="wordM" alt="YAMIE"><small>REPAIRS</small></div></div><div class="topR"><button class="secSw" id="secSw" onclick="EMB && EMB.show('orders')" title="Switch to Orders" hidden>📋 Orders<em id="secSwN" hidden></em></button><button class="iconBtn syncDot ok" id="syncBtn" onclick="syncNow().then(()=>toast(online?(pendingN?pendingN+' change(s) still waiting':'All changes saved'):'Offline — changes will send when online'))" title="Sync">✓</button><button class="iconBtn bell" onclick="go('vAlerts')" title="Reminders">🔔<em id="bellN" style="display:none">0</em></button><button class="avatar" id="meBtn" onclick="meSheet()">?</button></div></header>
+<header class="top"><div class="brandL"><img class="lgMark" data-logo="markM" alt=""><div><img class="lgWord" data-logo="wordM" alt="YAMIE"><small>REPAIRS</small></div></div><div class="topR"><button class="secSw" id="secSw" onclick="EMB && EMB.show('home')" title="Home: orders and repairs" hidden>⌂ Home<em id="secSwN" hidden></em></button><button class="iconBtn syncDot ok" id="syncBtn" onclick="syncNow().then(()=>toast(online?(pendingN?pendingN+' change(s) still waiting':'All changes saved'):'Offline — changes will send when online'))" title="Sync">✓</button><button class="iconBtn bell" onclick="go('vAlerts')" title="Reminders">🔔<em id="bellN" style="display:none">0</em></button><button class="avatar" id="meBtn" onclick="meSheet()">?</button></div></header>
 <main class="main">
 
 <section class="view" id="vHome"><div id="home"></div></section>
@@ -807,7 +807,10 @@ function alerts() {
 function updateBell() {
   if (!me) return;
   let n = alerts().length;
-  if (EMB) EMB.count("r", n);
+  if (EMB) {
+    EMB.count("r", n);
+    shellSummary();
+  }
   $("bellN").textContent = n;
   $("bellN").style.display = n ? "flex" : "none";
 }
@@ -893,6 +896,28 @@ window.onNativeOpen = function(id) {
   return true;
 };
 if (EMB) $("secSw").hidden = false;
+function shellSummary() {
+  if (!EMB || !me) return;
+  const c = (k) => jobs.filter((j) => j.status === k).length, t = today(), al = alerts();
+  const closedToday = jobs.filter((j) => j.status === "closed" && ymd(hTlast(j, "closed")) === t);
+  EMB.summary("r", {
+    canNew: can("intake"), canMoney: can("reports"),
+    counts: { received: c("received"), workshop: c("workshop"), smithLate: jobs.filter(isOverdue).length, back: c("back"), ready: c("ready"), notInformed: jobs.filter((j) => (j.status === "ready" || j.status === "back") && !j.informedAt).length, open: jobs.filter((j) => j.status !== "closed").length },
+    today: { received: jobs.filter((j) => ymd(j.created) === t).length, delivered: closedToday.length, collected: can("reports") ? closedToday.reduce((s, j) => s + (j.closedInfo ? +j.closedInfo.paid || 0 : 0), 0) : null },
+    tasks: al.slice(0, 12).map((a) => ({ id: a.j.id, text: a.title, c: a.type === "pickup" || a.type === "inform" ? "w" : "r", sub: `${a.j.id} \xB7 ${a.j.name} \xB7 ${a.j.item} \xB7 ${a.msg}` })),
+    taskN: al.length
+  });
+}
+window.YOR_go = function(a) {
+  if (!me || !a) return;
+  if (a.id) return openJob(a.id);
+  if (a.new) return newRepair();
+  if (a.filter) {
+    filter = a.filter;
+    return go("vJobs");
+  }
+  go("vHome");
+};
 window.YOR_otherCount = function(n) {
   const e = $("secSwN");
   if (e) {

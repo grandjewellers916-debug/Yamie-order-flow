@@ -98,7 +98,7 @@ function allTasks() {
   orders.forEach((o) => tasksFor(o).forEach((x) => out.push({ o, text: x[0], c: x[1], at: x[2] })));
   return out.sort((a, b) => (a.c === 'r' ? 0 : 1) - (b.c === 'r' ? 0 : 1) || a.at - b.at);
 }
-function updateBell() { const n = me ? allTasks().length : 0; if (EMB) EMB.count('o', n); const el = $('bellN'); if (!el) return; el.hidden = !n; el.textContent = n; }
+function updateBell() { const n = me ? allTasks().length : 0; if (EMB) { EMB.count('o', n); shellSummary(); } const el = $('bellN'); if (!el) return; el.hidden = !n; el.textContent = n; }
 function syncNative() {
   if (!NATIVE || !NATIVE.setReminders || !me) return;
   const it = [];

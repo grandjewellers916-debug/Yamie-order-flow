@@ -211,7 +211,7 @@ details.sec .in{padding:0 12px 12px}
   <header class="top">
     <div class="lg"><img data-logo="markM" alt=""><div><span>Orders</span><b>YAMIE FINE JEWELLERY</b><i id="verTag" class="verTag"></i></div></div>
     <div class="topR">
-      <button class="secSw" id="secSw" onclick="EMB && EMB.show('repairs')" title="Switch to Repairs" hidden>🛠 Repairs<em id="secSwN" hidden></em></button>
+      <button class="secSw" id="secSw" onclick="EMB && EMB.show('home')" title="Home: orders and repairs" hidden>⌂ Home<em id="secSwN" hidden></em></button>
       <button class="iconBtn syncDot ok" id="syncBtn" onclick="pullNow()" title="Sync">✓</button>
       <button class="iconBtn" id="bellBtn" onclick="go('vHome')" title="Tasks">🔔<em id="bellN" hidden></em></button>
       <button class="iconBtn" id="meBtn" onclick="go('vMore')"></button>
@@ -1104,7 +1104,10 @@ function allTasks() {
 }
 function updateBell() {
   const n = me ? allTasks().length : 0;
-  if (EMB) EMB.count("o", n);
+  if (EMB) {
+    EMB.count("o", n);
+    shellSummary();
+  }
   const el = $("bellN");
   if (!el) return;
   el.hidden = !n;
@@ -5674,6 +5677,41 @@ function subSpecial() {
       <div class="field"><label>Note</label><input id="spT" placeholder="Why special"></div>
       <button class="btn block" onclick="if(!phoneOk(f('spP')))return toast('Enter a valid phone number');setSpecial(fmtPhone(f('spP')),f('spN'),true,f('spT')).then(()=>subSpecial())">⭐ Add</button></div>`;
 }
+;
+function shellSummary() {
+  if (!EMB || !me) return;
+  const t = today(), c = (f2) => orders.filter((o) => passFilter(o, f2)).length;
+  const sameDay = (ms) => ms && ymd(ms) === t;
+  const tasks = allTasks();
+  const paidToday = orders.reduce((s, o) => s + (o.pays || []).filter((p) => p.ok && sameDay(p.ok.at)).reduce((a, p) => a + (p.kind === "refund" ? -num(p.amt) : num(p.amt)), 0), 0);
+  const open = orders.filter((o) => ["ord", "ready"].includes(stage(o)) && o.status !== "hold");
+  EMB.summary("o", {
+    name: me.name,
+    role: me.role,
+    shop: S.shop,
+    rates: S.rates || {},
+    pcUrl: S.priceCheckUrl || "",
+    canNew: can("enquiry"),
+    canMoney: can("reports"),
+    grand: typeof openGrand === "function" && can("grand"),
+    counts: { enq: c("enq"), estimate: c("estimate"), approved: c("approved"), vendorq: c("vendorq"), qcq: c("qcq"), ready: c("ready"), overdue: c("overdue"), ord: c("ord"), pc: orders.filter((o) => o.fromPc && !o.fromPc.seen && stage(o) === "enq").length },
+    today: { enq: orders.filter((o) => sameDay(o.createdAt)).length, confirmed: orders.filter((o) => sameDay(o.confirmedAt)).length, paid: paidToday },
+    money: can("reports") ? { open: open.reduce((s, o) => s + orderValue(o), 0), due: open.reduce((s, o) => s + balance(o), 0) } : null,
+    tasks: tasks.slice(0, 12).map((x) => ({ id: x.o.id, text: x.text, c: x.c, sub: `${refOf(x.o)} · ${(x.o.cust || {}).name || ""} · ${itemsText(x.o)}`, at: x.at })),
+    taskN: tasks.length
+  });
+}
+window.YOR_go = function(a) {
+  if (!me || !a) return;
+  if (a.id) return openOrder(a.id);
+  if (a.new) return newEnquiry();
+  if (a.grand && typeof openGrand === "function") return openGrand();
+  if (a.filter) {
+    cur.filter = a.filter;
+    return go("vOrders");
+  }
+  go("vHome");
+};
 ;
 document.querySelectorAll("[data-logo]").forEach((i) => {
   i.src = LOGO[i.dataset.logo];
