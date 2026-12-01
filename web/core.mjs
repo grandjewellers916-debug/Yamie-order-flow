@@ -462,7 +462,7 @@ export const SA_TASKS = [
 ];
 export const SA_TONES = { chime: 'Chime', bell: 'Bell', beep: 'Beep', alarm: 'Alarm' };
 export const SA_DEFAULT = {
-  on: true, tone: 'chime', vol: 80, repeat: 10, urgent: true, vib: true, al: true,
+  on: true, tone: 'chime', vol: 80, repeat: 10, urgent: true, vib: true, al: true, lock: true, snooze: true,   // v1.65 lock: only admin can turn alarms / notifications off
   tasks: { mc: { on: true }, cm: { on: true, at: '10:00' }, eod: { on: true, at: '18:00' }, ec: { on: true }, ce: { on: true, at: '20:30' }, cd: { on: true, at: '21:00' } },
 };
 export function saOf(st) {
@@ -470,5 +470,5 @@ export function saOf(st) {
   const tasks = {};
   for (const [k] of SA_TASKS) { const t = x.tasks?.[k] || {}; tasks[k] = { on: t.on ?? D.tasks[k].on }; if (D.tasks[k].at) tasks[k].at = hm(t.at, D.tasks[k].at); }
   return { on: x.on ?? D.on, tone: SA_TONES[x.tone] ? x.tone : D.tone, vol: Math.max(0, Math.min(100, +(x.vol ?? D.vol) || 0)),
-    repeat: [0, 5, 10, 15, 30, 60].includes(+x.repeat) ? +x.repeat : D.repeat, urgent: x.urgent ?? D.urgent, vib: x.vib ?? D.vib, al: x.al ?? D.al, tasks };
+    repeat: [0, 5, 10, 15, 30, 60].includes(+x.repeat) ? +x.repeat : D.repeat, urgent: x.urgent ?? D.urgent, vib: x.vib ?? D.vib, al: x.al ?? D.al, lock: x.lock ?? D.lock, snooze: x.snooze ?? D.snooze, tasks };
 }

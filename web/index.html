@@ -478,7 +478,7 @@ const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 
   apply();
 })();
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.64';
+const VERSION = '1.65';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -610,7 +610,7 @@ async function load(quiet) {
   } catch (e) { if (S.token) fail(e); }
 }
 function notify(n) {
-  if (localStorage.ysc_notify === '1' && 'Notification' in window && Notification.permission === 'granted') {
+  if (notiOn() && 'Notification' in window && Notification.permission === 'granted') {
     try { new Notification('Yamie Stock Check', { body: `${n} new stock alert${n > 1 ? 's' : ''}`, icon: 'icon.svg' }); } catch {}
   } else toast(`🔔 ${n} new alert${n > 1 ? 's' : ''}`);
 }
@@ -619,7 +619,10 @@ setInterval(() => { if (S.me && document.visibilityState === 'visible' && !S.mod
 let AC = null;
 const acx = () => { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch {} return AC; };
 ['pointerdown', 'keydown', 'touchstart'].forEach((e) => window.addEventListener(e, () => acx(), { passive: true }));   // browsers need one tap before sound
-const sndDev = () => localStorage.ysc_snd !== 'off';                                     // this device: on / off
+const saLocked = () => !!(S.me && S.me.role !== 'admin' && saOf(S.D?.settings).lock);   // v1.65 admin locked alarms & notifications on
+const sndDev = () => saLocked() || localStorage.ysc_snd !== 'off';
+const notiOn = () => saLocked() || localStorage.ysc_notify === '1';
+window.addEventListener('pointerdown', () => { if (saLocked() && 'Notification' in window && Notification.permission === 'default') try { Notification.requestPermission(); } catch {} }, { passive: true });                                     // this device: on / off
 function playTone(tone, vol, urgent) {
   const c = acx(); if (!c) return; const g0 = Math.max(0.01, (vol ?? 80) / 100) * 0.5; const t0 = c.currentTime + 0.02;
   const note = (f, at, dur, type = 'sine', g = g0) => { const o = c.createOscillator(), v = c.createGain(); o.type = type; o.frequency.value = f; v.gain.setValueAtTime(0.0001, at); v.gain.exponentialRampToValueAtTime(g, at + 0.02); v.gain.exponentialRampToValueAtTime(0.0001, at + dur); o.connect(v).connect(c.destination); o.start(at); o.stop(at + dur + 0.05); };
@@ -672,15 +675,15 @@ function saBar(list, sz) {
   let el = $('#pendBar'); const t = Date.now();
   if (!list.length || ['login'].includes(S.view)) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'pendBar'; document.body.appendChild(el); }
-  const open = el.classList.contains('open');
+  const open = el.classList.contains('open'); const canSnz = S.me.role === 'admin' || saOf(S.D?.settings).snooze;
   el.innerHTML = `<button class="pbh" id="pbT">🔔 <b>${list.length}</b> pending task${list.length > 1 ? 's' : ''}${list.some((x) => x.late) ? ' <span class="late">late</span>' : ''}<span class="mut">${open ? '▾' : '▸'}</span></button>
-    <div class="pbl">${list.map((x) => `<div class="pbr ${x.late ? 'late' : ''}"><div class="grow"><b>${esc(x.name)}</b><span>${x.due ? `${x.at}–${x.due}` : `from ${x.at}`}${sz[x.k] > t ? ` · snoozed till ${new Date(sz[x.k]).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}` : ''}</span></div><button class="btn sm" data-pbgo="${x.go}">Open</button><button class="btn sm ghost" data-pbsz="${x.k}">Snooze 15m</button></div>`).join('')}
-    <div class="pbf"><button class="btn sm ghost" id="pbAll">Snooze all 15m</button>${sndDev() ? '<button class="btn sm ghost" id="pbMute">🔇 Mute this device</button>' : '<span class="mut sm">Sound off on this device</span>'}</div></div>`;
+    <div class="pbl">${list.map((x) => `<div class="pbr ${x.late ? 'late' : ''}"><div class="grow"><b>${esc(x.name)}</b><span>${x.due ? `${x.at}–${x.due}` : `from ${x.at}`}${sz[x.k] > t ? ` · snoozed till ${new Date(sz[x.k]).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}` : ''}</span></div><button class="btn sm" data-pbgo="${x.go}">Open</button>${canSnz ? `<button class="btn sm ghost" data-pbsz="${x.k}">Snooze 15m</button>` : ''}</div>`).join('')}
+    <div class="pbf">${canSnz ? '<button class="btn sm ghost" id="pbAll">Snooze all 15m</button>' : ''}${saLocked() ? '<span class="mut sm">🔒 Set by admin</span>' : sndDev() ? '<button class="btn sm ghost" id="pbMute">🔇 Mute this device</button>' : '<span class="mut sm">Sound off on this device</span>'}</div></div>`;
   el.querySelector('#pbT').onclick = () => { el.classList.toggle('open'); saBar(list, sz); };
   el.querySelectorAll('[data-pbgo]').forEach((b) => b.onclick = () => { el.classList.remove('open'); go(b.dataset.pbgo); });
   const snooze = (ks) => { const x = saSnz(); ks.forEach((k) => x[k] = Date.now() + 15 * 60000); localStorage.ysc_snz = JSON.stringify(x); saBar(list, x); };
   el.querySelectorAll('[data-pbsz]').forEach((b) => b.onclick = () => snooze([b.dataset.pbsz]));
-  el.querySelector('#pbAll').onclick = () => snooze(list.map((x) => x.k));
+  el.querySelector('#pbAll') && (el.querySelector('#pbAll').onclick = () => snooze(list.map((x) => x.k)));
   el.querySelector('#pbMute') && (el.querySelector('#pbMute').onclick = () => { localStorage.ysc_snd = 'off'; toast('🔇 Sound alerts off on this device — turn on in Settings › This device'); saBar(list, sz); });
 }
 setInterval(() => { if (S.me && S.D) saTick(); }, 30000);
@@ -3655,14 +3658,14 @@ function vMore() {
   let curG = '';
   const tile = (k, ic, t, d, id = '', extra = '') => `<button class="stt" data-s="${esc(`${t} ${d} ${curG} ${KW[k] || ''} ${id}`.toLowerCase())}" ${k ? `data-go="${k}"` : ''} ${id ? `id="${id}"` : ''}><span class="stic">${svg(ic, 22)}</span><span class="stt1">${t}</span><span class="stt2">${d}</span>${extra}</button>`;
   const ini = String(S.me.name || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-  const noti = localStorage.ysc_notify === '1';
+  const noti = notiOn(), lk = saLocked();
   $('#main').innerHTML = `<div class="stwrap"><div class="row sp wrap" style="gap:10px;margin-bottom:12px"><h1 style="margin:0">Settings</h1><input type="search" id="stQ" class="stq" placeholder="Search settings — e.g. purity, team, PIN, backup" value="${esc(S.stQ || '')}"></div>
   <div class="card stme"><div class="stav">${esc(ini)}</div><div class="grow"><div class="b" style="font-size:17px">${esc(S.me.name)}</div><div class="mut sm">${esc(S.me.role)}${S.me.user ? ` · @${esc(S.me.user)}` : ''}</div></div><div class="stver">App v${VERSION}${window.YamieStock?.version ? `<br>APK ${esc(window.YamieStock.version())}` : ''}</div></div>
   ${G.map(([g, it]) => { curG = g; return `<section class="sts"><div class="stg">${g}</div><div class="sttg">${it.map(([k, ic, t, d]) => tile(k, ic, t, d)).join('')}</div></section>`; }).join('')}
   ${(curG = 'This device', '')}<section class="sts"><div class="stg">This device</div><div class="sttg">
     ${tile('', 'lock', 'Change my PIN', 'Your login PIN', 'pinBtn')}
-    ${tile('', 'bell', 'Notifications', noti ? 'On — alerts while open' : 'Off', 'notiBtn', `<span class="tgl ${noti ? 'on' : ''}"><i></i></span>`)}
-    ${tile('', 'bell', 'Sound alerts on this device', sndDev() ? 'On — rings for pending tasks' : 'Off on this device', 'sndBtn', `<span class="tgl ${sndDev() ? 'on' : ''}"><i></i></span>`)}
+    ${tile('', 'bell', 'Notifications', lk ? '🔒 Always on — set by admin' : noti ? 'On — alerts while open' : 'Off', 'notiBtn', `<span class="tgl ${noti ? 'on' : ''}"><i></i></span>`)}
+    ${tile('', 'bell', 'Sound alerts on this device', lk ? '🔒 Always on — set by admin' : sndDev() ? 'On — rings for pending tasks' : 'Off on this device', 'sndBtn', `<span class="tgl ${sndDev() ? 'on' : ''}"><i></i></span>`)}
     ${tile('', 'sync', 'Reload app', 'Get the latest version', 'rldBtn')}
     ${tile('', 'out', 'Log out', esc(S.me.name), 'outBtn')}
   </div></section><div class="card mut" id="stNone" style="display:none;margin-top:16px">No setting matches that search.</div></div>`;
@@ -3673,9 +3676,9 @@ function vMore() {
   $('#stQ').onkeydown = (e) => { if (e.key === 'Enter') { const v = [...$('#main').querySelectorAll('.stt')].filter((t) => t.style.display !== 'none'); if (v.length === 1) v[0].click(); } else if (e.key === 'Escape') { $('#stQ').value = ''; stFilter(); } };
   $('#main').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => { const g = b.dataset.go; if (g.startsWith('adm:')) { const [, tab, f] = g.split(':'); S.tab = tab; S.lfocus = f || null; go('admin'); } else go(g); });
   $('#outBtn').onclick = logout;
-  $('#sndBtn').onclick = () => { if (sndDev()) localStorage.ysc_snd = 'off'; else { localStorage.ysc_snd = 'on'; const A = saOf(S.D.settings); playTone(A.tone, A.vol); } render(); };
+  $('#sndBtn').onclick = () => { if (saLocked()) return toast('🔒 Sound alerts are kept on by the admin'); if (sndDev()) localStorage.ysc_snd = 'off'; else { localStorage.ysc_snd = 'on'; const A = saOf(S.D.settings); playTone(A.tone, A.vol); } render(); };
   $('#rldBtn').onclick = () => { if (window.YamieStock?.reload) window.YamieStock.reload(); else location.reload(); };
-  $('#notiBtn').onclick = async () => { if (localStorage.ysc_notify === '1') localStorage.ysc_notify = '0'; else { if ('Notification' in window) { const p = await Notification.requestPermission(); if (p !== 'granted') toast('Notifications blocked in browser settings — in-app alerts still work'); } localStorage.ysc_notify = '1'; } vMore(); };
+  $('#notiBtn').onclick = async () => { if (saLocked()) { if ('Notification' in window && Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') toast('Notifications blocked in browser settings — in-app alerts still work'); } else toast('🔒 Notifications are kept on by the admin'); return; } if (localStorage.ysc_notify === '1') localStorage.ysc_notify = '0'; else { if ('Notification' in window) { const p = await Notification.requestPermission(); if (p !== 'granted') toast('Notifications blocked in browser settings — in-app alerts still work'); } localStorage.ysc_notify = '1'; } vMore(); };
   $('#pinBtn').onclick = () => modal('Change my PIN', '', `<label class="f">Current PIN</label><input type="password" inputmode="numeric" id="p0"><label class="f">New PIN (4–6 digits)</label><input type="password" inputmode="numeric" id="p1"><button class="btn" style="width:100%;margin-top:14px" id="pS">Save</button>`, () => { $('#pS').onclick = async () => { try { await api('me/pin', { old: $('#p0').value, pin: $('#p1').value }); toast('PIN changed'); closeModal(); } catch (e) { fail(e); } }; });
 }
 async function vAlerts() {
@@ -3788,11 +3791,14 @@ function admSnd() {   // v1.64 sound alerts for pending tasks (admin)
       <div class="sndr"><div class="grow"><b>Repeat</b><span class="mut sm">Ring again while still pending</span></div><select id="saRep" style="width:auto;min-width:170px">${[[0, 'Once only'], [5, 'Every 5 min'], [10, 'Every 10 min'], [15, 'Every 15 min'], [30, 'Every 30 min'], [60, 'Every hour']].map(([v, t]) => `<option value="${v}" ${A.repeat === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       <div class="sndr"><div class="grow"><b>Urgent alarm when late</b><span class="mut sm">Louder alarm tone after the deadline (counts) or 1 hour after the time (others)</span></div>${sw('saUrg', A.urgent)}</div>
       <div class="sndr"><div class="grow"><b>Vibrate phones</b></div>${sw('saVib', A.vib)}</div>
+      <h3>Control</h3>
+      <div class="sndr"><div class="grow"><b>🔒 Only admin can turn off alarms &amp; notifications</b><span class="mut sm">Staff and managers can't mute sound or turn off notifications on their phone or computer</span></div>${sw('saLock', A.lock)}</div>
+      <div class="sndr"><div class="grow"><b>Allow staff to snooze (15 min)</b><span class="mut sm">Off = alarm keeps ringing until the task is done</span></div>${sw('saSnz', A.snooze)}</div>
     </div>
-    <div class="mut sm" style="margin-top:10px">Staff can snooze a task for 15 min from the 🔔 bar, or turn sound off on their own device in Settings › This device. Sound plays only while the app or web page is open (a phone with the screen locked won't ring).</div>
+    <div class="mut sm" style="margin-top:10px">Staff can snooze a task for 15 min from the 🔔 bar (if allowed) and — unless locked above — turn sound off on their own device in Settings › This device. Sound plays only while the app or web page is open (a phone with the screen locked won't ring).</div>
     <div class="row" style="gap:8px;margin-top:14px;justify-content:flex-end"><button class="btn ghost" id="saUndo">Undo changes</button><button class="btn" id="saSave">Save</button></div></div>`;
   const re = () => admSnd(), tg = (id, f) => $('#' + id).onchange = () => { f(); re(); };
-  tg('saOn', () => A.on = !A.on); tg('saAl', () => A.al = !A.al); tg('saUrg', () => A.urgent = !A.urgent); tg('saVib', () => A.vib = !A.vib);
+  tg('saOn', () => A.on = !A.on); tg('saAl', () => A.al = !A.al); tg('saUrg', () => A.urgent = !A.urgent); tg('saVib', () => A.vib = !A.vib); tg('saLock', () => A.lock = !A.lock); tg('saSnz', () => A.snooze = !A.snooze);
   SA_TASKS.forEach(([k]) => tg('sat_' + k, () => A.tasks[k].on = !A.tasks[k].on));
   $('#adm').querySelectorAll('[data-sat]').forEach((i) => i.onchange = () => { A.tasks[i.dataset.sat].at = i.value || A.tasks[i.dataset.sat].at; });
   $('#adm').querySelectorAll('[data-tone]').forEach((b) => b.onclick = () => { A.tone = b.dataset.tone; playTone(A.tone, A.vol); re(); });
