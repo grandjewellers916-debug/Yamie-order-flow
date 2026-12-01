@@ -16,4 +16,6 @@ ${out}</script>
 </body></html>
 `;
 writeFileSync(new URL('web/orders/index.html', import.meta.url), html);
+// version.txt changes with every build: open pages see it and offer "Reload" (shell, web/index.html)
+writeFileSync(new URL('web/version.txt', import.meta.url), String(Date.now()));
 console.log('web/orders/index.html', (html.length / 1024).toFixed(0) + ' KB');
