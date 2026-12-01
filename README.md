@@ -1,0 +1,35 @@
+# Yamie Orders & Repairs
+
+Order Desk (V3.1) and Repair Desk (V1.8) in one app: one login, one icon, one APK, one website.
+Started 1 Dec 2026. The old Order Desk and Repair Desk sites keep running until this app is checked.
+
+## How it fits together
+- `web/index.html` — **shell**: login (staff name + 4-digit PIN), first-start setup, one auto-lock, and two full-screen frames.
+  The sections switch with the burgundy button in each top bar (📋 Orders / 🛠 Repairs, with the other section's task count).
+- `web/orders/` — **Orders** section = Order Desk V3.1. Built from `src/orders/` with `npm run build` (never edit `web/orders/index.html`).
+- `web/repairs/index.html` — **Repairs** section = Repair Desk V1.8 (built file, edited in place; `tools/patch-repairs.py` records the changes made when merging).
+- Sections find the shell at `window.parent.YOR` (`EMB` in their code): `lock`, `logout`, `show(section)`, `act` (activity for auto-lock), `count` (task badges), `ready`, `native(k)` (phone bridge), `reload`, `version`. Opened on their own (no shell) they work as before.
+- Sections keep their own local keys: Orders `yod_*`, Repairs `yrd_*`; the shell writes the token into both (`yor_token`, `yod_token`, `yrd_token`). `localStorage.yor_api` points every part at another server (tests).
+
+## Server (Netlify functions)
+- `netlify/functions/orders.mts` → `/api/o/*` (Blobs store `yamie-order`), `netlify/functions/repairs.mts` → `/api/r/*` (store `yamie-repair`). Same code as the old apps apart from paths and the store.
+- `netlify/lib/team.mts` — shared staff store `yamie-team`: `cfg/users`, `meta/secret`, `lock/<uid>`, `meta/teamv`. A login token works in both sections; adding / disabling staff or changing a PIN in either section applies to both. **Permissions stay per section** (each section's Settings → Permissions).
+- Backup & restore stays per section (Orders: More → Backup; Repairs: More → Settings & backup). A backup also carries the staff list; a restore **merges** staff: same id or name keeps the PIN already here, new names are added, the untouched first-start Admin is replaced. Restores never delete staff. Old Order Desk / Repair Desk backups (`.zip`) restore here as they are.
+- Env (Netlify): `ADMIN_PIN` (first start, else 1986), optional `APP_SECRET`, `PC_SHOP_KEY` + optional `PC_URL` (Price Check link for design search, same as Order Desk).
+- Price Check still sends orders to the old Order Desk (`/api/pc-order`). The same endpoint exists here at `/api/o/pc-order`; switch Price Check's Order Desk link when the old app is retired. `/new?o=<id>` opens that enquiry in Orders.
+
+## Android
+- `android/` — package `com.yamie.ordersrepairs`, label "Orders & Repairs", keystore `android/app/yamie-orders-repairs.keystore` (alias `yamie`, password `yamieor26`; every update must use it).
+- The APK opens the **live site** https://yamie-orders-repairs.netlify.app (no bundled pages, no "Reload app" downloads): web changes reach phones at once. Without internet it opens the copy kept from the last visit and the sections show their saved data.
+- Bridge `YamieNative` is the Order Desk one (WhatsApp cards, calls, contacts, Downloads, printing, reminders). The shell merges both sections' reminders into one phone list (`o:` / `r:` keys); a tapped notification opens the right section.
+- GitHub Actions on changes under `android/` → Release `orders-repairs-vN` (`Yamie-Orders-Repairs-v1.0.N.apk`).
+
+## Test locally
+```
+npm install && npm run build
+PORT=8788 node test/server.mjs                 # both APIs on an in-memory store; serves web/
+node test/shared-login.mjs                     # 23 checks: one login, staff merge on restore, locks, permissions (fresh server)
+node test/api-flow.mjs ; node test/noadv.mjs   # Order Desk rule checks (fresh server each)
+PORT=8789 node test/server.mjs ; python3 test/shell_ui.py   # shell walkthrough, screenshots /tmp/shots/shell-*
+python3 test/ui_flow.py                        # Orders walkthrough (server on 8789 with PC_SHOP_KEY=testkey PC_URL=http://localhost:8792 + node test/pc-mock.mjs; needs /tmp/pc1.jpg and /tmp/ring.jpg)
+```

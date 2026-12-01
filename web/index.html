@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#702438">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Yamie Orders &amp; Repairs</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<style>
+/* Yamie Orders & Repairs — shell: one login, two sections (Orders = old Order Desk, Repairs = old Repair Desk) */
+:root{--bur:#702438;--deep:#491525;--rose:#C99583;--nude:#D6B29E;--silk:#F2E4DB;--ivory:#FAF7F3}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--ivory);font-family:-apple-system,"SF Pro Text","SF Pro Display",system-ui,Roboto,"Segoe UI",Arial,sans-serif;overflow:hidden}
+.sec{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:var(--ivory);visibility:hidden}
+.sec.on{visibility:visible}
+#lock{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 18px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(160deg,#491525,#702438 55%,#A65369);color:#fff;overflow:auto}
+#lock[hidden]{display:none}
+#lock .logo{width:118px;height:118px;border-radius:28px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+#lock h1{font-size:15px;letter-spacing:3px;font-weight:700;margin:16px 0 2px;color:var(--silk)}
+#lock .ver{font-size:11px;color:rgba(255,255,255,.6);margin-bottom:18px}
+.box{width:100%;max-width:360px;text-align:center}
+.users{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:18px}
+.users button{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:22px;padding:9px 15px;font-size:14px;font-weight:600}
+.users button.on{background:var(--silk);color:var(--deep);border-color:var(--silk)}
+.dots{display:flex;gap:14px;justify-content:center;margin:6px 0 18px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--silk)}
+.dots i.f{background:var(--silk)}
+.pad{display:grid;grid-template-columns:repeat(3,74px);gap:12px;justify-content:center}
+.pad button{height:62px;border-radius:31px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:24px;font-weight:500}
+.pad button:active{background:rgba(255,255,255,.3)}
+.msg{min-height:20px;margin-top:14px;font-size:13px;color:var(--silk)}
+.box input{width:100%;padding:13px;border-radius:12px;border:0;margin-bottom:10px;font-size:16px}
+.btn{width:100%;padding:13px;border-radius:12px;border:0;background:var(--silk);color:var(--deep);font-weight:800;font-size:15px}
+#boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:var(--bur);font-size:14px;z-index:5;background:var(--ivory)}
+#boot[hidden]{display:none}
+</style>
+</head>
+<body>
+<iframe class="sec" id="f-orders" title="Orders"></iframe>
+<iframe class="sec" id="f-repairs" title="Repairs"></iframe>
+<div id="boot" hidden>Opening…</div>
+<div id="lock" hidden>
+  <img class="logo" src="/icon-192.png" alt="Yamie Orders &amp; Repairs">
+  <h1>ORDERS &amp; REPAIRS</h1>
+  <div class="ver" id="ver"></div>
+  <div class="box" id="box"></div>
+</div>
+<script>
+// ======================================================================
+// Yamie Orders & Repairs — shell
+// /orders/  = Orders section (Order Desk V3.1), API /api/o/*
+// /repairs/ = Repairs section (Repair Desk V1.8), API /api/r/*
+// Staff log in once here. The token works for both APIs (shared staff list and signing key on the server);
+// the shell hands it to each section through the keys they already use (yod_token, yrd_token).
+// Sections reach the shell through window.parent.YOR: lock, switch section, task counts, the phone bridge.
+// ======================================================================
+const SHELL_VERSION = '1.0';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[x]);
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full */ } };
+const N = window.YamieNative || null;
+const appVer = (() => { try { return N && N.version ? N.version() : ''; } catch (e) { return ''; } })();
+const API = (localStorage.getItem('yor_api') || '') + '/api/o/';
+const SECS = { orders: { key: 'o', frame: 'f-orders', src: '/orders/' }, repairs: { key: 'r', frame: 'f-repairs', src: '/repairs/' } };
+const KEY2SEC = { o: 'orders', r: 'repairs' };
+
+let tab = load('yor_tab', 'orders') === 'repairs' ? 'repairs' : 'orders';
+let loggedIn = false, lastAct = Date.now(), autoLock = 20, counts = { o: 0, r: 0 };
+let pendingNew = null, pendingOpen = null, contactSec = 'orders';
+const rem = { o: [], r: [] };
+const win = (sec) => { try { return $(SECS[sec].frame).contentWindow; } catch (e) { return null; } };
+
+async function api(path, body) {
+  const r = await fetch(API + path, { method: body ? 'POST' : 'GET', headers: Object.assign({ 'content-type': 'application/json' }, body && body._tok ? { authorization: 'Bearer ' + body._tok } : {}), body: body ? JSON.stringify(body) : undefined });
+  let d = {}; try { d = await r.json(); } catch (e) { /* not json */ }
+  if (!r.ok) { const e = new Error(d.error || 'Server error ' + r.status); e.status = r.status; throw e; }
+  return d;
+}
+const isNet = (e) => !e || !e.status;
+
+// ---------------- sections ----------------
+function loadSections(fresh) {
+  for (const sec of Object.keys(SECS)) {
+    const f = $(SECS[sec].frame);
+    if (fresh || !f.getAttribute('src')) f.src = SECS[sec].src + (fresh ? '?r=' + Date.now() : '');
+  }
+  showTab(tab);
+}
+function showTab(sec) {
+  tab = sec; store('yor_tab', sec);
+  for (const s of Object.keys(SECS)) $(SECS[s].frame).classList.toggle('on', s === sec);
+  try { $(SECS[sec].frame).focus(); } catch (e) { /* ignore */ }
+}
+
+// ---------------- login ----------------
+let L = load('yor_loginlist', null), pick = load('yor_lastuser', null), pin = '', mode = 'pin', setupTok = '', setupUser = null;
+function showLock(reason) {
+  loggedIn = false; mode = 'pin'; pin = '';
+  ['yor_token', 'yod_token', 'yrd_token'].forEach((k) => store(k, null));
+  $('lock').hidden = false; $('boot').hidden = true;
+  draw(reason || '');
+  api('login-list').then((d) => { L = d; store('yor_loginlist', d); draw(reason || ''); }).catch(() => draw('Offline — logging in needs the internet'));
+}
+function draw(msg) {
+  if (mode !== 'pin') return;
+  if (!L) { $('box').innerHTML = '<div class="msg">Connecting…</div>'; return; }
+  if (!pick || !L.users.find((u) => u.id === pick)) pick = L.users.length === 1 ? L.users[0].id : null;
+  $('box').innerHTML = `<div class="users">${L.users.map((u) => `<button class="${u.id === pick ? 'on' : ''}" onclick="pick='${u.id}';pin='';draw()">${esc(u.name)}</button>`).join('')}</div>
+    ${L.setup ? '<div class="msg" style="margin:0 0 12px">First start: log in as Admin with the PIN set in Netlify (or 1986), then set your own name and PIN.</div>' : ''}
+    <div class="dots">${[0, 1, 2, 3].map((i) => `<i class="${i < pin.length ? 'f' : ''}"></i>`).join('')}</div>
+    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map((k) => k === '' ? '<span></span>' : `<button onclick="key('${k}')">${k}</button>`).join('')}</div>
+    <div class="msg">${esc(msg || '')}</div>`;
+}
+function key(k) {
+  if (!pick) return draw('Tap your name first');
+  if (k === '⌫') pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
+  draw();
+  if (pin.length === 4) login();
+}
+document.addEventListener('keydown', (e) => {
+  if ($('lock').hidden || mode !== 'pin' || (e.target && e.target.matches && e.target.matches('input'))) return;
+  if (/^[0-9]$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('⌫');
+});
+async function login() {
+  const p = pin;
+  try {
+    const r = await api('login', { userId: pick, pin: p });
+    store('yor_lastuser', r.user.id);
+    if (r.user.mustChange) return firstSetup(r.token, r.user);
+    begin(r.token, r.user);
+  } catch (e) { pin = ''; draw(isNet(e) ? 'No internet — cannot log in' : e.message); }
+}
+function firstSetup(tok, user) {
+  mode = 'setup'; setupTok = tok; setupUser = user;
+  $('box').innerHTML = `<div class="msg" style="margin:0 0 12px">Set your own name and a new 4-digit PIN. It is the same for Orders and Repairs.</div>
+    <input id="fsName" placeholder="Your name" value="${esc(user.name === 'Admin' ? '' : user.name)}">
+    <input id="fsPin" placeholder="New 4-digit PIN" inputmode="numeric" maxlength="4" type="password">
+    <button class="btn" onclick="saveFirst()">Save &amp; continue</button><div class="msg" id="fsMsg"></div>`;
+}
+async function saveFirst() {
+  const name = $('fsName').value.trim(), p = $('fsPin').value.trim();
+  if (!name || !/^\d{4}$/.test(p)) { $('fsMsg').textContent = 'Enter your name and 4 digits'; return; }
+  try { const r = await api('mypin', { pin: p, name, _tok: setupTok }); mode = 'pin'; begin(setupTok, r.user); }
+  catch (e) { $('fsMsg').textContent = isNet(e) ? 'No internet — try again' : e.message; }
+}
+function begin(tok, user) {
+  ['yor_token', 'yod_token', 'yrd_token'].forEach((k) => store(k, tok));
+  store('yod_lastuser', user.id); store('yrd_lastuser', user.id); store('yor_me', user);
+  loggedIn = true; lastAct = Date.now();
+  $('lock').hidden = true;
+  loadSections(true);
+}
+
+// ---------------- API for the sections (window.parent.YOR) ----------------
+function setReminders(k, json) {
+  try { rem[k] = JSON.parse(json) || []; } catch (e) { rem[k] = []; }
+  if (!N || !N.setReminders) return;
+  // one list for the phone: keys and links carry the section ("o:" / "r:") so a tapped notification opens the right one
+  const all = [];
+  for (const s of ['o', 'r']) rem[s].forEach((x) => all.push(Object.assign({}, x, { key: s + ':' + x.key, job: x.job ? s + ':' + x.job : '' })));
+  try { N.setReminders(JSON.stringify(all)); } catch (e) { /* ignore */ }
+}
+window.YOR = {
+  version: SHELL_VERSION + (appVer ? ' (app ' + appVer + ')' : ''),
+  /** The phone bridge for a section, or null on the web. Reminders of both sections are merged here. */
+  native(k) {
+    if (!N) return null;
+    const w = {};
+    ['shareWhatsApp', 'pickContact', 'saveContact', 'callNumber', 'openUrl', 'saveFile', 'fileBegin', 'fileAppend', 'fileEnd', 'printHtml'].forEach((m) => {
+      if (N[m]) w[m] = (...a) => { if (m === 'pickContact') contactSec = KEY2SEC[k]; return N[m](...a); };
+    });
+    w.setReminders = (json) => setReminders(k, json);
+    return w;
+  },
+  lock(reason) { if (loggedIn || $('lock').hidden) showLock(reason); },
+  logout() { showLock(''); },
+  show(sec) { if (SECS[sec]) showTab(sec); },
+  act() { lastAct = Date.now(); },
+  ready(k, o) {
+    if (k === 'o' && o && o.autoLock != null) autoLock = +o.autoLock || 0;
+    if (k === 'o' && pendingNew != null) { const q = pendingNew; pendingNew = null; const w = win('orders'); if (w && w.onNativeNew) { showTab('orders'); w.onNativeNew(q); } }
+    if (pendingOpen && pendingOpen[0] === k) { const p = pendingOpen; pendingOpen = null; openFromNative(p); }
+    pushCounts();
+  },
+  count(k, n) { counts[k] = n; pushCounts(); },
+  reload() { location.reload(); },
+};
+function pushCounts() {
+  const wo = win('orders'), wr = win('repairs');
+  try { wo && wo.YOR_otherCount && wo.YOR_otherCount(counts.r); } catch (e) { /* loading */ }
+  try { wr && wr.YOR_otherCount && wr.YOR_otherCount(counts.o); } catch (e) { /* loading */ }
+}
+
+// one auto-lock for both sections (Orders → More → Settings → Auto-lock; 0 = never)
+['click', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true }));
+setInterval(() => { if (loggedIn && autoLock > 0 && Date.now() - lastAct > autoLock * 60000) showLock('Locked after no use'); }, 30000);
+
+// ---------------- from the phone (APK) ----------------
+window.onNativeBack = function () {
+  if (!$('lock').hidden) return false;
+  const w = win(tab);
+  try { if (w && w.onNativeBack && w.onNativeBack()) return true; } catch (e) { /* ignore */ }
+  if (tab === 'repairs') { showTab('orders'); return true; }
+  return false;
+};
+function openFromNative(p) {
+  const sec = KEY2SEC[p[0]], id = p[1], w = win(sec);
+  showTab(sec);
+  try { if (w && w.onNativeOpen) w.onNativeOpen(id); } catch (e) { /* ignore */ }
+}
+window.onNativeOpen = function (ref) {   // "o:<order id>" or "r:<repair no>" from a notification
+  const m = /^([or]):(.+)$/.exec(String(ref || ''));
+  if (!m) return true;
+  const w = win(KEY2SEC[m[1]]);
+  if (loggedIn && w && w.onNativeOpen) openFromNative([m[1], m[2]]); else pendingOpen = [m[1], m[2]];
+  return true;
+};
+window.onContactPicked = function (r) { const w = win(contactSec); try { if (w && w.onContactPicked) w.onContactPicked(r); } catch (e) { /* ignore */ } };
+
+// ---------------- start ----------------
+$('ver').textContent = 'v' + YOR.version;
+// /new?o=<id> (link from Price Check) opens that enquiry in Orders
+if (/^\/new/.test(location.pathname)) { pendingNew = location.search; try { history.replaceState(null, '', '/'); } catch (e) { /* ignore */ } }
+const sp = new URLSearchParams(location.search);
+if (sp.get('s') && SECS[sp.get('s')]) tab = sp.get('s');
+if (load('yor_token', null)) {
+  // already logged in on this phone: open straight away (works offline with the saved data);
+  // a section that finds the login expired asks the shell to lock
+  loggedIn = true;
+  ['yod_token', 'yrd_token'].forEach((k) => { if (!load(k, null)) store(k, load('yor_token', null)); });
+  loadSections(false);
+} else showLock('');
+</script>
+</body>
+</html>

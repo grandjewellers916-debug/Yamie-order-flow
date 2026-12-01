@@ -1,0 +1,39 @@
+[build]
+  publish = "web"
+  functions = "netlify/functions"
+  command = ""
+
+[functions]
+  node_bundler = "esbuild"
+
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "ADMIN_PIN"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "same-origin"
+
+# pages are checked with the server every time (the APK keeps a copy for offline use)
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/orders/"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/repairs/"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[redirects]]
+  from = "/new"
+  to = "/index.html"
+  status = 200

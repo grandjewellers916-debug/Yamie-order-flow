@@ -1,0 +1,19 @@
+// Builds the Orders section: web/orders/index.html (one file) from src/orders/ — style.css + body.html + logos.js + js/*.js.
+// JavaScript is transpiled to ES2017 so older Android WebViews run it. Usage: npm run build
+// The shell (web/index.html) and the Repairs section (web/repairs/index.html) are plain files edited in place.
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { transformSync } from 'esbuild';
+const r = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+const js = ['logos.js', ...readdirSync(new URL('src/orders/js/', import.meta.url)).sort().map((f) => 'js/' + f)].map((f) => r('src/orders/' + f)).join('\n;\n');
+const out = transformSync(js, { loader: 'js', target: 'es2017', charset: 'utf8' }).code;
+const icon = 'data:image/png;base64,' + readFileSync(new URL('web/icon-192.png', import.meta.url)).toString('base64');
+const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#702438"><title>Orders · Yamie Orders & Repairs</title><link rel="icon" href="${icon}"><style>
+${r('src/orders/style.css')}</style></head><body>
+${r('src/orders/body.html').split('%ICON%').join(icon)}
+<script src="ybk.js"></script>
+<script>
+${out}</script>
+</body></html>
+`;
+writeFileSync(new URL('web/orders/index.html', import.meta.url), html);
+console.log('web/orders/index.html', (html.length / 1024).toFixed(0) + ' KB');
