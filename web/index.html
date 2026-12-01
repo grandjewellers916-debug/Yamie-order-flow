@@ -173,6 +173,14 @@ body.insec #top,body.insec #page,body.insec #bnav{visibility:hidden}
 .sumbar div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
 .sumbar span{font-size:12px;color:var(--mut)}.sumbar b{display:block;font-size:20px;color:#4d0f1c;margin-top:2px}
 .note{margin:-4px 2px 12px;color:var(--mut);font-size:14px}
+.bk{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:14px}
+.bk h3{margin:0 0 6px;font-size:18px;color:#3d0f1a}.bk p{margin:0 0 14px;color:#5e4850;font-size:14px;line-height:1.5}
+.bbtn{border:0;border-radius:14px;padding:13px 18px;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(135deg,#8f1d2c,#6a1422);display:inline-flex;gap:8px;align-items:center}
+.bbtn.alt{background:#fff;color:var(--red);border:1px solid #ead8d5}.bbtn:disabled{opacity:.5}
+.prog{height:8px;background:#f3e6e5;border-radius:6px;overflow:hidden;margin:12px 0 6px}.prog i{display:block;height:100%;background:var(--red);width:0;transition:width .2s}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px;margin:10px 0 14px}.kv span{color:var(--mut)}
+.radio{display:flex;gap:10px;align-items:flex-start;padding:10px 0;font-size:14px;cursor:pointer}.radio input{accent-color:var(--red);margin-top:3px}.radio small{display:block;color:var(--mut)}
+.tin{width:100%;max-width:260px;border:1px solid #ead8d5;border-radius:12px;padding:12px;font-size:15px;margin:6px 0 14px}
 #upd{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:70;background:#3d0f1a;color:#fff;border-radius:14px;padding:10px 12px 10px 18px;display:flex;gap:14px;align-items:center;font-size:14px;box-shadow:0 14px 30px rgba(60,10,25,.3)}
 #upd button{border:0;border-radius:10px;background:#fff;color:var(--red);font-weight:700;padding:8px 14px}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:#3d0f1a;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.2s;z-index:60;pointer-events:none;max-width:90vw}
@@ -249,6 +257,8 @@ body.insec #top,body.insec #page,body.insec #bnav{visibility:hidden}
 <iframe class="sec" id="f-orders" title="Orders"></iframe>
 <iframe class="sec" id="f-repairs" title="Repairs"></iframe>
 <div class="toast" id="toast"></div>
+<input type="file" id="bkFile" accept=".zip,application/zip" hidden onchange="bkPick(event)">
+<script src="/orders/ybk.js"></script>
 <div id="upd" hidden>A new version of Care Desk is ready<button onclick="location.reload()">Reload</button></div>
 
 <!-- line icons -->
@@ -452,7 +462,7 @@ window.YOR = {
     if (pendingOpen && pendingOpen[0] === k) { const p = pendingOpen; pendingOpen = null; openFromNative(p); }
     pushCounts();
   },
-  summary(k, d) { sum[k] = d; clearTimeout(hT); hT = setTimeout(() => { if (tab === 'home') render(); else drawSide(); }, 150); },
+  summary(k, d) { sum[k] = d; clearTimeout(hT); hT = setTimeout(() => { if (tab === 'home' && page !== 'backup') render(); else drawSide(); }, 150); },
   count(k, n) { counts[k] = n; pushCounts(); },
   reload() { location.reload(); },
 };
@@ -542,7 +552,7 @@ const listOf = (rows, empty) => (rows.length ? `<div class="list">${rows.join(''
 const NAV = [['home', 'Home', 'home'], ['orders', 'Orders', 'bag'], ['repairs', 'Repairs', 'wrench'], ['customers', 'Customers', 'users'],
   ['vendors', 'Vendors & Workshops', 'factory'], ['payments', 'Payments', 'wallet'], ['reports', 'Reports', 'chart'], ['calendar', 'Job Calendar', 'cal']];
 const TITLES = { home: 'Home', alerts: 'Alerts & Reminders', ready: 'Ready for Delivery', approvals: 'Pending Approvals', followups: 'Follow-ups', customers: 'Customers', customer: 'Customer',
-  payments: 'Advances & Payments', calendar: 'Job Calendar', vendors: 'Vendors & Workshops', reports: 'Reports', settings: 'Settings', more: 'More', search: 'Search', due: 'Due Today', overdue: 'Overdue', active: 'Active Jobs' };
+  payments: 'Advances & Payments', calendar: 'Job Calendar', vendors: 'Vendors & Workshops', reports: 'Reports', settings: 'Settings', backup: 'Backup & Restore', more: 'More', search: 'Search', due: 'Due Today', overdue: 'Overdue', active: 'Active Jobs' };
 function nav(k, arg) {
   if (k === 'orders') return openIn('orders', { filter: 'all' });
   if (k === 'repairs') return openIn('repairs', { filter: 'active' });
@@ -605,7 +615,7 @@ function render() {
   drawSide();
   if (!$('srchD').firstChild) $('srchD').innerHTML = searchBox('qD');
   const fn = { home: pHome, alerts: pAlerts, ready: pReady, approvals: pAppr, followups: pFollow, customers: pCustomers, customer: pCustomer, payments: pPayments, calendar: pCalendar,
-    vendors: pVendors, reports: pReports, settings: pSettings, more: pMore, search: pSearch, due: pDue, overdue: pOverdue, active: pActive }[page] || pHome;
+    vendors: pVendors, reports: pReports, settings: pSettings, backup: pBackup, more: pMore, search: pSearch, due: pDue, overdue: pOverdue, active: pActive }[page] || pHome;
   const ae = document.activeElement, keepId = ae && ae.closest && ae.closest('#page') && ae.id, keepV = keepId ? ae.value : null;
   $('page').innerHTML = `<div class="pw">${page === 'home' ? '' : `<div class="pt"><button class="back" onclick="goBack()" aria-label="Back">${I('left')}</button><h1>${esc(TITLES[page] || '')}</h1></div>`}${fn()}</div>`;
   if (keepId && $(keepId)) { const el = $(keepId); el.value = keepV; el.focus(); try { el.setSelectionRange(keepV.length, keepV.length); } catch (e) { /* ignore */ } }
@@ -752,6 +762,7 @@ function pReports() {
 }
 function pSettings() {
   return chooser([['Orders settings', 'Gold rates, pricing & policy, staff, permissions, reminders, backup', 'gear', "openIn('orders',{view:'more'})"], ['Repairs settings', 'Services, smiths, staff, permissions, backup', 'gear', "openIn('repairs',{view:'more'})", 'r'],
+    meU().role === 'admin' ? ['Backup &amp; restore', 'Orders and Repairs together in one file · admin', 'box', "nav('backup')"] : null,
     ['Change my PIN', 'Same PIN for Orders and Repairs', 'lock', "openIn('orders',{sub:'pin'})"], ['Lock / switch user', 'Back to the sign-in page', 'user', "showLock('')"]]) +
     `<p style="text-align:center;color:var(--mut);font-size:12px;margin-top:16px">Yamie Care Desk v${esc(YOR.version)}</p>`;
 }
@@ -763,6 +774,99 @@ function pMore() {
 }
 function pSearch() { const res = searchAll(pageArg); return `<p class="note">“${esc(pageArg)}” · ${res.length} found</p>` + listOf(res.map(([s, x]) => (s === 'o' ? rowO(x) : rowR(x))), 'No match'); }
 setInterval(() => { if (tab === 'home' && loggedIn && page === 'home') render(); }, 60000);
+
+// ---------------- common backup & restore (Orders + Repairs in one .zip; admin only) ----------------
+// One yamie-backup zip (appId "care-desk"): every record of both sections, keys prefixed "o:" (Orders) / "r:" (Repairs),
+// photos as picture files, staff logins once. The shell routes each call to /api/o/bk/* or /api/r/bk/*.
+// Restore also takes the old one-section backups (Order Desk "order-desk", Repair Desk "repair-desk").
+const BKS = { o: 'Orders', r: 'Repairs' };
+async function bkApi(sec, op, args) {
+  const r = await fetch((localStorage.getItem('yor_api') || '') + '/api/' + sec + '/bk/' + op, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + load('yor_token', '') }, body: JSON.stringify(args || {}) });
+  let d = {}; try { d = await r.json(); } catch (e) { /* not json */ }
+  if (!r.ok) { const e = new Error(d.error || 'Server error ' + r.status); e.status = r.status; if (r.status < 500) e.noRetry = true; throw e; }
+  return d;
+}
+const split = (k) => { const m = /^([or]):(.*)$/.exec(k); return m ? [m[1], m[2]] : ['o', k]; };
+/** call(op, args) for YBK: keys "o:…" / "r:…"; only: 'o' | 'r' when restoring an old one-section backup */
+function bkCall(only) {
+  const pre = (sec, k) => (only ? k : sec + ':' + k);
+  const route = (k) => (only ? [only, k] : split(k));
+  return async (op, a) => {
+    if (op === 'list') {
+      const secs = only ? [only] : ['o', 'r'], out = [];
+      for (const sec of secs) ((await bkApi(sec, 'list', {})).keys || []).forEach((k) => { if (!(sec === 'r' && k === 'cfg/users' && !only)) out.push(pre(sec, k)); });
+      return { keys: out };
+    }
+    if (op === 'get' || op === 'put') { const [sec, k] = route(a.key); return bkApi(sec, op, Object.assign({}, a, { key: k })); }
+    if (op === 'del') {
+      const by = { o: [], r: [] }; (a.keys || []).forEach((k) => { const [sec, kk] = route(k); by[sec].push(kk); });
+      for (const sec of ['o', 'r']) if (by[sec].length) await bkApi(sec, 'del', { keys: by[sec] });
+      return { ok: true };
+    }
+    if (op === 'done') { for (const sec of only ? [only] : ['o', 'r']) await bkApi(sec, 'done', {}); return { ok: true }; }
+    throw new Error('bad_op');
+  };
+}
+let bkBusy = false, bkPicked = null, bkMode = 'replace';
+function bkCounts(man, only) {
+  const c = { o: { rec: 0, ph: 0, items: 0 }, r: { rec: 0, ph: 0, items: 0 } };
+  (man.shared || []).forEach((e) => { const [sec, k] = only ? [only, e.key] : split(e.key); c[sec].rec++; if (e.kind === 'img' || /^img\//.test(k)) c[sec].ph++; if (/^orders\//.test(k) || /^jobs\//.test(k)) c[sec].items++; });
+  return c;
+}
+function bkOnly(man) { return man.appId === 'order-desk' ? 'o' : man.appId === 'repair-desk' ? 'r' : man.appId === 'care-desk' ? null : undefined; }
+function pBackup() {
+  if (meU().role !== 'admin') return '<div class="list"><div class="empty">Backup &amp; restore is for the admin.</div></div>';
+  const last = load('yor_bklast', null);
+  let rs = '';
+  if (bkPicked) {
+    const m = bkPicked.manifest, only = bkOnly(m), c = bkCounts(m, only);
+    rs = `<div class="bk"><h3>Restore this backup?</h3>
+      <div class="kv"><span>File</span><b>${esc(bkPicked.file.name)} · ${esc(YBK.fmtMB(bkPicked.file.size))}</b><span>Made</span><b>${esc(new Date(m.created).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }))}${m.by ? ' · ' + esc(m.by) : ''}</b>
+        <span>From</span><b>${esc(m.app || m.appId)}</b>
+        ${only !== 'r' ? `<span>Orders</span><b>${c.o.items} orders · ${c.o.ph} photos</b>` : ''}${only !== 'o' ? `<span>Repairs</span><b>${c.r.items} repairs · ${c.r.ph} photos</b>` : ''}</div>
+      ${only ? `<p>This is a backup of the old ${only === 'o' ? 'Order Desk' : 'Repair Desk'}: it goes into <b>${BKS[only]}</b> only; ${only === 'o' ? 'Repairs' : 'Orders'} is not touched.</p>` : ''}
+      <label class="radio"><input type="radio" name="bkm" ${bkMode === 'replace' ? 'checked' : ''} onchange="bkMode='replace'"><span><b>Replace everything</b><small>${only ? BKS[only] : 'Orders and Repairs'} become exactly the backup. Staff logins are added, never removed.</small></span></label>
+      <label class="radio"><input type="radio" name="bkm" ${bkMode === 'merge' ? 'checked' : ''} onchange="bkMode='merge'"><span><b>Add &amp; update only</b><small>Records in the backup are put back as they were; anything added later is kept.</small></span></label>
+      <div style="font-size:13px;color:var(--mut)">Type RESTORE to confirm</div><input class="tin" id="bkCode" autocomplete="off" oninput="$('bkGo').disabled=this.value.trim().toUpperCase()!=='RESTORE'">
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="bbtn" id="bkGo" disabled onclick="bkRestore()">Restore now</button><button class="bbtn alt" onclick="bkPicked=null;render()">Cancel</button></div></div>`;
+  }
+  return `<div class="bk"><h3>Backup</h3><p>One .zip file with every order, repair, photo, document number, vendor, smith, setting and staff login (PINs stay hashed) from Orders and Repairs. Keep it on a computer or Google Drive.</p>
+      <button class="bbtn" id="bkMake" onclick="bkMake()">${I('box', 'width:20px;height:20px')}Make backup</button>
+      <div class="prog" id="bkProgW" hidden><i id="bkProg"></i></div><div id="bkTxt" style="font-size:13px;color:var(--mut);margin-top:8px">${last ? `Last backup on this device: ${esc(new Date(last.at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit' }))} · ${last.o} orders, ${last.r} repairs, ${last.ph} photos` : 'No backup made on this device yet.'}</div></div>
+    <div class="bk"><h3>Restore</h3><p>Choose a Care Desk backup, or an old Order Desk or Repair Desk backup (.zip).</p>
+      <button class="bbtn alt" onclick="$('bkFile').click()">${I('doc', 'width:20px;height:20px')}Choose backup file…</button>
+      <div class="prog" id="bkRProgW" hidden><i id="bkRProg"></i></div><div id="bkRTxt" style="font-size:13px;color:var(--mut);margin-top:8px"></div></div>${rs}`;
+}
+const bkProg = (bar, txt) => (t, f) => { $(bar + 'W').hidden = false; $(bar).style.width = Math.round((f || 0) * 100) + '%'; $(txt).textContent = t; };
+async function bkMake() {
+  if (bkBusy) return; bkBusy = true; $('bkMake').disabled = true;
+  try {
+    const r = await YBK.backup({ app: 'Yamie Care Desk (Orders + Repairs)', appId: 'care-desk', fileBase: 'yamie-care-desk', version: SHELL_VERSION, by: meU().name || '', call: bkCall(null), progress: bkProg('bkProg', 'bkTxt') });
+    const c = bkCounts(r.manifest, null);
+    const how = await YBK.save(r.blob, r.name, N);
+    store('yor_bklast', { at: Date.now(), o: c.o.items, r: c.r.items, ph: c.o.ph + c.r.ph });
+    $('bkTxt').textContent = `Saved ${r.name} · ${YBK.fmtMB(r.blob.size)} · ${c.o.items} orders, ${c.r.items} repairs, ${c.o.ph + c.r.ph} photos${how === 'download' ? ' (in Downloads)' : ''}`;
+  } catch (e) { $('bkTxt').textContent = 'Backup failed: ' + YBK.errText(e); }
+  bkBusy = false; if ($('bkMake')) $('bkMake').disabled = false;
+}
+async function bkPick(ev) {
+  const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  try {
+    const bk = await YBK.read(f);
+    if (bkOnly(bk.manifest) === undefined) throw new Error(`This backup is from ${bk.manifest.app || 'another app'}, not Care Desk, Order Desk or Repair Desk.`);
+    bkPicked = Object.assign(bk, { file: f }); bkMode = 'replace'; render();
+  } catch (e) { bkPicked = null; render(); $('bkRTxt').textContent = YBK.errText(e); }
+}
+async function bkRestore() {
+  if (bkBusy || !bkPicked) return; bkBusy = true; $('bkGo').disabled = true;
+  const only = bkOnly(bkPicked.manifest);
+  try {
+    await YBK.restore({ call: bkCall(only), replace: bkMode === 'replace', last: (k) => /(^|:)cfg\/users$/.test(k), progress: bkProg('bkRProg', 'bkRTxt') }, bkPicked);
+    bkPicked = null; toast('Restored — reloading');
+    setTimeout(() => location.reload(), 1200);
+  } catch (e) { $('bkRTxt').textContent = 'Restore stopped: ' + YBK.errText(e) + ' — you can run it again.'; bkBusy = false; if ($('bkGo')) $('bkGo').disabled = false; return; }
+  bkBusy = false;
+}
 
 // ---------------- new version on the website → offer Reload (sections and shell reload together) ----------------
 let siteVer = '';
