@@ -539,7 +539,7 @@ const listOf = (rows, empty) => (rows.length ? `<div class="list">${rows.join(''
 // ======================================================================
 // Navigation
 // ======================================================================
-const NAV = [['home', 'Home', 'home'], ['orders', 'Orders', 'bag'], ['repairs', 'Repairs', 'wrench'], ['enq', 'Enquiries & Quotes', 'doc'], ['customers', 'Customers', 'users'],
+const NAV = [['home', 'Home', 'home'], ['orders', 'Orders', 'bag'], ['repairs', 'Repairs', 'wrench'], ['customers', 'Customers', 'users'],
   ['vendors', 'Vendors & Workshops', 'factory'], ['payments', 'Payments', 'wallet'], ['reports', 'Reports', 'chart'], ['calendar', 'Job Calendar', 'cal']];
 const TITLES = { home: 'Home', alerts: 'Alerts & Reminders', ready: 'Ready for Delivery', approvals: 'Pending Approvals', followups: 'Follow-ups', customers: 'Customers', customer: 'Customer',
   payments: 'Advances & Payments', calendar: 'Job Calendar', vendors: 'Vendors & Workshops', reports: 'Reports', settings: 'Settings', more: 'More', search: 'Search', due: 'Due Today', overdue: 'Overdue', active: 'Active Jobs' };
@@ -644,11 +644,11 @@ function pHome() {
     <div class="mtodo" style="margin-top:16px">${tasksN ? todo : ''}</div>
     <div class="sech"><h2>Quick Access</h2></div>
     <div class="qgrid mob">
-      ${qt('Orders', 'bag', "nav('orders')")}${qt('Repairs', 'wrench', "nav('repairs')")}${qt('Enquiries &amp; Quotes', 'doc', "nav('enq')", d.enq.length)}${qt('Ready for Delivery', 'box', "nav('ready')", d.readyO.length + d.readyR.length)}
+      ${qt('Orders', 'bag', "nav('orders')")}${qt('Repairs', 'wrench', "nav('repairs')")}${qt('Due Today', 'clock', "nav('due')", d.dueO.length + d.dueR.length)}${qt('Ready for Delivery', 'box', "nav('ready')", d.readyO.length + d.readyR.length)}
       ${qt('Pending Approvals', 'clip', "nav('approvals')", d.apprO.length)}${qt('Follow-ups', 'chat', "nav('followups')", fuN)}${qt('Customers', 'users', "nav('customers')")}${qt('Vendors &amp; Workshops', 'factory', "nav('vendors')")}
       ${qt('Advances &amp; Payments', 'wallet', "nav('payments')")}${qt('Reports', 'chart', "nav('reports')")}${qt('Job Calendar', 'cal', "nav('calendar')")}${qt('Settings', 'gear', "nav('settings')")}
     </div>
-    <div class="qgrid dq">${qt('Enquiries &amp; Quotes', 'doc', "nav('enq')", d.enq.length)}${qt('Ready for Delivery', 'box', "nav('ready')", d.readyO.length + d.readyR.length)}${qt('Pending Approvals', 'clip', "nav('approvals')", d.apprO.length)}${qt('Follow-ups', 'chat', "nav('followups')", fuN)}</div>
+    <div class="qgrid dq">${qt('Due Today', 'clock', "nav('due')", d.dueO.length + d.dueR.length)}${qt('Ready for Delivery', 'box', "nav('ready')", d.readyO.length + d.readyR.length)}${qt('Pending Approvals', 'clip', "nav('approvals')", d.apprO.length)}${qt('Follow-ups', 'chat', "nav('followups')", fuN)}</div>
     <div class="qgrid dq q5">${qt('Customers', 'users', "nav('customers')")}${qt('Vendors &amp; Workshops', 'factory', "nav('vendors')")}${qt('Advances &amp; Payments', 'wallet', "nav('payments')")}${qt('Reports', 'chart', "nav('reports')")}${qt('Job Calendar', 'cal', "nav('calendar')")}</div>
     <div class="mtodo" style="margin-top:16px">${tasksN ? '' : todo + '<div style="height:14px"></div>'}${alerts}</div>
     <div class="month">
@@ -756,7 +756,7 @@ function pSettings() {
     `<p style="text-align:center;color:var(--mut);font-size:12px;margin-top:16px">Yamie Care Desk v${esc(YOR.version)}</p>`;
 }
 function pMore() {
-  return chooser([['Enquiries &amp; Quotes', 'Orders section', 'doc', "nav('enq')"], ['Ready for Delivery', 'Orders and repairs to collect', 'box', "nav('ready')"], ['Pending Approvals', 'Estimates, final prices, no-advance', 'clip', "nav('approvals')"],
+  return chooser([['Ready for Delivery', 'Orders and repairs to collect', 'box', "nav('ready')"], ['Pending Approvals', 'Estimates, final prices, no-advance', 'clip', "nav('approvals')"],
     ['Follow-ups', 'Customers, vendors and smiths', 'chat', "nav('followups')"], ['Vendors &amp; Workshops', 'Order vendors, repair smiths', 'factory', "nav('vendors')"], ['Advances &amp; Payments', 'Order payments, repair collections', 'wallet', "nav('payments')"],
     ['Reports', 'Orders and repairs', 'chart', "nav('reports')"], ['Job Calendar', 'Promise, ETD and smith dates', 'cal', "nav('calendar')"], sum.o && sum.o.pcUrl ? ['Price Check', 'Open the Price Check app', 'tag', `ext(${esc(JSON.stringify(sum.o.pcUrl))})`] : null,
     ['Settings', 'Orders and repairs settings, PIN', 'gear', "nav('settings')"], ['Lock / switch user', 'Back to the sign-in page', 'lock', "showLock('')"]]);
