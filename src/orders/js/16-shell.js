@@ -43,3 +43,37 @@ window.YOR_go = function (a) {
   if (a.filter) { cur.filter = a.filter; return go('vOrders'); }
   go('vHome');
 };
+
+// ---------------- full-width order table (computer, inside the shell) ----------------
+cur.sort = cur.sort || ['upd', -1];
+const TCOLS = [['cust', 'Customer'], ['ref', 'Ref'], ['items', 'Items'], ['status', 'Status'], ['val', 'Value', 'n'], ['bal', 'Balance', 'n'], ['due', 'Promise / ETD'], ['upd', 'Updated']];
+function tSortVal(o, k) {
+  switch (k) {
+    case 'cust': return ((o.cust || {}).name || '').toLowerCase();
+    case 'ref': return refOf(o);
+    case 'items': return itemsText(o).toLowerCase();
+    case 'status': return (ST[o.status] || [o.status])[0];
+    case 'val': return orderValue(o);
+    case 'bal': return balance(o);
+    case 'due': return o.promise || (o.vendor && o.vendor.etd) || '9999';
+    default: return o.updatedAt || o.createdAt || 0;
+  }
+}
+function tSort(k) { cur.sort = cur.sort[0] === k ? [k, -cur.sort[1]] : [k, ['val', 'bal', 'upd'].includes(k) ? -1 : 1]; renderListBody(); }
+function tableHtml(list) {
+  const [k, d] = cur.sort;
+  list = list.slice().sort((a, b) => { const x = tSortVal(a, k), y = tSortVal(b, k); return (x < y ? -1 : x > y ? 1 : 0) * d; });
+  const dueTxt = (o) => { const etd = o.vendor && o.vendor.etd; if (stage(o) !== 'ord') return ''; return `${o.promise ? 'Promise ' + dshort(o.promise) : ''}${etd ? `<small>ETD ${dshort(etd)}${o.vendor.name ? ' · ' + esc(o.vendor.name) : ''}</small>` : ''}`; };
+  return `<div class="otab"><table><thead><tr><th></th>${TCOLS.map(([c, l, n]) => `<th class="${n || ''}" onclick="tSort('${c}')">${l}${k === c ? (d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead><tbody>
+    ${list.map((o) => { const ph = firstPhoto(o), c = o.cust || {}, bal = balance(o); return `<tr onclick="openOrder('${o.id}')">
+      <td class="ph">${ph ? `<img src="${esc(imgUrl(ph))}" loading="lazy" alt="">` : `<span>${esc((c.name || '?')[0].toUpperCase())}</span>`}</td>
+      <td><b>${esc(c.name || '—')}</b><small>${esc(c.phone || '')}</small></td>
+      <td class="nw">${esc(refOf(o))}${o.fromPc && !o.fromPc.seen ? '<small class="pcn">From Price Check</small>' : ''}</td>
+      <td class="wrap">${esc(itemsText(o))}</td>
+      <td>${pill(o)}</td>
+      <td class="n">${orderValue(o) ? rupee(orderValue(o)) : '—'}</td>
+      <td class="n ${bal && stage(o) === 'ready' ? 'due' : ''}">${bal ? rupee(bal) : '—'}</td>
+      <td class="nw ${isOverdue(o) ? 'overdue' : ''}">${dueTxt(o) || '—'}</td>
+      <td class="nw">${ago(o.updatedAt || o.createdAt)}<small>${esc(o.updatedBy || '')}</small></td></tr>`; }).join('')}
+    </tbody></table><div class="tfoot">${list.length} ${list.length === 1 ? 'record' : 'records'} · open value ${rupee(list.filter((o) => ['ord', 'ready'].includes(stage(o))).reduce((s, o) => s + orderValue(o), 0))}</div></div>`;
+}

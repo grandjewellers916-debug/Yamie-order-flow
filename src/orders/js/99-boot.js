@@ -9,7 +9,10 @@ $('phCam').addEventListener('change', onPhotoPicked);
 $('phGal').addEventListener('change', onPhotoPicked);
 $('bkFile').addEventListener('change', bkPick);
 
-const deskMQ = window.matchMedia('(min-width:1024px) and (pointer:fine)');
+// inside the Care Desk shell the frame sits beside the shell's sidebar, so the computer layout starts narrower
+const deskMQ = window.matchMedia(EMB ? '(min-width:720px) and (pointer:fine)' : '(min-width:1024px) and (pointer:fine)');
+if (EMB) document.body.classList.add('emb');
+if (EMB) { const hb = document.querySelector('.nav button[data-v="vHome"]'); if (hb) [...hb.childNodes].forEach((n) => { if (n.nodeType === 3 && n.textContent.trim() === 'Home') n.textContent = 'Overview'; }); }
 function applyDesk() { document.body.classList.toggle('desk', deskMQ.matches); if (me) go(cur.view); }
 applyDesk();
 deskMQ.addEventListener ? deskMQ.addEventListener('change', applyDesk) : deskMQ.addListener(applyDesk);

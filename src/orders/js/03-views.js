@@ -30,7 +30,7 @@ const cur = { view: 'vHome', id: null, filter: 'all', q: '', tab: 'next', step: 
 function go(v) {
   cur.view = v;
   const desk = document.body.classList.contains('desk');
-  const split = desk && (v === 'vOrders' || v === 'vDetail');
+  const split = desk && (v === 'vDetail' || (v === 'vOrders' && !EMB));
   $('main').classList.toggle('split', split);
   document.querySelectorAll('.view').forEach((el) => el.classList.toggle('active', el.id === v));
   document.querySelectorAll('.nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v || ((v === 'vDetail' || v === 'vGrand') && b.dataset.v === 'vOrders') || (v === 'vSub' && b.dataset.v === 'vMore')));
@@ -186,5 +186,6 @@ function renderListBody(list) {
     const q = cur.q.trim().toLowerCase();
     list = orders.filter((o) => passFilter(o, cur.filter)).filter((o) => !q || [refOf(o), (o.cust || {}).name, (o.cust || {}).phone, itemsText(o)].concat((o.items || []).map((it) => it.designNo + ' ' + it.model)).join(' ').toLowerCase().includes(q));
   }
+  if (EMB && document.body.classList.contains('desk') && cur.view === 'vOrders') { $('listBody').innerHTML = list.length ? tableHtml(list) : `<div class="empty"><b>∅</b>Nothing here.${can('enquiry') ? '<br><br><button class="btn small" onclick="newEnquiry()">+ New enquiry</button>' : ''}</div>`; return; }
   $('listBody').innerHTML = list.length ? list.map(rowHtml).join('') : `<div class="empty"><b>∅</b>Nothing here.${can('enquiry') ? '<br><br><button class="btn small" onclick="newEnquiry()">+ New enquiry</button>' : ''}</div>`;
 }

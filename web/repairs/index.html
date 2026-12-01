@@ -166,6 +166,26 @@ body.desk .photos{grid-template-columns:repeat(3,1fr)}
 body.desk .sticky{justify-content:flex-start;padding-left:36px}body.desk .sticky .btn.primary{flex:0 1 360px}
 .svcard{padding:14px}.svcard.off{opacity:.6}.svcard .field{margin-bottom:10px}
 .service input.qty{width:60px;height:34px;border:1px solid #e4dde0;border-radius:8px;padding:4px;text-align:center;font-size:13px;accent-color:auto}
+body.emb{--wine:#8f1d2c;--deep:#5a1424;--blush:#fbf1ee;--bg:#fdf8f6;--line:#efe2e2}
+body.desk.emb{background:#fdf8f6}
+body.desk.emb .app{padding:0;background:#fdf8f6}
+body.desk.emb #shell{display:flex!important;flex-direction:column;min-height:100vh}
+body.desk.emb #shell>.top{order:0;position:sticky;top:0;left:auto;bottom:auto;width:auto;height:78px;flex-direction:row;align-items:center;justify-content:space-between;padding:0 32px;border-right:0;border-bottom:1px solid var(--line);background:rgba(253,246,244,.96);backdrop-filter:blur(10px)}
+body.desk.emb #shell>.nav{order:1;position:sticky;top:78px;left:auto;width:auto;flex-direction:row;align-items:center;gap:6px;padding:10px 32px;background:#fffaf8;border-bottom:1px solid var(--line);z-index:5}
+body.desk.emb #shell>main{order:2}
+body.desk.emb .nav button{padding:9px 16px;font-size:14px}
+body.desk.emb .nav button.active{background:#f6e3de}
+body.desk.emb .nav .fab{order:9;margin:0 0 0 auto;padding:10px 22px;border-radius:14px;background:linear-gradient(135deg,#8f1d2c,#6a1422)}
+body.desk.emb .topR{border-top:0;padding:0;gap:8px}
+body.desk.emb #secSw,body.desk.emb .top .lgMark{display:none}
+body.desk.emb .top .lgWord{display:none}
+body.desk.emb .top small{font:700 30px 'Cormorant Garamond',Georgia,serif;color:#3d0f1a;letter-spacing:0;margin:0}
+body.desk.emb .top small::before{content:"Repairs"}body.desk.emb .top small{font-size:0}body.desk.emb .top small::before{font-size:30px}
+body.desk.emb .main{padding:24px 32px 40px;max-width:none}
+body.desk.emb main.split #vDetail{top:150px;max-height:calc(100vh - 170px)}
+body.desk.emb .sticky{left:0}
+body.desk.emb .toast{left:50%}
+body.desk.emb #vNew,body.desk.emb #vSub,body.desk.emb #vMore,body.desk.emb #vAlerts{max-width:900px}
 .field label.agree{display:flex;gap:10px;font-weight:400;font-size:12px;line-height:1.5;color:#544750;margin-bottom:12px}.field label.agree b{color:var(--ink);font-size:13px}.agree input[type=radio]{accent-color:var(--wine)}
 </style></head><body><div class="app" id="app">
 <div id="lockScreen" class="lock" style="display:none"></div>
@@ -228,7 +248,7 @@ body.desk .sticky{justify-content:flex-start;padding-left:36px}body.desk .sticky
 </main>
 <footer class="sticky" id="wizBar" style="display:none"><button class="btn secondary" id="back" onclick="wizBack()">← Back</button><button class="btn primary" id="next" onclick="wizNext()">Next →</button></footer>
 <nav class="nav" id="nav">
- <button data-v="vHome" onclick="go('vHome')"><i>⌂</i>Home</button>
+ <button data-v="vHome" onclick="go('vHome')"><i>⌂</i><span class="hl">Home</span></button>
  <button data-v="vJobs" onclick="go('vJobs')"><i>☰</i>Jobs</button>
  <button class="fab" id="fab" onclick="newRepair()"><i>+</i>New</button>
  <button data-v="vReports" id="navRep" onclick="go('vReports')"><i>▤</i>Reports</button>
@@ -896,6 +916,7 @@ window.onNativeOpen = function(id) {
   return true;
 };
 if (EMB) $("secSw").hidden = false;
+if (EMB) document.querySelectorAll(".nav .hl").forEach((e) => e.textContent = "Overview");
 function shellSummary() {
   if (!EMB || !me) return;
   const al = alerts();
@@ -929,7 +950,8 @@ window.YOR_otherCount = function(n) {
     e.textContent = n;
   }
 };
-const deskMQ = window.matchMedia("(min-width:1024px) and (pointer:fine)");
+const deskMQ = window.matchMedia(EMB ? "(min-width:720px) and (pointer:fine)" : "(min-width:1024px) and (pointer:fine)");
+if (EMB) document.body.classList.add("emb");
 const DESK = () => document.body.classList.contains("desk");
 function applyDesk() {
   let was = DESK();

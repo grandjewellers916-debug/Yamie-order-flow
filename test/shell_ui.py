@@ -108,7 +108,7 @@ with sync_playwright() as p:
     print('/new link opens Orders:', pg.evaluate("document.getElementById('f-orders').classList.contains('on')"), '| enquiry open:', 'Meera' in o.locator('#vDetail').inner_text())
     shot(pg, '06-new-link')
     # desktop
-    pg.set_viewport_size({'width': 1440, 'height': 860}); pg.evaluate("YOR.show('home')"); pg.wait_for_timeout(800); shot(pg, '07-desk-home'); pg.evaluate("YOR.show('orders')"); pg.wait_for_timeout(500); shot(pg, '07b-desk-orders')
+    pg.set_viewport_size({'width': 1440, 'height': 860}); pg.evaluate("YOR.show('home')"); pg.wait_for_timeout(800); shot(pg, '07-desk-home'); pg.evaluate("openIn('orders',{filter:'all'})"); pg.wait_for_timeout(800); shot(pg, '07b-desk-orders')
     pg.evaluate("showLock('')"); pg.wait_for_timeout(500); shot(pg, '09-desk-signin')
     pg.set_viewport_size({'width': 412, 'height': 880}); pg.wait_for_timeout(300); shot(pg, '10-signin')
     pg.evaluate("YOR.show('repairs')"); pg.wait_for_timeout(600); shot(pg, '08-desk-repairs')

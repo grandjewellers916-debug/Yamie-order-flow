@@ -71,5 +71,31 @@ window.YOR_go = function(a) {
   go("vHome");
 };
 window.YOR_otherCount = function(n) {''')
+# --- Care Desk shell on a computer: full-width web workspace (top bar + tab row instead of the left sidebar) ---
+rep('const deskMQ = window.matchMedia("(min-width:1024px) and (pointer:fine)");',
+    'const deskMQ = window.matchMedia(EMB ? "(min-width:720px) and (pointer:fine)" : "(min-width:1024px) and (pointer:fine)");\nif (EMB) document.body.classList.add("emb");')
+rep('.field label.agree{display:flex;', '''body.emb{--wine:#8f1d2c;--deep:#5a1424;--blush:#fbf1ee;--bg:#fdf8f6;--line:#efe2e2}
+body.desk.emb{background:#fdf8f6}
+body.desk.emb .app{padding:0;background:#fdf8f6}
+body.desk.emb #shell{display:flex!important;flex-direction:column;min-height:100vh}
+body.desk.emb #shell>.top{order:0;position:sticky;top:0;left:auto;bottom:auto;width:auto;height:78px;flex-direction:row;align-items:center;justify-content:space-between;padding:0 32px;border-right:0;border-bottom:1px solid var(--line);background:rgba(253,246,244,.96);backdrop-filter:blur(10px)}
+body.desk.emb #shell>.nav{order:1;position:sticky;top:78px;left:auto;width:auto;flex-direction:row;align-items:center;gap:6px;padding:10px 32px;background:#fffaf8;border-bottom:1px solid var(--line);z-index:5}
+body.desk.emb #shell>main{order:2}
+body.desk.emb .nav button{padding:9px 16px;font-size:14px}
+body.desk.emb .nav button.active{background:#f6e3de}
+body.desk.emb .nav .fab{order:9;margin:0 0 0 auto;padding:10px 22px;border-radius:14px;background:linear-gradient(135deg,#8f1d2c,#6a1422)}
+body.desk.emb .topR{border-top:0;padding:0;gap:8px}
+body.desk.emb #secSw,body.desk.emb .top .lgMark{display:none}
+body.desk.emb .top .lgWord{display:none}
+body.desk.emb .top small{font:700 30px 'Cormorant Garamond',Georgia,serif;color:#3d0f1a;letter-spacing:0;margin:0}
+body.desk.emb .top small::before{content:"Repairs"}body.desk.emb .top small{font-size:0}body.desk.emb .top small::before{font-size:30px}
+body.desk.emb .main{padding:24px 32px 40px;max-width:none}
+body.desk.emb main.split #vDetail{top:150px;max-height:calc(100vh - 170px)}
+body.desk.emb .sticky{left:0}
+body.desk.emb .toast{left:50%}
+body.desk.emb #vNew,body.desk.emb #vSub,body.desk.emb #vMore,body.desk.emb #vAlerts{max-width:900px}
+.field label.agree{display:flex;''')
+rep(' <button data-v="vHome" onclick="go(\'vHome\')"><i>⌂</i>Home</button>', ' <button data-v="vHome" onclick="go(\'vHome\')"><i>⌂</i><span class="hl">Home</span></button>')
+rep('if (EMB) $("secSw").hidden = false;', 'if (EMB) $("secSw").hidden = false;\nif (EMB) document.querySelectorAll(".nav .hl").forEach((e) => e.textContent = "Overview");')
 open(f, 'w').write(s)
 print('patched', f)
