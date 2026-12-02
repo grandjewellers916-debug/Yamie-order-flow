@@ -2667,6 +2667,11 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
 
 .inc-kr{display:grid;gap:6px;width:100%}.inc-kp{display:flex;gap:8px;align-items:center}.inc-kp>b{min-width:44px;font-size:13px}
 .inc-x{display:block;color:#A02B2B;font-size:11.5px}.inc-cb{color:var(--fg)!important}.inc-r label input[type=checkbox]{width:auto}
+.ct-adj{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.ct-adj .btn{flex:1}
+.ct-ed{border:0;background:none;color:#5B3A8C;font:600 12px var(--body);text-decoration:underline;cursor:pointer;padding:0 0 0 4px}
+.cdm-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 10px}.cdm-seg button{border:0;background:var(--surface);padding:8px 16px;font:600 14px var(--body);cursor:pointer;color:var(--fg)}.cdm-seg button[aria-pressed=true]{background:#5B3A8C;color:#fff}
+.cdm-in{width:100%;font:600 20px var(--body);padding:10px;border:1px solid var(--line);border-radius:10px;text-align:right}
+.cdm-o{margin:10px 0 0;font-size:14px}.cdm-r{display:flex;flex-direction:column;gap:8px;margin:6px 0 10px}.cdm-r label{display:flex;gap:8px;align-items:center;font-size:14.5px}
 /* V1.9.47 separate rates */
 #login.login{z-index:70}   /* a manager PIN asked from the Exchange sheet shows above it */
 .xs-rl{display:flex;gap:6px;align-items:center}.xs-rl input{flex:1;min-width:0;background:var(--line,#eee);color:var(--muted)}
@@ -4094,11 +4099,16 @@ function totals(){
   s.ret=0;bill.returns.forEach(r=>{const v=num(r.amount);if(!isNaN(v))s.ret+=v});
   if(bill.channel==='online'){s.old=0;s.oldW=0;s.ret=0;s.bb=0;s.bbCt=0}   // online enquiries: advance only
   s.flat=Math.max(0,num(bill.discount)||0);
+  s.total0=s.total;s.shown0=bill.round!==false?Math.round(s.total/RND)*RND:Math.round(s.total);   // V1.9.50 the total as shown before any extra discount
+  if(num(bill.discPct)>0)s.flat=Math.round(s.shown0*Math.min(100,num(bill.discPct))/100);   // V1.9.50 extra discount as % of the total
   // V1.7.78: final amount rounded to the nearest ₹50 (items are already rounded; this covers offers, delivery and flat discount). The round-off is adjusted in the discount before GST
   // (taxable value and GST recalculated), so Gross − Discount = Taxable and Taxable + GST = Final, as in the ERP.
-  const pre=s.total-s.flat;
+  // V1.9.50 cart: the extra discount comes off before GST (taxable value and GST go down with it), like the round-off
+  s.flatEx=0;if(bill.flow==='cart'&&s.flat>0){s.flatEx=s.flat/(1+gstP/100);s.taxable-=s.flatEx;s.gst=s.taxable*gstP/100;s.total=s.taxable+s.gst}
+  const pre=bill.flow==='cart'?s.total:s.total-s.flat;
   s.final=Math.round(pre);s.roundOff=0;s.roundEx=0;
-  if(bill.round!==false&&pre>0){const t=Math.round(pre/RND)*RND;s.roundOff=pre-t;s.roundEx=s.roundOff/(1+gstP/100);
+  const roM=bill.roundMan!=null&&bill.roundMan!==''&&!isNaN(num(bill.roundMan));   // V1.9.50 round-off entered by hand (₹; + takes off, − adds)
+  if((roM||bill.round!==false)&&pre>0){const t=roM?pre-num(bill.roundMan):Math.round(pre/RND)*RND;s.roundOff=pre-t;s.roundEx=s.roundOff/(1+gstP/100);
     s.taxable-=s.roundEx;s.gst=s.taxable*gstP/100;s.total=s.taxable+s.gst;s.final=t}
   s.disc=s.flat+s.roundOff;                       // flat discount (after GST) + round-off (incl. GST); round-off may be negative when rounded up
   s.allDisc=s.mkDisc+s.disc;                      // everything the customer saves
@@ -9668,7 +9678,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.49',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.50',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -10884,8 +10894,11 @@ function paintCart(){
   const L=[];
   if(m){
     L.push(['Total label price',inr(m.label)]);
-    L.push(['Total fair value',inr(m.fair)]);
-    L.push(['Total savings',inr(m.save),'sv']);
+    const itF=Math.round(m.s.shown0!=null?m.s.shown0:m.fair+m.s.flat),ro=Math.round(itF-m.s.flat-m.fair);
+    L.push(['Total fair value',inr(itF)]);
+    L.push(['Total savings',inr(Math.max(0,m.label-itF)),'sv']);
+    if(m.s.flat>0.5)L.push([`Extra discount${num(bill.discPct)>0?' · '+num(bill.discPct)+'%':''}${locked?'':' <button type="button" class="ct-ed" data-ce="disc">Edit</button>'}`,'−'+inr(m.s.flat),'sv']);
+    if(ro)L.push([`Round off${bill.roundMan!=null&&bill.roundMan!==''?'':' (to ₹50)'}${locked?'':' <button type="button" class="ct-ed" data-ce="ro">Edit</button>'}`,(ro>0?'−':'+')+inr(Math.abs(ro)),ro>0?'sv':'']);
     L.push(['Value incl. GST',inr(m.fair),'sub']);
     L.push(['Less URD · old gold',m.s.old?'−'+inr(m.s.old):inr(0),'cr']);
     L.push(['Less diamond / gemstone buy-back',m.s.bb?'−'+inr(m.s.bb):inr(0),'cr']);
@@ -10898,7 +10911,9 @@ function paintCart(){
   const acts=[];
   if(!locked){acts.push(`<button type="button" class="btn" data-ca="x">Exchange · URD, buy-back, return, advance</button>`);acts.push(`<button type="button" class="btn primary" data-ca="ok"${n?'':' disabled'}>Confirm cart</button>`)}
   $('ctActs').innerHTML=acts.join('');
-  $('ctActs').querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>b.dataset.ca==='x'?openExchange():confirmCart());
+  $('ctActs').querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>b.dataset.ca==='x'?openExchange():b.dataset.ca==='disc'?ctDiscOpen():b.dataset.ca==='ro'?ctRoundOpen():confirmCart());
+  if(!locked&&n&&m){const L1=$('ctSum').querySelector('.ct-l.sub');const d=document.createElement('div');d.className='ct-adj';d.innerHTML=`<button type="button" class="btn sm" data-ce="disc">${m.s.flat>0.5?'Extra discount ✎':'+ Extra discount'}</button><button type="button" class="btn sm" data-ce="ro">Round off</button>`;if(L1)L1.before(d)}
+  $('ctSum').querySelectorAll('[data-ce]').forEach(b=>b.onclick=()=>b.dataset.ce==='disc'?ctDiscOpen():ctRoundOpen());
   $('ctPay').hidden=locked||!n;$('ctPayGo').onclick=confirmCart;
   // lock-banner buttons
   if($('ctPrint'))$('ctPrint').onclick=()=>withPerm('qPrint','Needs permission: Print quote.',()=>openPrint());
@@ -11053,7 +11068,7 @@ async function finaliseCart(){
   const m=cartMoney();
   bill.rates=PURITIES.reduce((a,p)=>(a[p.id]=rateFor(p.id),a),{});PURITIES.forEach(p=>{if(bill.rates[p.id]!=null)bill.overrides[p.id]=bill.rates[p.id]});
   bill.generated=Date.now();bill.flow='cart';bill.sales='awaiting';bill.confirmedAt=saleTs();bill.confirmedBy=staffName();
-  bill.snap={at:Date.now(),label:m.label,fair:m.fair,save:m.save,old:m.s.old,bb:m.s.bb,ret:m.s.ret,adv:m.s.adv,pay:m.pay,gst:m.gst,taxable:m.taxable,
+  bill.snap={at:Date.now(),label:m.label,fair:m.fair,save:m.save,xdisc:Math.round(m.s.flat||0),ro:Math.round(m.s.roundOff||0),old:m.s.old,bb:m.s.bb,ret:m.s.ret,adv:m.s.adv,pay:m.pay,gst:m.gst,taxable:m.taxable,
     items:bill.items.map(t=>{const p=priceTag(t),q=quotedValue(t,p),G=1+gstPct()/100;return {sku:keyOf(t.sku),gw:t.gw,nw:t.nw,purity:t.purity,label:p.ok?r50(p.value*G):0,price:p.ok?r50(q*G):0,rng:t.rng?{gw:t.rng.orig&&t.rng.orig.gw,nw:t.rng.orig&&t.rng.orig.nw}:null}})};
   saveBill(true);renderBill();
   let ok=false;if(sync.key){toast('Saving quotation…');ok=await pushQuote(bill.id)}
@@ -11495,6 +11510,48 @@ $('ctDay').onclick=()=>{if(ctLocked()||isClosed())return;withPerm('preDay','A sa
   else n.classList.remove('pd');
   if(bill.saleDay&&lk){const l=$('ctLock');if(l&&!l.querySelector('.ct-pdl')){const x=document.createElement('div');x.className='ct-pdl note';x.textContent=`Sale of ${dLabel(bill.saleDay)} · priced at that day's rate`;l.appendChild(x)}}
 }catch(e){console.error(e)}return r}}
+
+// ===================== V1.9.50 cart: extra discount (₹ or %) and round off =====================
+function ctPre(){const k=bill.roundMan;try{bill.roundMan='';const s=totals();return {s,real:s.total0-s.flat,shown:s.shown0-s.flat}}finally{bill.roundMan=k}}
+function ctDiscOpen(){if(ctLocked()||isClosed())return;withPerm('addDisc','Needs permission: Additional discount.',()=>{
+  const base=totals().shown0;
+  let mode=num(bill.discPct)>0?'pct':'amt';
+  $('modalTitle').textContent='Extra discount';$('modalTitle').classList.remove('price-pop');
+  const paint=()=>{const cur=mode==='pct'?(num(bill.discPct)||''):(num(bill.discPct)>0?'':(num(bill.discount)||''));
+    $('modalBody').innerHTML=`<p class="note" style="margin-top:0">Taken off the total of ${inr(base)} (incl. GST), after the item savings.</p>
+    <div class="cdm-seg"><button type="button" data-m="amt" aria-pressed="${mode==='amt'}">₹ amount</button><button type="button" data-m="pct" aria-pressed="${mode==='pct'}">% of total</button></div>
+    <input class="cdm-in" id="cdmV" inputmode="decimal" value="${cur}" placeholder="0"><p class="cdm-o" id="cdmO"></p>`;
+    const out=()=>{const v=num($('cdmV').value)||0,a=mode==='pct'?Math.round(base*Math.min(100,v)/100):v;$('cdmO').innerHTML=v>0?`Discount <b>${inr(a)}</b> · total becomes <b>${inr(base-a)}</b>`:''};
+    $('cdmV').addEventListener('input',out);out();$('modalBody').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;paint()});setTimeout(()=>$('cdmV').focus(),50)};
+  paint();
+  const a=$('modalActs');a.innerHTML='';const mk=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=f;a.appendChild(b)};
+  mk('Apply','primary',()=>{const v=num($('cdmV').value)||0;
+    if(mode==='pct'&&v>100){toast('A discount over 100% is not possible',null,true);return}if(mode==='amt'&&v>=base){toast('The discount is more than the total',null,true);return}
+    if(mode==='pct'){bill.discPct=v>0?String(v):'';bill.discount=''}else{bill.discount=v>0?String(v):'';bill.discPct=''}
+    if(v>0){bill.discBy=staffName();bill.discAt=Date.now()}else{delete bill.discBy}
+    closeModal();saveBill();renderBill();toast(v>0?'Extra discount added':'Extra discount removed')});
+  if(num(bill.discount)>0||num(bill.discPct)>0)mk('Remove','ghost',()=>{bill.discount='';bill.discPct='';delete bill.discBy;closeModal();saveBill();renderBill();toast('Extra discount removed')});
+  mk('Cancel','ghost',closeModal);$('modal').hidden=false})}
+function ctRoundOpen(){if(ctLocked()||isClosed())return;withPerm('round','Needs permission: Round off.',()=>{
+  const {real,shown}=ctPre(),pre=shown,auto=Math.round(real/RND)*RND;
+  let mode=bill.roundMan!=null&&bill.roundMan!==''?'man':bill.round===false?'none':'auto';
+  $('modalTitle').textContent='Round off';$('modalTitle').classList.remove('price-pop');
+  $('modalBody').innerHTML=`<p class="note" style="margin-top:0">Amount before round off: <b>${inr(Math.round(pre))}</b></p>
+    <div class="cdm-r">
+      <label><input type="radio" name="cro" value="auto"${mode==='auto'?' checked':''}> Nearest ₹${RND} → ${inr(auto)}</label>
+      <label><input type="radio" name="cro" value="none"${mode==='none'?' checked':''}> No round off → ${inr(Math.round(real))}</label>
+      <label><input type="radio" name="cro" value="man"${mode==='man'?' checked':''}> Enter the final amount</label></div>
+    <input class="cdm-in" id="croF" inputmode="decimal" placeholder="Final amount ₹" value="${mode==='man'?Math.round(real-num(bill.roundMan)):''}"><p class="cdm-o" id="croO"></p>`;
+  const out=()=>{const f=num($('croF').value);$('croO').innerHTML=f>0?`Round off <b>${pre-f>=0?'−':'+'}${inr(Math.round(Math.abs(pre-f)))}</b>`:''};
+  $('croF').addEventListener('input',()=>{$('modalBody').querySelector('[value=man]').checked=true;out()});out();
+  const a=$('modalActs');a.innerHTML='';const mk=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=f;a.appendChild(b)};
+  mk('Apply','primary',()=>{const m=($('modalBody').querySelector('[name=cro]:checked')||{}).value;
+    if(m==='man'){const f=num($('croF').value);if(!(f>0)){toast('Enter the final amount',null,true);return}
+      const d=pre-f;if(Math.abs(d)>Math.max(500,pre*0.01)){toast(`That is a round off of ${inr(Math.abs(d))}. Use Extra discount for a bigger change.`,null,true);return}
+      bill.roundMan=String(Math.round((real-f)*100)/100);bill.round=true}
+    else{bill.roundMan='';bill.round=m!=='none'}
+    bill.roundBy=staffName();closeModal();saveBill();renderBill();toast('Round off set')});
+  mk('Cancel','ghost',closeModal);$('modal').hidden=false})}
 })();
 </script>
 </body>
