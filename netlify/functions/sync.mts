@@ -591,7 +591,18 @@ export default async (req: Request) => {
       }
       // The final number is given when a manager/admin approves the quote, or when the sale is closed.
       // Separate series by sale type: online enquiries ON-000001…, store walk-ins SW-000001… (older QT- numbers stay).
-      if ((q.status === "closed" || q.appr?.state === "approved") && !/^(QT|ON|SW)-/.test(q.no)) {
+      // V1.9.41 cart: the ACME invoice number may be used on one sale only (closed sales are locked)
+      const invKey = (v: any) => String(v || "").toUpperCase().replace(/\s+/g, "")
+      if (q.status === "closed" && q.invoice && q.flow === "cart") {
+        const dup = list.find((x) => x.id !== q.id && x.status !== "cancelled" && invKey(x.invoice) === invKey(q.invoice))
+        if (dup) return json(req, { error: "dup_invoice", no: dup.no || "", v: meta.quotes }, 409)
+      }
+      if (prev?.flow === "cart" && prev.status === "closed" && prev.sales === "closed" && !(q.status === "open" && (q.reopenedAt || 0) > (prev.closedAt || 0))) {
+        // a closed cart sale only changes through reopening or the daily audit
+        if (JSON.stringify({ ...q, updated: 0, audit: 0 }) !== JSON.stringify({ ...prev, updated: 0, audit: 0 })) return json(req, { v: meta.quotes, quote: prev, conflict: true })
+      }
+      // V1.9.41 a cart gets its finalised quotation number when the customer confirms it
+      if ((q.status === "closed" || q.appr?.state === "approved" || (q.flow === "cart" && q.sales === "awaiting")) && !/^(QT|ON|SW)-/.test(q.no)) {
         const online = q.channel === "online", sk = online ? "quoteseq-online" : "quoteseq-store"
         const seq = (Number(((await st.get(sk, { type: "json" })) as any)?.n) || 0) + 1
         await st.setJSON(sk, { n: seq })
@@ -1061,6 +1072,8 @@ export default async (req: Request) => {
         rpCard: s?.rpCard && typeof s.rpCard === "object" ? { f: (Array.isArray(s.rpCard.f) ? s.rpCard.f : []).filter((x: any) => typeof x === "string" && /^\w{1,20}$/.test(x)).slice(0, 40), order: (Array.isArray(s.rpCard.order) ? s.rpCard.order : []).filter((x: any) => typeof x === "string" && /^\w{1,20}$/.test(x)).slice(0, 40), ph: ["lg", "md", "sm"].includes(String(s.rpCard.ph)) ? String(s.rpCard.ph) : "md", at: Number(s.rpCard.at) || Date.now() } : null,
         tabHide: Object.fromEntries(Object.entries(s?.tabHide && typeof s.tabHide === "object" ? s.tabHide : {}).slice(0, 20).filter(([k]) => /^[\w-]{1,40}$/.test(k)).map(([k, v]) => [k, (Array.isArray(v) ? v : []).filter((x: any) => ["tabDash", "tabScan", "tabFind", "tabQuote", "tabQuotes", "tabOrders", "tabRep", "tabShop", "tabRates", "tabCoins", "tabCourier", "tabSet"].includes(x) && !(k === "admin" && x === "tabSet"))])),
         apprOn: s?.apprOn !== false,
+        // V1.9.41 which quote system the shop uses: the cart (default) or the original step-by-step quote
+        qMode: s?.qMode === "steps" ? "steps" : "cart",
         // V1.9.35 customer web link page look, per shop
         cpage: Object.fromEntries(["yamie", "grand"].map((b) => [b, cleanCp(s?.cpage?.[b])])),
         // V1.9.34 each shop's own address for customer web links

@@ -2507,6 +2507,115 @@ body:not([data-view="quote"]):not([data-view="home"]) #bill.qv{display:none!impo
   .q-ov{max-width:min(1400px,100%)!important}
 }
 @media (min-width:900px){.dh-prim{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
+/* V1.9.41 Cart-based quote */
+.cartv,.ct-fab{display:none}
+body.cartm #bill,body.cartm #qSteps,body.cartm #qNav{display:none!important}
+body.cartm[data-view="quote"] .cartv{display:grid}
+.cartv{gap:16px;align-items:start;padding-bottom:90px}
+@media (min-width:900px){.cartv{grid-template-columns:minmax(0,1fr) minmax(320px,380px);padding-bottom:20px}}
+.ct-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.ct-id{display:flex;flex-direction:column;gap:1px;min-width:0}
+.ct-id small{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.ct-id b{font:700 18px var(--mono,monospace);color:var(--maroon)}
+.ct-id span{font-size:12.5px;color:var(--muted)}
+.ct-hb{display:flex;flex-wrap:wrap;gap:6px}
+.ct-bc{min-height:34px;width:210px;border:1px solid var(--line);border-radius:10px;padding:4px 10px;font:600 14px var(--mono,monospace);background:var(--bg,#fff);color:var(--fg)}
+@media (max-width:899px){.ct-bc{display:none}}
+.ct-hb .btn{min-height:34px;padding:4px 12px;font-size:13.5px}
+.ct-hb .btn b{font-weight:700;margin-left:3px}
+.ct-lock{margin-top:10px;padding:10px 14px;border-radius:12px;background:#F4ECFA;border:1px solid #DCC8EE;color:#4B2A6B;font-size:14px}
+.ct-lock.closed{background:#E9F6EE;border-color:#BFE3CC;color:#1C5E36}
+.ct-lock.nc{background:#FBEDED;border-color:#F0CACA;color:#7A2020}
+.ct-lock .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.ct-lock input{min-height:38px;border:1px solid var(--line);border-radius:10px;padding:4px 10px;font:600 15px var(--mono,monospace);text-transform:uppercase;flex:1 1 180px;background:#fff;color:var(--fg)}
+.ct-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.ct-empty{padding:30px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px;background:var(--surface)}
+.ct-it{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.ct-it.bad{border-color:#E7B4B4}
+.ct-ph{width:52px;height:52px;border-radius:10px;background:var(--sunk);display:grid;place-items:center;overflow:hidden;grid-row:1/span 2}
+.ct-ph img{width:100%;height:100%;object-fit:cover}.ct-ph svg{width:26px;height:26px;opacity:.7}
+.ct-d{min-width:0}
+.ct-d b{display:block;font:700 14.5px var(--mono,monospace)}
+.ct-d .nm,.ct-d .sp{display:block}
+.ct-d .nm{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-d .sp{font-size:12.5px;color:var(--muted)}
+.ct-p{text-align:right;white-space:nowrap}
+.ct-p .now{display:block;font:700 15.5px var(--mono,monospace)}
+.ct-p s{font-size:12px;color:var(--muted)}
+.ct-p .sv{display:block;font-size:12px;color:#1D7A42;font-weight:600}
+.ct-ch{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ct-ch button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer;color:var(--fg);min-height:28px}
+.ct-ch button.on{background:#F4ECFA;border-color:#CDB2E6;color:#4B2A6B}
+.ct-ch button.del{color:#A02B2B}
+.ct-ch .tag{font-size:12px;color:var(--muted)}
+.ct-xs{margin-top:10px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:13.5px}
+.ct-xs b{font-weight:600}
+.ct-side{position:sticky;top:84px;display:flex;flex-direction:column;gap:10px}
+.ct-sum{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 16px}
+.ct-sum h3{margin:0 0 8px;font-size:15px}
+.ct-l{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px}
+.ct-l span:last-child{font:600 14px var(--mono,monospace);white-space:nowrap}
+.ct-l.sv span:last-child{color:#1D7A42}
+.ct-l.cr span:last-child{color:#7A2E2E}
+.ct-l.sub{border-top:1px solid var(--line);margin-top:4px;padding-top:8px;font-weight:600}
+.ct-l.fin{border-top:2px solid var(--fg);margin-top:6px;padding-top:10px;font-size:16px;font-weight:700}
+.ct-l.fin span:last-child{font-size:20px;color:var(--maroon)}
+.ct-note{font-size:12px;color:var(--muted);margin:4px 0 0}
+.ct-acts{display:flex;flex-direction:column;gap:8px}
+.ct-acts .btn{min-height:44px}
+.ct-pay{display:none}
+@media (max-width:899px){
+  .ct-side{position:static}
+  .ct-acts{display:none}
+  .ct-pay{display:flex;position:fixed;left:10px;right:10px;bottom:calc(var(--tabbar-h,64px) + 8px + env(safe-area-inset-bottom));z-index:40;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.14)}
+  .ct-pay small{display:block;font-size:11.5px;color:var(--muted)}.ct-pay b{font:700 19px var(--mono,monospace);color:var(--maroon)}
+  .ct-pay .btn{min-height:44px}
+  .ct-it{grid-template-columns:44px minmax(0,1fr) auto;padding:9px 10px}.ct-ph{width:44px;height:44px}
+}
+body.cartm .ct-fab.on{display:flex}
+.ct-fab{position:fixed;right:16px;bottom:calc(var(--tabbar-h,64px) + 78px + env(safe-area-inset-bottom));z-index:41;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 18px;background:#5B3A8C;color:#fff;font-weight:600;font-size:15px;box-shadow:0 8px 22px rgba(60,30,100,.35);cursor:pointer}
+.ct-fab svg{width:20px;height:20px}.ct-fab b{background:#fff;color:#5B3A8C;border-radius:999px;padding:1px 8px;font-size:12.5px}
+@media (min-width:900px){.ct-fab{bottom:28px;right:28px}}
+.xs-wrap{position:fixed;inset:0;z-index:60;background:rgba(20,12,24,.5);display:flex;align-items:flex-end;justify-content:center}
+.xs-wrap[hidden]{display:none}
+.xs-box{background:var(--bg,#fff);width:min(720px,100%);max-height:92vh;display:flex;flex-direction:column;border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.2)}
+@media (min-width:900px){.xs-wrap{align-items:center}.xs-box{border-radius:20px;max-height:88vh}}
+.xs-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.xs-hd h2{margin:0;font-size:18px}
+.xs-x{width:40px;height:40px;border-radius:50%;border:0;background:var(--sunk);font-size:24px;cursor:pointer;color:var(--fg)}
+.xs-body{overflow:auto;padding:6px 18px 12px}
+.xs-sec{padding:12px 0;border-bottom:1px solid var(--line)}
+.xs-sh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.xs-sh h3{margin:0;font-size:15px}.xs-sh .amt{font:600 14px var(--mono,monospace);color:#7A2E2E}
+.xs-yn{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.xs-yn button{border:0;background:var(--surface);padding:6px 16px;cursor:pointer;font-size:13.5px;color:var(--fg)}
+.xs-yn button[aria-pressed="true"]{background:#5B3A8C;color:#fff}
+.xs-e{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;background:var(--surface);display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.xs-e .f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.xs-e .f.w2{grid-column:span 2}
+.xs-e input,.xs-e select{min-height:38px;border:1px solid var(--line);border-radius:9px;padding:4px 8px;font:15px var(--body);background:var(--bg,#fff);color:var(--fg);min-width:0}
+.xs-e input.num{font-family:var(--mono,monospace)}
+.xs-e .out{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;font-size:13px;color:var(--fg);padding-top:4px;border-top:1px dashed var(--line)}
+.xs-e .out b{font-family:var(--mono,monospace)}
+.xs-e .err{grid-column:1/-1;color:#A02B2B;font-size:12.5px}
+.xs-e .rm{grid-column:1/-1;justify-self:end;border:0;background:none;color:#A02B2B;cursor:pointer;font-size:13px;padding:2px}
+.xs-seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;min-height:38px}
+.xs-seg button{border:0;background:var(--bg,#fff);padding:0 12px;cursor:pointer;font-size:13.5px;color:var(--fg)}
+.xs-seg button[aria-pressed="true"]{background:#5B3A8C;color:#fff}
+.xs-add{margin-top:8px;border:1px dashed #B79AD6;background:none;color:#5B3A8C;border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:600}
+.xs-ft{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.xs-ft small{display:block;font-size:12px;color:var(--muted)}.xs-ft b{font:700 18px var(--mono,monospace);color:#7A2E2E}
+.xs-ft .btn{min-height:44px;min-width:120px}
+.cf-opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.cf-opts label{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+.cf-f{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:13px;color:var(--muted)}
+.cf-f input,.cf-f textarea{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:15px var(--body);background:var(--surface);color:var(--fg)}
+.held-l{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.held-l button{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);cursor:pointer;text-align:left;color:var(--fg)}
+.held-l small{color:var(--muted)}
+.qm-opt{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;margin-top:8px}
+.qm-opt input{margin-top:4px}.qm-opt b{display:block}.qm-opt small{color:var(--muted)}
+.qm-opt:has(input:checked){border-color:#5B3A8C;background:#F7F2FC}
 </style>
 <script src="brand-id.js"></script>
 <script src="brand.js"></script>
@@ -2831,6 +2940,39 @@ body:not([data-view="quote"]):not([data-view="home"]) #bill.qv{display:none!impo
 
   </section>
   <div class="qw-nav" id="qNav" data-pane="quote" hidden><button type="button" class="btn" id="qBack">‹ Back</button><button type="button" class="btn primary" id="qNext">Next ›</button></div>
+  <!-- V1.9.41 Cart-based quote: one screen, Exchange pop-up, confirm, ACME invoice, close sale -->
+  <section class="cartv" id="cartV" data-pane="quote" aria-label="Cart">
+    <div class="ct-main">
+      <div class="ct-head">
+        <div class="ct-id"><small id="ctStat">Cart</small><b id="ctNo">New cart</b><span id="ctMeta"></span></div>
+        <div class="ct-hb">
+          <input class="ct-bc" id="ctBc" placeholder="Scan / type label + Enter" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Scan or type a label">
+          <button type="button" class="btn sm" id="ctScan">Scan</button>
+          <button type="button" class="btn sm" id="ctFind">Search</button>
+          <button type="button" class="btn sm" id="ctCust">+ Customer</button>
+          <button type="button" class="btn sm" id="ctHold">Hold</button>
+          <button type="button" class="btn sm" id="ctHeld">Held <b id="ctHeldN">0</b></button>
+          <button type="button" class="btn sm" id="ctNew">New cart</button>
+        </div>
+      </div>
+      <div class="ct-lock" id="ctLock" hidden></div>
+      <div class="ct-list" id="ctList" role="list" aria-label="Items in the cart"></div>
+      <div class="ct-xs" id="ctXs" hidden></div>
+    </div>
+    <aside class="ct-side" aria-label="Settlement">
+      <div class="ct-sum" id="ctSum"></div>
+      <div class="ct-acts" id="ctActs"></div>
+    </aside>
+    <div class="ct-pay" id="ctPay"><div><small id="ctPayL">To pay</small><b id="ctPayV">₹0</b></div><button type="button" class="btn primary" id="ctPayGo">Confirm cart</button></div>
+  </section>
+  <button type="button" class="ct-fab" id="ctFab" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>Exchange</span><b id="ctFabN" hidden></b></button>
+  <div class="xs-wrap" id="xsWrap" hidden role="dialog" aria-modal="true" aria-labelledby="xsT">
+    <div class="xs-box">
+      <div class="xs-hd"><h2 id="xsT">Exchange &amp; payments</h2><button type="button" class="xs-x" id="xsX" aria-label="Close">×</button></div>
+      <div class="xs-body" id="xsBody"></div>
+      <div class="xs-ft"><div><small>Total credit</small><b id="xsTot">₹0</b></div><button type="button" class="btn primary" id="xsDone">Done</button></div>
+    </div>
+  </div>
     <section class="dash" data-pane="dash" id="dashView">
       <div class="dw-head" id="dwHead"><div><h2 id="dwHi">Welcome</h2><p id="dwWhen"></p></div><span class="dw-hb"><button class="btn dw-cust" type="button" id="dwArr">Arrange tiles</button><button class="btn dw-cust" type="button" id="dwCust">Customise</button></span></div>
       <div class="dh-top">
@@ -3073,6 +3215,15 @@ body:not([data-view="quote"]):not([data-view="home"]) #bill.qv{display:none!impo
       <p class="note" id="wnState" style="margin-block:2px 6px"></p>
       <div class="rs-acts"><button class="btn" type="button" id="wnOn">Turn on notifications</button><button class="btn" type="button" id="wnTest">Test</button></div>
       <button class="linkbtn" type="button" id="keysOpen" style="margin-top:8px">Keyboard shortcuts</button>
+  </details>
+  <details class="card datacard setcard" id="setQm" data-pane="settings" data-perm="users">
+    <summary><span class="dc-t">Quote system</span><span class="dc-s" id="qmMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>
+      <p class="note" style="margin-block:4px 0">Choose how staff make quotations. Both use the same prices, Fair value, Special FVA, RNG, URD, buy-back, returns and advances. Quotations made in either stay under All quotations.</p>
+      <div id="qmOpts">
+        <label class="qm-opt"><input type="radio" name="qm" value="cart"><span><b>Cart based</b><small>Scan → Add to Cart → Exchange / alter weight if needed → Confirm cart → ACME invoice → Close sale. One screen, no steps.</small></span></label>
+        <label class="qm-opt"><input type="radio" name="qm" value="steps"><span><b>Step-by-step quote (original)</b><small>The earlier quote with steps: customer, sale type, items, URD, return, advance, summary, close, WhatsApp.</small></span></label>
+      </div>
+      <div class="sh-row" style="margin-top:10px"><button class="btn primary" type="button" id="qmSave">Save</button></div>
   </details>
   <details class="card datacard setcard" id="setCp" data-pane="settings" data-perm="users">
     <summary><span class="dc-t">Customer page look &amp; offers</span><span class="dc-s" id="cpMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>
@@ -3554,6 +3705,7 @@ function applyRemoteSettings(rs){
   if('showRates' in rs){settings.showRates=Array.isArray(rs.showRates)&&rs.showRates.length?rs.showRates:null;try{rebuildPurities()}catch(e){}}
   if(rs.gst!=null)settings.gst=rs.gst;if(rs.huid!=null)settings.huid=rs.huid;
   if(rs.mkEdit)settings.mkEdit=rs.mkEdit;if(Array.isArray(rs.pdHide))settings.pdHide=rs.pdHide;if(rs.tabHide&&typeof rs.tabHide==='object')settings.tabHide=rs.tabHide;if(typeof rs.apprOn==='boolean')settings.apprOn=rs.apprOn;if(Array.isArray(rs.promos))settings.promos=rs.promos;if(Array.isArray(rs.priceRules))settings.priceRules=rs.priceRules;if(Array.isArray(rs.mkConv))settings.mkConv=rs.mkConv;if(Array.isArray(rs.suppliers)){settings.suppliers=rs.suppliers;try{paintSupMini();if($('setSup').open)paintSup()}catch(e){}}if(typeof rs.chkOn==='boolean')settings.chkOn=rs.chkOn;try{paintConv()}catch(e){}try{paintPromoBar()}catch(e){}try{paintApprSet();renderBill(true)}catch(e){}try{applyTabs()}catch(e){}if(rs.ui)settings.ui=rs.ui;if(rs.accent)settings.accent=rs.accent;if(rs.shCard&&typeof rs.shCard==='object')settings.shCard=rs.shCard;if(Array.isArray(rs.webLinks)){settings.webLinks=rs.webLinks;try{paintWl()}catch(e){}}try{applyTheme()}catch(e){}if('showImg' in rs)settings.showImg=rs.showImg!==false;
+  if(rs.qMode==='cart'||rs.qMode==='steps'){const ch=(settings.qMode||'cart')!==rs.qMode;settings.qMode=rs.qMode;if(ch)setTimeout(()=>{try{applyCartMode()}catch(e){}},0)}   // V1.9.41
   if(rs.look&&typeof rs.look==='object')settings.look=rs.look;if(rs.cpage&&typeof rs.cpage==='object')settings.cpage=rs.cpage;   // V1.9.35
   store.set('settings2',settings);try{paintAdminExtras()}catch(e){}
   try{renderTable('cz');renderTable('dia');$('setGst').value=settings.gst;$('setHuid').value=settings.huid;renderEditor();renderBill(true)}catch(e){}
@@ -3561,7 +3713,7 @@ function applyRemoteSettings(rs){
 let settingsTimer=null;
 function saveSettings(){store.set('settings2',settings);if(!sync.key)return;sync.dirtySettings=true;saveSyncState();clearTimeout(settingsTimer);settingsTimer=setTimeout(()=>{if(adminCreds)pushSettingsNow().catch(e=>syncMsg('err',syncErrText(e)))},1500)}
 async function pushSettingsNow(){
-  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},apprOn:settings.apprOn!==false,look:settings.look||{},cpage:settings.cpage||{},priceRules:settings.priceRules||[],mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
+  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',look:settings.look||{},cpage:settings.cpage||{},priceRules:settings.priceRules||[],mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
   sync.v.settings=r.v;sync.dirtySettings=false;saveSyncState();syncMsg('ok','Settings saved to the shared database.');
 }
 // V1.8.7: day's rates need a user with "Set day's rates" on the server too (their PIN goes with the request)
@@ -4515,7 +4667,7 @@ function paintQuoteHead(){
   $('qNo').textContent=quoteLabel(bill);
   const n=bill.items.length;$('billCount').textContent=`(${n})`;
   const b=$('tabBadge');b.hidden=!n;b.textContent=n;
-  $('goBill').textContent=n?`Quote (${n})`:'Quote';$('dkQuoteT').textContent=n?`Quote (${n})`:'Quote';
+  {const W=isCart()?'Cart':'Quote';$('goBill').textContent=n?`${W} (${n})`:W;$('dkQuoteT').textContent=n?`${W} (${n})`:W}
 
 }
 try{document.querySelector('#bill .q-sum').appendChild($('qErp'))}catch(e){}
@@ -5858,7 +6010,7 @@ function paintProduct(){
     const mkc=Math.max(0,fv.mk+(fvp/G-fv.value));$('pdFvaM').textContent=inr(Math.round(mkc));$('pdFvaML').textContent=p.hasMk?`(label ${inr(p.making)} · excl. GST)`:'(excl. GST)'}
    // folded until the customer asks; opening it means the item is quoted at the fair value
    $('pdFvaAsk').hidden=!fv||!!cur.fvaAsk||!can('fva');$('pdFvaAsk').setAttribute('aria-expanded',String(!!cur.fvaAsk))}
-  $('pdSave').lastChild.textContent=editingId?'Update Quote':'Save to Quote';
+  $('pdSave').lastChild.textContent=isCart()?(editingId?'Update Cart':'Add to Cart'):(editingId?'Update Quote':'Save to Quote');
   // Sale type: price check = nothing saved, just Close; online = Save; store walk-in = Save + Edit
   const sm=saleMode(),chk=sm==='check'&&!editingId;
   $('pdSave').hidden=chk;$('pdCheck').hidden=!chk;$('pdClose').hidden=!chk;$('pdDel').hidden=chk;
@@ -6560,7 +6712,7 @@ deskLayout();
   else{m.classList.add('img');m.innerHTML=`<img src="${BRAND.icon}" alt="">`}})();
 $('sbUser').onclick=()=>$('heroUser').click();
 $('dkMore').onclick=()=>setMenu(true);
-$('dkNew').onclick=()=>{if(document.body.dataset.view==='quote')$('qNew').click();else $('homeQNew').click()};
+$('dkNew').onclick=()=>{if(isCart()){$('ctNew').click();return}if(document.body.dataset.view==='quote')$('qNew').click();else $('homeQNew').click()};
 $('dkQuote').onclick=()=>setView('quote');
 $('dkOpen').onclick=()=>{const l=$('bill').querySelector('.q-list');if(l)l.scrollIntoView({behavior:'smooth',block:'start'});const f=$('qSearch');if(f)setTimeout(()=>f.focus({preventScroll:true}),400)};
 $('dkSave').onclick=()=>{if(billIsEmpty()){toast('Add an item to the quote first',null,true);return}saveBill();toast('Quote saved')};
@@ -6570,7 +6722,7 @@ $('dkShare').onclick=()=>$('waBtn').click();
 // Top header (logo, item types, search, alerts, user), page subtitles, pricing sheet on Home,
 // Settings as a card grid and Search with filters, pages, photos and a grid view.
 const PS_ICO={tag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.4"/></svg>',gold:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h18l-2.5-5h-13z"/><path d="M6.5 14 8 10h8l1.5 4"/><path d="M9 10l1-3h4l1 3"/></svg>',value:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg>',stone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 7 4h10l4 5.5L12 20z"/><path d="M3 9.5h18M9 4l3 16 3-16"/></svg>',mk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.2 7.5l2 1.2M17.8 15.3l2 1.2M4.2 16.5l2-1.2M17.8 8.7l2-1.2"/><circle cx="12" cy="12" r="7"/></svg>',huid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>',sum:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 5H7l6 7-6 7h10"/></svg>',gst:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.3"/><circle cx="17" cy="17" r="2.3"/></svg>',check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16.5 9.5"/></svg>'};
-const SET_ICO={setCp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 15l5-4 4 3 3-2 6 4"/><path d="M16.5 4.5 20 8"/></svg>',setLook:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>',setDash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="8" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="14.5" width="7" height="6" rx="1.5"/></svg>',setBackup:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/><path d="M12 8v4l3 2"/></svg>',setRules:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>',setPromo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.4"/></svg>',setReports:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',setExport:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg>',dataCard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>',soldCard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-7 7z"/><path d="m8 8 6 6M14 8l-6 6"/></svg>',setTheme:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.6-2.1-.5-1.3.4-2.4 1.7-2.4H18a3 3 0 0 0 3-3C21 7.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>',setAppr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>',setFoot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18"/></svg>',setPd:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>',setDevice:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',setText:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h11v2M9.5 5v14M7 19h5M14 12v-1.5h6V12M17 10.5V19M15.5 19h3"/></svg>',setImg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.8"/><path d="m21 16-5-5-9 9"/></svg>',setRates:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',setCharges:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.3"/><circle cx="17" cy="17" r="2.3"/></svg>',setMk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 6.5 3 3M4 20l3.5-1L19 7.5a2.1 2.1 0 0 0-3-3L4.5 16z"/><path d="M8 4 4 8l2 2M16 20l4-4-2-2"/></svg>',setConv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.4"/><path d="m9.5 16.5 5-5"/></svg>',setCodes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10.5 5v14M13 5v14M16.5 5v14M20 5v14"/></svg>',setSync:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg>',setRoles:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c3 .2 5.5 2.6 5.5 5.8"/></svg>',adminCard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c0-4.1 3.4-7 7.5-7s7.5 2.9 7.5 7"/></svg>'},SET_DESC={setRules:'Making, wastage, FVA and diamond rate conventions by karat, weight, type and supplier',setPromo:'Create and manage offers and customer promotions',setReports:'Sales, quotes and staff reports with charts',setExport:'Download the stock data for backup or use elsewhere',setBackup:'Everything in one file, photos included; restore on any phone',dataCard:'Upload and manage the stock sheet',soldCard:'Remove sold item tags from the stock',setTheme:'App style and colours',setXp:'Size and your own properties, with filters',setLook:'Your own web address for customer links',setCp:'Background, gold rates and offer badges on customer links',setSf:'Filters shown on Search and in Bulk update',setDash:'Your shortcut tiles, order, columns and size',setAppr:'Approval flow for staff quotes',setFoot:'Hide modules for each role, admin too',setPd:'Which product details are shown',setDevice:'Auto log-out and alerts on this computer',setText:'Text size on this device',setImg:'Where product images are shown',setRates:'Purities shown and their order',setCharges:'GST rate and HUID charge',setMk:'CZ and diamond making slabs (MBD / MAD)',setConv:'Usual making and fair value per item; label check after scan',setCodes:'Barcode prefixes and item names',setSync:'Connect devices with the shop key',setRoles:'Create roles and choose what each can do',adminCard:'Add, edit and manage staff users'};
+const SET_ICO={setQm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg>',setCp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 15l5-4 4 3 3-2 6 4"/><path d="M16.5 4.5 20 8"/></svg>',setLook:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>',setDash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="8" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="14.5" width="7" height="6" rx="1.5"/></svg>',setBackup:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/><path d="M12 8v4l3 2"/></svg>',setRules:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>',setPromo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.4"/></svg>',setReports:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',setExport:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg>',dataCard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>',soldCard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-7 7z"/><path d="m8 8 6 6M14 8l-6 6"/></svg>',setTheme:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.6-2.1-.5-1.3.4-2.4 1.7-2.4H18a3 3 0 0 0 3-3C21 7.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>',setAppr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>',setFoot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18"/></svg>',setPd:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>',setDevice:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',setText:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h11v2M9.5 5v14M7 19h5M14 12v-1.5h6V12M17 10.5V19M15.5 19h3"/></svg>',setImg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.8"/><path d="m21 16-5-5-9 9"/></svg>',setRates:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',setCharges:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.3"/><circle cx="17" cy="17" r="2.3"/></svg>',setMk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 6.5 3 3M4 20l3.5-1L19 7.5a2.1 2.1 0 0 0-3-3L4.5 16z"/><path d="M8 4 4 8l2 2M16 20l4-4-2-2"/></svg>',setConv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.4"/><path d="m9.5 16.5 5-5"/></svg>',setCodes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10.5 5v14M13 5v14M16.5 5v14M20 5v14"/></svg>',setSync:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg>',setRoles:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c3 .2 5.5 2.6 5.5 5.8"/></svg>',adminCard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c0-4.1 3.4-7 7.5-7s7.5 2.9 7.5 7"/></svg>'},SET_DESC={setRules:'Making, wastage, FVA and diamond rate conventions by karat, weight, type and supplier',setPromo:'Create and manage offers and customer promotions',setReports:'Sales, quotes and staff reports with charts',setExport:'Download the stock data for backup or use elsewhere',setBackup:'Everything in one file, photos included; restore on any phone',dataCard:'Upload and manage the stock sheet',soldCard:'Remove sold item tags from the stock',setTheme:'App style and colours',setXp:'Size and your own properties, with filters',setLook:'Your own web address for customer links',setQm:'Cart based or the original step-by-step quote',setCp:'Background, gold rates and offer badges on customer links',setSf:'Filters shown on Search and in Bulk update',setDash:'Your shortcut tiles, order, columns and size',setAppr:'Approval flow for staff quotes',setFoot:'Hide modules for each role, admin too',setPd:'Which product details are shown',setDevice:'Auto log-out and alerts on this computer',setText:'Text size on this device',setImg:'Where product images are shown',setRates:'Purities shown and their order',setCharges:'GST rate and HUID charge',setMk:'CZ and diamond making slabs (MBD / MAD)',setConv:'Usual making and fair value per item; label check after scan',setCodes:'Barcode prefixes and item names',setSync:'Connect devices with the shop key',setRoles:'Create roles and choose what each can do',adminCard:'Add, edit and manage staff users'};
 const WT_ORDER=['CHN','BGL','FRG','STD','BRC','NLC','PND','NSP','RST','DIA','LDJ','FIN','MMP','EXT'];
 let findType='',stPage=1,stPer=25,stGrid=!!store.get('stGrid',false);   // V1.9.37 list / tiles remembered on this device
 const findF={cl:'',jt:'',mc:'',stt:'',shp:'',sst:'',sc:'',pn:'',cat:'',item:'',pur:'',stone:'',sup:'',loc:'',lab:'',img:'',imp:'',wBy:'',wMin:'',wMax:'',nMin:'',nMax:'',pMin:'',pMax:'',fMin:'',fMax:'',mMin:'',mMax:'',dMin:'',dMax:''};
@@ -6667,7 +6819,7 @@ const SET_GROUPS=[['Appearance & this device',SET_GICO.gen,['setDash','setTheme'
   ['Prices & rates',SET_GICO.price,['setRates','setCharges','setRules','setConv','setMk','setPromo','setCoins']],
   ['Products & stock',SET_GICO.prod,['setXp','setPlists','setCodes','setSup','dataCard','soldCard']],
   ['Filters, search & bulk update',SET_GICO.prod,['setSf','setBkUi']],
-  ['Quotes & sharing',SET_GICO.price,['setAppr','setCp','setLook']],
+  ['Quotes & sharing',SET_GICO.price,['setQm','setAppr','setCp','setLook']],
   ['Reports & data',SET_GICO.gen,['setReports','setExport','setBackup']],
   ['Users & access',SET_GICO.users,['adminCard','setRoles','setSync']]];
 function sortSettings(){   // same order on the phone, with a heading per group
@@ -9430,7 +9582,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.40',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.41',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -10545,6 +10697,294 @@ if(!curUser)openLogin('login');else if(webBlocked(curUser))logout(WEB_NO);
 hookRates();
 loadStock().then(()=>{if(cur.sku&&!cur.stockKey)lookupTyped(true);morningSync()});
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!NATIVE)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// ===================== V1.9.41 CART-BASED QUOTE =====================
+// One screen: scan / search → add to cart → Exchange (URD, buy-back, sales return, advance) and RNG if needed →
+// confirm (finalised quotation, awaiting invoice) or sale not closed → ACME invoice → close sale.
+// Uses the same quote record, prices, Fair value, Special FVA, RNG and totals as the step-by-step quote.
+// modal whose button can keep it open (run returns false) — used for checks on customer details and reasons
+function cartModal(title,body,buttons){showModal(title,body,buttons);const a=$('modalActs');[...a.children].forEach((el,i)=>{const b=buttons[i];el.onclick=async()=>{const r=b.run?await b.run():undefined;if(r!==false&&!$('modal').hidden&&!b.keep)closeModal()}})}
+function isCart(){return (settings.qMode||'cart')!=='steps'}
+const CT_NC=[['enquiry','Just enquiry'],['notfound','Did not find product'],['price','Price too high'],['other','Other']];
+function cartNoNew(){const d=new Date(Date.now()+5.5*36e5),y=String(d.getUTCFullYear()).slice(-2)+String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0');
+  const r=Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b%31]).join('');return `C${y}-${r}`}
+const ctLocked=()=>bill.flow==='cart'&&(bill.sales==='awaiting'||bill.sales==='closed'||bill.sales==='notclosed');
+// --- hooks into the existing quote ---
+{const _save=saveBill;saveBill=function(noPush){
+   if(isCart()&&bill.items.length&&!bill.cart&&bill.status==='open'&&!bill.no){bill.flow='cart';bill.cart=cartNoNew();bill.sales='cart';bill.channel='store';bill.cartAt=Date.now();bill.cartBy=meName();bill.cartById=curUser?curUser.id:''}
+   return _save(noPush)}}
+{const _closed=isClosed;isClosed=function(){return _closed()||(bill.flow==='cart'&&bill.sales==='awaiting')}}
+{const _rb=renderBill;renderBill=function(k){const r=_rb(k);try{if(isCart())paintCart()}catch(e){console.error(e)}return r}}
+{const _ps=paintQSteps;paintQSteps=function(){if(isCart()){const b=$('qSteps');if(b)b.innerHTML='';if($('qNav'))$('qNav').hidden=true;return}return _ps()}}
+function applyCartMode(){
+  const on=isCart();document.body.classList.toggle('cartm',on);
+  const lb=$('tabQuote')&&$('tabQuote').querySelector('span');if(lb)lb.textContent=on?'Cart':'Quote';
+  VIEW_TITLE.quote=on?'Cart':'Quote';
+  if(!applyCartMode.sub0)applyCartMode.sub0=VIEW_SUB.quote;VIEW_SUB.quote=on?'Scan → add to cart → exchange or alter weight if needed → confirm → invoice → close sale.':applyCartMode.sub0;
+  try{const f=FOOT_TABS.find(x=>x[0]==='tabQuote');if(f)f[1]=on?'Cart':'Quote'}catch(e){}
+  if($('addTag'))$('addTag').textContent=on?'Add to Cart':'Save to Quote';
+  if($('hbAdd'))$('hbAdd').lastChild.textContent=on?'Add to Cart':'Add to Quote';
+  if($('lfAdd'))$('lfAdd').textContent=on?'Add to cart':'Add to quote';
+  if($('dkNew'))$('dkNew').lastChild.textContent=on?'New Cart':'New Quote';
+  if(document.body.dataset.view==='quote'){$('viewTitle').textContent=VIEW_TITLE.quote;$('dkTitle').textContent=VIEW_TITLE.quote}
+  if(on)paintCart();else{try{paintQSteps()}catch(e){}}
+  ctFab();
+}
+// --- money ---
+function cartMoney(){
+  let s=null;try{s=totals()}catch(e){return null}
+  const G=1+gstPct()/100;
+  const label=bill.items.reduce((a,t)=>{const p=priceTag(t);return a+(p.ok?r50(p.value*G):0)},0)+(s.delivery||0)*G;
+  const fair=s.final,save=Math.max(0,label-fair),credit=s.old+s.bb+s.ret+s.adv;
+  return {s,label:Math.round(label),fair:Math.round(fair),save:Math.round(save),credit:Math.round(credit),pay:s.net,gst:s.gst,taxable:s.taxable}
+}
+// --- the cart screen ---
+function paintCart(){
+  if(!$('cartV'))return;
+  const m=cartMoney(),G=1+gstPct()/100,locked=ctLocked(),n=bill.items.length,st=bill.sales||'cart';
+  const stTxt={cart:'Cart',held:'Held cart',awaiting:'Awaiting invoice',closed:'Sale closed',notclosed:'Sale not closed'}[st]||'Cart';
+  $('ctStat').textContent=stTxt;
+  $('ctNo').textContent=bill.flow==='cart'&&bill.cart?bill.cart:n?'New cart':'New cart';
+  const who=bill.cartBy||bill.by||meName(),when=bill.cartAt||bill.started;
+  $('ctMeta').textContent=[n?`${n} item${n>1?'s':''}`:'',who,when?new Date(when).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'',bill.cust&&bill.cust.name?bill.cust.name:''].filter(Boolean).join(' · ');
+  const held=heldCarts();$('ctHeldN').textContent=held.length;$('ctHeld').hidden=!held.length;
+  ['ctScan','ctFind','ctHold','ctBc'].forEach(id=>$(id).hidden=locked);$('ctHold').hidden=locked||!n;
+  $('ctCust').hidden=locked;$('ctCust').textContent=bill.cust&&(bill.cust.name||bill.cust.phone)?`${bill.cust.name||bill.cust.phone} ✎`:'+ Customer';
+  // lock banner
+  const lk=$('ctLock');lk.className='ct-lock';lk.hidden=!locked;
+  if(st==='awaiting'){
+    lk.innerHTML=`<b>Quotation ${esc(bill.no||'…')}</b> · cart ${esc(bill.cart||'')} · confirmed ${bill.confirmedAt?new Date(bill.confirmedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}${bill.cust&&bill.cust.name?' · '+esc(bill.cust.name):''}
+      <div class="row"><button type="button" class="btn sm" id="ctPrint">Print</button><button type="button" class="btn sm" id="ctPdf">Download PDF</button><button type="button" class="btn sm" id="ctShare">Share</button>${can('reopen')||isAdmin()?'<button type="button" class="btn sm" id="ctReopen">Reopen</button>':''}</div>
+      <div class="row"><input id="ctInv" placeholder="${esc(BRAND.erp||'ACME')} invoice no." autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(bill.invoice||'')}" aria-label="${esc(BRAND.erp||'ACME')} invoice number"><button type="button" class="btn primary" id="ctClose">Close sale</button></div>`;
+  }else if(st==='closed'){lk.classList.add('closed');
+    lk.innerHTML=`<b>Sale closed</b> · quotation ${esc(bill.no||'')} · ${esc(BRAND.erp||'ACME')} invoice <b>${esc(bill.invoice||'—')}</b> · ${esc(bill.closedBy||'')} ${bill.closedAt?new Date(bill.closedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}<br><small>Audit: ${esc(({pending:'Verification pending',verified:'Verified',discrepancy:'Discrepancy found',deferred:'Deferred'})[(bill.audit||{}).state||'pending'])}</small>
+      <div class="row"><button type="button" class="btn sm" id="ctPrint">Print</button><button type="button" class="btn sm" id="ctPdf">Download PDF</button><button type="button" class="btn sm" id="ctShare">Share</button><button type="button" class="btn sm primary" id="ctNext">New cart</button></div>`;
+  }else if(st==='notclosed'){lk.classList.add('nc');
+    lk.innerHTML=`<b>Sale not closed</b> · ${esc(bill.cancelReason||'')}<div class="row">${can('reopen')||isAdmin()?'<button type="button" class="btn sm" id="ctReopen">Reopen cart</button>':''}<button type="button" class="btn sm primary" id="ctNext">New cart</button></div>`;
+  }
+  // items
+  $('ctList').innerHTML=n?bill.items.map((t,i)=>{const p=priceTag(t),q=quotedValue(t,p),k=keyOf(t.sku),sk=t.stock||{},lp=p.ok?r50(p.value*G):0,qp=p.ok?r50(q*G):0,fv=p.ok?fvaPrice(t,p):null,fvOn=t.qMk&&t.qMk.fva;
+    const nm=(stockMap.get(k)&&pnameOf(stockMap.get(k)))||sk.category||t.item||'';
+    const chips=[];
+    if(!locked){
+      if(fv&&can('fva'))chips.push(`<button type="button" class="${fvOn?'on':''}" data-cfva="${t.id}">${fvOn?'Fair value ✓':`Fair value ${inr(r50(fv.value*G))}`}</button>`);
+      chips.push(`<button type="button" class="${t.rng?'on':''}" data-crng="${t.id}">${t.rng?'RNG · '+esc(rngText(t)):'RNG / alter wt'}</button>`);
+      if(can('special'))chips.push(`<button type="button" class="${t.fvaX?'on':''}" data-cfvx="${t.id}">${t.fvaX?'Special FVA ✎':'Special FVA'}</button>`);
+      chips.push(`<button type="button" data-cedit="${t.id}">Edit</button><button type="button" class="del" data-cdel="${t.id}">Remove</button>`);
+    }else{if(t.rng)chips.push(`<span class="tag">RNG · ${esc(rngText(t))}</span>`);if(fvOn)chips.push('<span class="tag">Fair value</span>');if(t.fvaX)chips.push('<span class="tag">Special FVA</span>')}
+    return `<div class="ct-it${p.ok?'':' bad'}" role="listitem" data-id="${t.id}"><span class="ct-ph" data-ph="${esc(k)}">${icoFor(sk.category||t.item||'')}</span>
+      <span class="ct-d"><b>${esc(k||'—')}</b><span class="nm">${esc(nm)}</span><span class="sp">${esc(PLABEL[t.purity]||'—')} · Gr ${fmtW(num(t.gw))} g · Nt ${fmtW(num(t.nw))} g${t.rng&&t.rng.orig?` <small>(was ${fmtW(num(t.rng.orig.gw))} g)</small>`:''}</span></span>
+      <span class="ct-p">${p.ok?`${qp<lp?`<s>${inr(lp)}</s>`:''}<span class="now">${inr(qp)}</span>${lp-qp>=1?`<span class="sv">Save ${inr(lp-qp)}</span>`:''}`:'<span class="now">—</span><small>Check rate / weight</small>'}</span>
+      <span class="ct-ch">${chips.join('')}</span></div>`}).join(''):`<div class="ct-empty">${locked?'No items.':'Cart is empty. Scan a label or search for a design, then Add to Cart.'}</div>`;
+  $('ctList').querySelectorAll('[data-ph]').forEach(d=>{const k=d.dataset.ph;if(!k)return;getProdImg(k).then(u=>{if(u)d.innerHTML=`<img src="${u}" alt="">`}).catch(()=>{})});
+  const T=id=>bill.items.find(x=>x.id===id);
+  $('ctList').querySelectorAll('[data-cfva]').forEach(b=>b.onclick=()=>{const t=T(b.dataset.cfva);if(!t)return;
+    if(t.qMk&&t.qMk.fva){delete t.qMk;t.fvaAsk=false}else{const fv=fvaPrice(t);if(!fv)return;t.fvaAsk=true;t.qMk={type:t.mkType,val:fmtN(mkValFor(t,fv.mk)),fva:true,by:meName(),at:Date.now()}}
+    saveBill();renderBill()});
+  $('ctList').querySelectorAll('[data-crng]').forEach(b=>b.onclick=()=>rngForm(b.dataset.crng));
+  $('ctList').querySelectorAll('[data-cfvx]').forEach(b=>b.onclick=()=>withPerm('special','Special FVA is set by an admin.',()=>fvaSpecialForm(b.dataset.cfvx)));
+  $('ctList').querySelectorAll('[data-cedit]').forEach(b=>b.onclick=()=>{const t=T(b.dataset.cedit);if(!t)return;cur=clone(t);editingId=t.id;thumbs={front:null,back:null};edOpen=true;saveDraft();setView('home');renderEditor();setStatus('Editing this item. Change any field, then tap Add to Cart.')});
+  $('ctList').querySelectorAll('[data-cdel]').forEach(b=>b.onclick=()=>{const i=bill.items.findIndex(x=>x.id===b.dataset.cdel);if(i<0)return;const [gone]=bill.items.splice(i,1);if(editingId===gone.id){editingId=null;cur=blankTag()}
+    saveBill();saveDraft();renderEditor();renderBill();toast('Item removed',()=>{bill.items.splice(i,0,gone);saveBill();renderEditor();renderBill()})});
+  // exchange lines under the items
+  const xs=[];if(m){const s=m.s;
+    bill.oldGold.filter(o=>o.kind!=='stone').forEach(o=>{const v=oldValue(o);if(!isNaN(v))xs.push(`URD ${esc(PLABEL[o.purity]||'')} ${fmtW(num(o.wt))} g · −${inr(v)}`)});
+    bill.oldGold.filter(o=>o.kind==='stone').forEach(o=>{const v=oldValue(o);if(!isNaN(v))xs.push(`Buy-back ${esc(o.name||'Diamond')} ${fmtN(num(o.ct))} ct · −${inr(v)}`)});
+    bill.returns.forEach(r=>{if(num(r.amount)>0)xs.push(`Sales return ${esc(r.bill||r.note||'')} · −${inr(num(r.amount))}`)});
+    (bill.advances||[]).forEach(a=>{if(num(a.amount)>0)xs.push(`Advance ${esc(a.mode||'')} · −${inr(num(a.amount))}`)})}
+  $('ctXs').hidden=!xs.length;$('ctXs').innerHTML=`<b>Exchange &amp; payments</b> · ${xs.join(' · ')}${locked?'':' <button type="button" class="linkbtn" id="ctXsEdit">Edit</button>'}`;
+  if($('ctXsEdit'))$('ctXsEdit').onclick=openExchange;
+  // settlement
+  const L=[];
+  if(m){
+    L.push(['Total label price',inr(m.label)]);
+    L.push(['Total fair value',inr(m.fair)]);
+    L.push(['Total savings',inr(m.save),'sv']);
+    L.push(['Value incl. GST',inr(m.fair),'sub']);
+    L.push(['Less URD · old gold',m.s.old?'−'+inr(m.s.old):inr(0),'cr']);
+    L.push(['Less diamond / gemstone buy-back',m.s.bb?'−'+inr(m.s.bb):inr(0),'cr']);
+    L.push(['Less sales return',m.s.ret?'−'+inr(m.s.ret):inr(0),'cr']);
+    L.push(['Less advance',m.s.adv?'−'+inr(m.s.adv):inr(0),'cr']);
+    L.push([m.pay<0?'Refund to customer':'Final amount to be paid',inr(Math.abs(m.pay)),'fin']);
+  }
+  $('ctSum').innerHTML=`<h3>Settlement</h3>${L.map(([a,b,c])=>`<div class="ct-l${c?' '+c:''}"><span>${a}</span><span>${b}</span></div>`).join('')}${m?`<p class="ct-note">Taxable value ${inr(m.taxable)} + GST ${inr(m.gst)} = ${inr(m.fair)}. Exchange and payments are taken off after GST; savings are discounts on the items.</p>`:''}`;
+  $('ctPayV').textContent=m?inr(Math.abs(m.pay)):'₹0';$('ctPayL').textContent=m&&m.pay<0?'Refund':'To pay';
+  const acts=[];
+  if(!locked){acts.push(`<button type="button" class="btn" data-ca="x">Exchange · URD, buy-back, return, advance</button>`);acts.push(`<button type="button" class="btn primary" data-ca="ok"${n?'':' disabled'}>Confirm cart</button>`)}
+  $('ctActs').innerHTML=acts.join('');
+  $('ctActs').querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>b.dataset.ca==='x'?openExchange():confirmCart());
+  $('ctPay').hidden=locked||!n;$('ctPayGo').onclick=confirmCart;
+  // lock-banner buttons
+  if($('ctPrint'))$('ctPrint').onclick=()=>withPerm('qPrint','Needs permission: Print quote.',()=>openPrint());
+  if($('ctPdf'))$('ctPdf').onclick=()=>quotePdf();
+  if($('ctShare'))$('ctShare').onclick=()=>openQuoteImage();
+  if($('ctReopen'))$('ctReopen').onclick=()=>withManager('Needs a user allowed to reopen quotes.',()=>{bill.sales='cart';bill.status='open';bill.reopenedAt=Date.now();bill.reopenedBy=meName();delete bill.cancelledAt;saveBill();renderBill();toast('Cart reopened')},'reopen');
+  if($('ctNext'))$('ctNext').onclick=()=>startNewQuote('New cart. Scan the first label.');
+  if($('ctClose'))$('ctClose').onclick=closeCartSale;
+  if($('ctInv'))$('ctInv').addEventListener('keydown',e=>{if(e.key==='Enter')closeCartSale()});
+  ctFab();
+}
+function heldCarts(){return quotes.filter(q=>q.flow==='cart'&&q.id!==bill.id&&q.items&&q.items.length&&(q.sales==='held'||q.sales==='cart')&&q.status==='open'&&canSeeQuote(q))}
+function ctFab(){const f=$('ctFab');if(!f)return;const v=document.body.dataset.view;
+  const on=isCart()&&['quote','home','search'].includes(v)&&bill.items.length>0&&!ctLocked()&&!isClosed();
+  f.classList.toggle('on',on);f.hidden=!on;
+  const m=on?cartMoney():null;$('ctFabN').hidden=!(m&&m.credit);if(m&&m.credit)$('ctFabN').textContent=inr(m.credit)}
+// --- header buttons ---
+$('ctScan').onclick=()=>{setView('home');setTimeout(()=>{if(DESK.matches){const b=$('bcNum');b.value='';b.focus()}else $('scanBc').click()},80)};
+// a USB barcode scanner (or typing) straight into the cart: the label opens on Price Check, ready for Add to Cart
+$('ctBc').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const v=$('ctBc').value.trim();if(!v)return;$('ctBc').value='';setView('home');const b=$('bcNum');b.value=v;b.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))});
+$('ctFind').onclick=()=>setView('search');
+$('ctNew').onclick=()=>{if(bill.flow==='cart'&&bill.sales==='cart'&&bill.items.length){bill.sales='held';bill.heldAt=Date.now();saveBill()}startNewQuote('New cart. Scan the first label.')};
+$('ctHold').onclick=()=>{if(!bill.items.length)return;bill.sales='held';bill.heldAt=Date.now();bill.heldBy=meName();saveBill();toast(`Cart ${bill.cart||''} held`);startNewQuote('Cart held. New cart ready.')};
+$('ctHeld').onclick=()=>{const L=heldCarts();
+  showModal('Held carts','',[{label:'Close',cls:'ghost'}]);
+  $('modalBody').innerHTML=L.length?`<div class="held-l">${L.map(q=>{let tot='';try{const b0=bill;bill=fixBill(clone(q));tot=inr(totals().net);bill=b0}catch(e){}return `<button type="button" data-h="${esc(q.id)}"><span><b>${esc(q.cart||quoteLabel(q))}</b><br><small>${q.items.length} item${q.items.length>1?'s':''} · ${esc(q.cartBy||q.by||'')} · ${new Date(q.heldAt||q.updated).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}${q.cust&&q.cust.name?' · '+esc(q.cust.name):''}</small></span><b>${tot}</b></button>`}).join('')}</div>`:'<p>No held carts.</p>';
+  $('modalBody').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{closeModal();if(bill.flow==='cart'&&bill.sales==='cart'&&bill.items.length){bill.sales='held';bill.heldAt=Date.now();saveBill()}openQuote(b.dataset.h);bill.sales='cart';saveBill();renderBill();setView('quote');toast(`Cart ${bill.cart||''} resumed`)})};
+$('ctCust').onclick=()=>custForm(false);
+function custForm(confirming,done){
+  cartModal(confirming?'Customer details':'Customer','',[{label:confirming?'Confirm purchase':'Save',cls:'primary',run:()=>{
+      const nm=$('cfName').value.trim(),ph=$('cfPhone').value.trim();
+      if(confirming&&(!nm||phoneDigits(ph).length<12)){toast('Enter the customer name and a 10-digit phone number',null,true);return false}
+      bill.cust={...(bill.cust||{}),name:nm,phone:ph};saveBill();renderBill();if(done)setTimeout(done,40)}},{label:'Cancel',cls:'ghost'}]);
+  $('modalBody').innerHTML=`${confirming?'<p>The quotation is made in this name.</p>':''}<div class="cf-f"><label for="cfName">Name</label><input id="cfName" maxlength="60" autocomplete="off" value="${esc((bill.cust||{}).name||'')}"></div><div class="cf-f"><label for="cfPhone">Phone</label><input id="cfPhone" type="tel" inputmode="tel" maxlength="16" autocomplete="off" value="${esc((bill.cust||{}).phone||'')}"></div>`;
+  try{PB_NAME_EL.set($('cfPhone'),$('cfName'))}catch(e){}
+  setTimeout(()=>$('cfName').focus(),60);
+}
+// --- Exchange pop-up / bottom sheet ---
+function openExchange(){if(ctLocked()||isClosed()){toast('This cart is confirmed. Reopen it to change.',null,true);return}paintExchange();$('xsWrap').hidden=false;document.body.style.overflow='hidden'}
+function closeExchange(){$('xsWrap').hidden=true;document.body.style.overflow='';saveBill();renderBill()}
+$('ctFab').onclick=openExchange;
+$('xsX').onclick=closeExchange;$('xsDone').onclick=closeExchange;$('xsWrap').addEventListener('click',e=>{if(e.target===$('xsWrap'))closeExchange()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('xsWrap').hidden)closeExchange()});
+function urdCalc(o){const gw=num(o.gw),dv=num(o.dv);if(isNaN(gw)||gw<=0)return {err:o.gw?'Enter the gross weight':''};
+  let dw=0;if(!isNaN(dv)&&String(o.dv).trim()!==''){if(dv<0)return {err:'Deduction cannot be negative'};if(o.dm==='wt'){if(dv>=gw)return {err:'Deduction must be less than the gross weight'};dw=dv}else{if(dv>=100)return {err:'Deduction % must be below 100'};dw=gw*dv/100}}
+  const nw=Math.round((gw-dw)*1000)/1000;return {gw,dw:Math.round(dw*1000)/1000,nw}}
+function paintExchange(){
+  const P=PURITIES.filter(p=>SHOWN().includes(p));
+  const urd=bill.oldGold.filter(o=>o.kind!=='stone'),bb=bill.oldGold.filter(o=>o.kind==='stone');
+  if(bill.srOn==null)bill.srOn=bill.returns.length>0;if(bill.advOn==null)bill.advOn=(bill.advances||[]).length>0;
+  const yn=(k,on)=>`<span class="xs-yn" role="group" aria-label="Yes or no"><button type="button" data-yn="${k}" data-v="1" aria-pressed="${!!on}">Yes</button><button type="button" data-yn="${k}" data-v="0" aria-pressed="${!on}">No</button></span>`;
+  const m=cartMoney()||{s:{}};
+  $('xsBody').innerHTML=`
+   <div class="xs-sec"><div class="xs-sh"><h3>Old gold · URD</h3><span class="amt">${m.s.old?'−'+inr(m.s.old):''}</span></div>
+    ${urd.map(o=>{const c=urdCalc(o),r=oldRate(o),v=c.nw&&r!=null?c.nw*r:NaN;return `<div class="xs-e" data-o="${o.id}">
+      <div class="f"><label>Purity</label><select data-k="purity">${P.concat(PURITIES.filter(p=>p.id===o.purity&&!P.includes(p))).map(p=>`<option value="${p.id}"${p.id===o.purity?' selected':''}>${p.label}</option>`).join('')}</select></div>
+      <div class="f"><label>Gross wt (g)</label><input class="num" data-k="gw" inputmode="decimal" value="${esc(o.gw??(o.wt||''))}"></div>
+      <div class="f"><label>Deduction</label><span class="xs-seg"><button type="button" data-dm="pct" aria-pressed="${o.dm!=='wt'}">%</button><button type="button" data-dm="wt" aria-pressed="${o.dm==='wt'}">g</button></span></div>
+      <div class="f"><label>${o.dm==='wt'?'Deduct (g)':'Deduct (%)'}</label><input class="num" data-k="dv" inputmode="decimal" value="${esc(o.dv||'')}" placeholder="0"></div>
+      <div class="f"><label>Board rate ₹/g</label><input class="num" data-k="rate" inputmode="decimal" value="${esc(o.rate||'')}" placeholder="${r==null?'':r}"></div>
+      <div class="f w2"><label>Description</label><input data-k="desc" maxlength="80" value="${esc(o.desc||'')}" placeholder="e.g. old chain"></div>
+      <div class="f w2"><label>Remarks</label><input data-k="rem" maxlength="120" value="${esc(o.rem||'')}"></div>
+      ${c.err?`<div class="err">${esc(c.err)}</div>`:''}
+      <div class="out"><span>Deduction <b>${c.dw!=null?fmtW(c.dw)+' g':'—'}</b></span><span>Net <b>${c.nw!=null?fmtW(c.nw)+' g':'—'}</b></span><span>Value <b>${isNaN(v)?'—':inr(v)}</b></span></div>
+      <button type="button" class="rm" data-rm="${o.id}">Remove</button></div>`}).join('')}
+    <button type="button" class="xs-add" data-add="urd">+ Old gold</button></div>
+   <div class="xs-sec"><div class="xs-sh"><h3>Diamond / gemstone buy-back</h3><span class="amt">${m.s.bb?'−'+inr(m.s.bb):''}</span></div>
+    ${bb.map(o=>{const v=oldValue(o);return `<div class="xs-e" data-o="${o.id}">
+      <div class="f"><label>Stone</label><select data-k="name">${['Diamond','Solitaire','Ruby','Emerald','Sapphire','Other stone'].map(x=>`<option${x===(o.name||'Diamond')?' selected':''}>${x}</option>`).join('')}</select></div>
+      <div class="f"><label>Carat (ct)</label><input class="num" data-k="ct" inputmode="decimal" value="${esc(o.ct||'')}"></div>
+      <div class="f"><label>Rate ₹/ct</label><input class="num" data-k="rate" inputmode="decimal" value="${esc(o.rate||'')}"></div>
+      <div class="f w2"><label>Description</label><input data-k="desc" maxlength="80" value="${esc(o.desc||'')}"></div>
+      <div class="out"><span>Value <b>${isNaN(v)?'—':inr(v)}</b></span></div>
+      <button type="button" class="rm" data-rm="${o.id}">Remove</button></div>`}).join('')}
+    <button type="button" class="xs-add" data-add="bb">+ Buy-back</button></div>
+   <div class="xs-sec"><div class="xs-sh"><h3>Sales return?</h3>${yn('sr',bill.srOn)}</div>
+    ${bill.srOn?bill.returns.map(r=>`<div class="xs-e" data-r="${r.id}">
+      <div class="f"><label>Amount ₹</label><input class="num" data-k="amount" inputmode="decimal" value="${esc(r.amount||'')}"></div>
+      <div class="f"><label>Bill no.</label><input data-k="bill" maxlength="40" value="${esc(r.bill||'')}"></div>
+      <div class="f w2"><label>Item reference</label><input data-k="note" maxlength="80" value="${esc(r.note||'')}" placeholder="Label / item"></div>
+      <button type="button" class="rm" data-rmr="${r.id}">Remove</button></div>`).join('')+'<button type="button" class="xs-add" data-add="sr">+ Another return</button>':''}</div>
+   <div class="xs-sec"><div class="xs-sh"><h3>Advance?</h3>${yn('adv',bill.advOn)}</div>
+    ${bill.advOn?(bill.advances||[]).map(a=>`<div class="xs-e" data-a="${a.id}">
+      <div class="f"><label>Amount ₹</label><input class="num" data-k="amount" inputmode="decimal" value="${esc(a.amount||'')}"></div>
+      <div class="f"><label>Paid by</label><select data-k="mode">${['Cash','UPI','Card','Bank'].map(x=>`<option${x===a.mode?' selected':''}>${x}</option>`).join('')}</select></div>
+      <div class="f w2"><label>Note / receipt</label><input data-k="note" maxlength="80" value="${esc(a.note||'')}"></div>
+      <button type="button" class="rm" data-rma="${a.id}">Remove</button></div>`).join('')+'<button type="button" class="xs-add" data-add="adv">+ Another advance</button>':''}</div>`;
+  const B=$('xsBody'),rp=()=>{saveBill(true);paintExchange();renderBill(true)};
+  B.querySelectorAll('[data-o]').forEach(row=>{const o=bill.oldGold.find(x=>x.id===row.dataset.o);if(!o)return;
+    row.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('change',()=>{o[el.dataset.k]=el.value;
+      if(el.dataset.k==='purity'&&o.rateAuto){const r=rateFor(o.purity);o.rate=r==null?'':String(r)}
+      if(el.dataset.k==='rate')o.rateAuto=false;
+      if(o.kind!=='stone'){const c=urdCalc(o);o.wt=c.nw!=null?String(c.nw):''}
+      rp()}));
+    row.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{o.dm=b.dataset.dm;const c=urdCalc(o);o.wt=c.nw!=null?String(c.nw):'';rp()})});
+  B.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{bill.oldGold=bill.oldGold.filter(x=>x.id!==b.dataset.rm);rp()});
+  const sub=(list,attr)=>B.querySelectorAll(`[data-${attr}]`).forEach(row=>{const r=list.find(x=>x.id===row.dataset[attr]);if(!r)return;row.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('change',()=>{r[el.dataset.k]=el.value;rp()}))});
+  sub(bill.returns,'r');sub(bill.advances,'a');
+  B.querySelectorAll('[data-rmr]').forEach(b=>b.onclick=()=>{bill.returns=bill.returns.filter(x=>x.id!==b.dataset.rmr);if(!bill.returns.length)bill.srOn=false;rp()});
+  B.querySelectorAll('[data-rma]').forEach(b=>b.onclick=()=>{bill.advances=bill.advances.filter(x=>x.id!==b.dataset.rma);if(!bill.advances.length)bill.advOn=false;rp()});
+  B.querySelectorAll('[data-yn]').forEach(b=>b.onclick=()=>{const k=b.dataset.yn,on=b.dataset.v==='1',list=k==='sr'?bill.returns:bill.advances;
+    if(!on&&list.some(x=>num(x.amount)>0)&&!confirm(k==='sr'?'Remove the sales return entries?':'Remove the advance entries?'))return;
+    if(k==='sr'){bill.srOn=on;if(on&&!bill.returns.length)bill.returns.push({id:uid(),amount:'',bill:'',note:''});if(!on)bill.returns=[]}
+    else{bill.advOn=on;if(on&&!bill.advances.length)bill.advances.push({id:uid(),amount:'',mode:'Cash',note:''});if(!on)bill.advances=[]}
+    rp()});
+  B.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const k=b.dataset.add;
+    if(k==='urd'){const p=(SHOWN()[0]||PURITIES[0]).id,r=rateFor(p);bill.oldGold.push({id:uid(),purity:p,gw:'',dm:'pct',dv:'',wt:'',rate:r==null?'':String(r),rateAuto:true,rateAt:Date.now(),desc:'',rem:''})}
+    else if(k==='bb')bill.oldGold.push({id:uid(),kind:'stone',name:'Diamond',ct:'',rate:'',desc:''});
+    else if(k==='sr')bill.returns.push({id:uid(),amount:'',bill:'',note:''});
+    else bill.advances.push({id:uid(),amount:'',mode:'Cash',note:''});
+    rp();const last=[...B.querySelectorAll('.xs-e')].filter(e=>e.closest('.xs-sec')===b.closest('.xs-sec')).pop();if(last){const i=last.querySelector('input.num');if(i)i.focus()}});
+  $('xsTot').textContent=m.credit?'−'+inr(m.credit):inr(0);
+}
+// --- confirm ---
+function confirmCart(){
+  if(!bill.items.length){toast('Add an item first',null,true);return}
+  const m=cartMoney();if(!m||m.s.bad){toast('Some items have no price. Check rates and weights.',null,true);return}
+  if(bill.oldGold.some(o=>o.kind!=='stone'&&(o.gw||o.dv)&&urdCalc(o).err)){toast('Check the old gold entries in Exchange',null,true);openExchange();return}
+  showModal('Has the customer confirmed the purchase?',`${bill.items.length} item${bill.items.length>1?'s':''} · ${m.pay<0?'refund':'to pay'} ${inr(Math.abs(m.pay))}`,[
+    {label:'Yes · make quotation',cls:'primary',run:()=>{setTimeout(()=>custForm(true,finaliseCart),30)}},
+    {label:'No · sale not closed',run:()=>{setTimeout(notClosedForm,30)}},
+    {label:'Back',cls:'ghost'}]);
+}
+async function finaliseCart(){
+  const m=cartMoney();
+  bill.rates=PURITIES.reduce((a,p)=>(a[p.id]=rateFor(p.id),a),{});PURITIES.forEach(p=>{if(bill.rates[p.id]!=null)bill.overrides[p.id]=bill.rates[p.id]});
+  bill.generated=Date.now();bill.flow='cart';bill.sales='awaiting';bill.confirmedAt=Date.now();bill.confirmedBy=meName();
+  bill.snap={at:Date.now(),label:m.label,fair:m.fair,save:m.save,old:m.s.old,bb:m.s.bb,ret:m.s.ret,adv:m.s.adv,pay:m.pay,gst:m.gst,taxable:m.taxable,
+    items:bill.items.map(t=>{const p=priceTag(t),q=quotedValue(t,p),G=1+gstPct()/100;return {sku:keyOf(t.sku),gw:t.gw,nw:t.nw,purity:t.purity,label:p.ok?r50(p.value*G):0,price:p.ok?r50(q*G):0,rng:t.rng?{gw:t.rng.orig&&t.rng.orig.gw,nw:t.rng.orig&&t.rng.orig.nw}:null}})};
+  saveBill(true);renderBill();
+  let ok=false;if(sync.key){toast('Saving quotation…');ok=await pushQuote(bill.id)}
+  else if(!bill.no){const n=(store.get('qSeq',0)|0)+1;store.set('qSeq',n);bill.no='QT-L'+String(n).padStart(4,'0');saveBill(true)}
+  renderBill();
+  showModal(`Quotation ${quoteLabel(bill)}`,`Cart ${bill.cart} · awaiting ${BRAND.erp||'ACME'} invoice.`+(sync.key&&!ok?' Saved on this phone; the final number comes when online.':''),[
+    {label:'Print',run:()=>withPerm('qPrint','Needs permission: Print quote.',()=>openPrint())},{label:'Download PDF',run:()=>quotePdf()},{label:'Share',cls:'primary',run:()=>openQuoteImage()},{label:'Done',cls:'ghost'}]);
+}
+function notClosedForm(){
+  cartModal('Sale not closed · why?','',[{label:'Save',cls:'primary',run:async()=>{
+      const r=document.querySelector('input[name="ncw"]:checked'),code=r?r.value:'',other=$('ncOther').value.trim();
+      if(!code){toast('Choose a reason',null,true);return false}
+      if(code==='other'&&!other){toast('Type the reason',null,true);return false}
+      const txt=code==='other'?other:(CT_NC.find(x=>x[0]===code)||[])[1];
+      bill.flow='cart';bill.sales='notclosed';bill.status='cancelled';bill.nc={code,text:txt,at:Date.now(),by:meName()};bill.cancelReason=txt;bill.cancelledAt=Date.now();bill.cancelledBy=meName();
+      saveBill(true);renderBill();await pushQuote(bill.id);toast(`Cart ${bill.cart||''} · sale not closed`)}},{label:'Back',cls:'ghost'}]);
+  $('modalBody').innerHTML=`<div class="cf-opts">${CT_NC.map(([k,l])=>`<label><input type="radio" name="ncw" value="${k}"> ${l}</label>`).join('')}</div><div class="cf-f" id="ncOtherF" hidden><label for="ncOther">Reason</label><input id="ncOther" maxlength="100" autocomplete="off"></div>`;
+  $('modalBody').querySelectorAll('input[name="ncw"]').forEach(r=>r.onchange=()=>{$('ncOtherF').hidden=r.value!=='other'||!r.checked;if(r.value==='other'&&r.checked)$('ncOther').focus()});
+}
+// --- close sale (ACME invoice) ---
+async function closeCartSale(){
+  const v=($('ctInv').value||'').trim().toUpperCase();
+  if(!v){toast(`Enter the ${BRAND.erp||'ACME'} invoice number`,null,true);$('ctInv').focus();return}
+  const k=x=>String(x||'').toUpperCase().replace(/\s+/g,'');
+  const dup=quotes.find(q=>q.id!==bill.id&&q.status!=='cancelled'&&k(q.invoice)===k(v));
+  if(dup){toast(`Invoice ${v} is already on ${dup.no||dup.cart||'another sale'}`,null,true);return}
+  withPerm('closeSale','Enter your PIN to close the sale.',async()=>{
+    const before=JSON.stringify({status:bill.status,sales:bill.sales,invoice:bill.invoice});
+    bill.invoice=v;bill.status='closed';bill.sales='closed';bill.invSt='linked';bill.closedAt=Date.now();bill.closedBy=meName();bill.closedById=curUser?curUser.id:'';
+    bill.audit={state:'pending',hist:(bill.audit&&bill.audit.hist)||[]};
+    saveBill(true);
+    if(sync.key&&navigator.onLine){try{const r=await syncApi('quote','POST',{quote:quotes.find(x=>x.id===bill.id)});if(r&&r.quote){const q=quotes.find(x=>x.id===bill.id);q.no=r.quote.no;q.pushed=q.updated;bill.no=r.quote.no;upsertQuote(q);store.set('bill',bill)}}
+      catch(e){if(e.message==='dup_invoice'){Object.assign(bill,JSON.parse(before));delete bill.closedAt;saveBill(true);renderBill();toast(`Invoice ${v} is already used on another sale`,null,true);return}}}
+    renderBill();toast(`Sale closed · invoice ${v}`);
+    const keys=bill.items.map(t=>t.stockKey).filter(x=>x&&stockMap.has(x));
+    if(keys.length){const n=await soldStock(keys,`Sold · ${bill.no||''} · invoice ${v}`,{no:bill.no||'',inv:v,by:meName()});if(n)setTimeout(()=>toast(`${n} sold tag${n>1?'s':''} removed from stock`),700)}
+  },true);
+}
+// --- Settings: which quote system ---
+function paintQm(){if(!$('qmOpts'))return;const v=isCart()?'cart':'steps';$('qmOpts').querySelectorAll('input').forEach(i=>i.checked=i.value===v);$('qmMini').textContent=v==='cart'?'Cart based':'Step-by-step'}
+$('setQm').addEventListener('toggle',()=>{if($('setQm').open)paintQm()});
+$('qmSave').onclick=()=>withPerm('users','Needs permission: Users.',()=>{const r=$('qmOpts').querySelector('input:checked');settings.qMode=r&&r.value==='steps'?'steps':'cart';saveSettings();paintQm();applyCartMode();toast(isCart()?'Quote system: Cart based':'Quote system: Step-by-step (original)')},true);
+{const _sv=setView;setView=function(v,...a){const r=_sv(v,...a);try{if(isCart()&&v==='quote'){$('viewTitle').textContent='Cart';$('dkTitle').textContent='Cart';$('dkSub').textContent=VIEW_SUB.quote}ctFab()}catch(e){}return r}}
+applyCartMode();
+
 })();
 </script>
 </body>
