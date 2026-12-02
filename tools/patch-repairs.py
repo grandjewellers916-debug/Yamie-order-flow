@@ -97,5 +97,9 @@ body.desk.emb #vNew,body.desk.emb #vSub,body.desk.emb #vMore,body.desk.emb #vAle
 .field label.agree{display:flex;''')
 rep(' <button data-v="vHome" onclick="go(\'vHome\')"><i>⌂</i>Home</button>', ' <button data-v="vHome" onclick="go(\'vHome\')"><i>⌂</i><span class="hl">Home</span></button>')
 rep('if (EMB) $("secSw").hidden = false;', 'if (EMB) $("secSw").hidden = false;\nif (EMB) document.querySelectorAll(".nav .hl").forEach((e) => e.textContent = "Overview");')
+# --- Service Desk icons (2 Dec): shared icon files instead of embedded ones ---
+import re as _re
+s, _n = _re.subn(r'<link rel="icon" href="data:[^"]*"><link rel="apple-touch-icon" href="data:[^"]*">', '<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">', s)
+assert _n == 1, _n
 open(f, 'w').write(s)
 print('patched', f)

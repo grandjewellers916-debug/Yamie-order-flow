@@ -22,6 +22,9 @@ Started 1 Dec 2026. The old Order Desk and Repair Desk sites keep running until 
 - Env (Netlify): `ADMIN_PIN` (first start, else 1986), optional `APP_SECRET`, `PC_SHOP_KEY` + optional `PC_URL` (Price Check link for design search, same as Order Desk).
 - Price Check still sends orders to the old Order Desk (`/api/pc-order`). The same endpoint exists here at `/api/o/pc-order`; switch Price Check's Order Desk link when the old app is retired. `/new?o=<id>` opens that enquiry in Orders.
 
+## Icons (Service Desk logo, 2 Dec)
+- Source `branding/service-desk-logo.png` (circular, transparent corners). `python3 tools/make-icons.py` writes every icon: Android `mipmap-*/ic_launcher.png` + `ic_launcher_round.png` (48 dp, 2 dp margin), adaptive `mipmap-anydpi-v26/` with `ic_launcher_foreground.png` (logo = 66 dp safe zone of 108 dp) on `@color/ic_launcher_background` #FBF4F1; web `icon-192/512.png`, `icon-maskable-512.png` (inner 78 %), `apple-touch-icon.png` (180, ivory, no transparency), `favicon.ico` (16/32/48) + `favicon-32.png`. Shell, Orders and Repairs pages link these files. APK label "Service Desk", PWA name "Yamie Service Desk".
+
 ## Android
 - `android/` — package `com.yamie.ordersrepairs`, label "Orders & Repairs", keystore `android/app/yamie-orders-repairs.keystore` (alias `yamie`, password `yamieor26`; every update must use it).
 - The APK opens the **live site** https://yamie-orders-repairs.netlify.app (no bundled pages, no "Reload app" downloads): web changes reach phones at once. Without internet it opens the copy kept from the last visit and the sections show their saved data.

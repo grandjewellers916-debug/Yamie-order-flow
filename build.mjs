@@ -6,8 +6,8 @@ import { transformSync } from 'esbuild';
 const r = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const js = ['logos.js', ...readdirSync(new URL('src/orders/js/', import.meta.url)).sort().map((f) => 'js/' + f)].map((f) => r('src/orders/' + f)).join('\n;\n');
 const out = transformSync(js, { loader: 'js', target: 'es2017', charset: 'utf8' }).code;
-const icon = 'data:image/png;base64,' + readFileSync(new URL('web/icon-192.png', import.meta.url)).toString('base64');
-const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#702438"><title>Orders · Yamie Orders & Repairs</title><link rel="icon" href="${icon}"><style>
+const icon = '/icon-192.png';   // app icon (tools/make-icons.py)
+const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#702438"><title>Orders · Yamie Orders & Repairs</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><style>
 ${r('src/orders/style.css')}</style></head><body>
 ${r('src/orders/body.html').split('%ICON%').join(icon)}
 <script src="ybk.js"></script>
