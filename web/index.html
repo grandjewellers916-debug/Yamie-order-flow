@@ -2665,6 +2665,8 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
 .inc-r>b{min-width:70px}.inc-r select,.inc-r input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg,#fff);color:var(--fg)}
 .inc-r input{width:96px}.inc-r label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 
+.inc-kr{display:grid;gap:6px;width:100%}.inc-kp{display:flex;gap:8px;align-items:center}.inc-kp>b{min-width:44px;font-size:13px}
+.inc-x{display:block;color:#A02B2B;font-size:11.5px}.inc-cb{color:var(--fg)!important}.inc-r label input[type=checkbox]{width:auto}
 /* V1.9.47 separate rates */
 #login.login{z-index:70}   /* a manager PIN asked from the Exchange sheet shows above it */
 .xs-rl{display:flex;gap:6px;align-items:center}.xs-rl input{flex:1;min-width:0;background:var(--line,#eee);color:var(--muted)}
@@ -9666,7 +9668,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.48',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.49',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -10916,7 +10918,8 @@ function ctFab(){const v=document.body.dataset.view;
   [['hxBtn','hxN'],['dkX','dkXN']].forEach(([b,n])=>{if(!$(b))return;$(b).hidden=!on;$(n).hidden=!amt;$(n).textContent=amt});
   const f=$('ctFab');if(f){f.classList.remove('on');f.hidden=true}}
 // --- header buttons ---
-$('ctScan').onclick=()=>{setView('home');setTimeout(()=>{if(DESK.matches){const b=$('bcNum');b.value='';b.focus()}else $('scanBc').click()},80)};
+// V1.9.49 Scan on the cart opens the Price Check page (scan or type the barcode there); the camera opens only from its Scan Barcode button
+$('ctScan').onclick=()=>{setView('home');window.scrollTo({top:0});setTimeout(()=>{if(DESK.matches){const b=$('bcNum');b.value='';b.focus()}},80)};
 // a USB barcode scanner (or typing) straight into the cart: the label opens on Price Check, ready for Add to Cart
 $('ctBc').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const v=$('ctBc').value.trim();if(!v)return;$('ctBc').value='';setView('home');const b=$('bcNum');b.value=v;b.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))});
 $('ctFind').onclick=()=>setView('search');
@@ -11293,21 +11296,22 @@ const STAFF_OF=q=>(q.staff||q.cartBy||q.by||'—').trim()||'—';
 function saleSplit(q){
   const b0=bill;try{bill=fixBill(clone(q));const s=totals(),online=(bill.channel||'store')==='online';
     const rows=bill.items.map(t=>{const p=priceTag(t),v=p.ok?quotedValue(t,p):0,st=t.stock||{};
-      return {sku:keyOf(t.sku),dia:isDiamond(t)||num(st.dw)>0||num(st.saDia)>0,nw:num(t.nw)||0,ct:num(st.dw)||0,v}});
+      return {sku:keyOf(t.sku),purity:t.purity||'',dia:isDiamond(t)||num(st.dw)>0||num(st.saDia)>0,nw:num(t.nw)||0,ct:num(st.dw)||0,v}});
     const raw=rows.reduce((a,x)=>a+x.v,0),itemsTax=Math.max(0,(s.taxable||0)-(s.delivery||0)),f=raw>0?itemsTax/raw:0;
     rows.forEach(x=>x.v=x.v*f);
-    return {q,staff:STAFF_OF(q),online,rows,value:itemsTax,when:q.closedAt||q.updated||0}
+    let disc=0;try{const m=cartMoney();if(m&&m.label>0)disc=Math.max(0,(m.label-m.fair)/m.label*100)}catch(e){}
+    return {q,staff:STAFF_OF(q),online,rows,value:itemsTax,disc,when:q.closedAt||q.updated||0}
   }catch(e){return null}finally{bill=b0}}
 function staffSales(){
   const [a,b]=rpRange(),inR=t=>t>=a&&t<=b;
   const sold=quotes.filter(canSeeQuote).filter(q=>q.items&&q.items.length&&q.status==='closed'&&inR(q.closedAt||q.updated||0));
   const sales=sold.map(saleSplit).filter(Boolean),M=new Map();
-  const row=n=>{if(!M.has(n))M.set(n,{n,sales:0,dPc:0,dCt:0,dV:0,gPc:0,gW:0,gV:0,oN:0,oPc:0,oV:0,tot:0});return M.get(n)};
-  sales.forEach(x=>{const r=row(x.staff);r.sales++;r.tot+=x.value;
+  const row=n=>{if(!M.has(n))M.set(n,{n,sl:[],sales:0,dPc:0,dCt:0,dV:0,gPc:0,gW:0,gV:0,oN:0,oPc:0,oV:0,tot:0});return M.get(n)};
+  sales.forEach(x=>{const r=row(x.staff);r.sl.push(x);r.sales++;r.tot+=x.value;
     if(x.online){r.oN++;r.oPc+=x.rows.length;r.oV+=x.value;return}
     x.rows.forEach(t=>{if(t.dia){r.dPc++;r.dCt+=t.ct;r.dV+=t.v}else{r.gPc++;r.gW+=t.nw;r.gV+=t.v}})});
   const list=[...M.values()].sort((x,y)=>y.tot-x.tot);
-  const T={n:'Total',sales:0,dPc:0,dCt:0,dV:0,gPc:0,gW:0,gV:0,oN:0,oPc:0,oV:0,tot:0};list.forEach(r=>Object.keys(T).forEach(k=>{if(k!=='n')T[k]+=r[k]}));
+  const T={n:'Total',sl:[],sales:0,dPc:0,dCt:0,dV:0,gPc:0,gW:0,gV:0,oN:0,oPc:0,oV:0,tot:0};list.forEach(r=>Object.keys(T).forEach(k=>{if(k!=='n'&&k!=='sl')T[k]+=r[k]}));
   return {a,b,sales,list,T}}
 let ssData=null;
 const rpWrap=h=>`<div class="rp-scroll">${h}</div>`;
@@ -11325,39 +11329,81 @@ function buildStaffReport(){
       ${d.list.map(r=>tr(r)).join('')||'<tr><td colspan="10">No closed sales in this period</td></tr>'}${d.list.length>1?tr(d.T,true):''}</table>`)}
     <p class="note">Closed sales in the period. Values are before GST and after discounts and offers. A piece with diamonds counts as Diamond; online sales count only under Online. Staff is who served the customer (the staff name on a common phone).</p>`}
 
-// ---- incentives (admin only): rules on the server, worked out from staff sales ----
-const INC_DEF={dia:{k:'pct',r:0,t:0},gold:{k:'pg',r:0,t:0},onl:{k:'pct',r:0,t:0}};
-const INC_CAT=[['dia','Diamond',[['pct','% of value'],['pc','₹ per piece']]],['gold','Gold',[['pct','% of value'],['pg','₹ per gram'],['pc','₹ per piece']]],['onl','Online',[['pct','% of value'],['sale','₹ per sale']]]];
-let incRules=null,incLoad=false;
-function incBase(r,c,k){return c==='dia'?(k==='pc'?r.dPc:r.dV):c==='gold'?(k==='pg'?r.gW:k==='pc'?r.gPc:r.gV):(k==='sale'?r.oN:r.oV)}
-function incFor(r,R){const out={};let tot=0;INC_CAT.forEach(([c])=>{const x=R[c]||INC_DEF[c],base=incBase(r,c,x.k),over=Math.max(0,base-(num(x.t)||0)),amt=Math.round(x.k==='pct'?over*(num(x.r)||0)/100:over*(num(x.r)||0));out[c]={base,amt};tot+=amt});out.tot=tot;return out}
+// ---- incentives (admin only), V1.9.49 Yamie scheme: diamond cent slab, gold by karat, online, discount guardrail, managers not covered ----
+const INC_DEF={dia:{k:'cents',b:50,u:5,p:10,by:'piece',r:0,t:0},gold:{k:'karat',kr:{},r:0,t:0},onl:{k:'pct',r:0,t:0},g:{disc:0,exMgr:true}};
+const INC_CAT=[['dia','Diamond',[['cents','Cent slab (₹ up to N cents + ₹ per cent above)'],['pct','% of value'],['pc','₹ per piece']]],['gold','Gold',[['karat','By karat'],['pct','% of value'],['pg','₹ per gram'],['pc','₹ per piece']]],['onl','Online',[['pct','% of value'],['sale','₹ per sale']]]];
+const INC_PUR=()=>PURITIES.filter(p=>SHOWN().includes(p)||['18k','14k','9k','platinum'].includes(p.id));
+let incRules=null,incLoad=false,incDraft=null;
+const incMerge=r=>{const o=clone(INC_DEF);if(r)['dia','gold','onl','g'].forEach(k=>{if(r[k])o[k]=Object.assign(o[k],r[k])});if(r&&r.by){o.by=r.by;o.at=r.at}if(!o.gold.kr)o.gold.kr={};return o};
 const incUnit=k=>k==='pct'?'₹':k==='pg'?'g':k==='pc'?'pcs':'sales';
-async function incFetch(){incLoad=true;try{const r=await syncApi('incent','GET',null,adminCreds);incRules=Object.assign(clone(INC_DEF),(r&&r.rules)||{})}catch(e){incRules=null;toast(e.status===403?'Incentives are for admins':'Could not load the incentive rules — check the internet',null,true)}incLoad=false;buildIncent()}
+// diamond cents → ₹: up to u cents = b; each full cent above u adds p
+function centPay(c,R){const d=R.dia;if(!(c>0))return num(d.b)||0;return (num(d.b)||0)+Math.max(0,Math.floor(c-(num(d.u)||0)+1e-9))*(num(d.p)||0)}
+function incOk(x,R){const lim=num(R.g.disc)||0;return !(lim>0&&x.disc>lim)}
+const userRole=n=>{const u=users.find(x=>(x.name||x.username)===n||x.username===n);return u?u.role:''};
+// one staff member: incentive per kind, worked out sale by sale
+function incFor(r,R){
+  const out={dia:{amt:0,base:0},gold:{amt:0,base:0},onl:{amt:0,base:0},tot:0,skip:0,mgr:false};
+  if(R.g.exMgr!==false&&userRole(r.n)==='manager'){out.mgr=true;return out}
+  const ok=r.sl.filter(x=>incOk(x,R));out.skip=r.sl.length-ok.length;
+  const D=R.dia,G=R.gold,O=R.onl;
+  const agg={dV:0,dPc:0,gV:0,gW:0,gPc:0,oV:0,oN:0};
+  ok.forEach(x=>{if(x.online){agg.oV+=x.value;agg.oN++;return}
+    const dia=x.rows.filter(t=>t.dia),gold=x.rows.filter(t=>!t.dia);
+    dia.forEach(t=>{agg.dV+=t.v;agg.dPc++});gold.forEach(t=>{agg.gV+=t.v;agg.gW+=t.nw;agg.gPc++});
+    if(D.k==='cents'&&dia.length){if(D.by==='invoice')out.dia.amt+=centPay(dia.reduce((a,t)=>a+t.ct*100,0),R);else dia.forEach(t=>out.dia.amt+=centPay(t.ct*100,R))}
+    if(G.k==='karat')gold.forEach(t=>{const k=(G.kr||{})[t.purity]||{};const rt=num(k.r)||0;out.gold.amt+=k.k==='pg'?t.nw*rt:t.v*rt/100})});
+  const flat=(x,base)=>{const over=Math.max(0,base-(num(x.t)||0));return x.k==='pct'?over*(num(x.r)||0)/100:over*(num(x.r)||0)};
+  if(D.k!=='cents')out.dia.amt=flat(D,D.k==='pc'?agg.dPc:agg.dV);
+  if(G.k!=='karat')out.gold.amt=flat(G,G.k==='pg'?agg.gW:G.k==='pc'?agg.gPc:agg.gV);
+  out.onl.amt=flat(O,O.k==='sale'?agg.oN:agg.oV);
+  ['dia','gold','onl'].forEach(k=>{out[k].amt=Math.round(out[k].amt);out.tot+=out[k].amt});return out}
+async function incFetch(){incLoad=true;try{const r=await syncApi('incent','GET',null,adminCreds);incRules=incMerge(r&&r.rules)}catch(e){incRules=null;toast(e.status===403?'Incentives are for admins':'Could not load the incentive rules — check the internet',null,true)}incLoad=false;buildIncent()}
+function incSummary(R){const D=R.dia,G=R.gold,O=R.onl;
+  const d=D.k==='cents'?`Diamond ${inr(num(D.b)||0)} up to ${num(D.u)||0}¢ + ${inr(num(D.p)||0)}/¢ (per ${D.by==='invoice'?'invoice':'piece'})`:`Diamond ${num(D.r)?(D.k==='pct'?D.r+'%':inr(D.r)+'/pc'):'off'}`;
+  const kr=Object.entries(G.kr||{}).filter(([,v])=>num(v.r)>0);
+  const g=G.k==='karat'?`Gold by karat: ${kr.length?kr.map(([p,v])=>`${PLABEL[p]||p} ${v.k==='pg'?inr(v.r)+'/g':v.r+'%'}`).join(', '):'not set'}`:`Gold ${num(G.r)?(G.k==='pct'?G.r+'%':inr(G.r)+'/'+(G.k==='pg'?'g':'pc')):'off'}`;
+  const o=`Online ${num(O.r)?(O.k==='pct'?O.r+'%':inr(O.r)+'/sale'):'off'}`;
+  return [d,g,o,num(R.g.disc)>0?`no incentive above ${R.g.disc}% discount`:'',R.g.exMgr!==false?'managers not covered':''].filter(Boolean).join(' · ')}
+function incEditor(R){
+  const sel=(c,ks,v)=>`<select data-f="k" aria-label="Paid on">${ks.map(([k,t])=>`<option value="${k}"${v===k?' selected':''}>${t}</option>`).join('')}</select>`;
+  const n=(f,v,w,ph)=>`<input data-f="${f}" type="number" inputmode="decimal" min="0" step="any" value="${num(v)||''}" placeholder="${ph||'0'}"${w?` style="width:${w}px"`:''}>`;
+  const flat=x=>`<label>Rate ${n('r',x.r)}</label><label>Paid above ${n('t',x.t)}<small>${incUnit(x.k)}</small></label>`;
+  return INC_CAT.map(([c,l,ks])=>{const x=R[c];let body='';
+    if(c==='dia'&&x.k==='cents')body=`<label>${n('b',x.b,80,'50')} ₹ up to ${n('u',x.u,60,'5')} cents</label><label>+ ₹ ${n('p',x.p,70,'10')} per cent above</label><label>Count cents per <select data-f="by"><option value="piece"${x.by!=='invoice'?' selected':''}>piece</option><option value="invoice"${x.by==='invoice'?' selected':''}>invoice</option></select></label>`;
+    else if(c==='gold'&&x.k==='karat')body=`<div class="inc-kr">${INC_PUR().map(p=>{const v=(x.kr||{})[p.id]||{};return `<div class="inc-kp" data-p="${p.id}"><b>${esc(p.label)}</b><select data-f="kk"><option value="pct"${v.k!=='pg'?' selected':''}>% of value</option><option value="pg"${v.k==='pg'?' selected':''}>₹ per gram</option></select>${n('kr',v.r,80)}</div>`}).join('')}</div>`;
+    else body=flat(x);
+    return `<div class="inc-r" data-c="${c}"><b>${l}</b>${sel(c,ks,x.k)}${body}</div>`}).join('')+
+   `<div class="inc-r" data-c="g"><b>Guardrails</b><label>No incentive on a sale with discount above ${n('disc',R.g.disc,70)} % <small>(0 = no limit)</small></label><label class="inc-cb"><input type="checkbox" data-f="exMgr"${R.g.exMgr!==false?' checked':''}> Store managers not covered</label></div>`}
+function incRead(box){const R=clone(incDraft);
+  box.querySelectorAll('.inc-r').forEach(e=>{const c=e.dataset.c,g=f=>{const i=e.querySelector(`[data-f=${f}]`);return i?i.value:undefined},x=R[c];
+    if(c==='g'){x.disc=Math.max(0,num(g('disc'))||0);x.exMgr=e.querySelector('[data-f=exMgr]').checked;return}
+    x.k=g('k');['r','t','b','u','p'].forEach(f=>{const v=g(f);if(v!==undefined)x[f]=Math.max(0,num(v)||0)});const by=g('by');if(by)x.by=by;
+    e.querySelectorAll('.inc-kp').forEach(k=>{x.kr=x.kr||{};x.kr[k.dataset.p]={k:k.querySelector('[data-f=kk]').value,r:Math.max(0,num(k.querySelector('[data-f=kr]').value)||0)}})});
+  return R}
 function buildIncent(){
   if(rpMode!=='incent')return;const box=$('rpInc');
   if(!isAdmin()){box.innerHTML='<p class="note">Incentives are for admins only.</p>';return}
   if(sync.key&&!incRules){if(!adminCreds||!credsOk('users')){box.innerHTML=`<p class="note">Enter your admin PIN to open incentives.</p><button type="button" class="btn primary" id="incPin">Enter PIN</button>`;$('incPin').onclick=()=>withPerm('users','Admin: enter your PIN to open incentives.',incFetch,true);return}
     if(!incLoad){box.innerHTML='<p class="note">Loading incentive rules…</p>';incFetch()}return}
-  if(!incRules)incRules=Object.assign(clone(INC_DEF),store.get('incRules',null)||{});
+  if(!incRules)incRules=incMerge(store.get('incRules',null));
   const R=incRules,d=ssData=staffSales(),rows=d.list.map(r=>({r,i:incFor(r,R)}));
-  const sumI=rows.reduce((a,x)=>a+x.i.tot,0);
-  box.innerHTML=`<details class="inc-rules"${rows.length?'':' open'}><summary>Incentive rules <small>${INC_CAT.map(([c,l])=>{const x=R[c];return `${l}: ${num(x.r)?(x.k==='pct'?x.r+'%':inr(x.r)+'/'+(x.k==='pg'?'g':x.k==='pc'?'pc':'sale')):'off'}`}).join(' · ')}</small></summary>
-      ${INC_CAT.map(([c,l,ks])=>{const x=R[c];return `<div class="inc-r" data-c="${c}"><b>${l}</b><select data-f="k" aria-label="${l} incentive on">${ks.map(([k,t])=>`<option value="${k}"${x.k===k?' selected':''}>${t}</option>`).join('')}</select>
-        <label>Rate <input data-f="r" type="number" inputmode="decimal" min="0" step="any" value="${num(x.r)||''}" placeholder="0"></label>
-        <label>Paid above <input data-f="t" type="number" inputmode="decimal" min="0" step="any" value="${num(x.t)||''}" placeholder="0"><small data-u>${incUnit(x.k)}</small></label></div>`}).join('')}
-      <p class="note">Each staff member's sales in the period are counted per kind. The incentive is paid on the part above “Paid above” (leave 0 to pay on all of it). ${R.by?`Last saved by ${esc(R.by)}${R.at?' · '+new Date(R.at).toLocaleDateString('en-IN'):''}.`:''}</p>
+  const sumI=rows.reduce((a,x)=>a+x.i.tot,0),open=box.querySelector('.inc-rules')&&box.querySelector('.inc-rules').open;
+  incDraft=clone(R);
+  box.innerHTML=`<details class="inc-rules"${open||!rows.length?' open':''}><summary>Incentive rules <small>${esc(incSummary(R))}</small></summary>
+      <div id="incEd">${incEditor(incDraft)}</div>
+      <p class="note">Sales value is before GST and after discounts. Diamond cents come from the diamond weight on the label (0.08 ct = 8 cents); only full cents above the limit count. A diamond piece without a weight gets the ₹ up-to amount. ${R.by?`Last saved by ${esc(R.by)}${R.at?' · '+new Date(R.at).toLocaleDateString('en-IN'):''}.`:''}</p>
       <div class="rs-acts"><button type="button" class="btn primary" id="incSave">Save rules</button></div></details>
-    <div class="rp-k" style="--rpn:2"><div class="hl"><small>Incentive for the period</small><b>${inr(sumI)}</b><small>${rows.length} staff</small></div><div><small>Sales counted</small><b>${inr(Math.round(d.T.tot))}</b><small>${d.T.sales} sale${d.T.sales===1?'':'s'}</small></div></div>
+    <div class="rp-k" style="--rpn:2"><div class="hl"><small>Incentive for the period</small><b>${inr(sumI)}</b><small>${rows.filter(x=>!x.i.mgr).length} staff</small></div><div><small>Sales counted</small><b>${inr(Math.round(d.T.tot))}</b><small>${d.T.sales} sale${d.T.sales===1?'':'s'}</small></div></div>
     <div class="rp-h">Incentive by staff</div>
     ${rpWrap(`<table class="rp-t ss-t"><tr><th>Staff</th><th>Diamond</th><th>Gold</th><th>Online</th><th>Incentive</th></tr>
-      ${rows.map(({r,i})=>`<tr><td>${esc(r.n)}</td><td>${inr(Math.round(r.dV))}<small class="inc-a">${inr(i.dia.amt)}</small></td><td>${fmtW(r.gW)} g · ${inr(Math.round(r.gV))}<small class="inc-a">${inr(i.gold.amt)}</small></td><td>${inr(Math.round(r.oV))}<small class="inc-a">${inr(i.onl.amt)}</small></td><td><b>${inr(i.tot)}</b></td></tr>`).join('')||'<tr><td colspan="5">No closed sales in this period</td></tr>'}
+      ${rows.map(({r,i})=>`<tr><td>${esc(r.n)}${i.mgr?'<small class="inc-x">Manager · not covered</small>':i.skip?`<small class="inc-x">${i.skip} sale${i.skip>1?'s':''} over the discount limit</small>`:''}</td><td>${r.dPc} pc · ${(r.dCt*100).toFixed(0)}¢<small class="inc-a">${inr(i.dia.amt)}</small></td><td>${fmtW(r.gW)} g · ${inr(Math.round(r.gV))}<small class="inc-a">${inr(i.gold.amt)}</small></td><td>${inr(Math.round(r.oV))}<small class="inc-a">${inr(i.onl.amt)}</small></td><td><b>${inr(i.tot)}</b></td></tr>`).join('')||'<tr><td colspan="5">No closed sales in this period</td></tr>'}
       ${rows.length>1?`<tr class="rp-tot"><td>Total</td><td>${inr(rows.reduce((a,x)=>a+x.i.dia.amt,0))}</td><td>${inr(rows.reduce((a,x)=>a+x.i.gold.amt,0))}</td><td>${inr(rows.reduce((a,x)=>a+x.i.onl.amt,0))}</td><td><b>${inr(sumI)}</b></td></tr>`:''}</table>`)}
-    <p class="note">Sales value before GST, after discounts. The small figure under each kind is the incentive for it. Export Excel for the full working.</p>`;
-  box.querySelectorAll('.inc-r select').forEach(s=>s.onchange=()=>{s.closest('.inc-r').querySelector('[data-u]').textContent=incUnit(s.value)});
+    <p class="note">The small figure under each kind is the incentive for it. Export Excel for the working, line by line.</p>`;
+  const ed=$('incEd');ed.addEventListener('change',e=>{if(e.target.dataset.f==='k'){incDraft=incRead(box);ed.innerHTML=incEditor(incDraft)}});
   $('incSave').onclick=()=>withPerm('users','Admin: enter your PIN to save incentive rules.',async()=>{
-    const nr={};box.querySelectorAll('.inc-r').forEach(e=>{const g=f=>e.querySelector(`[data-f=${f}]`).value;nr[e.dataset.c]={k:g('k'),r:Math.max(0,num(g('r'))||0),t:Math.max(0,num(g('t'))||0)}});
-    if(!sync.key){incRules=Object.assign(nr,{by:meName(),at:Date.now()});store.set('incRules',incRules);toast('Incentive rules saved on this phone');buildIncent();return}
-    try{const r=await syncApi('incent','POST',{rules:nr},adminCreds);incRules=Object.assign(clone(INC_DEF),r.rules||nr);toast('Incentive rules saved');buildIncent()}
+    const nr=incRead(box);delete nr.by;delete nr.at;
+    if(!sync.key){incRules=incMerge(Object.assign(nr,{by:meName(),at:Date.now()}));store.set('incRules',incRules);toast('Incentive rules saved on this phone');buildIncent();return}
+    try{const r=await syncApi('incent','POST',{rules:nr},adminCreds);incRules=incMerge(r.rules||nr);toast('Incentive rules saved');buildIncent()}
     catch(e){toast(e.status===403?'Only an admin can change incentive rules':'Could not save — check the internet',null,true)}},true);
 }
 async function staffXlsx(){withPerm('reports','Needs permission: Reports.',async()=>{
@@ -11367,8 +11413,16 @@ async function staffXlsx(){withPerm('reports','Needs permission: Reports.',async
   const sheet=(name,head,rows)=>{const ws=wb.addWorksheet(name);ws.addRow(head);ws.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF5B2A86'}};rows.forEach(r=>ws.addRow(r));ws.columns.forEach(c=>c.width=16);return ws};
   const R=x=>Math.round(x),D=t=>t?new Date(t).toLocaleString('en-IN'):'';
   const per=`${d.a?new Date(d.a).toLocaleDateString('en-IN'):'start'} – ${d.b<Infinity?new Date(d.b).toLocaleDateString('en-IN'):'today'}`;
-  if(inc){sheet('Incentives',['Staff','Diamond value','Diamond pcs','Diamond incentive','Gold net g','Gold value','Gold pcs','Gold incentive','Online sales','Online value','Online incentive','Total incentive'],d.list.map(r=>{const i=incFor(r,incRules);return [r.n,R(r.dV),r.dPc,i.dia.amt,+r.gW.toFixed(3),R(r.gV),r.gPc,i.gold.amt,r.oN,R(r.oV),i.onl.amt,i.tot]}));
-    sheet('Rules',['Kind','Paid on','Rate','Paid above'],INC_CAT.map(([c,l,ks])=>{const x=incRules[c];return [l,(ks.find(k=>k[0]===x.k)||['',''])[1],num(x.r)||0,num(x.t)||0]}));}
+  if(inc){const IR=incRules;
+    sheet('Incentives',['Staff','Covered','Sales over discount limit','Diamond pcs','Diamond cents','Diamond incentive','Gold net g','Gold value','Gold incentive','Online sales','Online value','Online incentive','Total incentive'],d.list.map(r=>{const i=incFor(r,IR);return [r.n,i.mgr?'No (manager)':'Yes',i.skip,r.dPc,R(r.dCt*100),i.dia.amt,+r.gW.toFixed(3),R(r.gV),i.gold.amt,r.oN,R(r.oV),i.onl.amt,i.tot]}));
+    const L=[];d.sales.forEach(x=>{const ok=incOk(x,IR);if(x.online){L.push([x.staff,x.q.no||'',x.q.invoice||'',D(x.when),'Online','','','',R(x.value),+x.disc.toFixed(1),ok?'':'Over discount limit'])}
+      else{const mgr=IR.g.exMgr!==false&&userRole(x.staff)==='manager',dias=x.rows.filter(t=>t.dia);let firstDia=true;
+        x.rows.forEach(t=>{const c=t.ct*100,kr=(IR.gold.kr||{})[t.purity]||{};
+        let amt=t.dia?(IR.dia.k!=='cents'?'':IR.dia.by==='invoice'?(firstDia?centPay(dias.reduce((a,y)=>a+y.ct*100,0),IR):0):centPay(c,IR)):(IR.gold.k==='karat'?R(kr.k==='pg'?t.nw*(num(kr.r)||0):t.v*(num(kr.r)||0)/100):'');
+        if(t.dia)firstDia=false;
+        L.push([x.staff,x.q.no||'',x.q.invoice||'',D(x.when),t.dia?'Diamond':'Gold',t.sku,PLABEL[t.purity]||t.purity||'',t.dia?+c.toFixed(1):+t.nw.toFixed(3),R(t.v),+x.disc.toFixed(1),mgr?'Manager · not covered':ok?amt:'Over discount limit'])})}});
+    sheet('Incentive lines',['Staff','Quotation','Invoice','Closed','Kind','Label','Purity','Cents / net g','Value (before GST)','Discount %','Incentive'],L);
+    sheet('Rules',['Rule'],incSummary(IR).split(' · ').map(x=>[x]));}
   sheet('Staff sales',['Staff','Sales','Diamond pcs','Diamond ct','Diamond value','Gold pcs','Gold net g','Gold value','Online sales','Online value','Total value'],d.list.map(r=>[r.n,r.sales,r.dPc,+r.dCt.toFixed(3),R(r.dV),r.gPc,+r.gW.toFixed(3),R(r.gV),r.oN,R(r.oV),R(r.tot)]));
   const lines=[];d.sales.forEach(x=>{if(x.online)lines.push([x.staff,x.q.no||x.q.cart||'',x.q.invoice||'',D(x.when),(x.q.cust&&x.q.cust.name)||'','Online','',x.rows.length,'',R(x.value)]);else x.rows.forEach(t=>lines.push([x.staff,x.q.no||x.q.cart||'',x.q.invoice||'',D(x.when),(x.q.cust&&x.q.cust.name)||'',t.dia?'Diamond':'Gold',t.sku,1,t.dia?'':+t.nw.toFixed(3),R(t.v)]))});
   sheet('Sale lines',['Staff','Quotation','Invoice','Closed','Customer','Kind','Label','Pcs','Net g','Value (before GST)'],lines);

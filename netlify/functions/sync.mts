@@ -706,10 +706,16 @@ export default async (req: Request) => {
 
     if (op === "incent") {
       // V1.9.46 how staff incentives are worked out: per kind (diamond, gold, online) a basis, a rate and a level it is paid above
-      const K: Record<string, string[]> = { dia: ["pct", "pc"], gold: ["pct", "pg", "pc"], onl: ["pct", "sale"] }
+      const K: Record<string, string[]> = { dia: ["cents", "pct", "pc"], gold: ["karat", "pct", "pg", "pc"], onl: ["pct", "sale"] }
       const n = (v: any) => { const x = Number(v); return Number.isFinite(x) && x >= 0 && x < 1e9 ? Math.round(x * 1000) / 1000 : 0 }
       const r: any = {}
-      for (const c of Object.keys(K)) { const x = body?.rules?.[c] || {}; r[c] = { k: K[c].includes(x.k) ? x.k : K[c][0], r: n(x.r), t: n(x.t) } }
+      for (const c of Object.keys(K)) {
+        const x = body?.rules?.[c] || {}
+        r[c] = { k: K[c].includes(x.k) ? x.k : K[c][0], r: n(x.r), t: n(x.t) }
+        if (c === "dia") Object.assign(r[c], { b: n(x.b), u: n(x.u), p: n(x.p), by: x.by === "invoice" ? "invoice" : "piece" })
+        if (c === "gold") r[c].kr = Object.fromEntries(Object.entries(x.kr && typeof x.kr === "object" ? x.kr : {}).filter(([k]) => /^[\w-]{1,20}$/.test(k)).slice(0, 20).map(([k, v]: [string, any]) => [k, { k: v?.k === "pg" ? "pg" : "pct", r: n(v?.r) }]))
+      }
+      r.g = { disc: Math.min(100, n(body?.rules?.g?.disc)), exMgr: body?.rules?.g?.exMgr !== false }
       const un = (req.headers.get("x-user") || "").toLowerCase(), au = users.find((u) => String(u.username || "").toLowerCase() === un)
       r.by = au?.name || au?.username || un || "admin"; r.at = Date.now()
       await st.setJSON("incent", r)
