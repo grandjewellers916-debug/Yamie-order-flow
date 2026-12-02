@@ -2688,6 +2688,10 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
 .mkh-f{display:flex;flex-wrap:wrap;gap:6px}.mkh-f button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font:600 13px var(--body);cursor:pointer;color:var(--fg)}.mkh-f button[aria-pressed=true]{background:#5B3A8C;border-color:#5B3A8C;color:#fff}
 .mkh-h{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;margin:14px 0 6px;color:var(--muted)}
 .mkh-t th,.mkh-t td{white-space:nowrap;padding:7px 6px}@media (max-width:420px){.mkh-t{font-size:13px}}.mkh-b{font-weight:700}.mkh-a{font-weight:700;color:#1C5E36}
+.ct-warn{background:#FCEBEA;border:1px solid #E6B3AF;color:#8A1F17;border-radius:10px;padding:8px 10px;font-size:13px;margin:0 0 8px}
+.cdl{display:grid;gap:8px;margin:0 0 10px}.cdl button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 12px;font:600 14.5px var(--body);color:var(--fg);cursor:pointer}
+.cdl button small{font-weight:400;color:var(--muted);font-size:12.5px}.cdl button[aria-checked=true]{border-color:#5B3A8C;background:#F1ECF8;box-shadow:inset 0 0 0 1px #5B3A8C}
+.cdl button[disabled]{opacity:.45}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -9697,7 +9701,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.54',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.55',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -10912,10 +10916,12 @@ function paintCart(){
   // settlement
   const L=[];
   if(m){
-    L.push(['Total label price',inr(m.label)]);
-    const itF=Math.round(m.s.shown0!=null?m.s.shown0:m.fair+m.s.flat),ro=Math.round(itF-m.s.flat-m.fair);
-    L.push(['Total fair value',inr(itF)]);
-    L.push(['Total savings',inr(Math.max(0,m.label-itF)),'sv']);
+    const dl=Math.round((m.s.delivery||0)*(1+gstPct()/100)),online=(bill.channel||'store')==='online';   // V1.9.55 delivery (online), shown on its own line
+    L.push(['Total label price',inr(m.label-dl)]);
+    const t0=m.s.total0!=null?m.s.total0-dl:m.fair+m.s.flat-dl,itI=bill.round!==false?Math.round(t0/RND)*RND:Math.round(t0),ro=Math.round(itI+dl-m.s.flat-m.fair);
+    L.push(['Total fair value',inr(itI)]);
+    L.push(['Total savings',inr(Math.max(0,m.label-dl-itI)),'sv']);
+    if(online)L.push([`Delivery${m.s.courier?' · '+esc(m.s.courier.name):''} <small>(incl. GST)</small>${locked?'':' <button type="button" class="ct-ed" data-ce="del">'+(m.s.courier?'Edit':'Choose')+'</button>'}`,m.s.courier?(dl?'+'+inr(dl):'No charges'):'Not chosen',m.s.courier?'':'cr']);
     if(m.s.flat>0.5)L.push([`Extra discount${num(bill.discPct)>0?' · '+num(bill.discPct)+'%':''}${locked?'':' <button type="button" class="ct-ed" data-ce="disc">Edit</button>'}`,'−'+inr(m.s.flat),'sv']);
     if(ro)L.push([`Round off${bill.roundMan!=null&&bill.roundMan!==''?'':' (to ₹50)'}${locked?'':' <button type="button" class="ct-ed" data-ce="ro">Edit</button>'}`,(ro>0?'−':'+')+inr(Math.abs(ro)),ro>0?'sv':'']);
     L.push(['Value incl. GST',inr(m.fair),'sub']);
@@ -10931,8 +10937,9 @@ function paintCart(){
   if(!locked){acts.push(`<button type="button" class="btn" data-ca="x">Exchange · URD, buy-back, return, advance</button>`);acts.push(`<button type="button" class="btn primary" data-ca="ok"${n?'':' disabled'}>Confirm cart</button>`)}
   $('ctActs').innerHTML=acts.join('');
   $('ctActs').querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>b.dataset.ca==='x'?openExchange():b.dataset.ca==='disc'?ctDiscOpen():b.dataset.ca==='ro'?ctRoundOpen():confirmCart());
-  if(!locked&&n&&m){const L1=$('ctSum').querySelector('.ct-l.sub');const d=document.createElement('div');d.className='ct-adj';d.innerHTML=`<button type="button" class="btn sm" data-ce="disc">${m.s.flat>0.5?'Extra discount ✎':'+ Extra discount'}</button><button type="button" class="btn sm" data-ce="ro">Round off</button>`;if(L1)L1.before(d)}
-  $('ctSum').querySelectorAll('[data-ce]').forEach(b=>b.onclick=()=>b.dataset.ce==='disc'?ctDiscOpen():ctRoundOpen());
+  if(!locked&&n&&m){const L1=$('ctSum').querySelector('.ct-l.sub');const d=document.createElement('div');d.className='ct-adj';d.innerHTML=`${(bill.channel||'store')==='online'?`<button type="button" class="btn sm" data-ce="del">${m.s.courier?'Delivery ✎':'+ Delivery'}</button>`:''}<button type="button" class="btn sm" data-ce="disc">${m.s.flat>0.5?'Extra discount ✎':'+ Extra discount'}</button><button type="button" class="btn sm" data-ce="ro">Round off</button>`;if(L1)L1.before(d)}
+  $('ctSum').querySelectorAll('[data-ce]').forEach(b=>b.onclick=()=>b.dataset.ce==='disc'?ctDiscOpen():b.dataset.ce==='del'?ctDelOpen():ctRoundOpen());
+  if(m&&m.s.courierWarn&&!locked){const w=document.createElement('p');w.className='ct-warn';w.textContent=m.s.courierWarn;$('ctSum').prepend(w)}
   $('ctPay').hidden=locked||!n;$('ctPayGo').onclick=confirmCart;
   // lock-banner buttons
   if($('ctPrint'))$('ctPrint').onclick=()=>withPerm('qPrint','Needs permission: Print quote.',()=>openPrint());
@@ -11613,6 +11620,28 @@ function cartHasSR(){return !!bill.srOn&&(bill.returns||[]).some(r=>num(r.amount
   if(!canRate()&&cartHasSR()&&!(ctLocked()||isClosed()))$('ctRate').hidden=false;
 }catch(e){console.error(e)}return r}}
 {const _cc=confirmCart;confirmCart=function(){if(bill.rateWhy==='sr'&&Object.keys(bill.overrides||{}).length&&!cartHasSR()&&!canRate()){toast('The separate rate was set for a sales return. Add the sales return back under Exchange, or use today\'s rates.',null,true);return}return _cc.apply(this,arguments)}}
+
+// ===================== V1.9.55 cart: delivery partner and charges for online sales =====================
+function ctDelOpen(){if(ctLocked()||isClosed())return;
+  if((bill.channel||'store')!=='online'){toast('Delivery is for online sales — set Sale: Online first',null,true);return}
+  const G=1+gstPct()/100;let pick=bill.courier||'';
+  const base=(()=>{const c=bill.courier;bill.courier='';const t=totals();bill.courier=c;return t.sub*G})();
+  $('modalTitle').textContent='Delivery';$('modalTitle').classList.remove('price-pop');
+  const paint=()=>{$('modalBody').innerHTML=`<p class="note" style="margin-top:0">Delivery charges are added to the bill and GST is charged on them.</p>
+    <div class="cdl" role="radiogroup">${COURIERS.map(c=>{const over=c.max&&base>c.max;return `<button type="button" role="radio" data-k="${c.id}" aria-checked="${pick===c.id}"${over?' disabled':''}><span>${esc(c.name)}<br><small>${over?`Only up to ${inr(c.max)}`:esc(c.note||'')}</small></span><b>${c.id==='own'?'':c.rate?inr(Math.round(c.rate*G)):'Free'}</b></button>`}).join('')}</div>
+    <div id="cdlOwn"${pick==='own'?'':' hidden'}><label class="note" for="cdlAmt">Delivery charges (before GST)</label><input class="cdm-in" id="cdlAmt" inputmode="decimal" value="${num(bill.delivery)||''}" placeholder="₹"></div>`;
+    $('modalBody').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{pick=b.dataset.k;paint();if(pick==='own')setTimeout(()=>$('cdlAmt').focus(),50)})};
+  paint();
+  const a=$('modalActs');a.innerHTML='';const mk=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=f;a.appendChild(b)};
+  mk('Apply','primary',()=>{if(!pick){toast('Choose a delivery partner',null,true);return}
+    if(pick==='own'){const v=num($('cdlAmt').value);if(!(v>=0)||$('cdlAmt').value.trim()===''){toast('Enter the delivery charges (0 for free)',null,true);return}bill.delivery=String(v)}
+    bill.courier=pick;closeModal();saveBill();renderBill();toast('Delivery set')});
+  if(bill.courier)mk('Courier label','ghost',()=>{closeModal();$('qLabelBtn').onclick()});
+  mk('Cancel','ghost',closeModal);$('modal').hidden=false}
+// switching a cart to Online asks for the delivery right away
+{const _o=$('ctChan').onclick;$('ctChan').onclick=function(){const was=(bill.channel||'store');const r=_o.apply(this,arguments);setTimeout(()=>{if(was!=='online'&&bill.channel==='online'&&!bill.courier&&$('modal').hidden)ctDelOpen()},350);return r}}
+// an online sale needs its delivery chosen before Confirm
+{const _cc=confirmCart;confirmCart=function(){if((bill.channel||'store')==='online'&&bill.items.length){if(!bill.courier){toast('Choose the delivery for this online sale',null,true);ctDelOpen();return}const s=totals();if(s.courierWarn){toast(s.courierWarn,null,true);return}}return _cc.apply(this,arguments)}}
 })();
 </script>
 </body>
