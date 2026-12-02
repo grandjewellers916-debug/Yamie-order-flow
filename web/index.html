@@ -2664,6 +2664,17 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
 .inc-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .inc-r>b{min-width:70px}.inc-r select,.inc-r input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg,#fff);color:var(--fg)}
 .inc-r input{width:96px}.inc-r label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+
+/* V1.9.47 separate rates */
+#login.login{z-index:70}   /* a manager PIN asked from the Exchange sheet shows above it */
+.xs-rl{display:flex;gap:6px;align-items:center}.xs-rl input{flex:1;min-width:0;background:var(--line,#eee);color:var(--muted)}
+.xs-rc{border:1px solid #5B3A8C;color:#5B3A8C;background:transparent;border-radius:8px;padding:5px 8px;font:600 12px var(--body);cursor:pointer;white-space:nowrap}
+.xs-rby{font-style:normal;color:#5B3A8C;font-size:11px}
+#ctRate.on{background:#8A5A12;color:#fff;border-color:#8A5A12}
+.ct-rnote{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#FFF4E0;border:1px solid #EBCB8B;color:#5C3D0A;font-size:13.5px}
+.ct-rnote s{color:#9A8A70;margin-left:2px}
+.crt{display:grid;gap:8px}.crt-r{display:grid;grid-template-columns:70px 1fr 120px;align-items:center;gap:8px}
+.crt-r small{color:var(--muted)}.crt-r input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;text-align:right}
 </style>
 <script src="brand-id.js"></script>
 <script src="brand.js"></script>
@@ -3001,11 +3012,13 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
           <button type="button" class="btn sm" id="ctStaff" hidden>+ Staff name</button>
           <button type="button" class="btn sm" id="ctCust">+ Customer</button>
           <button type="button" class="btn sm" id="ctChan">In-store</button>
+          <button type="button" class="btn sm" id="ctRate">Rates</button>
           <button type="button" class="btn sm" id="ctHold">Hold</button>
           <button type="button" class="btn sm" id="ctHeld">Held <b id="ctHeldN">0</b></button>
           <button type="button" class="btn sm" id="ctNew">New cart</button>
         </div>
       </div>
+      <div class="ct-rnote" id="ctRnote" hidden></div>
       <div class="ct-lock" id="ctLock" hidden></div>
       <div class="ct-list" id="ctList" role="list" aria-label="Items in the cart"></div>
       <div class="ct-xs" id="ctXs" hidden></div>
@@ -9648,7 +9661,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.46',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.47',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -10134,7 +10147,7 @@ let curUser=null;{const ss=store.get('session',null);if(ss)curUser=users.find(u=
 let adminUntil=0; // admin override on a staff login (15 minutes)
 // ---------- roles & permissions ----------
 const PERM_LIST=[
-['stockdel','Delete sold tags from stock'],['suppliers','Edit the supplier list'],['rates',"Set day's rates"],
+['stockdel','Delete sold tags from stock'],['suppliers','Edit the supplier list'],['rates',"Set day's rates"],['rateEdit','Change a rate on a cart (separate gold rate, old gold, sales return)'],
   ['mkEdit','Update making on the price card'],['mkDisc','Making after discount on quotes'],
   ['closeSale','Close sale (invoice no.)'],['audit','Daily audit · verify closed sales'],['cancelQuote','Cancel quote (enquiry)'],['reopen','Reopen sold / cancelled quotes'],
   ['delQuote','Delete quotes'],['images','Add product photos'],['imgDel','Delete / replace product photos'],['imgBulk','Bulk upload photos'],['stockList','Stock list in Search (phone app)'],['addDisc','Additional discount (flat)'],['round','Round final amounts to the nearest ₹50'],['stockEdit','Edit stock items · making, FVA, label details'],['stockAdd','Add new items to stock'],['stockBulk','Bulk update stock items'],['reports','Reports'],['fva','Fair Value price'],['share','Share quotes on WhatsApp'],['pdHidden','See hidden details (NLC, FVA…)'],['approve','Approve quotes · set discount'],['leads','Share WhatsApp leads'],['webApp','Use the web version (browser on a computer / phone)'],['shopTab','Shop tab: see and share website / catalogue links'],['webLinks','Add / change shop links'],['qPrint','Print quote (A4 · network printer)'],['shareStatus','WhatsApp status card'],['quotesList','All quotations tab'],['qsCust','Quote step: Customer details'],['qsSale','Quote step: Sale type'],['qsItems','Quote step: Items'],['qsUrd','Quote step: URD & buy-back'],['qsSr','Quote step: Sales return'],['qsAdv','Quote step: Advance'],['qsSum','Quote step: Summary'],['qsClose','Quote step: Close sale'],['qsWa','Quote step: WhatsApp share'],['search','Search page · find items'],['stFilters','Search filters (item, design, colour…)'],['stRanges','Range search (weight, price, fair value…)'],['stSelect','Select items in Search'],['stExport','Export Search to Excel'],['stReport','Product details report (cards · share / print)'],['shareItems','Share items on WhatsApp (picture cards)'],['shareAllPh','Send all photos of an item'],['sharePdf','Items as PDF'],['shareUser','Send items to another user'],['shareFv','Share fair value & savings'],['shareCost','Share making, NLC & supplier'],
@@ -10145,7 +10158,7 @@ const PERM_LIST=[
 const SET_PERMS=['plists','coinSet','suppliers','theme','footer','apprSet','export','promos','rules','reports','stock','stockdel','textSize','imgShow','ratesShown','charges','mkHelper','itemCodes','pdRows','sync','roles','users'];
 const STOCK_PERMS=['stockEdit','stockAdd','stockBulk','stockdel'];const PHOTO_PERMS=['images','imgDel','imgBulk'];
 // V1.8.6 functions grouped for the role editor
-const PERM_GROUPS=[['Access',['webApp']],['Quote page',['qPrint','quotesList','qsCust','qsSale','qsItems','qsUrd','qsSr','qsAdv','qsSum','qsClose','qsWa']],['Prices & making',['rates','mkEdit','mkDisc','addDisc','round','fva','pdHidden']],['Quotes',['closeSale','cancelQuote','reopen','delQuote','approve','share','audit']],
+const PERM_GROUPS=[['Access',['webApp']],['Quote page',['qPrint','quotesList','qsCust','qsSale','qsItems','qsUrd','qsSr','qsAdv','qsSum','qsClose','qsWa']],['Prices & making',['rates','rateEdit','mkEdit','mkDisc','addDisc','round','fva','pdHidden']],['Quotes',['closeSale','cancelQuote','reopen','delQuote','approve','share','audit']],
   ['Search',['search','stFilters','stRanges','stSelect','stExport','stReport','stockList']],['WhatsApp & sharing',['shareStatus','shareItems','shareAllPh','sharePdf','shareUser','shareFv','shareCost','leads']],
   ['Stock database',['stockEdit','stockAdd','stockBulk','stockdel','suppliers','plists']],['Product photos & details',['images','imgDel','imgBulk']],['Shop links',['shopTab','webLinks']],['Gold coins',['coins','coinSet']],['Courier labels',['courier','addrDel','courierSet']],['Reports',['reports']],
   ['Settings',['textSize','imgShow','ratesShown','charges','mkHelper','itemCodes','pdRows','sync','roles','users']]];
@@ -10176,7 +10189,8 @@ const roleName=id=>id==='admin'?'Admin':(roles.find(r=>r.id===id)||{name:id||'�
 // 'settings' was one permission before v1.6.42; it still grants all the settings functions
 const OLD_SETTINGS=['suppliers','textSize','imgShow','ratesShown','charges','mkHelper','itemCodes','pdRows'];
 const ADMIN_ONLY=['delQuote','stock','theme','footer','apprSet','export','special','promos','rules'];   // Stock data is an admin function
-function roleHas(role,perm){if(role==='admin')return true;if(ADMIN_ONLY.includes(perm))return false;const ps=((roles.find(r=>r.id===role)||{}).perms||[]);return ps.includes(perm)||(OLD_SETTINGS.includes(perm)&&ps.includes('settings'))||(perm==='roles'&&ps.includes('users'))}
+function roleHas(role,perm){if(role==='admin')return true;if(perm==='rateEdit'&&role==='manager')return true;   // V1.9.47 managers always may change a rate
+  if(ADMIN_ONLY.includes(perm))return false;const ps=((roles.find(r=>r.id===role)||{}).perms||[]);return ps.includes(perm)||(OLD_SETTINGS.includes(perm)&&ps.includes('settings'))||(perm==='roles'&&ps.includes('users'))}
 // A manager's PIN approval covers only what it was asked for (e.g. sharing), not everything the manager can do
 function can(perm){return !!(curUser&&roleHas(curUser.role,perm))||(Date.now()<elev.until&&roleHas(elev.role,perm)&&(!elev.perms||elev.perms.includes(perm)))}
 // Server writes need the PIN of a user with the permission (kept in memory only)
@@ -10951,7 +10965,7 @@ function paintExchange(){
       <div class="f"><label>Gross wt (g)</label><input class="num" data-k="gw" inputmode="decimal" value="${esc(o.gw??(o.wt||''))}"></div>
       <div class="f"><label>Deduction</label><span class="xs-seg"><button type="button" data-dm="pct" aria-pressed="${o.dm!=='wt'}">%</button><button type="button" data-dm="wt" aria-pressed="${o.dm==='wt'}">g</button></span></div>
       <div class="f"><label>${o.dm==='wt'?'Deduct (g)':'Deduct (%)'}</label><input class="num" data-k="dv" inputmode="decimal" value="${esc(o.dv||'')}" placeholder="0"></div>
-      <div class="f"><label>Board rate ₹/g</label><input class="num" data-k="rate" inputmode="decimal" value="${esc(o.rate||'')}" placeholder="${r==null?'':r}"></div>
+      <div class="f"><label>Board rate ₹/g${o.rateBy?` <i class="xs-rby">· ${esc(o.rateBy)}</i>`:''}</label>${rateBox('rate',o.rate,r)}</div>
       <div class="f w2"><label>Description</label><input data-k="desc" maxlength="80" value="${esc(o.desc||'')}" placeholder="e.g. old chain"></div>
       <div class="f w2"><label>Remarks</label><input data-k="rem" maxlength="120" value="${esc(o.rem||'')}"></div>
       ${c.err?`<div class="err">${esc(c.err)}</div>`:''}
@@ -10968,11 +10982,16 @@ function paintExchange(){
       <button type="button" class="rm" data-rm="${o.id}">Remove</button></div>`}).join('')}
     <button type="button" class="xs-add" data-add="bb">+ Buy-back</button></div>
    <div class="xs-sec"><div class="xs-sh"><h3>Sales return?</h3>${yn('sr',bill.srOn)}</div>
-    ${bill.srOn?bill.returns.map(r=>`<div class="xs-e" data-r="${r.id}">
-      <div class="f"><label>Amount ₹</label><input class="num" data-k="amount" inputmode="decimal" value="${esc(r.amount||'')}"></div>
+    ${bill.srOn?bill.returns.map(r=>{const wt=r.mode==='wt',rr=wt?srRate(r):null;return `<div class="xs-e" data-r="${r.id}">
+      <div class="f w2"><label>Value by</label><span class="xs-seg"><button type="button" data-srm="amt" aria-pressed="${!wt}">Amount</button><button type="button" data-srm="wt" aria-pressed="${wt}">Weight × rate</button></span></div>
+      ${wt?`<div class="f"><label>Purity</label><select data-k="purity">${P.concat(PURITIES.filter(p=>p.id===r.purity&&!P.includes(p))).map(p=>`<option value="${p.id}"${p.id===r.purity?' selected':''}>${p.label}</option>`).join('')}</select></div>
+      <div class="f"><label>Net wt (g)</label><input class="num" data-k="nw" inputmode="decimal" value="${esc(r.nw||'')}"></div>
+      <div class="f"><label>Rate on purchase day ₹/g${r.rateBy?` <i class="xs-rby">· ${esc(r.rateBy)}</i>`:''}</label>${rateBox('rate',r.rate,rr)}</div>
+      <div class="f"><label>Purchase date</label><input type="date" data-k="pd" value="${esc(r.pd||'')}"></div>`:`<div class="f"><label>Amount ₹</label><input class="num" data-k="amount" inputmode="decimal" value="${esc(r.amount||'')}"></div>`}
       <div class="f"><label>Bill no.</label><input data-k="bill" maxlength="40" value="${esc(r.bill||'')}"></div>
       <div class="f w2"><label>Item reference</label><input data-k="note" maxlength="80" value="${esc(r.note||'')}" placeholder="Label / item"></div>
-      <button type="button" class="rm" data-rmr="${r.id}">Remove</button></div>`).join('')+'<button type="button" class="xs-add" data-add="sr">+ Another return</button>':''}</div>
+      ${wt?`<div class="out"><span>Value <b>${num(r.amount)>0?inr(num(r.amount)):'—'}</b></span>${rr!=null&&num(r.nw)>0?`<span>${fmtW(num(r.nw))} g × ${inr(rr)}</span>`:''}</div>`:''}
+      <button type="button" class="rm" data-rmr="${r.id}">Remove</button></div>`}).join('')+'<button type="button" class="xs-add" data-add="sr">+ Another return</button>':''}</div>
    <div class="xs-sec"><div class="xs-sh"><h3>Advance?</h3>${yn('adv',bill.advOn)}</div>
     ${bill.advOn?(bill.advances||[]).map(a=>`<div class="xs-e" data-a="${a.id}">
       <div class="f"><label>Amount ₹</label><input class="num" data-k="amount" inputmode="decimal" value="${esc(a.amount||'')}"></div>
@@ -10983,13 +11002,20 @@ function paintExchange(){
   B.querySelectorAll('[data-o]').forEach(row=>{const o=bill.oldGold.find(x=>x.id===row.dataset.o);if(!o)return;
     row.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('change',()=>{o[el.dataset.k]=el.value;
       if(el.dataset.k==='purity'&&o.rateAuto){const r=rateFor(o.purity);o.rate=r==null?'':String(r)}
-      if(el.dataset.k==='rate')o.rateAuto=false;
+      if(el.dataset.k==='rate'){o.rateAuto=false;o.rateBy=rateWho();o.rateAt=Date.now()}
       if(o.kind!=='stone'){const c=urdCalc(o);o.wt=c.nw!=null?String(c.nw):''}
       rp()}));
     row.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{o.dm=b.dataset.dm;const c=urdCalc(o);o.wt=c.nw!=null?String(c.nw):'';rp()})});
   B.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{bill.oldGold=bill.oldGold.filter(x=>x.id!==b.dataset.rm);rp()});
   const sub=(list,attr)=>B.querySelectorAll(`[data-${attr}]`).forEach(row=>{const r=list.find(x=>x.id===row.dataset[attr]);if(!r)return;row.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('change',()=>{r[el.dataset.k]=el.value;rp()}))});
-  sub(bill.returns,'r');sub(bill.advances,'a');
+  B.querySelectorAll('[data-r]').forEach(row=>{const r=bill.returns.find(x=>x.id===row.dataset.r);if(!r)return;
+    row.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('change',()=>{const k=el.dataset.k;r[k]=el.value;
+      if(k==='rate'){r.rateBy=rateWho();r.rateAt=Date.now()}
+      if(k==='purity'&&!r.rateBy)r.rate='';
+      srCalc(r);rp()}));
+    row.querySelectorAll('[data-srm]').forEach(b=>b.onclick=()=>{r.mode=b.dataset.srm;if(r.mode==='wt'&&!r.purity)r.purity=(SHOWN()[0]||PURITIES[0]).id;srCalc(r);rp()})});
+  sub(bill.advances,'a');
+  B.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>withPerm('rateEdit','Changing a rate needs a manager or admin. Enter the PIN.',()=>{const e=b.closest('.xs-e'),id=e.dataset.o||e.dataset.r;rp();setTimeout(()=>{const n=$('xsBody').querySelector(`[data-o="${id}"] input[data-k=rate],[data-r="${id}"] input[data-k=rate]`);if(n){n.focus();n.select()}},60)}));
   B.querySelectorAll('[data-rmr]').forEach(b=>b.onclick=()=>{bill.returns=bill.returns.filter(x=>x.id!==b.dataset.rmr);if(!bill.returns.length)bill.srOn=false;rp()});
   B.querySelectorAll('[data-rma]').forEach(b=>b.onclick=()=>{bill.advances=bill.advances.filter(x=>x.id!==b.dataset.rma);if(!bill.advances.length)bill.advOn=false;rp()});
   B.querySelectorAll('[data-yn]').forEach(b=>b.onclick=()=>{const k=b.dataset.yn,on=b.dataset.v==='1',list=k==='sr'?bill.returns:bill.advances;
@@ -11344,6 +11370,35 @@ async function staffXlsx(){withPerm('reports','Needs permission: Reports.',async
   const ws=wb.addWorksheet('Period');ws.addRow(['Period',per]);ws.addRow(['Made',new Date().toLocaleString('en-IN')]);
   const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`${inc?'incentives':'staff-sales'}-${new Date().toISOString().slice(0,10)}.xlsx`;a.click()})}
 try{applyCartMode()}catch(e){}
+// ===================== V1.9.47 separate gold rates (manager / admin): this cart, old gold, sales return at the purchase-day rate =====================
+function canRate(){return can('rateEdit')||isAdmin()}
+function rateWho(){const u=adminCreds&&users.find(x=>x.username===adminCreds.username);return (u&&(u.name||u.username))||meName()}
+function rateBox(k,val,ph){const inp=ro=>`<input class="num" data-k="${k}" inputmode="decimal" value="${esc(val||'')}" placeholder="${ph==null?'':ph}"${ro?' readonly tabindex="-1"':''}>`;
+  return canRate()?inp(false):`<span class="xs-rl">${inp(true)}<button type="button" class="xs-rc" data-rc title="Manager or admin">Change</button></span>`}
+function srRate(r){const v=num(r.rate);return v>0?v:rateFor(r.purity)}
+function srCalc(r){if(r.mode!=='wt')return;const w=num(r.nw),rt=srRate(r);r.amount=w>0&&rt>0?String(Math.round(w*rt)):''}
+function cartRateDiff(){return SHOWN().map(p=>p.id||p).map(id=>{const o=bill.overrides[id],b=baseRate(id);return o!=null&&!isNaN(o)&&b!=null&&Math.round(o)!==Math.round(b)?{id,o,b}:null}).filter(Boolean)}
+function openCartRates(){
+  const P=SHOWN();
+  $('modalTitle').textContent='Gold rate for this cart';$('modalTitle').classList.remove('price-pop');
+  $('modalBody').innerHTML=`<p class="note" style="margin-top:0">A separate rate for the items in this cart only. Today's rates stay as they are for everything else. Leave a box empty to use today's rate.</p>
+    <div class="crt">${P.map(p=>{const b=baseRate(p.id),o=bill.overrides[p.id];return `<label class="crt-r"><b>${esc(p.label)}</b><small>Today ${b==null?'—':inr(b)}</small><input class="num" data-p="${p.id}" inputmode="decimal" value="${o!=null&&Math.round(o)!==Math.round(b)?o:''}" placeholder="${b==null?'':b}"></label>`}).join('')}</div>
+    ${bill.rateBy?`<p class="note">Last changed by ${esc(bill.rateBy)}${bill.rateAt?' · '+new Date(bill.rateAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}</p>`:''}`;
+  const a=$('modalActs');a.innerHTML='';const mk=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=f;a.appendChild(b)};
+  mk('Save rate','primary',()=>{const ov={};let bad=false;
+    $('modalBody').querySelectorAll('[data-p]').forEach(i=>{const v=num(i.value);if(!i.value.trim())return;if(!(v>0)){bad=true;return}if(Math.round(v)!==Math.round(baseRate(i.dataset.p)))ov[i.dataset.p]=v});
+    if(bad){toast('Check the rate',null,true);return}
+    bill.overrides=ov;if(Object.keys(ov).length){bill.rateBy=rateWho();bill.rateAt=Date.now()}else{delete bill.rateBy;delete bill.rateAt}
+    closeModal();saveBill();renderBill();toast(Object.keys(ov).length?'Separate rate set for this cart':"This cart uses today's rates")});
+  mk("Use today's rates",'ghost',()=>{bill.overrides={};delete bill.rateBy;delete bill.rateAt;closeModal();saveBill();renderBill();toast("This cart uses today's rates")});
+  mk('Cancel','ghost',closeModal);$('modal').hidden=false;
+  setTimeout(()=>{const i=$('modalBody').querySelector('[data-p]');if(i)i.focus()},60)}
+$('ctRate').onclick=()=>{if(ctLocked()||isClosed())return;withPerm('rateEdit','A separate gold rate needs a manager or admin. Enter the PIN.',openCartRates)};
+{const _pc=paintCart;paintCart=function(){const r=_pc.apply(this,arguments);try{
+  const lk=ctLocked()||isClosed(),d=lk?[]:cartRateDiff(),b=$('ctRate'),n=$('ctRnote');
+  b.hidden=lk;b.textContent=d.length?'Rates ✎':'Rates';b.classList.toggle('on',d.length>0);
+  n.hidden=!d.length;n.innerHTML=d.length?`<b>Separate gold rate on this cart</b> · ${d.map(x=>`${esc(PLABEL[x.id]||x.id)} ${inr(x.o)} <s>${inr(x.b)}</s>`).join(' · ')}${bill.rateBy?` · by ${esc(bill.rateBy)}`:''}`:'';
+}catch(e){console.error(e)}return r}}
 })();
 </script>
 </body>
