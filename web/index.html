@@ -478,7 +478,7 @@ const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 
   apply();
 })();
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.65';
+const VERSION = '1.66';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -2562,6 +2562,7 @@ async function vCash() {
 function cashSync() {
   const rs = S.cashData.records, cp = (x) => JSON.parse(JSON.stringify(x)), c = S.cash;
   if (c && S.cashDirty) return;                                                    // someone is typing on this device — leave it
+  if (c && c.date !== S.D.today && !S.cashHist) { S.cash = null; S.cashPicked = false; return cashSync(); }   // v1.66 new day: leave yesterday's chit unless it was opened on purpose
   if (c && c.id) { const x = rs.find((r) => r.id === c.id); if (x) { if ((x.updatedAt || '') !== (c.updatedAt || '') || x.state !== c.state) S.cash = cp(x); return; } }
   const b = c && !c.id && c.date === S.D.today ? c : blankCash();
   if (c && c.id && c.date !== S.D.today) return;                                   // an older chit opened from history
@@ -2641,7 +2642,7 @@ function cashForm() {
   $('#cashBody').querySelectorAll('input,select,textarea').forEach((el) => el.addEventListener('input', () => { S.cashDirty = true; calc(); }));
   calc();
   // switching date / counter / session loads that chit if it exists
-  const swap = () => { S.cashDirty = false; S.cashPicked = true; read(); const ex = S.cashData.records.find((r) => r.date === c.date && r.counter === c.counter && sessOf(r) === sessOf(c));
+  const swap = () => { S.cashDirty = false; S.cashPicked = true; read(); S.cashHist = S.cash.date !== S.D.today; const ex = S.cashData.records.find((r) => r.date === c.date && r.counter === c.counter && sessOf(r) === sessOf(c));
     if (ex && ex.id !== c.id) { S.cash = JSON.parse(JSON.stringify(ex)); toast(`Opened the ${ex.state === 'closed' ? 'closed' : 'saved'} ${sessOf(ex).toLowerCase()} chit`); return drawCash(); }
     if (!ex && c.id) { S.cash = { ...blankCash(c.date, c.shift), counter: c.counter }; }
     cashLoadOpening().then(drawCash); };
@@ -2658,7 +2659,7 @@ function cashForm() {
   };
   $('#cSave') && ($('#cSave').onclick = () => save(false));
   $('#cClose') && ($('#cClose').onclick = () => save(true));
-  $('#cNew') && ($('#cNew').onclick = () => { S.cashDirty = false; S.cash = blankCash(); drawCash(); });
+  $('#cNew') && ($('#cNew').onclick = () => { S.cashDirty = false; S.cashHist = false; S.cash = blankCash(); drawCash(); });
   $('#cReopen') && ($('#cReopen').onclick = async () => { const reason = prompt('Reason to reopen this closed chit'); if (!reason) return; try { const r = await api('cash/reopen', { date: c.date, id: c.id, reason }); S.cashDirty = false; S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; toast('Reopened'); drawCash(); } catch (e) { fail(e); } });
   $('#cPrint').onclick = () => { read(); printChit(c); };
   $('#cCsv').onclick = () => { read(); cashCSV([c]); };
@@ -2673,7 +2674,7 @@ function cashHistory() {
     <div class="card list" style="padding:0;margin-top:10px">${list.map(cashRow).join('') || '<div class="mut" style="padding:20px;text-align:center">No cash closings yet. Start with today’s cash count.</div>'}</div>
     <div class="mut sm" style="margin-top:8px">Last 2 months · shared with every device.</div>`;
   $('#cashBody').querySelectorAll('[data-cf]').forEach((b) => b.onclick = () => { S.cf = b.dataset.cf; cashHistory(); });
-  $('#cashBody').querySelectorAll('[data-cid]').forEach((b) => b.onclick = () => { S.cashDirty = false; S.cash = JSON.parse(JSON.stringify(rs.find((r) => r.id === b.dataset.cid))); S.ctab = 'closing'; drawCash(); });
+  $('#cashBody').querySelectorAll('[data-cid]').forEach((b) => b.onclick = () => { S.cashDirty = false; S.cashHist = true; S.cash = JSON.parse(JSON.stringify(rs.find((r) => r.id === b.dataset.cid))); S.ctab = 'closing'; drawCash(); });
 }
 function cashReports() {
   S.cmon ||= S.D.today.slice(0, 7);
@@ -2692,7 +2693,7 @@ function cashReports() {
   <div class="mut sm" style="margin-top:10px">From the shared cash register. Every save, close and reopen is logged with the user and time.</div>`;
   $('#cMon').onchange = () => { S.cmon = $('#cMon').value; cashReports(); };
   $('#cRepCsv').onclick = () => cashCSV(rs);
-  $('#cashBody').querySelectorAll('[data-cid]').forEach((b) => b.onclick = () => { S.cashDirty = false; S.cash = JSON.parse(JSON.stringify(S.cashData.records.find((r) => r.id === b.dataset.cid))); S.ctab = 'closing'; drawCash(); });
+  $('#cashBody').querySelectorAll('[data-cid]').forEach((b) => b.onclick = () => { S.cashDirty = false; S.cashHist = true; S.cash = JSON.parse(JSON.stringify(S.cashData.records.find((r) => r.id === b.dataset.cid))); S.ctab = 'closing'; drawCash(); });
 }
 function cashCSV(list) {
   const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"'; const rows = [['Date', 'Counter', 'Session', 'Chit', 'State', ...CASH_DENOMS.flatMap((d) => [`₹${d} bundles`, `₹${d} loose`]), 'Coins', 'Bundles total (A)', 'Loose total (B)', 'Grand total', 'Expected (opening / ACME)', 'ACME', 'Variance', 'Result', 'Counted by', 'Verified by', 'Remarks']];
