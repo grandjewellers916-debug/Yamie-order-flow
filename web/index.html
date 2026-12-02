@@ -2641,6 +2641,29 @@ body.cartm .ct-fab.on{display:flex}
 body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{display:none!important}
 .cf-pb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin-top:6px;border:1.5px dashed #B79AD6;background:#F7F2FC;color:#4B2A6B;border-radius:12px;font:600 15px var(--body);cursor:pointer}
 .cf-pb svg{width:20px;height:20px}.cf-ret{margin-top:8px;font-size:13px;color:#1C5E36}
+
+/* V1.9.46 Exchange as a button in the title place; staff sales and incentives */
+.hero-title.hx-gone{display:none}
+.hx-top{margin:0;font-size:14px;padding:7px 14px}
+:root[data-ui="iosTrue"] .hx-b,:root[data-ui="android"] .hx-b{background:var(--maroon);border-color:var(--maroon);color:#fff}
+:root[data-ui="iosTrue"] .hx-b b,:root[data-ui="android"] .hx-b b{color:var(--maroon)}
+.hx-b:not([data-x]){box-shadow:0 1px 3px rgba(0,0,0,.18)}
+#ctChan.on{background:#5B3A8C;color:#fff;border-color:#5B3A8C}
+.dh-prim[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:900px){.dh-prim[data-n="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.dh-p-checkout{background:linear-gradient(160deg,#7A5BA8 0%,#5B3A8C 55%,#43296A 100%);color:#fff}
+.rp-modes{flex-wrap:wrap;max-width:100%}
+@media (max-width:899px){.rp-modes{display:flex}.rp-modes button{padding:8px 10px;font-size:13px;flex:1 1 auto}}
+@media (max-width:899px){#tabQuotes span{letter-spacing:-.4px;font-size:.94em}}
+.rp-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ss-t th,.ss-t td{white-space:nowrap}.ss-t th[colspan]{text-align:center;border-bottom:0}
+.rp-tot td{font-weight:700;border-top:2px solid var(--line)}
+.inc-a{display:block;color:#1C5E36;font-weight:600;font-size:11.5px}
+.inc-rules{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:var(--surface)}
+.inc-rules summary{cursor:pointer;font-weight:600}.inc-rules summary small{display:block;font-weight:400;color:var(--muted);margin-top:2px}
+.inc-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.inc-r>b{min-width:70px}.inc-r select,.inc-r input{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg,#fff);color:var(--fg)}
+.inc-r input{width:96px}.inc-r label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 </style>
 <script src="brand-id.js"></script>
 <script src="brand.js"></script>
@@ -2651,7 +2674,7 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
     <button class="hero-back" id="heroBack" type="button" aria-label="Back to home" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button>
     <div class="hero-c">
       <img class="hero-mark" id="heroMark" alt="" hidden><span class="hero-wm" id="heroWm" hidden></span>
-      <div class="hero-row"><span class="hero-bar" aria-hidden="true"></span><h1 class="hero-title" id="viewTitle">PRICE CHECK</h1></div>
+      <div class="hero-row"><span class="hero-bar" aria-hidden="true"></span><h1 class="hero-title" id="viewTitle">PRICE CHECK</h1><button class="hx-b hx-top" type="button" id="hxTop" hidden aria-label="Exchange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>Exchange</span><b id="hxTopN" hidden></b></button></div>
     </div>
     <div class="hero-rt"><button class="hx-b" type="button" id="hxBtn" hidden aria-label="Exchange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>Exchange</span><b id="hxN" hidden></b></button><button class="bell" type="button" id="heroBell" aria-label="Notifications" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><b class="bell-n" hidden></b></button><button class="hero-user" type="button" id="heroUser" aria-label="Account and log out"><b id="heroName">—</b><span id="heroVer"></span></button></div>
     <button class="hamb" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -2977,6 +3000,7 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
           <button type="button" class="btn sm" id="ctFind">Search</button>
           <button type="button" class="btn sm" id="ctStaff" hidden>+ Staff name</button>
           <button type="button" class="btn sm" id="ctCust">+ Customer</button>
+          <button type="button" class="btn sm" id="ctChan">In-store</button>
           <button type="button" class="btn sm" id="ctHold">Hold</button>
           <button type="button" class="btn sm" id="ctHeld">Held <b id="ctHeldN">0</b></button>
           <button type="button" class="btn sm" id="ctNew">New cart</button>
@@ -3148,6 +3172,8 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
       <div class="rp-f" id="rpCustom" hidden><input type="date" id="rpFrom" aria-label="From"><input type="date" id="rpTo" aria-label="To"></div>
       <div id="rpOut"></div>
       <div id="rpCart" hidden></div>
+      <div id="rpStaff" hidden></div>
+      <div id="rpInc" hidden></div>
       <div id="rpAudit" hidden><div class="aud-fr"><input type="date" id="audDay" aria-label="Day"><select id="audF" aria-label="Show"><option value="pending">To audit (pending, deferred)</option><option value="all">All closed sales</option><option value="verified">Verified</option><option value="discrepancy">Discrepancy found</option><option value="deferred">Deferred</option></select></div><p class="note" id="audSum"></p><div id="audList"></div></div>
       <div class="rs-acts" style="margin-top:8px"><button class="btn" type="button" id="rpRefresh">Refresh</button><button class="btn primary" type="button" id="rpXlsx">Export Excel</button></div>
   </details>
@@ -9622,7 +9648,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.45',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.46',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -11082,13 +11108,14 @@ let rpMode=store.get('rpMode','sales');
 const AUD_ST={pending:['Verification pending','#8A5A12'],verified:['Verified','#1C5E36'],discrepancy:['Discrepancy found','#A02B2B'],deferred:['Deferred','#4B2A6B']};
 function rpModePaint(){
   const can_a=can('audit');if(rpMode==='audit'&&!can_a)rpMode='sales';
-  $('rpModes').innerHTML=[['sales','Sales'],['cart','Cart'],...(can_a?[['audit','Daily audit']]:[])].map(([k,l])=>`<button type="button" data-rm="${k}" aria-pressed="${rpMode===k}">${l}</button>`).join('');
+  if(rpMode==='incent'&&!isAdmin())rpMode='staff';
+  $('rpModes').innerHTML=[['sales','Sales'],['cart','Cart'],['staff','Staff sales'],...(isAdmin()?[['incent','Incentives']]:[]),...(can_a?[['audit','Daily audit']]:[])].map(([k,l])=>`<button type="button" data-rm="${k}" aria-pressed="${rpMode===k}">${l}</button>`).join('');
   $('rpModes').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{rpMode=b.dataset.rm;store.set('rpMode',rpMode);rpModePaint()});
   const sales=rpMode==='sales';
   ['rpOut','rpCust','rpType'].forEach(id=>$(id).hidden=!sales);$('rpXlsx').hidden=rpMode==='audit';
-  $('rpCart').hidden=rpMode!=='cart';$('rpAudit').hidden=rpMode!=='audit';
+  $('rpCart').hidden=rpMode!=='cart';$('rpAudit').hidden=rpMode!=='audit';$('rpStaff').hidden=rpMode!=='staff';$('rpInc').hidden=rpMode!=='incent';
   document.querySelectorAll('#setReports .rp-f').forEach(f=>{if(f.id!=='rpCustom')f.hidden=rpMode==='audit'});$('rpCustom').hidden=rpMode==='audit'||$('rpRange').value!=='custom';
-  if(rpMode==='cart')buildCartReport();else if(rpMode==='audit')buildAudit();else buildReport();
+  if(rpMode==='cart')buildCartReport();else if(rpMode==='audit')buildAudit();else if(rpMode==='staff')buildStaffReport();else if(rpMode==='incent')buildIncent();else buildReport();
 }
 const cartQs=()=>quotes.filter(q=>q.flow==='cart'&&q.items&&q.items.length&&canSeeQuote(q));
 function qMoney(q){const b0=bill;try{bill=fixBill(clone(q));const m=cartMoney();return m||{}}catch(e){return {}}finally{bill=b0}}
@@ -11172,10 +11199,10 @@ function buildAudit(){
   });
 }
 $('audDay').addEventListener('change',buildAudit);$('audF').addEventListener('change',buildAudit);
-{const _br=buildReport;buildReport=function(){if(rpMode==='cart'){buildCartReport();return}if(rpMode==='audit'){buildAudit();return}return _br()}}
-['rpRange','rpFrom','rpTo'].forEach(id=>$(id).addEventListener('change',()=>{$('rpCustom').hidden=rpMode==='audit'||$('rpRange').value!=='custom';if(rpMode==='cart')buildCartReport()}));
+{const _br=buildReport;buildReport=function(){if(rpMode==='staff'){buildStaffReport();return}if(rpMode==='incent'){buildIncent();return}if(rpMode==='cart'){buildCartReport();return}if(rpMode==='audit'){buildAudit();return}return _br()}}
+['rpRange','rpFrom','rpTo'].forEach(id=>$(id).addEventListener('change',()=>{$('rpCustom').hidden=rpMode==='audit'||$('rpRange').value!=='custom';if(rpMode==='cart')buildCartReport();if(rpMode==='staff')buildStaffReport();if(rpMode==='incent')buildIncent()}));
 $('setReports').addEventListener('toggle',()=>{if($('setReports').open)rpModePaint()});
-{const _x=$('rpXlsx').onclick;$('rpXlsx').onclick=async()=>{if(rpMode!=='cart')return _x();withPerm('reports','Needs permission: Reports.',async()=>{
+{const _x=$('rpXlsx').onclick;$('rpXlsx').onclick=async()=>{if(rpMode==='staff'||rpMode==='incent')return staffXlsx();if(rpMode!=='cart')return _x();withPerm('reports','Needs permission: Reports.',async()=>{
   if(!crData)buildCartReport();const d=crData;
   await loadScript('vendor/exceljs.min.js',()=>!!window.ExcelJS);const wb=new ExcelJS.Workbook();
   const sheet=(name,head,rows)=>{const ws=wb.addWorksheet(name);ws.addRow(head);ws.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF5B2A86'}};rows.forEach(r=>ws.addRow(r));ws.columns.forEach(c=>c.width=18)};
@@ -11189,6 +11216,134 @@ $('setReports').addEventListener('toggle',()=>{if($('setReports').open)rpModePai
   sheet('Returns & advances',['Quotation','Kind','Bill / paid by','Reference','Amount'],d.adj.map(([q,k,b1,n1,v])=>[q.no||q.cart||'',k,b1,n1,v]));
   const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`cart-report-${new Date().toISOString().slice(0,10)}.xlsx`;a.click()})}}
 
+// ===================== V1.9.46 cart wording, Exchange in the title, Checkout, staff sales and incentives =====================
+const ICO_CART='<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h2.8l2.6 12.2h11.3l2-8.7H6.4"/>';
+const ICO_CHECKOUT='<path d="M5 8h14l-1.1 12.5H6.1z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/><path d="m9.3 14.2 2 2 3.5-3.6"/>';
+const svgI=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+DASH_ICO.checkout=ICO_CHECKOUT;MOD_OF.checkout='tabQuotes';
+const ICO0={};['tabQuote','tabQuotes'].forEach(id=>{const s=$(id)&&$(id).querySelector('svg');if(s)ICO0[id]=s.outerHTML});ICO0.quote=DASH_ICO.quote;
+const VT0={quotes:VIEW_TITLE.quotes};
+const DP_CHECKOUT={id:'checkout',n:'Checkout',d:'Confirmed carts, invoices and closed sales',go:()=>goTab('tabQuotes')};
+{const _ac=applyCartMode;applyCartMode=function(){const r=_ac.apply(this,arguments);try{
+  const on=isCart();
+  const sw=(id,svg,label)=>{const b=$(id);if(!b)return;const s=b.querySelector('svg');if(s)s.outerHTML=svg;const sp=b.querySelector('span');if(sp)sp.textContent=label};
+  sw('tabQuote',on?svgI(ICO_CART):ICO0.tabQuote,on?'Cart':'Quote');
+  sw('tabQuotes',on?svgI(ICO_CHECKOUT):ICO0.tabQuotes,on?'Checkout':'Quotes');
+  VIEW_TITLE.quotes=on?'Checkout':VT0.quotes;
+  try{const f=FOOT_TABS.find(x=>x[0]==='tabQuotes');if(f)f[1]=on?'Checkout':'All quotes'}catch(e){}
+  DASH_ICO.quote=on?ICO_CART:ICO0.quote;
+  const q=DASH_PRIM.find(x=>x.id==='quote');if(q){q.n=on?'Add item to cart':'Create Quote';q.d=on?'Scan or search, then add to the cart':'Bill or price quote for a customer'}
+  const i=DASH_PRIM.findIndex(x=>x.id==='checkout');if(on&&i<0)DASH_PRIM.push(DP_CHECKOUT);if(!on&&i>=0)DASH_PRIM.splice(i,1);
+  if(document.body.dataset.view==='quotes'){$('viewTitle').textContent=VIEW_TITLE.quotes;$('dkTitle').textContent=VIEW_TITLE.quotes}
+  try{dashRender()}catch(e){}
+}catch(e){console.error(e)}return r}}
+// the home tiles: "Add item to cart" keeps its words together on two lines
+{const _dr=dashRender;dashRender=function(){const r=_dr.apply(this,arguments);try{const p=$('dhPrim');if(p){const n=p.children.length;p.dataset.n=n;
+  const a=p.querySelector('.dh-p-quote');if(a&&isCart()){const b=a.querySelector('b');if(b)b.innerHTML=`Add item<br><span class="dh-nw">to cart<span class="dh-ch">${DI(DASH_ICO.chev)}</span></span><small class="dh-pd">${esc(DASH_PRIM.find(x=>x.id==='quote').d)}</small>`}}}catch(e){}return r}}
+// Exchange: a real button in the title place of the cart screen (phone), in the header on a computer
+ctFab=function(){const v=document.body.dataset.view,cart=isCart(),open=cart&&!ctLocked()&&!isClosed();
+  const inCart=open&&v==='quote',elsewhere=open&&['home','search'].includes(v)&&bill.items.length>0;
+  let amt='';if(inCart||elsewhere){const m=cartMoney();amt=m&&m.credit?inr(m.credit):''}
+  const set=(b,n,on)=>{if(!$(b))return;$(b).hidden=!on;$(n).hidden=!amt;$(n).textContent=amt};
+  set('hxTop','hxTopN',inCart);set('hxBtn','hxN',elsewhere);set('dkX','dkXN',inCart||elsewhere);
+  $('viewTitle').classList.toggle('hx-gone',inCart);
+  const f=$('ctFab');if(f){f.classList.remove('on');f.hidden=true}};
+$('hxTop').onclick=openExchange;
+// sale type on the cart: in the store or an online enquiry (online sales count separately for incentives)
+function paintChan(){const b=$('ctChan');if(!b)return;const on=(bill.channel||'store')==='online';b.textContent=on?'Sale: Online':'Sale: In-store';b.classList.toggle('on',on);b.hidden=ctLocked()||isClosed()}
+$('ctChan').onclick=()=>{if(ctLocked()||isClosed())return;const to=(bill.channel||'store')==='online'?'store':'online';
+  const m=cartMoney(),has=m&&(m.s.old||m.s.bb||m.s.ret);
+  const go=()=>{bill.channel=to;saveBill();renderBill();toast(to==='online'?'Online sale':'In-store sale')};
+  if(to==='online'&&has)showModal('Online sale','Online sales take an advance only. Old gold, buy-back and sales return on this cart will not be counted.',[{label:'Make it online',cls:'primary',run:go},{label:'Cancel',cls:'ghost'}]);else go()};
+{const _pc=paintCart;paintCart=function(){const r=_pc.apply(this,arguments);try{paintChan();if((bill.channel||'store')==='online'){const mt=$('ctMeta');if(mt&&!/Online/.test(mt.textContent))mt.textContent+=' · Online'}}catch(e){}return r}}
+
+// ---- staff sales: diamond / gold / online, before GST, after discounts ----
+const STAFF_OF=q=>(q.staff||q.cartBy||q.by||'—').trim()||'—';
+function saleSplit(q){
+  const b0=bill;try{bill=fixBill(clone(q));const s=totals(),online=(bill.channel||'store')==='online';
+    const rows=bill.items.map(t=>{const p=priceTag(t),v=p.ok?quotedValue(t,p):0,st=t.stock||{};
+      return {sku:keyOf(t.sku),dia:isDiamond(t)||num(st.dw)>0||num(st.saDia)>0,nw:num(t.nw)||0,ct:num(st.dw)||0,v}});
+    const raw=rows.reduce((a,x)=>a+x.v,0),itemsTax=Math.max(0,(s.taxable||0)-(s.delivery||0)),f=raw>0?itemsTax/raw:0;
+    rows.forEach(x=>x.v=x.v*f);
+    return {q,staff:STAFF_OF(q),online,rows,value:itemsTax,when:q.closedAt||q.updated||0}
+  }catch(e){return null}finally{bill=b0}}
+function staffSales(){
+  const [a,b]=rpRange(),inR=t=>t>=a&&t<=b;
+  const sold=quotes.filter(canSeeQuote).filter(q=>q.items&&q.items.length&&q.status==='closed'&&inR(q.closedAt||q.updated||0));
+  const sales=sold.map(saleSplit).filter(Boolean),M=new Map();
+  const row=n=>{if(!M.has(n))M.set(n,{n,sales:0,dPc:0,dCt:0,dV:0,gPc:0,gW:0,gV:0,oN:0,oPc:0,oV:0,tot:0});return M.get(n)};
+  sales.forEach(x=>{const r=row(x.staff);r.sales++;r.tot+=x.value;
+    if(x.online){r.oN++;r.oPc+=x.rows.length;r.oV+=x.value;return}
+    x.rows.forEach(t=>{if(t.dia){r.dPc++;r.dCt+=t.ct;r.dV+=t.v}else{r.gPc++;r.gW+=t.nw;r.gV+=t.v}})});
+  const list=[...M.values()].sort((x,y)=>y.tot-x.tot);
+  const T={n:'Total',sales:0,dPc:0,dCt:0,dV:0,gPc:0,gW:0,gV:0,oN:0,oPc:0,oV:0,tot:0};list.forEach(r=>Object.keys(T).forEach(k=>{if(k!=='n')T[k]+=r[k]}));
+  return {a,b,sales,list,T}}
+let ssData=null;
+const rpWrap=h=>`<div class="rp-scroll">${h}</div>`;
+function buildStaffReport(){
+  if(rpMode!=='staff')return;const d=ssData=staffSales();
+  const tr=(r,b)=>`<tr${b?' class="rp-tot"':''}><td>${esc(r.n)}</td><td>${r.sales}</td><td>${r.dPc}</td><td>${inr(Math.round(r.dV))}</td><td>${r.gPc}</td><td>${fmtW(r.gW)}</td><td>${inr(Math.round(r.gV))}</td><td>${r.oN}</td><td>${inr(Math.round(r.oV))}</td><td><b>${inr(Math.round(r.tot))}</b></td></tr>`;
+  $('rpStaff').innerHTML=`<div class="rp-k" style="--rpn:4">
+      <div><small>Diamond sales</small><b>${inr(Math.round(d.T.dV))}</b><small>${d.T.dPc} pcs</small></div>
+      <div><small>Gold sales</small><b>${inr(Math.round(d.T.gV))}</b><small>${fmtW(d.T.gW)} g · ${d.T.gPc} pcs</small></div>
+      <div><small>Online sales</small><b>${inr(Math.round(d.T.oV))}</b><small>${d.T.oN} sale${d.T.oN===1?'':'s'}</small></div>
+      <div class="hl"><small>All sales</small><b>${inr(Math.round(d.T.tot))}</b><small>${d.T.sales} sale${d.T.sales===1?'':'s'}</small></div></div>
+    <div class="rp-h">Sales by staff</div>
+    ${rpWrap(`<table class="rp-t ss-t"><tr><th rowspan="2">Staff</th><th rowspan="2">Sales</th><th colspan="2">Diamond</th><th colspan="3">Gold</th><th colspan="2">Online</th><th rowspan="2">Total</th></tr>
+      <tr><th>Pcs</th><th>Value</th><th>Pcs</th><th>Net g</th><th>Value</th><th>Sales</th><th>Value</th></tr>
+      ${d.list.map(r=>tr(r)).join('')||'<tr><td colspan="10">No closed sales in this period</td></tr>'}${d.list.length>1?tr(d.T,true):''}</table>`)}
+    <p class="note">Closed sales in the period. Values are before GST and after discounts and offers. A piece with diamonds counts as Diamond; online sales count only under Online. Staff is who served the customer (the staff name on a common phone).</p>`}
+
+// ---- incentives (admin only): rules on the server, worked out from staff sales ----
+const INC_DEF={dia:{k:'pct',r:0,t:0},gold:{k:'pg',r:0,t:0},onl:{k:'pct',r:0,t:0}};
+const INC_CAT=[['dia','Diamond',[['pct','% of value'],['pc','₹ per piece']]],['gold','Gold',[['pct','% of value'],['pg','₹ per gram'],['pc','₹ per piece']]],['onl','Online',[['pct','% of value'],['sale','₹ per sale']]]];
+let incRules=null,incLoad=false;
+function incBase(r,c,k){return c==='dia'?(k==='pc'?r.dPc:r.dV):c==='gold'?(k==='pg'?r.gW:k==='pc'?r.gPc:r.gV):(k==='sale'?r.oN:r.oV)}
+function incFor(r,R){const out={};let tot=0;INC_CAT.forEach(([c])=>{const x=R[c]||INC_DEF[c],base=incBase(r,c,x.k),over=Math.max(0,base-(num(x.t)||0)),amt=Math.round(x.k==='pct'?over*(num(x.r)||0)/100:over*(num(x.r)||0));out[c]={base,amt};tot+=amt});out.tot=tot;return out}
+const incUnit=k=>k==='pct'?'₹':k==='pg'?'g':k==='pc'?'pcs':'sales';
+async function incFetch(){incLoad=true;try{const r=await syncApi('incent','GET',null,adminCreds);incRules=Object.assign(clone(INC_DEF),(r&&r.rules)||{})}catch(e){incRules=null;toast(e.status===403?'Incentives are for admins':'Could not load the incentive rules — check the internet',null,true)}incLoad=false;buildIncent()}
+function buildIncent(){
+  if(rpMode!=='incent')return;const box=$('rpInc');
+  if(!isAdmin()){box.innerHTML='<p class="note">Incentives are for admins only.</p>';return}
+  if(sync.key&&!incRules){if(!adminCreds||!credsOk('users')){box.innerHTML=`<p class="note">Enter your admin PIN to open incentives.</p><button type="button" class="btn primary" id="incPin">Enter PIN</button>`;$('incPin').onclick=()=>withPerm('users','Admin: enter your PIN to open incentives.',incFetch,true);return}
+    if(!incLoad){box.innerHTML='<p class="note">Loading incentive rules…</p>';incFetch()}return}
+  if(!incRules)incRules=Object.assign(clone(INC_DEF),store.get('incRules',null)||{});
+  const R=incRules,d=ssData=staffSales(),rows=d.list.map(r=>({r,i:incFor(r,R)}));
+  const sumI=rows.reduce((a,x)=>a+x.i.tot,0);
+  box.innerHTML=`<details class="inc-rules"${rows.length?'':' open'}><summary>Incentive rules <small>${INC_CAT.map(([c,l])=>{const x=R[c];return `${l}: ${num(x.r)?(x.k==='pct'?x.r+'%':inr(x.r)+'/'+(x.k==='pg'?'g':x.k==='pc'?'pc':'sale')):'off'}`}).join(' · ')}</small></summary>
+      ${INC_CAT.map(([c,l,ks])=>{const x=R[c];return `<div class="inc-r" data-c="${c}"><b>${l}</b><select data-f="k" aria-label="${l} incentive on">${ks.map(([k,t])=>`<option value="${k}"${x.k===k?' selected':''}>${t}</option>`).join('')}</select>
+        <label>Rate <input data-f="r" type="number" inputmode="decimal" min="0" step="any" value="${num(x.r)||''}" placeholder="0"></label>
+        <label>Paid above <input data-f="t" type="number" inputmode="decimal" min="0" step="any" value="${num(x.t)||''}" placeholder="0"><small data-u>${incUnit(x.k)}</small></label></div>`}).join('')}
+      <p class="note">Each staff member's sales in the period are counted per kind. The incentive is paid on the part above “Paid above” (leave 0 to pay on all of it). ${R.by?`Last saved by ${esc(R.by)}${R.at?' · '+new Date(R.at).toLocaleDateString('en-IN'):''}.`:''}</p>
+      <div class="rs-acts"><button type="button" class="btn primary" id="incSave">Save rules</button></div></details>
+    <div class="rp-k" style="--rpn:2"><div class="hl"><small>Incentive for the period</small><b>${inr(sumI)}</b><small>${rows.length} staff</small></div><div><small>Sales counted</small><b>${inr(Math.round(d.T.tot))}</b><small>${d.T.sales} sale${d.T.sales===1?'':'s'}</small></div></div>
+    <div class="rp-h">Incentive by staff</div>
+    ${rpWrap(`<table class="rp-t ss-t"><tr><th>Staff</th><th>Diamond</th><th>Gold</th><th>Online</th><th>Incentive</th></tr>
+      ${rows.map(({r,i})=>`<tr><td>${esc(r.n)}</td><td>${inr(Math.round(r.dV))}<small class="inc-a">${inr(i.dia.amt)}</small></td><td>${fmtW(r.gW)} g · ${inr(Math.round(r.gV))}<small class="inc-a">${inr(i.gold.amt)}</small></td><td>${inr(Math.round(r.oV))}<small class="inc-a">${inr(i.onl.amt)}</small></td><td><b>${inr(i.tot)}</b></td></tr>`).join('')||'<tr><td colspan="5">No closed sales in this period</td></tr>'}
+      ${rows.length>1?`<tr class="rp-tot"><td>Total</td><td>${inr(rows.reduce((a,x)=>a+x.i.dia.amt,0))}</td><td>${inr(rows.reduce((a,x)=>a+x.i.gold.amt,0))}</td><td>${inr(rows.reduce((a,x)=>a+x.i.onl.amt,0))}</td><td><b>${inr(sumI)}</b></td></tr>`:''}</table>`)}
+    <p class="note">Sales value before GST, after discounts. The small figure under each kind is the incentive for it. Export Excel for the full working.</p>`;
+  box.querySelectorAll('.inc-r select').forEach(s=>s.onchange=()=>{s.closest('.inc-r').querySelector('[data-u]').textContent=incUnit(s.value)});
+  $('incSave').onclick=()=>withPerm('users','Admin: enter your PIN to save incentive rules.',async()=>{
+    const nr={};box.querySelectorAll('.inc-r').forEach(e=>{const g=f=>e.querySelector(`[data-f=${f}]`).value;nr[e.dataset.c]={k:g('k'),r:Math.max(0,num(g('r'))||0),t:Math.max(0,num(g('t'))||0)}});
+    if(!sync.key){incRules=Object.assign(nr,{by:meName(),at:Date.now()});store.set('incRules',incRules);toast('Incentive rules saved on this phone');buildIncent();return}
+    try{const r=await syncApi('incent','POST',{rules:nr},adminCreds);incRules=Object.assign(clone(INC_DEF),r.rules||nr);toast('Incentive rules saved');buildIncent()}
+    catch(e){toast(e.status===403?'Only an admin can change incentive rules':'Could not save — check the internet',null,true)}},true);
+}
+async function staffXlsx(){withPerm('reports','Needs permission: Reports.',async()=>{
+  if(rpMode==='incent'&&!isAdmin())return;
+  const d=ssData||staffSales(),inc=rpMode==='incent'&&incRules;
+  await loadScript('vendor/exceljs.min.js',()=>!!window.ExcelJS);const wb=new ExcelJS.Workbook();
+  const sheet=(name,head,rows)=>{const ws=wb.addWorksheet(name);ws.addRow(head);ws.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF5B2A86'}};rows.forEach(r=>ws.addRow(r));ws.columns.forEach(c=>c.width=16);return ws};
+  const R=x=>Math.round(x),D=t=>t?new Date(t).toLocaleString('en-IN'):'';
+  const per=`${d.a?new Date(d.a).toLocaleDateString('en-IN'):'start'} – ${d.b<Infinity?new Date(d.b).toLocaleDateString('en-IN'):'today'}`;
+  if(inc){sheet('Incentives',['Staff','Diamond value','Diamond pcs','Diamond incentive','Gold net g','Gold value','Gold pcs','Gold incentive','Online sales','Online value','Online incentive','Total incentive'],d.list.map(r=>{const i=incFor(r,incRules);return [r.n,R(r.dV),r.dPc,i.dia.amt,+r.gW.toFixed(3),R(r.gV),r.gPc,i.gold.amt,r.oN,R(r.oV),i.onl.amt,i.tot]}));
+    sheet('Rules',['Kind','Paid on','Rate','Paid above'],INC_CAT.map(([c,l,ks])=>{const x=incRules[c];return [l,(ks.find(k=>k[0]===x.k)||['',''])[1],num(x.r)||0,num(x.t)||0]}));}
+  sheet('Staff sales',['Staff','Sales','Diamond pcs','Diamond ct','Diamond value','Gold pcs','Gold net g','Gold value','Online sales','Online value','Total value'],d.list.map(r=>[r.n,r.sales,r.dPc,+r.dCt.toFixed(3),R(r.dV),r.gPc,+r.gW.toFixed(3),R(r.gV),r.oN,R(r.oV),R(r.tot)]));
+  const lines=[];d.sales.forEach(x=>{if(x.online)lines.push([x.staff,x.q.no||x.q.cart||'',x.q.invoice||'',D(x.when),(x.q.cust&&x.q.cust.name)||'','Online','',x.rows.length,'',R(x.value)]);else x.rows.forEach(t=>lines.push([x.staff,x.q.no||x.q.cart||'',x.q.invoice||'',D(x.when),(x.q.cust&&x.q.cust.name)||'',t.dia?'Diamond':'Gold',t.sku,1,t.dia?'':+t.nw.toFixed(3),R(t.v)]))});
+  sheet('Sale lines',['Staff','Quotation','Invoice','Closed','Customer','Kind','Label','Pcs','Net g','Value (before GST)'],lines);
+  const ws=wb.addWorksheet('Period');ws.addRow(['Period',per]);ws.addRow(['Made',new Date().toLocaleString('en-IN')]);
+  const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`${inc?'incentives':'staff-sales'}-${new Date().toISOString().slice(0,10)}.xlsx`;a.click()})}
+try{applyCartMode()}catch(e){}
 })();
 </script>
 </body>

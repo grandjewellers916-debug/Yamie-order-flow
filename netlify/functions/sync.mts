@@ -411,6 +411,8 @@ export default async (req: Request) => {
       // V1.8.31 gold coin prices: Bhima benchmark entries (history) and the admin's margin / disclaimers
       if (op === "coins") return json(req, { v: (meta as any).coins || 0, log: (await st.get("coins", { type: "json" })) || [], set: (await st.get("coinset", { type: "json" })) || null })
       if (op === "settings") return json(req, { v: meta.settings, settings: (await st.get("settings", { type: "json" })) || null })
+      // V1.9.46 staff incentive rules: admins only
+      if (op === "incent") { if ((await callerRole()) !== "admin") return json(req, { error: "bad_pin" }, 403); return json(req, { rules: (await st.get("incent", { type: "json" })) || null }) }
       if (op === "ilists") return json(req, { lists: (await st.get("ilists", { type: "json" })) || [] })
       if (op === "cols") {   // V1.9.32 the shop's live customer links, with how often each was opened
         const idx: any[] = ((await st.get("cols", { type: "json" })) as any[]) || []
@@ -694,12 +696,25 @@ export default async (req: Request) => {
     const OP_PERM: Record<string, string> = { audit: "audit", addrdel: "addrDel", courierset: "courierSet", imgmany: "images", plists: "plists", coins: "coins", coindel: "coinSet", coinset: "coinSet", unsell: "stock", release: "approve", img: "images", quotedel: "delQuote", stock: "stock", stockdel: "stockdel", ratelog: "rates", pubrates: "rates", stockrow: "stockEdit", stocksold: "closeSale", pname: "images", pattr: "images" }
     const role = await callerRole()
     if (op === "settings") { if (!role || ![...SETTINGS_PERMS, "theme", "footer", "apprSet", "promos", "rules"].some((p) => roleHas(role, p))) return json(req, { error: "bad_pin" }, 403) }
+    else if (op === "incent") { if (role !== "admin") return json(req, { error: "bad_pin" }, 403) }
     else if (op === "cpbg") { if (!role || !["theme", "users", "footer"].some((p) => roleHas(role, p))) return json(req, { error: "bad_pin" }, 403) }
     else if (op === "users") { if (!role || !(roleHas(role, "users") || roleHas(role, "roles"))) return json(req, { error: "bad_pin" }, 403) }
     else if (op === "pattr") { if (!(await permOk("images")) && !(await permOk("stockEdit")) && !(await permOk("stockAdd")) && !(await permOk("stockBulk"))) return json(req, { error: "bad_pin" }, 403) }
     else if (op === "pname") { if (!(await permOk("images")) && !(await permOk("stockEdit")) && !(await permOk("stockAdd")) && !(await permOk("stockBulk"))) return json(req, { error: "bad_pin" }, 403) }
     else if (op === "stockrow") { if (!(await permOk("stockEdit")) && !(await permOk("stockAdd")) && !(await permOk("stockBulk"))) return json(req, { error: "bad_pin" }, 403) }
     else if (!(await permOk(OP_PERM[op] || "users"))) return json(req, { error: "bad_pin" }, 403)
+
+    if (op === "incent") {
+      // V1.9.46 how staff incentives are worked out: per kind (diamond, gold, online) a basis, a rate and a level it is paid above
+      const K: Record<string, string[]> = { dia: ["pct", "pc"], gold: ["pct", "pg", "pc"], onl: ["pct", "sale"] }
+      const n = (v: any) => { const x = Number(v); return Number.isFinite(x) && x >= 0 && x < 1e9 ? Math.round(x * 1000) / 1000 : 0 }
+      const r: any = {}
+      for (const c of Object.keys(K)) { const x = body?.rules?.[c] || {}; r[c] = { k: K[c].includes(x.k) ? x.k : K[c][0], r: n(x.r), t: n(x.t) } }
+      const un = (req.headers.get("x-user") || "").toLowerCase(), au = users.find((u) => String(u.username || "").toLowerCase() === un)
+      r.by = au?.name || au?.username || un || "admin"; r.at = Date.now()
+      await st.setJSON("incent", r)
+      return json(req, { rules: r })
+    }
 
     if (op === "audit") {
       // V1.9.42 end-of-day audit of a closed cart sale: only the audit part of the quote changes; every decision is kept
