@@ -2685,6 +2685,9 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
   .hx-b span{display:none}.hx-b svg{width:20px;height:20px}
   .hx-b b{position:absolute;top:2px;right:2px;width:10px;height:10px;padding:0!important;font-size:0!important;border-radius:50%;background:#F2B705!important;border:1.5px solid #fff}
 }
+.mkh-f{display:flex;flex-wrap:wrap;gap:6px}.mkh-f button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font:600 13px var(--body);cursor:pointer;color:var(--fg)}.mkh-f button[aria-pressed=true]{background:#5B3A8C;border-color:#5B3A8C;color:#fff}
+.mkh-h{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;margin:14px 0 6px;color:var(--muted)}
+.mkh-t th,.mkh-t td{white-space:nowrap;padding:7px 6px}@media (max-width:420px){.mkh-t{font-size:13px}}.mkh-b{font-weight:700}.mkh-a{font-weight:700;color:#1C5E36}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -9694,7 +9697,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.53',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.54',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -11574,7 +11577,33 @@ function ctRoundOpen(){if(ctLocked()||isClosed())return;withPerm('round','Needs 
   mk('Cancel','ghost',closeModal);$('modal').hidden=false})}
 
 // ===================== V1.9.51 Making helper button; any staff may set the rate against a sales return =====================
-['mkHero','mkDash','mkDesk'].forEach(id=>{const b=$(id);if(b)b.onclick=()=>openMkGuide()});
+// V1.9.54 the Making button opens the Making helpers (MBD / MAD table), read-only for staff;
+// on the Price Check page with a scanned item it opens that item's helper
+function openMkHelpers(){
+  const v=document.body.dataset.view;
+  if(v==='home'&&cur&&cur.purity&&!$('helperBtn').hidden){openHelper();return}
+  const T=settings.mkTable||{cz:[],dia:[]},ord=p=>{const i=PURITIES.findIndex(x=>x.id===p);return i<0?99:i};
+  const pur=[...new Set([...(T.cz||[]),...(T.dia||[])].map(x=>x.purity))].sort((a,b)=>ord(a)-ord(b));
+  const ps=v==='quote'?[...new Set(bill.items.map(t=>t.purity))]:[cur&&cur.purity];   // the cart's purity when all items share one
+  let f=ps.length===1&&ps[0]&&pur.includes(ps[0])?ps[0]:'';
+  $('modalTitle').textContent='Making helpers';$('modalTitle').classList.remove('price-pop');
+  const fmt=x=>esc(x||'—');
+  const paint=()=>{
+    const cz=(T.cz||[]).filter(x=>!f||x.purity===f).sort((a,b)=>ord(a.purity)-ord(b.purity)||String(a.slab).localeCompare(String(b.slab),'en',{numeric:true}));
+    const dia=(T.dia||[]).filter(x=>!f||x.purity===f).sort((a,b)=>ord(a.purity)-ord(b.purity));
+    const tb=(head,rows)=>rows.length?`<div class="rp-scroll"><table class="rp-t mkh-t"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table></div>`:'<p class="note">None for this purity.</p>';
+    $('modalBody').innerHTML=`<div class="mkh-f">${['',...pur].map(p=>`<button type="button" data-p="${p}" aria-pressed="${f===p}">${p?esc(PLABEL[p]||p):'All'}</button>`).join('')}</div>
+      <p class="note" style="margin:6px 0 10px"><b>MBD</b> = customer price (before discount) · <b>MAD</b> = lowest after discount. PG = per gram; a plain number = per piece.</p>
+      <h3 class="mkh-h">CZ jewellery</h3>
+      ${tb(['Purity',...(cz.some(x=>x.cat)?['Item']:[]),'Slab','MBD','MAD','Stone ₹'],cz.map(x=>`<tr><td><b>${esc(PLABEL[x.purity]||x.purity)}</b></td>${cz.some(y=>y.cat)?`<td>${x.cat?esc(CAT[x.cat]||x.cat):'All'}</td>`:''}<td>${fmt(x.slab)}</td><td class="mkh-b">${fmt(x.mbd)}</td><td class="mkh-a">${fmt(x.mad)}</td><td>${fmt(x.rate)}</td></tr>`))}
+      <h3 class="mkh-h">Diamond jewellery</h3>
+      ${tb(['Purity',...(dia.some(x=>x.cat)?['Item']:[]),'Name','MBD','MAD','Dia ₹/ct'],dia.map(x=>`<tr><td><b>${esc(PLABEL[x.purity]||x.purity)}</b></td>${dia.some(y=>y.cat)?`<td>${x.cat?esc(CAT[x.cat]||x.cat):'All'}</td>`:''}<td>${fmt(x.slab)}</td><td class="mkh-b">${fmt(x.mbd)}</td><td class="mkh-a">${fmt(x.mad)}</td><td>${fmt(x.rate)}</td></tr>`))}`;
+    $('modalBody').querySelectorAll('.mkh-f [data-p]').forEach(b=>b.onclick=()=>{f=b.dataset.p;paint()})};
+  paint();
+  const a=$('modalActs');a.innerHTML='';const mk=(t,c,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=fn;a.appendChild(b)};
+  if(can('mkHelper'))mk('Edit in Settings','ghost',()=>{closeModal();try{openSettings('setMk')}catch(e){}});
+  mk('Close','primary',closeModal);$('modal').hidden=false}
+['mkHero','mkDash','mkDesk'].forEach(id=>{const b=$(id);if(b){b.onclick=()=>openMkHelpers();b.title='Making helpers';b.setAttribute('aria-label','Making helpers')}});
 function cartHasSR(){return !!bill.srOn&&(bill.returns||[]).some(r=>num(r.amount)>0||num(r.nw)>0)}
 
 
