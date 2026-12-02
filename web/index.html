@@ -3260,6 +3260,8 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
         <label class="qm-opt"><input type="radio" name="qm" value="cart"><span><b>Cart based</b><small>Scan → Add to Cart → Exchange / alter weight if needed → Confirm cart → ACME invoice → Close sale. One screen, no steps.</small></span></label>
         <label class="qm-opt"><input type="radio" name="qm" value="steps"><span><b>Step-by-step quote (original)</b><small>The earlier quote with steps: customer, sale type, items, URD, return, advance, summary, close, WhatsApp.</small></span></label>
       </div>
+      <label class="cp-c"><input type="checkbox" id="qmNoPh"> Cart can be confirmed without the customer's number</label>
+      <label class="cp-l">Customer name when none is typed<input id="qmDefName" maxlength="40" autocomplete="off" placeholder="Gold Sales"></label>
       <div class="sh-row" style="margin-top:10px"><button class="btn primary" type="button" id="qmSave">Save</button></div>
   </details>
   <details class="card datacard setcard" id="setCp" data-pane="settings" data-perm="users">
@@ -3742,6 +3744,7 @@ function applyRemoteSettings(rs){
   if('showRates' in rs){settings.showRates=Array.isArray(rs.showRates)&&rs.showRates.length?rs.showRates:null;try{rebuildPurities()}catch(e){}}
   if(rs.gst!=null)settings.gst=rs.gst;if(rs.huid!=null)settings.huid=rs.huid;
   if(rs.mkEdit)settings.mkEdit=rs.mkEdit;if(Array.isArray(rs.pdHide))settings.pdHide=rs.pdHide;if(rs.tabHide&&typeof rs.tabHide==='object')settings.tabHide=rs.tabHide;if(typeof rs.apprOn==='boolean')settings.apprOn=rs.apprOn;if(Array.isArray(rs.promos))settings.promos=rs.promos;if(Array.isArray(rs.priceRules))settings.priceRules=rs.priceRules;if(Array.isArray(rs.mkConv))settings.mkConv=rs.mkConv;if(Array.isArray(rs.suppliers)){settings.suppliers=rs.suppliers;try{paintSupMini();if($('setSup').open)paintSup()}catch(e){}}if(typeof rs.chkOn==='boolean')settings.chkOn=rs.chkOn;try{paintConv()}catch(e){}try{paintPromoBar()}catch(e){}try{paintApprSet();renderBill(true)}catch(e){}try{applyTabs()}catch(e){}if(rs.ui)settings.ui=rs.ui;if(rs.accent)settings.accent=rs.accent;if(rs.shCard&&typeof rs.shCard==='object')settings.shCard=rs.shCard;if(Array.isArray(rs.webLinks)){settings.webLinks=rs.webLinks;try{paintWl()}catch(e){}}try{applyTheme()}catch(e){}if('showImg' in rs)settings.showImg=rs.showImg!==false;
+  if(typeof rs.cartNoPh==='boolean')settings.cartNoPh=rs.cartNoPh;if(typeof rs.cartDefName==='string')settings.cartDefName=rs.cartDefName;   // V1.9.45
   if(rs.qMode==='cart'||rs.qMode==='steps'){const ch=(settings.qMode||'cart')!==rs.qMode;settings.qMode=rs.qMode;if(ch)setTimeout(()=>{try{applyCartMode()}catch(e){}},0)}   // V1.9.41
   if(rs.look&&typeof rs.look==='object')settings.look=rs.look;if(rs.cpage&&typeof rs.cpage==='object')settings.cpage=rs.cpage;   // V1.9.35
   store.set('settings2',settings);try{paintAdminExtras()}catch(e){}
@@ -3750,7 +3753,7 @@ function applyRemoteSettings(rs){
 let settingsTimer=null;
 function saveSettings(){store.set('settings2',settings);if(!sync.key)return;sync.dirtySettings=true;saveSyncState();clearTimeout(settingsTimer);settingsTimer=setTimeout(()=>{if(adminCreds)pushSettingsNow().catch(e=>syncMsg('err',syncErrText(e)))},1500)}
 async function pushSettingsNow(){
-  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',look:settings.look||{},cpage:settings.cpage||{},priceRules:settings.priceRules||[],mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
+  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},cpage:settings.cpage||{},priceRules:settings.priceRules||[],mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
   sync.v.settings=r.v;sync.dirtySettings=false;saveSyncState();syncMsg('ok','Settings saved to the shared database.');
 }
 // V1.8.7: day's rates need a user with "Set day's rates" on the server too (their PIN goes with the request)
@@ -9619,7 +9622,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.44',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.45',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -10882,10 +10885,12 @@ $('ctCust').onclick=()=>custForm(false);
 $('ctStaff').onclick=()=>askStaff('');
 function custForm(confirming,done){
   cartModal(confirming?'Customer details':'Customer','',[{label:confirming?'Confirm purchase':'Save',cls:'primary',run:()=>{
-      const nm=$('cfName').value.trim(),ph=$('cfPhone').value.trim();
-      if(confirming&&(!nm||phoneDigits(ph).length<12)){toast('Enter the customer name and a 10-digit phone number',null,true);return false}
+      let nm=$('cfName').value.trim();const ph=$('cfPhone').value.trim(),noPh=settings.cartNoPh===true,def=settings.cartDefName||'Gold Sales';
+      if(ph&&phoneDigits(ph).length<12){toast('Check the phone number (10 digits)',null,true);return false}
+      if(confirming&&!noPh&&(!nm||!ph)){toast('Enter the customer name and a 10-digit phone number',null,true);return false}
+      if(confirming&&noPh&&!nm)nm=def;   // V1.9.45 no name / number: default customer (e.g. Gold Sales)
       bill.cust={...(bill.cust||{}),name:nm,phone:ph};saveBill();renderBill();if(done)setTimeout(done,40)}},{label:'Cancel',cls:'ghost'}]);
-  $('modalBody').innerHTML=`${confirming?'<p>The quotation is made in this name.</p>':''}${canPickContact()?`<button type="button" class="cf-pb" id="cfPb">${PB_ICO}Pick from phone book</button>`:''}<div class="cf-f"><label for="cfName">Name</label><input id="cfName" maxlength="60" autocomplete="off" value="${esc((bill.cust||{}).name||'')}"></div><div class="cf-f"><label for="cfPhone">Phone</label><input id="cfPhone" type="tel" inputmode="tel" maxlength="16" autocomplete="off" value="${esc((bill.cust||{}).phone||'')}"></div>`;
+  $('modalBody').innerHTML=`${confirming?`<p>The quotation is made in this name.${settings.cartNoPh===true?` Name and number are optional; left empty it is saved as <b>${esc(settings.cartDefName||'Gold Sales')}</b>.`:''}</p>`:''}${canPickContact()?`<button type="button" class="cf-pb" id="cfPb">${PB_ICO}Pick from phone book</button>`:''}<div class="cf-f"><label for="cfName">Name</label><input id="cfName" maxlength="60" autocomplete="off" value="${esc((bill.cust||{}).name||'')}" placeholder="${confirming&&settings.cartNoPh===true?esc(settings.cartDefName||'Gold Sales'):''}"></div><div class="cf-f"><label for="cfPhone">Phone</label><input id="cfPhone" type="tel" inputmode="tel" maxlength="16" autocomplete="off" value="${esc((bill.cust||{}).phone||'')}"></div>`;
   try{PB_NAME_EL.set($('cfPhone'),$('cfName'))}catch(e){}
   // V1.9.44 phone book fills name + phone; a known number shows the customer's earlier visits
   const ret=document.createElement('p');ret.className='cf-ret';ret.id='cfRet';$('modalBody').appendChild(ret);
@@ -11028,9 +11033,9 @@ async function closeCartSale(){
   },true);
 }
 // --- Settings: which quote system ---
-function paintQm(){if(!$('qmOpts'))return;const v=isCart()?'cart':'steps';$('qmOpts').querySelectorAll('input').forEach(i=>i.checked=i.value===v);$('qmMini').textContent=v==='cart'?'Cart based':'Step-by-step'}
+function paintQm(){if(!$('qmOpts'))return;const v=isCart()?'cart':'steps';$('qmNoPh').checked=settings.cartNoPh===true;$('qmDefName').value=settings.cartDefName||'Gold Sales';$('qmOpts').querySelectorAll('input').forEach(i=>i.checked=i.value===v);$('qmMini').textContent=v==='cart'?'Cart based':'Step-by-step'}
 $('setQm').addEventListener('toggle',()=>{if($('setQm').open)paintQm()});
-$('qmSave').onclick=()=>withPerm('users','Needs permission: Users.',()=>{const r=$('qmOpts').querySelector('input:checked');settings.qMode=r&&r.value==='steps'?'steps':'cart';saveSettings();paintQm();applyCartMode();toast(isCart()?'Quote system: Cart based':'Quote system: Step-by-step (original)')},true);
+$('qmSave').onclick=()=>withPerm('users','Needs permission: Users.',()=>{const r=$('qmOpts').querySelector('input:checked');settings.qMode=r&&r.value==='steps'?'steps':'cart';settings.cartNoPh=$('qmNoPh').checked;settings.cartDefName=$('qmDefName').value.trim()||'Gold Sales';saveSettings();paintQm();applyCartMode();toast(isCart()?'Quote system: Cart based':'Quote system: Step-by-step (original)')},true);
 {const _sv=setView;setView=function(v,...a){const r=_sv(v,...a);try{if(isCart()&&v==='quote'){$('viewTitle').textContent='Cart';$('dkTitle').textContent='Cart';$('dkSub').textContent=VIEW_SUB.quote}ctFab()}catch(e){}return r}}
 applyCartMode();
 

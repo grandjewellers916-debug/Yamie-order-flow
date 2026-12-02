@@ -1092,6 +1092,8 @@ export default async (req: Request) => {
         apprOn: s?.apprOn !== false,
         // V1.9.41 which quote system the shop uses: the cart (default) or the original step-by-step quote
         qMode: s?.qMode === "steps" ? "steps" : "cart",
+        // V1.9.45 cart: confirm without a customer number; default customer name
+        cartNoPh: s?.cartNoPh === true, cartDefName: cleanStr(s?.cartDefName ?? "Gold Sales", 40).trim() || "Gold Sales",
         // V1.9.35 customer web link page look, per shop
         cpage: Object.fromEntries(["yamie", "grand"].map((b) => [b, cleanCp(s?.cpage?.[b])])),
         // V1.9.34 each shop's own address for customer web links
