@@ -2672,6 +2672,16 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
 .cdm-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 10px}.cdm-seg button{border:0;background:var(--surface);padding:8px 16px;font:600 14px var(--body);cursor:pointer;color:var(--fg)}.cdm-seg button[aria-pressed=true]{background:#5B3A8C;color:#fff}
 .cdm-in{width:100%;font:600 20px var(--body);padding:10px;border:1px solid var(--line);border-radius:10px;text-align:right}
 .cdm-o{margin:10px 0 0;font-size:14px}.cdm-r{display:flex;flex-direction:column;gap:8px;margin:6px 0 10px}.cdm-r label{display:flex;gap:8px;align-items:center;font-size:14.5px}
+/* V1.9.51 Making helper floating button; rate against a sales return */
+.mk-fab{position:fixed;right:10px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:15;width:52px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;border-radius:50%;border:2px solid #fff;background:#5B3A8C;color:#fff;font:700 9px var(--body);letter-spacing:.2px;box-shadow:0 4px 14px rgba(40,20,70,.32);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;opacity:.94}
+.mk-fab svg{width:20px;height:20px}.mk-fab.drag{opacity:.75;transform:scale(1.08)}
+@media (min-width:900px){.mk-fab{width:auto;height:auto;flex-direction:row;gap:6px;padding:10px 14px 10px 11px;border-radius:999px;font-size:13.5px}}
+.mk-fab[hidden]{display:none}
+body[data-view="quote"] .mk-fab{bottom:calc(170px + env(safe-area-inset-bottom))}
+@media (min-width:900px){.mk-fab{bottom:24px;right:24px}body[data-view="quote"] .mk-fab{bottom:24px}}
+.crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
+.crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
 /* V1.9.47 separate rates */
 #login.login{z-index:70}   /* a manager PIN asked from the Exchange sheet shows above it */
 .xs-rl{display:flex;gap:6px;align-items:center}.xs-rl input{flex:1;min-width:0;background:var(--line,#eee);color:var(--muted)}
@@ -3662,6 +3672,7 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
 
 <script src="ybk.js"></script>
 <script src="parser.js"></script>
+<button type="button" class="mk-fab" id="mkFab" hidden aria-label="Making helper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.6"/><path d="m10 15 5-5"/></svg><span>Making</span></button>
 <script>
 (function(){
 
@@ -9678,7 +9689,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.50',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.51',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -11009,7 +11020,7 @@ function paintExchange(){
       <div class="f w2"><label>Value by</label><span class="xs-seg"><button type="button" data-srm="amt" aria-pressed="${!wt}">Amount</button><button type="button" data-srm="wt" aria-pressed="${wt}">Weight × rate</button></span></div>
       ${wt?`<div class="f"><label>Purity</label><select data-k="purity">${P.concat(PURITIES.filter(p=>p.id===r.purity&&!P.includes(p))).map(p=>`<option value="${p.id}"${p.id===r.purity?' selected':''}>${p.label}</option>`).join('')}</select></div>
       <div class="f"><label>Net wt (g)</label><input class="num" data-k="nw" inputmode="decimal" value="${esc(r.nw||'')}"></div>
-      <div class="f"><label>Rate on purchase day ₹/g${r.rateBy?` <i class="xs-rby">· ${esc(r.rateBy)}</i>`:''}</label>${rateBox('rate',r.rate,rr)}</div>
+      <div class="f"><label>Rate on purchase day ₹/g${r.rateBy?` <i class="xs-rby">· ${esc(r.rateBy)}</i>`:''}</label>${rateBox('rate',r.rate,rr,true)}</div>
       <div class="f"><label>Purchase date</label><input type="date" data-k="pd" value="${esc(r.pd||'')}"></div>`:`<div class="f"><label>Amount ₹</label><input class="num" data-k="amount" inputmode="decimal" value="${esc(r.amount||'')}"></div>`}
       <div class="f"><label>Bill no.</label><input data-k="bill" maxlength="40" value="${esc(r.bill||'')}"></div>
       <div class="f w2"><label>Item reference</label><input data-k="note" maxlength="80" value="${esc(r.note||'')}" placeholder="Label / item"></div>
@@ -11447,27 +11458,31 @@ try{applyCartMode()}catch(e){}
 // ===================== V1.9.47 separate gold rates (manager / admin): this cart, old gold, sales return at the purchase-day rate =====================
 function canRate(){return can('rateEdit')||isAdmin()}
 function rateWho(){const u=adminCreds&&users.find(x=>x.username===adminCreds.username);return (u&&(u.name||u.username))||meName()}
-function rateBox(k,val,ph){const inp=ro=>`<input class="num" data-k="${k}" inputmode="decimal" value="${esc(val||'')}" placeholder="${ph==null?'':ph}"${ro?' readonly tabindex="-1"':''}>`;
-  return canRate()?inp(false):`<span class="xs-rl">${inp(true)}<button type="button" class="xs-rc" data-rc title="Manager or admin">Change</button></span>`}
+function rateBox(k,val,ph,open){const inp=ro=>`<input class="num" data-k="${k}" inputmode="decimal" value="${esc(val||'')}" placeholder="${ph==null?'':ph}"${ro?' readonly tabindex="-1"':''}>`;
+  return canRate()||open?inp(false):`<span class="xs-rl">${inp(true)}<button type="button" class="xs-rc" data-rc title="Manager or admin">Change</button></span>`}
 function srRate(r){const v=num(r.rate);return v>0?v:rateFor(r.purity)}
 function srCalc(r){if(r.mode!=='wt')return;const w=num(r.nw),rt=srRate(r);r.amount=w>0&&rt>0?String(Math.round(w*rt)):''}
 function cartRateDiff(){return SHOWN().map(p=>p.id||p).map(id=>{const o=bill.overrides[id],b=baseRate(id);return o!=null&&!isNaN(o)&&b!=null&&Math.round(o)!==Math.round(b)?{id,o,b}:null}).filter(Boolean)}
-function openCartRates(){
-  const P=SHOWN();
+function openCartRates(sr){
+  const P=SHOWN();sr=sr===true;
   $('modalTitle').textContent='Gold rate for this cart';$('modalTitle').classList.remove('price-pop');
-  $('modalBody').innerHTML=`<p class="note" style="margin-top:0">A separate rate for the items in this cart only. Today's rates stay as they are for everything else. Leave a box empty to use today's rate.</p>
+  const R0=(bill.returns||[]).find(r=>num(r.amount)>0||num(r.nw)>0)||{};
+  $('modalBody').innerHTML=`${sr?`<div class="crt-sr"><b>Against a sales return</b><p class="note" style="margin:2px 0 8px">The customer is returning a piece bought at a different rate, so this sale uses that rate. Fill in the original purchase.</p>
+      <div class="crt-srf"><label>Original bill no.<input id="crtBill" maxlength="40" value="${esc(bill.rateRef&&bill.rateRef.bill||R0.bill||'')}"></label><label>Purchase date<input type="date" id="crtPd" max="${dayKey(Date.now())}" value="${esc(bill.rateRef&&bill.rateRef.pd||R0.pd||'')}"></label></div></div>`:''}
+    <p class="note" style="margin-top:0">A separate rate for the items in this cart only. Today's rates stay as they are for everything else. Leave a box empty to use today's rate.</p>
     <div class="crt">${P.map(p=>{const b=baseRate(p.id),o=bill.overrides[p.id];return `<label class="crt-r"><b>${esc(p.label)}</b><small>Today ${b==null?'—':inr(b)}</small><input class="num" data-p="${p.id}" inputmode="decimal" value="${o!=null&&Math.round(o)!==Math.round(b)?o:''}" placeholder="${b==null?'':b}"></label>`}).join('')}</div>
     ${bill.rateBy?`<p class="note">Last changed by ${esc(bill.rateBy)}${bill.rateAt?' · '+new Date(bill.rateAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}</p>`:''}`;
   const a=$('modalActs');a.innerHTML='';const mk=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=f;a.appendChild(b)};
   mk('Save rate','primary',()=>{const ov={};let bad=false;
     $('modalBody').querySelectorAll('[data-p]').forEach(i=>{const v=num(i.value);if(!i.value.trim())return;if(!(v>0)){bad=true;return}if(Math.round(v)!==Math.round(baseRate(i.dataset.p)))ov[i.dataset.p]=v});
     if(bad){toast('Check the rate',null,true);return}
-    bill.overrides=ov;if(Object.keys(ov).length){bill.rateBy=rateWho();bill.rateAt=Date.now()}else{delete bill.rateBy;delete bill.rateAt}
+    let ref=null;if(sr&&Object.keys(ov).length){ref={bill:$('crtBill').value.trim(),pd:$('crtPd').value};if(!ref.bill||!ref.pd){toast('Enter the original bill no. and purchase date',null,true);return}}
+    bill.overrides=ov;if(Object.keys(ov).length){bill.rateBy=sr?staffName():rateWho();bill.rateAt=Date.now();if(sr){bill.rateWhy='sr';bill.rateRef=ref}else{delete bill.rateWhy;delete bill.rateRef}}else{delete bill.rateBy;delete bill.rateAt;delete bill.rateWhy;delete bill.rateRef}
     closeModal();saveBill();renderBill();toast(Object.keys(ov).length?'Separate rate set for this cart':"This cart uses today's rates")});
-  mk("Use today's rates",'ghost',()=>{bill.overrides={};delete bill.rateBy;delete bill.rateAt;closeModal();saveBill();renderBill();toast("This cart uses today's rates")});
+  mk("Use today's rates",'ghost',()=>{bill.overrides={};delete bill.rateBy;delete bill.rateAt;delete bill.rateWhy;delete bill.rateRef;closeModal();saveBill();renderBill();toast("This cart uses today's rates")});
   mk('Cancel','ghost',closeModal);$('modal').hidden=false;
   setTimeout(()=>{const i=$('modalBody').querySelector('[data-p]');if(i)i.focus()},60)}
-$('ctRate').onclick=()=>{if(ctLocked()||isClosed())return;withPerm('rateEdit','A separate gold rate needs a manager or admin. Enter the PIN.',openCartRates)};
+$('ctRate').onclick=()=>{if(ctLocked()||isClosed())return;if(!canRate()&&cartHasSR()){openCartRates(true);return}withPerm('rateEdit','A separate gold rate needs a manager or admin. Enter the PIN. (Any staff can set it when the cart has a sales return — add it under Exchange first.)',openCartRates)};
 {const _pc=paintCart;paintCart=function(){const r=_pc.apply(this,arguments);try{
   const lk=ctLocked()||isClosed(),d=lk?[]:cartRateDiff(),b=$('ctRate'),n=$('ctRnote');
   b.hidden=lk;b.textContent=d.length?'Rates ✎':'Rates';b.classList.toggle('on',d.length>0);
@@ -11552,6 +11567,29 @@ function ctRoundOpen(){if(ctLocked()||isClosed())return;withPerm('round','Needs 
     else{bill.roundMan='';bill.round=m!=='none'}
     bill.roundBy=staffName();closeModal();saveBill();renderBill();toast('Round off set')});
   mk('Cancel','ghost',closeModal);$('modal').hidden=false})}
+
+// ===================== V1.9.51 Making helper button; any staff may set the rate against a sales return =====================
+function cartHasSR(){return !!bill.srOn&&(bill.returns||[]).some(r=>num(r.amount)>0||num(r.nw)>0)}
+// tap opens the Making guide; drag it anywhere out of the way (remembered on this phone)
+{const b=$('mkFab');let sx=0,sy=0,ox=0,oy=0,moved=false,on=false;
+  const put=(x,y)=>{const W=innerWidth,H=innerHeight,w=b.offsetWidth,h=b.offsetHeight;x=Math.max(4,Math.min(W-w-4,x));y=Math.max(60,Math.min(H-h-70,y));b.style.left=x+'px';b.style.top=y+'px';b.style.right='auto';b.style.bottom='auto';return [x,y]};
+  try{const p=JSON.parse(localStorage.getItem('ypc_mkfab')||'null');if(p&&!DESK.matches)setTimeout(()=>put(p[0]*innerWidth,p[1]*innerHeight),0)}catch(e){}
+  b.addEventListener('pointerdown',e=>{on=true;moved=false;sx=e.clientX;sy=e.clientY;const r=b.getBoundingClientRect();ox=r.left;oy=r.top;try{b.setPointerCapture(e.pointerId)}catch(_){}});
+  b.addEventListener('pointermove',e=>{if(!on)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(!moved&&Math.hypot(dx,dy)<8)return;moved=true;b.classList.add('drag');put(ox+dx,oy+dy)});
+  b.addEventListener('pointerup',()=>{on=false;b.classList.remove('drag');if(moved){const r=b.getBoundingClientRect();try{localStorage.setItem('ypc_mkfab',JSON.stringify([r.left/innerWidth,r.top/innerHeight]))}catch(e){}}});
+  b.addEventListener('click',e=>{if(moved){e.preventDefault();moved=false;return}openMkGuide()})}
+function mkFab(){const v=document.body.dataset.view,m=$('modal'),x=$('xsWrap');
+  const vis=e=>!!e&&!e.hidden&&getComputedStyle(e).display!=='none';
+  const h=!['home','dash','quote','search'].includes(v)||vis(m)||vis(x)||vis($('login'));if($('mkFab').hidden!==h)$('mkFab').hidden=h}
+{const _sv=setView;setView=function(){const r=_sv.apply(this,arguments);try{mkFab()}catch(e){}return r}}
+{let q=0;const mo=new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;try{mkFab()}catch(e){}})});['modal','xsWrap','login'].forEach(id=>{const e=$(id);if(e)mo.observe(e,{attributes:true,attributeFilter:['hidden']})})}
+setTimeout(mkFab,300);
+{const _pc=paintCart;paintCart=function(){const r=_pc.apply(this,arguments);try{
+  const n=$('ctRnote');if(bill.rateWhy==='sr'&&!bill.saleDay&&n&&!n.hidden){const f=bill.rateRef||{};
+    n.insertAdjacentHTML('beforeend',`<span class="ct-srn"> · against sales return${f.bill?' · bill '+esc(f.bill):''}${f.pd?' · bought '+esc(new Date(f.pd+'T12:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})):''}</span>${cartHasSR()?'':' <b style="color:#A02B2B">· the sales return is no longer on the cart</b>'}`)}
+  if(!canRate()&&cartHasSR()&&!(ctLocked()||isClosed()))$('ctRate').hidden=false;
+}catch(e){console.error(e)}return r}}
+{const _cc=confirmCart;confirmCart=function(){if(bill.rateWhy==='sr'&&Object.keys(bill.overrides||{}).length&&!cartHasSR()&&!canRate()){toast('The separate rate was set for a sales return. Add the sales return back under Exchange, or use today\'s rates.',null,true);return}return _cc.apply(this,arguments)}}
 })();
 </script>
 </body>
