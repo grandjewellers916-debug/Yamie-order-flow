@@ -599,7 +599,7 @@ export default async (req: Request) => {
       }
       if (prev?.flow === "cart" && prev.status === "closed" && prev.sales === "closed" && !(q.status === "open" && (q.reopenedAt || 0) > (prev.closedAt || 0))) {
         // a closed cart sale only changes through reopening or the daily audit
-        if (JSON.stringify({ ...q, updated: 0, audit: 0 }) !== JSON.stringify({ ...prev, updated: 0, audit: 0 })) return json(req, { v: meta.quotes, quote: prev, conflict: true })
+        if (JSON.stringify({ ...q, updated: 0, audit: 0, pushed: 0 }) !== JSON.stringify({ ...prev, updated: 0, audit: 0, pushed: 0 })) return json(req, { v: meta.quotes, quote: prev, conflict: true })
       }
       // V1.9.41 a cart gets its finalised quotation number when the customer confirms it
       if ((q.status === "closed" || q.appr?.state === "approved" || (q.flow === "cart" && q.sales === "awaiting")) && !/^(QT|ON|SW)-/.test(q.no)) {
@@ -691,7 +691,7 @@ export default async (req: Request) => {
       return json(req, { error: "busy" }, 409)
     }
 
-    const OP_PERM: Record<string, string> = { addrdel: "addrDel", courierset: "courierSet", imgmany: "images", plists: "plists", coins: "coins", coindel: "coinSet", coinset: "coinSet", unsell: "stock", release: "approve", img: "images", quotedel: "delQuote", stock: "stock", stockdel: "stockdel", ratelog: "rates", pubrates: "rates", stockrow: "stockEdit", stocksold: "closeSale", pname: "images", pattr: "images" }
+    const OP_PERM: Record<string, string> = { audit: "audit", addrdel: "addrDel", courierset: "courierSet", imgmany: "images", plists: "plists", coins: "coins", coindel: "coinSet", coinset: "coinSet", unsell: "stock", release: "approve", img: "images", quotedel: "delQuote", stock: "stock", stockdel: "stockdel", ratelog: "rates", pubrates: "rates", stockrow: "stockEdit", stocksold: "closeSale", pname: "images", pattr: "images" }
     const role = await callerRole()
     if (op === "settings") { if (!role || ![...SETTINGS_PERMS, "theme", "footer", "apprSet", "promos", "rules"].some((p) => roleHas(role, p))) return json(req, { error: "bad_pin" }, 403) }
     else if (op === "cpbg") { if (!role || !["theme", "users", "footer"].some((p) => roleHas(role, p))) return json(req, { error: "bad_pin" }, 403) }
@@ -700,6 +700,24 @@ export default async (req: Request) => {
     else if (op === "pname") { if (!(await permOk("images")) && !(await permOk("stockEdit")) && !(await permOk("stockAdd")) && !(await permOk("stockBulk"))) return json(req, { error: "bad_pin" }, 403) }
     else if (op === "stockrow") { if (!(await permOk("stockEdit")) && !(await permOk("stockAdd")) && !(await permOk("stockBulk"))) return json(req, { error: "bad_pin" }, 403) }
     else if (!(await permOk(OP_PERM[op] || "users"))) return json(req, { error: "bad_pin" }, 403)
+
+    if (op === "audit") {
+      // V1.9.42 end-of-day audit of a closed cart sale: only the audit part of the quote changes; every decision is kept
+      const id = cleanStr(body?.id, 24), list: any[] = ((await st.get("quotes", { type: "json" })) as any[]) || []
+      const q = list.find((x) => x.id === id)
+      if (!q || q.status !== "closed") return json(req, { error: "not_closed" }, 400)
+      const state = ["verified", "discrepancy", "deferred", "pending"].includes(body?.state) ? body.state : ""
+      const remarks = cleanStr(body?.remarks, 300).trim(), inv = cleanNum(body?.invAmt)
+      if (!state) return json(req, { error: "bad_state" }, 400)
+      if ((state === "discrepancy" || state === "deferred") && !remarks) return json(req, { error: "need_remarks" }, 400)
+      const un = (req.headers.get("x-user") || "").toLowerCase(), au = users.find((u) => String(u.username || "").toLowerCase() === un)
+      const entry = { state, by: au?.name || au?.username || un || "admin", byId: au?.id || "", at: Date.now(), remarks, invAmt: Number.isFinite(inv) && inv > 0 ? inv : 0 }
+      q.audit = { ...(q.audit || {}), ...entry, hist: [...((q.audit && Array.isArray(q.audit.hist)) ? q.audit.hist : []), entry].slice(-40) }
+      q.updated = Date.now()
+      await st.setJSON("quotes", list.sort((a, b) => (b.updated || 0) - (a.updated || 0)))
+      meta.quotes = Date.now(); await saveMeta()
+      return json(req, { v: meta.quotes, quote: q })
+    }
 
     if (op === "img") {
       // act: add (next free slot) · set (replace photo i) · del (remove photo i, later ones move up) · main (photo i becomes photo 1) · none = old apps (set photo 1, or remove all)

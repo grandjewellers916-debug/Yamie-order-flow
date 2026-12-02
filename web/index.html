@@ -2616,6 +2616,22 @@ body.cartm .ct-fab.on{display:flex}
 .qm-opt{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;margin-top:8px}
 .qm-opt input{margin-top:4px}.qm-opt b{display:block}.qm-opt small{color:var(--muted)}
 .qm-opt:has(input:checked){border-color:#5B3A8C;background:#F7F2FC}
+/* V1.9.42 reports: sales / cart / daily audit */
+.rp-modes{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 12px}
+.rp-modes button{border:0;background:var(--surface);padding:8px 18px;font:600 14px var(--body);cursor:pointer;color:var(--fg)}
+.rp-modes button[aria-pressed="true"]{background:#5B3A8C;color:#fff}
+.aud-fr{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}.aud-fr input,.aud-fr select{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:4px 10px;font:14px var(--body);background:var(--surface);color:var(--fg)}
+.aud-c{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;background:var(--surface)}
+.aud-h{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.aud-h small{color:var(--muted)}
+.aud-st{border:1.5px solid;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.aud-c details{margin-top:8px}.aud-c summary{cursor:pointer;color:#5B3A8C;font-weight:600;font-size:14px}
+.aud-t td:nth-child(2),.aud-t td:nth-child(3){font-family:var(--mono,monospace)}
+.aud-hist{margin:4px 0;padding-left:18px;font-size:13px}
+.aud-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.aud-f input{min-height:38px;border:1px solid var(--line);border-radius:10px;padding:4px 10px;font:14px var(--body);background:var(--bg,#fff);color:var(--fg)}
+.aud-f input[data-inv]{width:190px;font-family:var(--mono,monospace)}.aud-f input[data-rem]{flex:1 1 220px}
+.aud-diff{font-size:13px;font-weight:600}.aud-diff.ok{color:#1C5E36}.aud-diff.bad{color:#A02B2B}
+.aud-b{display:flex;gap:6px;flex-wrap:wrap}
 </style>
 <script src="brand-id.js"></script>
 <script src="brand.js"></script>
@@ -3115,10 +3131,13 @@ body.cartm .ct-fab.on{display:flex}
   </details>
   <details class="card datacard setcard" id="setReports" data-pane="settings" data-perm="reports">
     <summary><span class="dc-t">Reports</span><span class="dc-s">Quotes · sales</span><span class="dc-chev" aria-hidden="true">▾</span></summary>
+      <div class="rp-modes" id="rpModes" role="group" aria-label="Report"></div>
       <div class="rp-f"><select id="rpRange" aria-label="Period"><option value="today">Today</option><option value="7">Last 7 days</option><option value="month" selected>This month</option><option value="lastmonth">Last month</option><option value="all">All time</option><option value="custom">Custom…</option></select>
         <select id="rpType" aria-label="Sale type"><option value="">All sale types</option><option value="store">Store walk-in</option><option value="online">Online enquiry</option></select><button class="btn sm rp-cust" type="button" id="rpCust">Customise</button></div>
       <div class="rp-f" id="rpCustom" hidden><input type="date" id="rpFrom" aria-label="From"><input type="date" id="rpTo" aria-label="To"></div>
       <div id="rpOut"></div>
+      <div id="rpCart" hidden></div>
+      <div id="rpAudit" hidden><div class="aud-fr"><input type="date" id="audDay" aria-label="Day"><select id="audF" aria-label="Show"><option value="pending">To audit (pending, deferred)</option><option value="all">All closed sales</option><option value="verified">Verified</option><option value="discrepancy">Discrepancy found</option><option value="deferred">Deferred</option></select></div><p class="note" id="audSum"></p><div id="audList"></div></div>
       <div class="rs-acts" style="margin-top:8px"><button class="btn" type="button" id="rpRefresh">Refresh</button><button class="btn primary" type="button" id="rpXlsx">Export Excel</button></div>
   </details>
   <details class="card datacard setcard" id="setExport" data-pane="settings" data-perm="export">
@@ -9387,7 +9406,7 @@ $('rpCust').onclick=()=>{
   mk('Show these','primary',()=>{h=[...$('modalBody').querySelectorAll('[data-k]')].filter(c=>!c.checked).map(c=>c.dataset.k);store.set('rpHide',h);closeModal();buildReport()});
   mk('Show all','ghost',()=>{$('modalBody').querySelectorAll('[data-k]').forEach(c=>c.checked=true)});mk('Cancel','ghost',closeModal);$('modal').hidden=false};
 ['rpRange','rpType','rpFrom','rpTo'].forEach(id=>$(id).addEventListener('change',buildReport));
-$('rpRefresh').onclick=async()=>{await pullQuotes();buildReport();toast('Report updated')};
+$('rpRefresh').onclick=async()=>{await pullQuotes();buildReport();toast(rpMode==='audit'?'Audit list updated':'Report updated')};
 $('setReports').addEventListener('toggle',()=>{if($('setReports').open)withPerm('reports','Needs permission: Reports.',buildReport)});
 $('rpXlsx').onclick=()=>withPerm('reports','Needs permission: Reports.',async()=>{
   if(!rpData)buildReport();const d=rpData;
@@ -9582,7 +9601,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.41',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.42',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -10070,7 +10089,7 @@ let adminUntil=0; // admin override on a staff login (15 minutes)
 const PERM_LIST=[
 ['stockdel','Delete sold tags from stock'],['suppliers','Edit the supplier list'],['rates',"Set day's rates"],
   ['mkEdit','Update making on the price card'],['mkDisc','Making after discount on quotes'],
-  ['closeSale','Close sale (invoice no.)'],['cancelQuote','Cancel quote (enquiry)'],['reopen','Reopen sold / cancelled quotes'],
+  ['closeSale','Close sale (invoice no.)'],['audit','Daily audit · verify closed sales'],['cancelQuote','Cancel quote (enquiry)'],['reopen','Reopen sold / cancelled quotes'],
   ['delQuote','Delete quotes'],['images','Add product photos'],['imgDel','Delete / replace product photos'],['imgBulk','Bulk upload photos'],['stockList','Stock list in Search (phone app)'],['addDisc','Additional discount (flat)'],['round','Round final amounts to the nearest ₹50'],['stockEdit','Edit stock items · making, FVA, label details'],['stockAdd','Add new items to stock'],['stockBulk','Bulk update stock items'],['reports','Reports'],['fva','Fair Value price'],['share','Share quotes on WhatsApp'],['pdHidden','See hidden details (NLC, FVA…)'],['approve','Approve quotes · set discount'],['leads','Share WhatsApp leads'],['webApp','Use the web version (browser on a computer / phone)'],['shopTab','Shop tab: see and share website / catalogue links'],['webLinks','Add / change shop links'],['qPrint','Print quote (A4 · network printer)'],['shareStatus','WhatsApp status card'],['quotesList','All quotations tab'],['qsCust','Quote step: Customer details'],['qsSale','Quote step: Sale type'],['qsItems','Quote step: Items'],['qsUrd','Quote step: URD & buy-back'],['qsSr','Quote step: Sales return'],['qsAdv','Quote step: Advance'],['qsSum','Quote step: Summary'],['qsClose','Quote step: Close sale'],['qsWa','Quote step: WhatsApp share'],['search','Search page · find items'],['stFilters','Search filters (item, design, colour…)'],['stRanges','Range search (weight, price, fair value…)'],['stSelect','Select items in Search'],['stExport','Export Search to Excel'],['stReport','Product details report (cards · share / print)'],['shareItems','Share items on WhatsApp (picture cards)'],['shareAllPh','Send all photos of an item'],['sharePdf','Items as PDF'],['shareUser','Send items to another user'],['shareFv','Share fair value & savings'],['shareCost','Share making, NLC & supplier'],
   ['textSize','Text size'],['imgShow','Product image show / hide'],['ratesShown','Rates shown'],['charges','Charges · GST · HUID'],
   ['plists','Product property lists · collection, design, shapes, colours'],['coins','Gold coin prices · enter and save'],['coinSet','Gold coins · margin & disclaimers'],
@@ -10079,7 +10098,7 @@ const PERM_LIST=[
 const SET_PERMS=['plists','coinSet','suppliers','theme','footer','apprSet','export','promos','rules','reports','stock','stockdel','textSize','imgShow','ratesShown','charges','mkHelper','itemCodes','pdRows','sync','roles','users'];
 const STOCK_PERMS=['stockEdit','stockAdd','stockBulk','stockdel'];const PHOTO_PERMS=['images','imgDel','imgBulk'];
 // V1.8.6 functions grouped for the role editor
-const PERM_GROUPS=[['Access',['webApp']],['Quote page',['qPrint','quotesList','qsCust','qsSale','qsItems','qsUrd','qsSr','qsAdv','qsSum','qsClose','qsWa']],['Prices & making',['rates','mkEdit','mkDisc','addDisc','round','fva','pdHidden']],['Quotes',['closeSale','cancelQuote','reopen','delQuote','approve','share']],
+const PERM_GROUPS=[['Access',['webApp']],['Quote page',['qPrint','quotesList','qsCust','qsSale','qsItems','qsUrd','qsSr','qsAdv','qsSum','qsClose','qsWa']],['Prices & making',['rates','mkEdit','mkDisc','addDisc','round','fva','pdHidden']],['Quotes',['closeSale','cancelQuote','reopen','delQuote','approve','share','audit']],
   ['Search',['search','stFilters','stRanges','stSelect','stExport','stReport','stockList']],['WhatsApp & sharing',['shareStatus','shareItems','shareAllPh','sharePdf','shareUser','shareFv','shareCost','leads']],
   ['Stock database',['stockEdit','stockAdd','stockBulk','stockdel','suppliers','plists']],['Product photos & details',['images','imgDel','imgBulk']],['Shop links',['shopTab','webLinks']],['Gold coins',['coins','coinSet']],['Courier labels',['courier','addrDel','courierSet']],['Reports',['reports']],
   ['Settings',['textSize','imgShow','ratesShown','charges','mkHelper','itemCodes','pdRows','sync','roles','users']]];
@@ -10984,6 +11003,120 @@ $('setQm').addEventListener('toggle',()=>{if($('setQm').open)paintQm()});
 $('qmSave').onclick=()=>withPerm('users','Needs permission: Users.',()=>{const r=$('qmOpts').querySelector('input:checked');settings.qMode=r&&r.value==='steps'?'steps':'cart';saveSettings();paintQm();applyCartMode();toast(isCart()?'Quote system: Cart based':'Quote system: Step-by-step (original)')},true);
 {const _sv=setView;setView=function(v,...a){const r=_sv(v,...a);try{if(isCart()&&v==='quote'){$('viewTitle').textContent='Cart';$('dkTitle').textContent='Cart';$('dkSub').textContent=VIEW_SUB.quote}ctFab()}catch(e){}return r}}
 applyCartMode();
+
+// ===================== V1.9.42 CART REPORTS + DAILY AUDIT =====================
+// Reports page has three parts: Sales (the original report), Cart (walk-in carts only) and Daily audit.
+// Online enquiries stay out of the cart numbers (carts are store walk-ins only).
+let rpMode=store.get('rpMode','sales');
+const AUD_ST={pending:['Verification pending','#8A5A12'],verified:['Verified','#1C5E36'],discrepancy:['Discrepancy found','#A02B2B'],deferred:['Deferred','#4B2A6B']};
+function rpModePaint(){
+  const can_a=can('audit');if(rpMode==='audit'&&!can_a)rpMode='sales';
+  $('rpModes').innerHTML=[['sales','Sales'],['cart','Cart'],...(can_a?[['audit','Daily audit']]:[])].map(([k,l])=>`<button type="button" data-rm="${k}" aria-pressed="${rpMode===k}">${l}</button>`).join('');
+  $('rpModes').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{rpMode=b.dataset.rm;store.set('rpMode',rpMode);rpModePaint()});
+  const sales=rpMode==='sales';
+  ['rpOut','rpCust','rpType'].forEach(id=>$(id).hidden=!sales);$('rpXlsx').hidden=rpMode==='audit';
+  $('rpCart').hidden=rpMode!=='cart';$('rpAudit').hidden=rpMode!=='audit';
+  document.querySelectorAll('#setReports .rp-f').forEach(f=>{if(f.id!=='rpCustom')f.hidden=rpMode==='audit'});$('rpCustom').hidden=rpMode==='audit'||$('rpRange').value!=='custom';
+  if(rpMode==='cart')buildCartReport();else if(rpMode==='audit')buildAudit();else buildReport();
+}
+const cartQs=()=>quotes.filter(q=>q.flow==='cart'&&q.items&&q.items.length&&canSeeQuote(q));
+function qMoney(q){const b0=bill;try{bill=fixBill(clone(q));const m=cartMoney();return m||{}}catch(e){return {}}finally{bill=b0}}
+let crData=null;
+function buildCartReport(){
+  if(rpMode!=='cart')return;
+  const [a,b]=rpRange(),inR=t=>t>=a&&t<=b,all=cartQs();
+  const made=all.filter(q=>inR(q.cartAt||q.started||0));
+  const st=k=>q=>(q.sales||'cart')===k;
+  const active=all.filter(q=>q.status==='open'&&(st('cart')(q)||st('held')(q)));
+  const awaiting=all.filter(q=>st('awaiting')(q));
+  const fin=all.filter(q=>q.confirmedAt&&inR(q.confirmedAt));
+  const closed=all.filter(q=>st('closed')(q)&&inR(q.closedAt||0)),nc=all.filter(q=>st('notclosed')(q)&&inR((q.nc&&q.nc.at)||q.cancelledAt||0));
+  const M=new Map(all.map(q=>[q.id,qMoney(q)]));const mv=(q,k)=>Math.round(((q.snap&&q.sales!=='cart'&&q.sales!=='held')?q.snap[k]:(M.get(q.id)||{})[k])||0);
+  const sum=(arr,k)=>arr.reduce((x,q)=>x+mv(q,k),0);
+  const reasons=CT_NC.map(([k,l])=>[l,nc.filter(q=>(q.nc&&q.nc.code)===k).length]);
+  const decided=closed.length+nc.length,conv=decided?Math.round(closed.length/decided*100):0;
+  const rng=[];made.concat(closed).forEach(q=>q.items.forEach(t=>{if(t.rng)rng.push([q,t])}));const rngU=[...new Map(rng.map(x=>[x[0].id+x[1].id,x])).values()];
+  const urd=[];closed.concat(awaiting).forEach(q=>q.oldGold.forEach(o=>urd.push([q,o])));
+  const adj=[];closed.concat(awaiting).forEach(q=>{q.returns.forEach(r=>{if(num(r.amount)>0)adj.push([q,'Sales return',r.bill||'',r.note||'',num(r.amount)])});(q.advances||[]).forEach(v=>{if(num(v.amount)>0)adj.push([q,'Advance',v.mode||'',v.note||'',num(v.amount)])})});
+  const aud=k=>closed.filter(q=>((q.audit||{}).state||'pending')===k).length;
+  const D=d=>d?new Date(d).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'—';
+  const nm=q=>esc(q.cust&&q.cust.name||'—');
+  const T=(h,head,rows)=>`<div class="rp-h">${h}</div>${rows.length?`<table class="rp-t"><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.join('')}</table>`:'<p class="note">None.</p>'}`;
+  crData={made,active,awaiting,fin,closed,nc,reasons,rngU,urd,adj,mv,a,b};
+  $('rpCart').innerHTML=`<div class="rp-k" style="--rpn:6">
+      <div><small>Carts started</small><b>${made.length}</b><small>active / held now ${active.length}</small></div>
+      <div><small>Quotations finalised</small><b>${fin.length}</b><small>awaiting invoice now ${awaiting.length}</small></div>
+      <div class="hl"><small>Closed sales</small><b>${inr(sum(closed,'fair'))}</b><small>${closed.length} sale${closed.length===1?'':'s'}</small></div>
+      <div><small>Sale not closed</small><b>${nc.length}</b><small>${reasons.filter(r=>r[1]).map(r=>`${r[0]} ${r[1]}`).join(' · ')||'—'}</small></div>
+      <div><small>Walk-in conversion</small><b>${conv}%</b><small>closed of decided carts</small></div>
+      <div><small>Audit</small><b>${aud('pending')} pending</b><small>verified ${aud('verified')} · discrepancy ${aud('discrepancy')} · deferred ${aud('deferred')}</small></div></div>
+    <div class="rp-k" style="--rpn:3"><div><small>Label value (closed)</small><b>${inr(sum(closed,'label'))}</b></div><div><small>Fair value (closed)</small><b>${inr(sum(closed,'fair'))}</b></div><div><small>Savings given (closed)</small><b>${inr(sum(closed,'save'))}</b></div></div>
+    ${T('Active &amp; held carts',['Cart','Status','Staff','Started','Items','Value'],active.map(q=>`<tr><td>${esc(q.cart||'')}</td><td>${q.sales==='held'?'Held':'Active'}</td><td>${esc(q.cartBy||q.by||'')}</td><td>${D(q.cartAt||q.started)}</td><td>${q.items.length}</td><td>${inr(mv(q,'fair'))}</td></tr>`))}
+    ${T('Quotations awaiting ACME invoice',['Quotation','Cart','Customer','Confirmed','By','Amount to pay'],awaiting.map(q=>`<tr><td>${esc(q.no||'…')}</td><td>${esc(q.cart||'')}</td><td>${nm(q)}</td><td>${D(q.confirmedAt)}</td><td>${esc(q.confirmedBy||'')}</td><td>${inr(mv(q,'pay'))}</td></tr>`))}
+    ${T('Closed sales',['Quotation','Cart','Invoice','Customer','Closed','Label','Fair value','Savings','To pay','Audit'],closed.map(q=>`<tr><td>${esc(q.no||'')}</td><td>${esc(q.cart||'')}</td><td>${esc(q.invoice||'')}</td><td>${nm(q)}</td><td>${D(q.closedAt)} · ${esc(q.closedBy||'')}</td><td>${inr(mv(q,'label'))}</td><td>${inr(mv(q,'fair'))}</td><td>${inr(mv(q,'save'))}</td><td>${inr(mv(q,'pay'))}</td><td>${esc(AUD_ST[(q.audit||{}).state||'pending'][0])}</td></tr>`))}
+    ${T('Sales not closed',['Cart','Reason','Staff','When','Value'],nc.map(q=>`<tr><td>${esc(q.cart||'')}</td><td>${esc((q.nc&&q.nc.text)||q.cancelReason||'')}</td><td>${esc((q.nc&&q.nc.by)||q.cartBy||'')}</td><td>${D((q.nc&&q.nc.at)||q.cancelledAt)}</td><td>${inr(mv(q,'fair'))}</td></tr>`))}
+    ${T('RNG / alter weight',['Cart / quotation','Label','Alteration','Gross','Net'],rngU.map(([q,t])=>`<tr><td>${esc(q.no||q.cart||'')}</td><td>${esc(keyOf(t.sku))}</td><td>${esc(rngText(t))}</td><td>${fmtW(num(t.rng.orig&&t.rng.orig.gw))} → ${fmtW(num(t.gw))} g</td><td>${fmtW(num(t.rng.orig&&t.rng.orig.nw))} → ${fmtW(num(t.nw))} g</td></tr>`))}
+    ${T('Old gold &amp; buy-back',['Quotation','Kind','Detail','Deduction','Net','Rate','Value'],urd.map(([q,o])=>{const v=oldValue(o),c=o.kind==='stone'?{}:urdCalc(o);return `<tr><td>${esc(q.no||q.cart||'')}</td><td>${o.kind==='stone'?esc(o.name||'Buy-back'):'URD '+esc(PLABEL[o.purity]||'')}</td><td>${o.kind==='stone'?fmtN(num(o.ct))+' ct':(o.gw?fmtW(num(o.gw))+' g gross':'')}${o.desc?' · '+esc(o.desc):''}</td><td>${o.kind==='stone'?'—':c.dw!=null?fmtW(c.dw)+' g'+(o.dm==='wt'?'':` (${fmtN(num(o.dv)||0)}%)`):'—'}</td><td>${o.kind==='stone'?'—':fmtW(num(o.wt))+' g'}</td><td>${inr(num(o.rate)||oldRate(o)||0)}</td><td>${isNaN(v)?'—':inr(v)}</td></tr>`}))}
+    ${T('Sales returns &amp; advances',['Quotation','Kind','Bill / paid by','Reference','Amount'],adj.map(([q,k,b1,n1,v])=>`<tr><td>${esc(q.no||q.cart||'')}</td><td>${k}</td><td>${esc(b1)}</td><td>${esc(n1)}</td><td>${inr(v)}</td></tr>`))}
+    <p class="note">Cart sales only (store walk-ins). Online enquiries are in the Sales report. ${seesAll()?'All users’ carts on this phone.':'Your carts only.'} Refresh for the latest.</p>`;
+}
+// --- Daily audit ---
+function audDay(){return $('audDay').value||new Date(Date.now()+5.5*36e5).toISOString().slice(0,10)}
+function buildAudit(){
+  if(rpMode!=='audit')return;
+  if(!$('audDay').value)$('audDay').value=audDay();
+  const d=audDay(),a=new Date(d+'T00:00:00+05:30').getTime(),b=a+864e5-1,f=$('audF').value;
+  const all=cartQs().filter(q=>q.status==='closed'&&(q.sales==='closed'));
+  const day=all.filter(q=>(q.closedAt||0)>=a&&(q.closedAt||0)<=b);
+  const older=f==='pending'?all.filter(q=>(q.closedAt||0)<a&&((q.audit||{}).state||'pending')!=='verified'):[];
+  const L=day.concat(older).filter(q=>!f||f==='all'||((q.audit||{}).state||'pending')===f||(f==='pending'&&((q.audit||{}).state||'pending')==='deferred'));
+  const cnt=k=>day.filter(q=>((q.audit||{}).state||'pending')===k).length;
+  $('audSum').innerHTML=`<b>${day.length}</b> closed sale${day.length===1?'':'s'} on ${new Date(a).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})} · pending ${cnt('pending')} · verified ${cnt('verified')} · discrepancy ${cnt('discrepancy')} · deferred ${cnt('deferred')}${older.length?` · <b>${older.length}</b> from earlier days still open`:''}`;
+  $('audList').innerHTML=L.length?L.map(q=>{const m=qMoney(q),s=q.snap||{},au=q.audit||{},st=AUD_ST[au.state||'pending'];
+    const row=(l,x,y)=>`<tr><td>${l}</td><td>${x}</td><td>${y}</td></tr>`,R=v=>v==null||v===''?'—':inr(v);
+    const items=q.items.map(t=>{const p=priceTag(t),G=1+gstPct()/100,sn=(s.items||[]).find(z=>z.sku===keyOf(t.sku))||{};return `<tr><td>${esc(keyOf(t.sku))}</td><td>${fmtW(num(sn.gw||t.gw))}${t.rng?` → ${fmtW(num(t.gw))}`:''} g</td><td>${R(sn.label)}</td><td>${R(sn.price)}</td><td>${t.rng?esc(rngText(t)):'—'}${t.qMk&&t.qMk.fva?' · Fair value':''}${t.fvaX?' · Special FVA':''}</td></tr>`}).join('');
+    return `<div class="aud-c" data-q="${esc(q.id)}">
+      <div class="aud-h"><div><b>${esc(q.no||'')}</b> · cart ${esc(q.cart||'')} · ${esc(BRAND.erp||'ACME')} <b>${esc(q.invoice||'')}</b><br><small>${esc(q.cust&&q.cust.name||'')} ${esc(q.cust&&q.cust.phone||'')} · closed ${new Date(q.closedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} by ${esc(q.closedBy||'')} · confirmed by ${esc(q.confirmedBy||q.cartBy||'')}</small></div><span class="aud-st" style="color:${st[1]};border-color:${st[1]}">${st[0]}</span></div>
+      <details><summary>Compare quotation and settlement</summary>
+        <table class="rp-t"><tr><th>Label</th><th>Weight</th><th>Label price</th><th>Price</th><th>Alteration / discount</th></tr>${items}</table>
+        <table class="rp-t aud-t"><tr><th></th><th>Quotation (confirmed)</th><th>Now</th></tr>
+          ${row('Label total',R(s.label),R(m.label))}${row('Fair value (incl. GST)',R(s.fair),R(m.fair))}${row('Savings',R(s.save),R(m.save))}
+          ${row('URD · old gold',R(s.old),R(m.s&&m.s.old))}${row('Buy-back',R(s.bb),R(m.s&&m.s.bb))}${row('Sales return',R(s.ret),R(m.s&&m.s.ret))}${row('Advance',R(s.adv),R(m.s&&m.s.adv))}
+          ${row('<b>Final settlement</b>',`<b>${R(s.pay)}</b>`,`<b>${R(m.pay)}</b>`)}</table>
+        ${(au.hist||[]).length?`<div class="rp-h">History</div><ul class="aud-hist">${au.hist.map(h=>`<li><b>${esc((AUD_ST[h.state]||[h.state])[0])}</b> · ${esc(h.by||'')} · ${new Date(h.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}${h.invAmt?` · invoice ${inr(h.invAmt)}`:''}${h.remarks?` · ${esc(h.remarks)}`:''}</li>`).join('')}</ul>`:''}
+      </details>
+      <div class="aud-f"><input class="num" data-inv inputmode="decimal" placeholder="${esc(BRAND.erp||'ACME')} invoice amount ₹" value="${esc(au.invAmt||'')}" aria-label="Invoice amount"><span class="aud-diff" data-diff></span>
+        <input data-rem maxlength="300" placeholder="Remarks (needed for discrepancy / deferred)" value="" aria-label="Remarks">
+        <div class="aud-b"><button type="button" class="btn sm" data-a="verified">Verified</button><button type="button" class="btn sm" data-a="discrepancy">Discrepancy found</button><button type="button" class="btn sm" data-a="deferred">Deferred</button></div></div>
+    </div>`}).join(''):'<p class="note">No closed cart sales to audit for this day.</p>';
+  $('audList').querySelectorAll('.aud-c').forEach(c=>{const q=quotes.find(x=>x.id===c.dataset.q),pay=(q.snap&&q.snap.pay!=null)?q.snap.pay:qMoney(q).pay;
+    const inv=c.querySelector('[data-inv]'),df=c.querySelector('[data-diff]');
+    const pd=()=>{const v=num(inv.value);if(isNaN(v)||!inv.value.trim()){df.textContent='';return}const d=Math.round(v-pay);df.textContent=d===0?'Matches the quotation ✓':`Differs by ${d>0?'+':'−'}${inr(Math.abs(d))}`;df.className='aud-diff '+(d===0?'ok':'bad')};pd();inv.addEventListener('input',pd);
+    c.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>withPerm('audit','Needs permission: Daily audit.',async()=>{
+      const state=b.dataset.a,remarks=c.querySelector('[data-rem]').value.trim();
+      if(state!=='verified'&&!remarks){toast('Add a remark for '+AUD_ST[state][0].toLowerCase(),null,true);c.querySelector('[data-rem]').focus();return}
+      try{const r=await syncApi('audit','POST',{id:q.id,state,remarks,invAmt:num(inv.value)||0},adminCreds);if(r&&r.quote){upsertQuote(r.quote);if(bill.id===q.id){bill=fixBill(clone(r.quote));store.set('bill',bill)}}
+        toast(`${q.no} · ${AUD_ST[state][0]}`);buildAudit()}
+      catch(e){toast(e.message==='need_remarks'?'Add a remark':'Could not save the audit — check the internet',null,true)}},true));
+  });
+}
+$('audDay').addEventListener('change',buildAudit);$('audF').addEventListener('change',buildAudit);
+{const _br=buildReport;buildReport=function(){if(rpMode==='cart'){buildCartReport();return}if(rpMode==='audit'){buildAudit();return}return _br()}}
+['rpRange','rpFrom','rpTo'].forEach(id=>$(id).addEventListener('change',()=>{$('rpCustom').hidden=rpMode==='audit'||$('rpRange').value!=='custom';if(rpMode==='cart')buildCartReport()}));
+$('setReports').addEventListener('toggle',()=>{if($('setReports').open)rpModePaint()});
+{const _x=$('rpXlsx').onclick;$('rpXlsx').onclick=async()=>{if(rpMode!=='cart')return _x();withPerm('reports','Needs permission: Reports.',async()=>{
+  if(!crData)buildCartReport();const d=crData;
+  await loadScript('vendor/exceljs.min.js',()=>!!window.ExcelJS);const wb=new ExcelJS.Workbook();
+  const sheet=(name,head,rows)=>{const ws=wb.addWorksheet(name);ws.addRow(head);ws.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF5B2A86'}};rows.forEach(r=>ws.addRow(r));ws.columns.forEach(c=>c.width=18)};
+  const D=t=>t?new Date(t).toLocaleString('en-IN'):'';
+  sheet('Closed sales',['Quotation','Cart','Invoice','Customer','Phone','Closed','Closed by','Label','Fair value','Savings','URD','Buy-back','Return','Advance','To pay','Audit'],d.closed.map(q=>[q.no||'',q.cart||'',q.invoice||'',q.cust&&q.cust.name||'',q.cust&&q.cust.phone||'',D(q.closedAt),q.closedBy||'',d.mv(q,'label'),d.mv(q,'fair'),d.mv(q,'save'),d.mv(q,'old'),d.mv(q,'bb'),d.mv(q,'ret'),d.mv(q,'adv'),d.mv(q,'pay'),(AUD_ST[(q.audit||{}).state||'pending']||[''])[0]]));
+  sheet('Awaiting invoice',['Quotation','Cart','Customer','Confirmed','By','To pay'],d.awaiting.map(q=>[q.no||'',q.cart||'',q.cust&&q.cust.name||'',D(q.confirmedAt),q.confirmedBy||'',d.mv(q,'pay')]));
+  sheet('Active & held',['Cart','Status','Staff','Started','Items','Value'],d.active.map(q=>[q.cart||'',q.sales==='held'?'Held':'Active',q.cartBy||q.by||'',D(q.cartAt||q.started),q.items.length,d.mv(q,'fair')]));
+  sheet('Not closed',['Cart','Reason','Staff','When','Value'],d.nc.map(q=>[q.cart||'',(q.nc&&q.nc.text)||q.cancelReason||'',(q.nc&&q.nc.by)||'',D((q.nc&&q.nc.at)||q.cancelledAt),d.mv(q,'fair')]));
+  sheet('RNG',['Quotation / cart','Label','Alteration','Gross before','Gross after','Net before','Net after'],d.rngU.map(([q,t])=>[q.no||q.cart||'',keyOf(t.sku),rngText(t),num(t.rng.orig&&t.rng.orig.gw),num(t.gw),num(t.rng.orig&&t.rng.orig.nw),num(t.nw)]));
+  sheet('Old gold & buy-back',['Quotation','Kind','Purity / stone','Gross g / ct','Deduction','Net g','Rate','Value','Description'],d.urd.map(([q,o])=>{const c=o.kind==='stone'?{}:urdCalc(o);return [q.no||q.cart||'',o.kind==='stone'?'Buy-back':'URD',o.kind==='stone'?o.name||'':PLABEL[o.purity]||'',o.kind==='stone'?num(o.ct):num(o.gw)||num(o.wt),c.dw||'',o.kind==='stone'?'':num(o.wt),num(o.rate)||oldRate(o)||0,Math.round(oldValue(o)||0),o.desc||'']}));
+  sheet('Returns & advances',['Quotation','Kind','Bill / paid by','Reference','Amount'],d.adj.map(([q,k,b1,n1,v])=>[q.no||q.cart||'',k,b1,n1,v]));
+  const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`cart-report-${new Date().toISOString().slice(0,10)}.xlsx`;a.click()})}}
 
 })();
 </script>
