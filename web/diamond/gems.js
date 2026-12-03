@@ -8,7 +8,7 @@
    ===================================================================== */
 (function (root) {
   'use strict';
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
 
   // ---------------------------------------------------------------------------
   // Gemstone master. One record per shape. Extend by adding records.
@@ -79,18 +79,61 @@
   ];
 
   // ---------------------------------------------------------------------------
-  // Photoreal asset library (spec §09). Rendered PNG/WebP masters are not produced yet:
-  // every slot is listed with its metadata and src:null so the UI can say "missing" honestly.
-  // When renders arrive, fill src/webp/bbox and the preview switches to them.
+  // Render library (assets/manifest.json). Pure data: the calculator reads it at start-up.
+  // Add renders by dropping files in assets/<folder>/ and rebuilding manifest.json
+  // (tools/diamond-assets.py) — no calculator or screen changes needed.
+  //   ASSET_IDS   library folder name → shape id in this master
+  //   VIEW_KEYS   library view name   → calculator view
+  //   ASSETS[shapeId][view] = { status:'available', webp, png, thumb, bbox:[x,y,w,h], canvas:[w,h], rotate, quality, … } | missing
   // ---------------------------------------------------------------------------
+  const ASSET_IDS = { 'round-brilliant': 'round', oval: 'oval', pear: 'pear', marquise: 'marquise', princess: 'princess', 'square-cushion': 'cushion',
+    'elongated-cushion': 'cushion-e', emerald: 'emerald', asscher: 'asscher', 'square-radiant': 'radiant', 'rectangular-radiant': 'radiant-r', heart: 'heart',
+    trillion: 'trillion', 'straight-baguette': 'baguette', 'tapered-baguette': 'baguette-t', 'square-step': 'square-step', hexagon: 'hexagon',
+    'elongated-hexagon': 'hexagon-e', kite: 'kite', shield: 'shield', 'half-moon': 'halfmoon', trapezoid: 'trapezoid', bullet: 'bullet', lozenge: 'lozenge',
+    pentagon: 'pentagon', octagon: 'octagon', star: 'star', 'rose-cut': 'rose', 'old-mine': 'oldmine', 'old-european': 'oldeuro' };
+  Object.keys(ASSET_IDS).forEach((k) => { ASSET_IDS[ASSET_IDS[k]] = ASSET_IDS[k]; });            // own ids also accepted
+  const VIEW_KEYS = { top: 'top', 'three-quarter': '45', '45': '45', side: 'side', pavilion: 'pavilion', bottom: 'pavilion' };
+  const VIEW_LIST = ['top', '45', 'side', 'pavilion'];
+  /** top-view renders are used only when their silhouette ratio is within this tolerance of the calculated L/W (never stretched) */
+  const ASSET_RATIO_TOL = 0.045;
   const ASSETS = {};
-  SHAPES.forEach((s) => {
-    ASSETS[s.id] = {};
-    ['top', '45', 'side', 'pavilion'].forEach((v) => {
-      ASSETS[s.id][v] = { shapeId: s.id, view: v, refCt: s.refCt, L: s.L, W: s.W, D: s.D, ratio: s.L / s.W, style: s.style,
-        resolution: [2000, 2000], bbox: null, src: null, webp: null, version: null };
-    });
-  });
+  const missingSlot = (s, v) => ({ shapeId: s.id, view: v, status: 'missing' });
+  SHAPES.forEach((s) => { ASSETS[s.id] = {}; VIEW_LIST.forEach((v) => { ASSETS[s.id][v] = missingSlot(s, v); }); });
+  const ASSET_INFO = { loaded: false, error: null, unknown: [], note: '' };
+  /** read assets/manifest.json (list of library records, or { png_base, shapes:[…] }) and fill ASSETS */
+  async function loadAssets(base) {
+    base = base || 'assets/';
+    try {
+      const r = await fetch(base + 'manifest.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const m = await r.json(); const list = Array.isArray(m) ? m : (m.shapes || []);
+      const pngBase = (!Array.isArray(m) && m.png_base) || base;
+      list.forEach((rec) => {
+        const id = ASSET_IDS[rec.shape]; const s = BY[id];
+        if (!s) { ASSET_INFO.unknown.push(rec.shape); return; }
+        const dir = encodeURIComponent(rec.shape) + '/';
+        Object.entries(rec.views || {}).forEach(([vk, v]) => {
+          const view = VIEW_KEYS[vk]; if (!view || !v || v.status !== 'available' || !v.webp || !Array.isArray(v.bbox_px)) return;
+          const [l, t, rr, b] = v.bbox_px;
+          ASSETS[id][view] = { shapeId: id, view, libraryId: rec.shape, status: 'available', webp: base + dir + v.webp, png: v.file ? pngBase + dir + v.file : null,
+            bbox: [l, t, rr - l, b - t], canvas: v.canvas_px || null, rotate: +v.display_rotate_deg || 0, quality: v.quality || '', projection: v.projection || '',
+            assetType: v.asset_type || rec.asset_type || '', refCt: rec.reference_carat || s.refCt };
+        });
+        if (rec.thumbnail) ASSETS[id].thumb = base + dir + rec.thumbnail;
+        ASSETS[id].note = rec.asset_type || '';
+      });
+      ASSET_INFO.loaded = true;
+    } catch (e) { ASSET_INFO.error = String(e && e.message || e); }
+    return ASSET_INFO;
+  }
+  /** silhouette ratio of an available render after its display rotation (length / width as drawn) */
+  function assetRatio(a) { const [, , w, h] = a.bbox; return (a.rotate % 180) ? w / h : h / w; }
+  /** can this render stand in for the stone at L × W? (top view: proportions must agree; side views: width-scaled) */
+  function assetFits(a, L, W) {
+    if (!a || a.status !== 'available') return { ok: false, why: 'missing' };
+    if (a.view !== 'top') return { ok: true };
+    const want = L / W, have = assetRatio(a), d = Math.abs(have - want) / want;
+    return d <= ASSET_RATIO_TOL ? { ok: true, d } : { ok: false, why: 'ratio', have, want, d };
+  }
 
   // ---------------------------------------------------------------------------
   // Outlines (top view). Return [[x, y], …] in mm, centred, y = length axis (positive = top).
@@ -230,6 +273,6 @@
   const CMP_PRESETS = [[0.10, 0.25, 0.50, 0.75, 1.00], [1, 2, 3, 4, 5], [2, 4, 6, 8, 10]];
   const DISCLAIMER = 'Diamond dimensions are estimates based on representative cutting proportions. Actual gemstone measurements may vary.';
 
-  root.GEM = { VERSION, SHAPES, BY, STYLES, COLOURS, ASSETS, outline, polyArea, faceArea, dimsFromCarat, caratFromDims, scaleFactor, validate, clampCt, fmtMM, fmtCt,
+  root.GEM = { VERSION, SHAPES, BY, STYLES, COLOURS, ASSETS, ASSET_IDS, VIEW_KEYS, ASSET_INFO, ASSET_RATIO_TOL, loadAssets, assetFits, assetRatio, outline, polyArea, faceArea, dimsFromCarat, caratFromDims, scaleFactor, validate, clampCt, fmtMM, fmtCt,
     specText, promptText, ACCEPT_ROUND, PRESETS, CMP_PRESETS, DISCLAIMER, MIN_CT, MAX_CT };
 })(typeof window !== 'undefined' ? window : globalThis);
