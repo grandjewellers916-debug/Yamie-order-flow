@@ -394,7 +394,10 @@
     let parentApi = null; try { parentApi = window.parent !== window && window.parent.YOR ? window.parent.YOR : null; } catch (e) { /* cross-origin */ }
     if (parentApi || sp.get('emb')) document.body.classList.add('emb');
     const back = sp.get('back');
+    let closer = null; try { closer = window.parent !== window && typeof window.parent.YD_close === 'function' ? window.parent.YD_close : null; } catch (e) { /* cross-origin */ }
+    if (closer) document.body.classList.add('emb');
     if (parentApi) { $('back').hidden = false; $('back').onclick = () => parentApi.show('home'); }
+    else if (closer) { $('back').hidden = false; $('back').title = 'Close'; $('back').onclick = () => closer(); }
     else if (back) { $('back').hidden = false; $('back').onclick = () => { if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) history.back(); else location.href = back; }; }
     window.YOR_go = (a) => { if (a && a.mode) switchMode(a.mode); };
     try { if (parentApi && parentApi.act) document.addEventListener('pointerdown', () => parentApi.act(), { passive: true }); } catch (e) { /* ignore */ }
