@@ -2692,6 +2692,8 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
 .cdl{display:grid;gap:8px;margin:0 0 10px}.cdl button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 12px;font:600 14.5px var(--body);color:var(--fg);cursor:pointer}
 .cdl button small{font-weight:400;color:var(--muted);font-size:12.5px}.cdl button[aria-checked=true]{border-color:#5B3A8C;background:#F1ECF8;box-shadow:inset 0 0 0 1px #5B3A8C}
 .cdl button[disabled]{opacity:.45}
+@media (max-width:899px){[data-fh]{display:none!important}}
+.fp-h{font-size:14px;margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line)}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -3817,7 +3819,7 @@ function applyRemoteSettings(rs){
   if('cats' in rs){settings.cats=rs.cats&&typeof rs.cats==='object'&&Object.keys(rs.cats).length?rs.cats:null;try{applyCats()}catch(e){}}
   if('showRates' in rs){settings.showRates=Array.isArray(rs.showRates)&&rs.showRates.length?rs.showRates:null;try{rebuildPurities()}catch(e){}}
   if(rs.gst!=null)settings.gst=rs.gst;if(rs.huid!=null)settings.huid=rs.huid;
-  if(rs.mkEdit)settings.mkEdit=rs.mkEdit;if(Array.isArray(rs.pdHide))settings.pdHide=rs.pdHide;if(rs.tabHide&&typeof rs.tabHide==='object')settings.tabHide=rs.tabHide;if(typeof rs.apprOn==='boolean')settings.apprOn=rs.apprOn;if(Array.isArray(rs.promos))settings.promos=rs.promos;if(Array.isArray(rs.priceRules))settings.priceRules=rs.priceRules;if(Array.isArray(rs.mkConv))settings.mkConv=rs.mkConv;if(Array.isArray(rs.suppliers)){settings.suppliers=rs.suppliers;try{paintSupMini();if($('setSup').open)paintSup()}catch(e){}}if(typeof rs.chkOn==='boolean')settings.chkOn=rs.chkOn;try{paintConv()}catch(e){}try{paintPromoBar()}catch(e){}try{paintApprSet();renderBill(true)}catch(e){}try{applyTabs()}catch(e){}if(rs.ui)settings.ui=rs.ui;if(rs.accent)settings.accent=rs.accent;if(rs.shCard&&typeof rs.shCard==='object')settings.shCard=rs.shCard;if(Array.isArray(rs.webLinks)){settings.webLinks=rs.webLinks;try{paintWl()}catch(e){}}try{applyTheme()}catch(e){}if('showImg' in rs)settings.showImg=rs.showImg!==false;
+  if(rs.mkEdit)settings.mkEdit=rs.mkEdit;if(Array.isArray(rs.pdHide))settings.pdHide=rs.pdHide;if(rs.tabHide&&typeof rs.tabHide==='object')settings.tabHide=rs.tabHide;if(rs.footHide&&typeof rs.footHide==='object')settings.footHide=rs.footHide;if(typeof rs.apprOn==='boolean')settings.apprOn=rs.apprOn;if(Array.isArray(rs.promos))settings.promos=rs.promos;if(Array.isArray(rs.priceRules))settings.priceRules=rs.priceRules;if(Array.isArray(rs.mkConv))settings.mkConv=rs.mkConv;if(Array.isArray(rs.suppliers)){settings.suppliers=rs.suppliers;try{paintSupMini();if($('setSup').open)paintSup()}catch(e){}}if(typeof rs.chkOn==='boolean')settings.chkOn=rs.chkOn;try{paintConv()}catch(e){}try{paintPromoBar()}catch(e){}try{paintApprSet();renderBill(true)}catch(e){}try{applyTabs()}catch(e){}if(rs.ui)settings.ui=rs.ui;if(rs.accent)settings.accent=rs.accent;if(rs.shCard&&typeof rs.shCard==='object')settings.shCard=rs.shCard;if(Array.isArray(rs.webLinks)){settings.webLinks=rs.webLinks;try{paintWl()}catch(e){}}try{applyTheme()}catch(e){}if('showImg' in rs)settings.showImg=rs.showImg!==false;
   if(typeof rs.cartNoPh==='boolean')settings.cartNoPh=rs.cartNoPh;if(typeof rs.cartDefName==='string')settings.cartDefName=rs.cartDefName;   // V1.9.45
   if(rs.qMode==='cart'||rs.qMode==='steps'){const ch=(settings.qMode||'cart')!==rs.qMode;settings.qMode=rs.qMode;if(ch)setTimeout(()=>{try{applyCartMode()}catch(e){}},0)}   // V1.9.41
   if(rs.look&&typeof rs.look==='object')settings.look=rs.look;if(rs.cpage&&typeof rs.cpage==='object')settings.cpage=rs.cpage;   // V1.9.35
@@ -3827,7 +3829,7 @@ function applyRemoteSettings(rs){
 let settingsTimer=null;
 function saveSettings(){store.set('settings2',settings);if(!sync.key)return;sync.dirtySettings=true;saveSyncState();clearTimeout(settingsTimer);settingsTimer=setTimeout(()=>{if(adminCreds)pushSettingsNow().catch(e=>syncMsg('err',syncErrText(e)))},1500)}
 async function pushSettingsNow(){
-  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},cpage:settings.cpage||{},priceRules:settings.priceRules||[],mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
+  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},footHide:settings.footHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},cpage:settings.cpage||{},priceRules:settings.priceRules||[],mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
   sync.v.settings=r.v;sync.dirtySettings=false;saveSyncState();syncMsg('ok','Settings saved to the shared database.');
 }
 // V1.8.7: day's rates need a user with "Set day's rates" on the server too (their PIN goes with the request)
@@ -9701,7 +9703,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.56',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.57',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -10571,6 +10573,7 @@ const modOff=id=>!!id&&modsHidden().includes(id);
 function applyTabs(){
   const hid=modsHidden();
   FOOT_TABS.forEach(([id])=>{const b=$(id);if(b&&id!=='tabRep')b.hidden=hid.includes(id)});
+  {const fh=curUser?((settings.footHide||{})[curUser.role]||[]):[];FOOT_TABS.forEach(([id])=>{const b=$(id);if(b)b.toggleAttribute('data-fh',fh.includes(id)&&!(curUser.role==='admin'&&id==='tabSet'))})}   // V1.9.57 bottom bar only (phone)
   if($('tabRep')&&hid.includes('tabRep'))$('tabRep').hidden=true;
   [['menuRates','tabRates'],['menuCoins','tabCoins'],['menuCourier','tabCourier']].forEach(([m,t])=>{const b=$(m);if(b)b.hidden=hid.includes(t)});
   document.body.classList.toggle('no-dash',hid.includes('tabDash'));
@@ -10585,6 +10588,13 @@ function paintFooterSet(){
   const rs=[...roles.filter(r=>r.id==='admin'),...roles.filter(r=>r.id!=='admin')];if(!rs.some(r=>r.id==='admin'))rs.unshift({id:'admin',name:'Admin'});
   el.innerHTML=rs.map(r=>`<div class="fp-role"><b>${esc(r.name)}</b>${r.id==='admin'?' <small class="note">(Settings always stays on)</small>':''}<div class="fp-tabs">${FOOT_TABS.filter(([id])=>!(r.id==='admin'&&id==='tabSet')&&(id!=='tabOrders'||BRAND.orderDesk)).map(([id,l])=>`<button type="button" class="chip" data-r="${esc(r.id)}" data-t="${id}" aria-pressed="${!(th[r.id]||[]).includes(id)}">${l}</button>`).join('')}</div></div>`).join('');
   $('setFootMini').textContent=Object.values(th).some(a=>a&&a.length)?'Some modules hidden':'All modules shown';
+  // V1.9.57 bottom bar only: hides the button from the phone's bottom bar, the module stays in the menu, dashboard and computer side bar
+  const fh=settings.footHide||{};
+  el.insertAdjacentHTML('beforeend',`<h3 class="fp-h">Bottom bar only (phone)</h3><p class="note" style="margin-block:2px 8px">Tap to take a button off the phone's bottom bar. The module stays in the ☰ menu, the Home dashboard and the computer side bar. Modules hidden above are already gone.</p>`+rs.map(r=>`<div class="fp-role"><b>${esc(r.name)}</b><div class="fp-tabs">${FOOT_TABS.filter(([id])=>!(r.id==='admin'&&id==='tabSet')&&(id!=='tabOrders'||BRAND.orderDesk)&&!(th[r.id]||[]).includes(id)).map(([id,l])=>`<button type="button" class="chip" data-fr="${esc(r.id)}" data-ft="${id}" aria-pressed="${!(fh[r.id]||[]).includes(id)}">${l}</button>`).join('')}</div></div>`).join(''));
+  if(Object.values(fh).some(a=>a&&a.length))$('setFootMini').textContent+=' · bottom bar trimmed';
+  el.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>withPerm('footer','Only an admin can change the bottom bar.',()=>{
+    const t=Object.assign({},settings.footHide||{}),cur=new Set(t[b.dataset.fr]||[]);cur.has(b.dataset.ft)?cur.delete(b.dataset.ft):cur.add(b.dataset.ft);
+    t[b.dataset.fr]=[...cur];settings.footHide=t;saveSettings();applyTabs();paintFooterSet();toast(`${b.textContent} ${cur.has(b.dataset.ft)?'off':'on'} the bottom bar for ${b.closest('.fp-role').querySelector('b').textContent}`)},true));
   el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>withPerm('footer','Only an admin can change the footer.',()=>{
     const t=Object.assign({},settings.tabHide||{}),cur=new Set(t[b.dataset.r]||[]);cur.has(b.dataset.t)?cur.delete(b.dataset.t):cur.add(b.dataset.t);
     t[b.dataset.r]=[...cur];settings.tabHide=t;saveSettings();applyTabs();toast(`${b.textContent} ${cur.has(b.dataset.t)?'hidden':'shown'} for ${b.closest('.fp-role').querySelector('b').textContent}`)},true));
