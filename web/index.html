@@ -9714,7 +9714,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.62',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.63',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -10878,8 +10878,8 @@ function applyCartMode(){
   if($('lfAdd'))$('lfAdd').textContent=on?'Add to cart':'Add to quote';
   if($('dkNew'))$('dkNew').lastChild.textContent=on?'New Cart':'New Quote';
   if(document.body.dataset.view==='quote'){$('viewTitle').textContent=VIEW_TITLE.quote;$('dkTitle').textContent=VIEW_TITLE.quote}
-  if(on)paintCart();else{try{paintQSteps()}catch(e){}}
-  ctFab();
+  try{if(on)paintCart();else paintQSteps()}catch(e){appErr(e,'paintCart')}   // V1.9.63 a cart that fails to draw no longer stops the rest
+  try{ctFab()}catch(e){appErr(e,'ctFab')}
 }
 // --- money ---
 function cartMoney(){
@@ -10918,9 +10918,9 @@ function paintCart(){
     const nm=(stockMap.get(k)&&pnameOf(stockMap.get(k)))||sk.category||t.item||'';
     const chips=[];
     if(!locked){
-      if(fv&&can('fva'))chips.push(`<button type="button" class="${fvOn?'on':''}" data-cfva="${t.id}">${fvOn?'Fair value ✓':`Fair value ${inr(r50(fv.value*G))}`}</button>`);
+      chips.push(`<button type="button" class="${fvOn?'on':''}" data-cfva="${t.id}">${fvOn?'Fair value ✓':fv?`Fair value ${inr(r50(fv.value*G))}`:'Fair value'}${can('fva')?'':' 🔒'}</button>`);   // V1.9.63 always shown; PIN when the role lacks it
       chips.push(`<button type="button" class="${t.rng?'on':''}" data-crng="${t.id}">${t.rng?'RNG · '+esc(rngText(t)):'RNG / alter wt'}</button>`);
-      if(can('special'))chips.push(`<button type="button" class="${t.fvaX?'on':''}" data-cfvx="${t.id}">${t.fvaX?'Special FVA ✎':'Special FVA'}</button>`);
+      chips.push(`<button type="button" class="${t.fvaX?'on':''}" data-cfvx="${t.id}">${t.fvaX?'Special FVA ✎':'Special FVA'}${can('special')?'':' 🔒'}</button>`);
       chips.push(`<button type="button" data-cedit="${t.id}">Edit</button><button type="button" class="del" data-cdel="${t.id}">Remove</button>`);
     }else{if(t.rng)chips.push(`<span class="tag">RNG · ${esc(rngText(t))}</span>`);if(fvOn)chips.push('<span class="tag">Fair value</span>');if(t.fvaX)chips.push('<span class="tag">Special FVA</span>')}
     return `<div class="ct-it${p.ok?'':' bad'}" role="listitem" data-id="${t.id}"><span class="ct-ph" data-ph="${esc(k)}">${icoFor(sk.category||t.item||'')}</span>
@@ -10930,10 +10930,12 @@ function paintCart(){
   $('ctList').querySelectorAll('[data-ph]').forEach(d=>{const k=d.dataset.ph;if(!k)return;getProdImg(k).then(u=>{if(u)d.innerHTML=`<img src="${u}" alt="">`}).catch(()=>{})});
   const T=id=>bill.items.find(x=>x.id===id);
   $('ctList').querySelectorAll('[data-cfva]').forEach(b=>b.onclick=()=>{const t=T(b.dataset.cfva);if(!t)return;
-    if(t.qMk&&t.qMk.fva){delete t.qMk;t.fvaAsk=false}else{const fv=fvaPrice(t);if(!fv)return;t.fvaAsk=true;t.qMk={type:t.mkType,val:fmtN(mkValFor(t,fv.mk)),fva:true,by:meName(),at:Date.now()}}
-    saveBill();renderBill()});
+    if(!(t.qMk&&t.qMk.fva)&&!fvaPrice(t)){toast('No fair value is set for this item — check its purity, item and slab in Making helpers',null,true);return}
+    withPerm('fva','Fair value needs a manager or admin. Enter the PIN.',()=>{const t2=T(b.dataset.cfva);if(!t2)return;
+    if(t2.qMk&&t2.qMk.fva){delete t2.qMk;t2.fvaAsk=false}else{const fv=fvaPrice(t2);if(!fv)return;t2.fvaAsk=true;t2.qMk={type:t2.mkType,val:fmtN(mkValFor(t2,fv.mk)),fva:true,by:staffName(),at:Date.now()}}
+    saveBill();renderBill()})});
   $('ctList').querySelectorAll('[data-crng]').forEach(b=>b.onclick=()=>rngForm(b.dataset.crng));
-  $('ctList').querySelectorAll('[data-cfvx]').forEach(b=>b.onclick=()=>withPerm('special','Special FVA is set by an admin.',()=>fvaSpecialForm(b.dataset.cfvx)));
+  $('ctList').querySelectorAll('[data-cfvx]').forEach(b=>b.onclick=()=>withPerm('special','Special FVA needs an admin. Enter the PIN.',()=>fvaSpecialForm(b.dataset.cfvx)));
   $('ctList').querySelectorAll('[data-cedit]').forEach(b=>b.onclick=()=>{const t=T(b.dataset.cedit);if(!t)return;cur=clone(t);editingId=t.id;thumbs={front:null,back:null};edOpen=true;saveDraft();setView('home');renderEditor();setStatus('Editing this item. Change any field, then tap Add to Cart.')});
   $('ctList').querySelectorAll('[data-cdel]').forEach(b=>b.onclick=()=>{const i=bill.items.findIndex(x=>x.id===b.dataset.cdel);if(i<0)return;const [gone]=bill.items.splice(i,1);if(editingId===gone.id){editingId=null;cur=blankTag()}
     saveBill();saveDraft();renderEditor();renderBill();toast('Item removed',()=>{bill.items.splice(i,0,gone);saveBill();renderEditor();renderBill()})});
@@ -11332,7 +11334,7 @@ DASH_ICO.checkout=ICO_CHECKOUT;MOD_OF.checkout='tabQuotes';
 const ICO0={};['tabQuote','tabQuotes'].forEach(id=>{const s=$(id)&&$(id).querySelector('svg');if(s)ICO0[id]=s.outerHTML});ICO0.quote=DASH_ICO.quote;
 const VT0={quotes:VIEW_TITLE.quotes};
 const DP_CHECKOUT={id:'checkout',n:'Checkout',d:'Confirmed carts, invoices and closed sales',go:()=>goTab('tabQuotes')};
-{const _ac=applyCartMode;applyCartMode=function(){const r=_ac.apply(this,arguments);try{
+{const _ac=applyCartMode;applyCartMode=function(){let r;try{r=_ac.apply(this,arguments)}catch(e){appErr(e,'applyCartMode')}try{
   const on=isCart();
   const sw=(id,svg,label)=>{const b=$(id);if(!b)return;const s=b.querySelector('svg');if(s)s.outerHTML=svg;const sp=b.querySelector('span');if(sp)sp.textContent=label};
   sw('tabQuote',on?svgI(ICO_CART):ICO0.tabQuote,on?'Cart':'Quote');
@@ -11746,6 +11748,17 @@ setTimeout(paintCoTile,200);
 {const _c=closeCartSale;closeCartSale=async function(){const id=bill.id;const r=await _c.apply(this,arguments);
   try{if(bill.id===id&&bill.sales==='closed'){const no=bill.no||bill.cart||'',inv=bill.invoice||'';
     startNewQuote('New cart. Scan the first label.');renderBill();toast(`Sale ${no} closed${inv?' · invoice '+inv:''} · cart emptied for the next customer`)}}catch(e){console.error(e)}return r}}
+
+// ===================== V1.9.63 app error log (long-press the version to see it) =====================
+function appErr(e,where){try{const L=JSON.parse(localStorage.getItem('ypc_errs')||'[]');L.unshift({at:Date.now(),w:where||'',m:String(e&&e.message||e).slice(0,200),s:String(e&&e.stack||'').split('\n').slice(0,3).join(' | ').slice(0,400),v:APP_VERSION});localStorage.setItem('ypc_errs',JSON.stringify(L.slice(0,15)))}catch(_){}}
+window.addEventListener('error',ev=>appErr(ev.error||ev.message,'window'));
+window.addEventListener('unhandledrejection',ev=>appErr(ev.reason,'promise'));
+function showErrs(){let L=[];try{L=JSON.parse(localStorage.getItem('ypc_errs')||'[]')}catch(e){}
+  showModal('App errors on this phone',L.length?L.map(x=>`${new Date(x.at).toLocaleString('en-IN')} · v${x.v} · ${x.w}: ${x.m}`).join('\n\n'):'No errors recorded.',[{label:'Share',cls:'primary',run:()=>{const t=L.map(x=>`${new Date(x.at).toISOString()} v${x.v} ${x.w}: ${x.m} ${x.s}`).join('\n');try{if(navigator.share)navigator.share({text:t});else navigator.clipboard.writeText(t).then(()=>toast('Copied'))}catch(e){}}},{label:'Clear',cls:'ghost',run:()=>{localStorage.removeItem('ypc_errs');toast('Cleared')}},{label:'Close',cls:'ghost'}])}
+{let t=0;const on=el=>{if(!el)return;el.addEventListener('pointerdown',()=>{t=setTimeout(showErrs,900)});['pointerup','pointerleave','pointercancel'].forEach(k=>el.addEventListener(k,()=>clearTimeout(t)))};
+  document.querySelectorAll('#heroVer,.dh-ver,#dkVer,.sb-ver').forEach(on)}
+// re-apply the cart-mode look once the phone has settled (settings, login, cart loaded)
+setTimeout(()=>{try{applyCartMode()}catch(e){appErr(e,'reapply')}},1500);
 })();
 </script>
 </body>
