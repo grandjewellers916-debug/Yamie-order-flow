@@ -2705,6 +2705,8 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
 .ce-h{margin:12px 0 6px;font-size:14px}.ce-l{display:grid;gap:4px;max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
 .ce-i{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:4px 6px;border-radius:8px}.ce-i span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ce-i.off b,.ce-i.off span{text-decoration:line-through;opacity:.55}
 .ce-add{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:13.5px;background:#F1ECF8;border-radius:10px;padding:8px 10px}
+.mkh-how{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px;font-size:13.5px}.mkh-how summary{font-weight:600;cursor:pointer;color:#5B3A8C}.mkh-how p{margin:6px 0}
+.mkh-d td{text-align:left!important;line-height:1.35}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -9730,7 +9732,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.64',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.65',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -11653,10 +11655,11 @@ function openMkHelpers(){
     const tbl=(L,kind)=>{if(!L.length)return '<p class="note">None for this purity.</p>';
       const cols=[['Purity',x=>`<b>${esc(PLABEL[x.purity]||x.purity)}</b>`],...(hasCat(L)?[['Item',x=>x.cat?esc(CAT[x.cat]||x.cat):'All']]:[]),[kind==='cz'?'Slab':'Name',x=>`<span class="mkh-s">${esc(slabTxt(x))}</span>`],
         ...(V.mbd?[['MBD',x=>esc(x.mbd||'—'),'mkh-b']]:[]),...(V.mad?[['MAD',x=>esc(x.mad||'—'),'mkh-a']]:[]),...(kind==='cz'&&V.stone?[['Stone ₹',x=>esc(x.rate||'—')]]:[]),...(kind==='dia'&&V.dia?[['Dia ₹/ct',x=>esc(x.rate||'—')]]:[])];
-      return `<div class="rp-scroll"><table class="rp-t mkh-t"><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${L.map(x=>`<tr>${cols.map(c=>`<td${c[2]?` class="${c[2]}"`:''}>${c[1](x)}</td>`).join('')}</tr>${V.desc&&x.desc?`<tr class="mkh-d"><td colspan="${cols.length}">${esc(x.desc)}</td></tr>`:''}`).join('')}</table></div>`};
+      return `<div class="rp-scroll"><table class="rp-t mkh-t"><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${L.map(x=>`<tr>${cols.map(c=>`<td${c[2]?` class="${c[2]}"`:''}>${c[1](x)}</td>`).join('')}</tr><tr class="mkh-d"><td colspan="${cols.length}">${slabWhy(x,kind)}${V.desc&&x.desc?` <b>${esc(x.desc)}</b>`:''}</td></tr>`).join('')}</table></div>`};
     $('modalBody').innerHTML=`<div class="mkh-f">${['',...pur].map(p=>`<button type="button" data-p="${p}" aria-pressed="${f===p}">${p?esc(PLABEL[p]||p):'All'}</button>`).join('')}</div>
       ${V.intro?`<p class="mkh-i">${esc(V.intro).replace(/\n/g,'<br>')}</p>`:''}
       <p class="note" style="margin:6px 0 10px">${[V.mbd?'<b>MBD</b> = making before discount (the price to offer the customer first)':'',V.mad?'<b>MAD</b> = making after discount (the lowest you may go)':''].filter(Boolean).join(' · ')}${V.mbd||V.mad?'. ':''}A % is of the gold value; <b>PG</b> = per gram; a plain number = per piece.</p>
+      <details class="mkh-how"><summary>How is the slab chosen?</summary><p><b>CZ jewellery:</b> the slab is printed on the tag, in the <b>Label</b> field — <b>S1</b>, <b>SL 1</b> or <b>SLAB 1</b> all mean Slab 1. Find the row with the item's purity and that slab.</p><p><b>Diamond jewellery:</b> a row named like <b>Nosepin</b> or a supplier name is used when that word is in the item name, supplier or label. Everything else uses <b>Other Jewellery</b>.</p><p>A row for one item code (e.g. RNG) is used only for that item; a row for <b>All</b> is used for every item.</p><p><b>MBD</b> is what you offer first. Do not go below <b>MAD</b>. A % is of the gold value; PG = per gram; a plain number = per piece.</p></details>
       <h3 class="mkh-h">CZ jewellery</h3>${tbl(cz,'cz')}
       <h3 class="mkh-h">Diamond jewellery</h3>${tbl(dia,'dia')}`;
     $('modalBody').querySelectorAll('.mkh-f [data-p]').forEach(b=>b.onclick=()=>{f=b.dataset.p;paint()})};
@@ -11812,6 +11815,14 @@ async function cwEdit(id){
     $('modalBody').querySelectorAll('[data-ck]').forEach(i=>i.onchange=()=>{const t=$('ceT').value,n=$('ceN').value,d=$('ceD').value;i.checked?rm.delete(i.dataset.ck):rm.add(i.dataset.ck);paint();$('ceT').value=t;$('ceN').value=n;$('ceD').value=d});
     if($('ceAdd'))$('ceAdd').onchange=()=>{addOn=$('ceAdd').checked}};
   paint()}
+
+// V1.9.65 what each Making-helper row means, in words staff can follow
+function slabWhy(x,kind){const it=x.cat?` · only for ${esc(CAT[x.cat]||x.cat)} items`:' · for all items';const pu=esc(PLABEL[x.purity]||x.purity);
+  const val=v=>{const o=parseVal(v);return !o?esc(v||'—'):o.type==='pct'?`${fmtN(o.val)}% of the gold value`:o.type==='pergram'?`₹${o.val.toLocaleString('en-IN')} per gram`:`₹${o.val.toLocaleString('en-IN')} per piece`};
+  const n=String(x.slab||'').trim(),mm=`Offer ${val(x.mbd)}; lowest ${val(x.mad)}.`;
+  if(kind==='cz'){if(/^\d+$/.test(n))return `${pu} tags with <b>S${n}</b> / <b>SLAB ${n}</b> in the Label${it}. ${mm}`;return `${pu} tags marked <b>${esc(n||'—')}</b>${it}. ${mm}`}
+  if(/OTHER/i.test(n))return `${pu} diamond items not matched by another row${it}. ${mm}`;
+  return `${pu} diamond items with <b>${esc(n)}</b> in the name, supplier or label${it}. ${mm}`}
 })();
 </script>
 </body>
