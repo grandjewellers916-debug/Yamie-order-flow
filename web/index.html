@@ -2694,6 +2694,9 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
 .cdl button[disabled]{opacity:.45}
 @media (max-width:899px){[data-fh]{display:none!important}}
 .fp-h{font-size:14px;margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.rf-b{display:inline-flex;align-items:center;gap:5px}.rf-b svg{width:16px;height:16px}.rf-b.spin svg{animation:rfspin .8s linear infinite}@keyframes rfspin{to{transform:rotate(360deg)}}
+.q-srow{display:flex;gap:8px;align-items:center}.q-srow .q-search{flex:1;min-width:0}
+.ct-chg{animation:ctflash 2.4s ease-out}@keyframes ctflash{0%{background:#FFF3C4}100%{background:transparent}}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -3054,6 +3057,7 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
           <button type="button" class="btn sm" id="ctHold">Hold</button>
           <button type="button" class="btn sm" id="ctHeld">Held <b id="ctHeldN">0</b></button>
           <button type="button" class="btn sm" id="ctNew">New cart</button>
+          <button type="button" class="btn sm rf-b" id="ctRefresh" title="Refresh: see what others have added"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Refresh</button>
         </div>
       </div>
       <div class="ct-rnote" id="ctRnote" hidden></div>
@@ -3195,7 +3199,7 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
     <div class="card q-list" data-pane="quotes" id="qListCard">
       <div class="sec-head"><h2>All quotations</h2><button class="linkbtn" type="button" id="qRefresh">↻ Refresh</button></div>
       <div class="seg q-filter" id="qFilter"><button type="button" data-f="open" aria-pressed="true">Open</button><button type="button" data-f="closed">Sold</button><button type="button" data-f="cancelled">Enquiry</button><button type="button" data-f="all">All</button></div>
-      <input id="qSearch" class="q-search" type="search" placeholder="Search party name, phone or quote no." autocomplete="off">
+      <div class="q-srow"><input id="qSearch" class="q-search" type="search" placeholder="Search party name, phone or quote no." autocomplete="off"><button type="button" class="btn sm rf-b" id="qRefresh" title="Refresh the list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Refresh</button></div>
       <div class="qf-row"><select id="qUser" aria-label="Quotes by user" hidden><option value="">All users</option></select><input id="qDate" type="date" aria-label="Quote date"><button type="button" class="btn sm ghost" id="qFClear" hidden>Clear</button></div>
       <div class="recent" id="recent"></div>
     </div>
@@ -4758,11 +4762,15 @@ async function pullQuotes(){
   if(!sync.key||!navigator.onLine)return;
   try{const d=await syncApi('quotes');if(!Array.isArray(d.quotes))return;
     const byId=new Map(quotes.map(q=>[q.id,q]));const toPush=[];
-    d.quotes.forEach(r=>{const l=byId.get(r.id);if(!l||(r.updated||0)>=(l.updated||0))byId.set(r.id,r);else toPush.push(l.id)});
+    d.quotes.forEach(r=>{const l=byId.get(r.id);
+      // V1.9.58 an open cart edited on two phones: keep both phones' items (removals on either side stay removed)
+      if(l&&cartMergeable(l,r)){const m=mergeCart(l,r);byId.set(r.id,m);if(cartSig(m)!==cartSig(r))toPush.push(r.id);return}
+      if(!l||(r.updated||0)>=(l.updated||0))byId.set(r.id,r);else toPush.push(l.id)});
     quotes.forEach(l=>{if(l.items.length&&!d.quotes.some(r=>r.id===l.id)&&!l.no)toPush.push(l.id)});
     quotes=[...byId.values()].sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,400);store.set('quotes',quotes);
     const mine=quotes.find(q=>q.id===bill.id);
-    if(mine&&(mine.updated||0)>(bill.updated||0)){bill=fixBill(clone(mine));store.set('bill',bill);renderBill()}
+    if(mine&&cartMergeable(bill,mine)){const m=mergeCart(bill,mine);if(cartSig(m)!==cartSig(bill)){bill=fixBill(clone(m));store.set('bill',bill);renderBill()}}
+    else if(mine&&(mine.updated||0)>(bill.updated||0)){bill=fixBill(clone(mine));store.set('bill',bill);renderBill()}
     sync.v.quotes=d.v||sync.v.quotes;saveSyncState();
     for(const id of new Set(toPush))await pushQuote(id);
     renderRecent();
@@ -9705,7 +9713,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.60',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.61',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -11678,6 +11686,54 @@ function staffFix(){withPerm('audit','Changing the staff on a confirmed sale nee
     catch(e){toast(e.status===403?'Only a manager or admin can change this':'Could not save — check the internet',null,true);return false}}},{label:'Cancel',cls:'ghost'}]);
   $('modalBody').innerHTML=`<p class="note" style="margin-top:0">For the staff sales report and incentives. The change is recorded.</p><div class="shd-ch">${shdList().map(n=>`<button type="button" data-n="${esc(n)}" aria-pressed="${n===cur}">${esc(n)}</button>`).join('')}</div><div class="cf-f"><label for="shdIn">Staff name</label><input id="shdIn" maxlength="40" autocomplete="off" value="${esc(cur)}"></div>`;
   $('modalBody').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{$('shdIn').value=b.dataset.n;$('modalBody').querySelectorAll('[data-n]').forEach(x=>x.setAttribute('aria-pressed',x===b))})},true)}
+
+
+// V1.9.58 cart merge helpers: removals are remembered on the cart so another phone can't bring them back
+const cartOpenSt=q=>q&&q.flow==='cart'&&(!q.sales||q.sales==='cart'||q.sales==='held')&&q.status!=='closed';
+function cartMergeable(l,r){return cartOpenSt(l)&&cartOpenSt(r)&&l.id===r.id}
+const cartSig=q=>JSON.stringify([(q.items||[]).map(t=>t.id).sort(),(q.rmIds||[]).map(x=>x.id).sort(),q.sales||'',q.updated||0]);
+function mergeCart(l,r){const newer=(l.updated||0)>=(r.updated||0)?l:r,older=newer===l?r:l;
+  const rm=new Map();[...(l.rmIds||[]),...(r.rmIds||[])].forEach(x=>{if(x&&x.id&&(!rm.has(x.id)||x.at>rm.get(x.id).at))rm.set(x.id,x)});
+  const items=[];const seen=new Set();
+  [...(newer.items||[]),...(older.items||[])].forEach(t=>{if(!t||seen.has(t.id))return;seen.add(t.id);const x=rm.get(t.id);if(x&&x.at>=(t.addedAt||0))return;items.push(t)});
+  const m=clone(newer);m.items=items;m.rmIds=[...rm.values()].slice(-200);
+  if(items.length!==(newer.items||[]).length||items.some((t,i)=>(newer.items[i]||{}).id!==t.id))m.updated=Math.max(l.updated||0,r.updated||0)+1;
+  return m}
+// remember removals and stamp new items
+{const prev=new Map();const _sv=saveBill;saveBill=function(){try{if(bill&&bill.flow==='cart'||isCart()){
+    const ids=new Set(bill.items.map(t=>t.id)),was=prev.get(bill.id);
+    bill.items.forEach(t=>{if(!t.addedAt)t.addedAt=Date.now()});
+    if(was){const now=Date.now();was.forEach(id=>{if(!ids.has(id)){bill.rmIds=(bill.rmIds||[]).filter(x=>x.id!==id).concat([{id,at:now}]).slice(-200)}})}
+    if(bill.rmIds)bill.rmIds=bill.rmIds.filter(x=>!ids.has(x.id));
+  }}catch(e){}
+  const r=_sv.apply(this,arguments);try{prev.set(bill.id,bill.items.map(t=>t.id))}catch(e){}return r}
+  try{if(bill&&bill.id)prev.set(bill.id,bill.items.map(t=>t.id))}catch(e){}
+  {const _fb=fixBill;fixBill=function(){const b=_fb.apply(this,arguments);try{if(b&&b.id)prev.set(b.id,(b.items||[]).map(t=>t.id))}catch(e){}return b}}}
+// ===================== V1.9.58 Refresh: see what others have added to a cart; refresh the Checkout list =====================
+const itemKeys=b=>(b.items||[]).map(t=>keyOf(t.sku)||t.id).filter(Boolean);
+async function refreshCart(quiet){
+  const btn=$('ctRefresh');if(!sync.key){if(!quiet)toast('This phone is not linked to the shop database',null,true);return}
+  if(!navigator.onLine){if(!quiet)toast('No internet — try again when online',null,true);return}
+  if(btn)btn.classList.add('spin');
+  const before=new Set(itemKeys(bill)),id=bill.id,stBefore=bill.sales;
+  try{
+    await pullQuotes();
+    const now=new Set(itemKeys(bill)),add=[...now].filter(k=>!before.has(k)),rem=[...before].filter(k=>!now.has(k));
+    if(bill.id!==id)return;
+    renderBill();
+    if(add.length||rem.length){
+      $('ctList')&&$('ctList').querySelectorAll('.ct-it').forEach(r=>{if(add.some(k=>r.textContent.includes(k)))r.classList.add('ct-chg')});
+      toast(`Cart updated${add.length?` · ${add.length} added (${add.join(', ')})`:''}${rem.length?` · ${rem.length} removed`:''}`)}
+    else if(bill.sales!==stBefore)toast('Cart updated: now '+(bill.sales||'open'));
+    else if(!quiet)toast(bill.cart||bill.no?'Cart is up to date':'Cart is up to date (not shared yet)');
+  }catch(e){if(!quiet)toast('Could not refresh — check the internet',null,true)}
+  finally{if(btn)btn.classList.remove('spin')}}
+$('ctRefresh').onclick=()=>refreshCart(false);
+$('qRefresh').onclick=async()=>{const b=$('qRefresh');if(!sync.key||!navigator.onLine){toast(navigator.onLine?'This phone is not linked to the shop database':'No internet',null,true);return}
+  b.classList.add('spin');const n0=quotes.length;try{await pullQuotes();renderRecent();const n=quotes.length-n0;toast(n>0?`${n} new in Checkout`:'Checkout is up to date')}catch(e){toast('Could not refresh',null,true)}finally{b.classList.remove('spin')}};
+// opening the Cart or Checkout fetches the latest quietly; an open cart also checks every 20 seconds
+{const _sv=setView;setView=function(v){const r=_sv.apply(this,arguments);try{if(isCart()&&v==='quote')refreshCart(true);if(v==='quotes')pullQuotes().then(()=>renderRecent()).catch(()=>{})}catch(e){}return r}}
+setInterval(()=>{try{if(document.visibilityState==='visible'&&document.body.dataset.view==='quote'&&isCart()&&bill.items.length&&$('modal').hidden&&!($('xsWrap')&&!$('xsWrap').hidden))refreshCart(true)}catch(e){}},20000);
 })();
 </script>
 </body>
