@@ -2709,6 +2709,11 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
 .mkh-d td{text-align:left!important;line-height:1.35}
 .mkl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-size:12.5px;color:var(--muted);margin:2px 0 4px;padding:6px 8px;background:var(--sunk,#F6EEE9);border-radius:8px}
 .mkl b{color:var(--fg)}.mkl-f.on b{color:#1C5E36}.mkl-g{margin-left:auto;font-size:11px}
+.ac-b{background:#F1ECF8;border-color:#C9B8E4;color:#5B3A8C}
+.ac-h{margin:14px 0 6px!important;font-size:14px!important;font-family:var(--body)!important;font-weight:700!important;letter-spacing:0!important}.ac-h small{color:var(--muted);font-weight:400}
+.ac-r{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:10px;margin:0 0 6px;background:var(--surface)}
+.ac-r.me{border-color:#5B3A8C;background:#F7F3FC}.ac-t{min-width:0;display:flex;flex-direction:column;gap:1px}.ac-t span{font-size:13px}.ac-t small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.ac-v{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -3070,6 +3075,7 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
           <button type="button" class="btn sm" id="ctHold">Hold</button>
           <button type="button" class="btn sm" id="ctHeld">Held <b id="ctHeldN">0</b></button>
           <button type="button" class="btn sm" id="ctNew">New cart</button>
+          <button type="button" class="btn sm ac-b" id="ctActive" hidden>Active carts</button>
           <button type="button" class="btn sm rf-b" id="ctRefresh" title="Refresh: see what others have added"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Refresh</button>
         </div>
       </div>
@@ -3212,7 +3218,7 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
     <div class="card q-list" data-pane="quotes" id="qListCard">
       <div class="sec-head"><h2>All quotations</h2><button class="linkbtn" type="button" id="qRefresh">↻ Refresh</button></div>
       <div class="seg q-filter" id="qFilter"><button type="button" data-f="open" aria-pressed="true">Open</button><button type="button" data-f="closed">Sold</button><button type="button" data-f="cancelled">Enquiry</button><button type="button" data-f="all">All</button></div>
-      <div class="q-srow"><input id="qSearch" class="q-search" type="search" placeholder="Search party name, phone or quote no." autocomplete="off"><button type="button" class="btn sm rf-b" id="qRefresh" title="Refresh the list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Refresh</button></div>
+      <div class="q-srow"><input id="qSearch" class="q-search" type="search" placeholder="Search party name, phone or quote no." autocomplete="off"><button type="button" class="btn sm ac-b" id="qActive" hidden>Active carts</button><button type="button" class="btn sm rf-b" id="qRefresh" title="Refresh the list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Refresh</button></div>
       <div class="qf-row"><select id="qUser" aria-label="Quotes by user" hidden><option value="">All users</option></select><input id="qDate" type="date" aria-label="Quote date"><button type="button" class="btn sm ghost" id="qFClear" hidden>Clear</button></div>
       <div class="recent" id="recent"></div>
     </div>
@@ -4764,7 +4770,8 @@ function saveBill(noPush){
 }
 function upsertQuote(q){const i=quotes.findIndex(x=>x.id===q.id);if(i>=0)quotes[i]=q;else quotes.unshift(q);
   quotes.sort((a,b)=>(b.updated||0)-(a.updated||0));quotes=quotes.slice(0,400);store.set('quotes',quotes)}
-function queueQuotePush(){if(!sync.key)return;clearTimeout(qPushT);qPushT=setTimeout(()=>pushQuote(bill.id),1800)}
+const qPushIds=new Set();   // V1.9.67 remember every saved quote, so Hold / New cart / Close sale can't drop the last save
+function queueQuotePush(){if(!sync.key)return;if(bill&&bill.id)qPushIds.add(bill.id);clearTimeout(qPushT);qPushT=setTimeout(async()=>{const ids=[...qPushIds];qPushIds.clear();for(const id of ids)await pushQuote(id)},1800)}
 async function pushQuote(id){
   const q=quotes.find(x=>x.id===id);if(!q||!sync.key||!navigator.onLine||(!q.items.length&&!q.pushed))return false;
   try{const r=await syncApi('quote','POST',{quote:q});
@@ -9734,7 +9741,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.66',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.67',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -11834,6 +11841,32 @@ function mkLine(t,p,G){
     const rt=/%/.test(lbl)?(lbl.match(/[\d.]+\s*%/)||[''])[0].replace(/\s/g,''):/fixed/i.test(lbl)?`fixed ${inr(f.amt)}`:/per piece/i.test(lbl)?lbl:!isNaN(pc)?`≈${fmtN(Math.round(pc*10)/10)}%`:'';
     fv=`<span class="mkl-f${t.qMk&&t.qMk.fva?' on':''}">Fair value making <b>${esc(rt||lbl)}</b> · ${inr(Math.round(f.amt*G))}${f.special?' <small>(special)</small>':''}</span>`}}catch(e){}
   return `<span class="mkl"><span class="mkl-l">Label making <b>${esc(lab.split(' · ')[0])}</b> · ${lab.split(' · ')[1]}</span>${fv}<small class="mkl-g">incl. GST</small></span>`}
+
+// ===================== V1.9.67 admin: every active cart on every phone =====================
+const acTime=t=>{if(!t)return '—';const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short'})};
+function activeCarts(){const L=quotes.filter(q=>q.flow==='cart'&&q.items&&q.items.length&&q.status!=='closed'&&q.status!=='cancelled');
+  return {open:L.filter(q=>q.sales==='cart'||!q.sales),held:L.filter(q=>q.sales==='held'),wait:L.filter(q=>q.sales==='awaiting')}}
+function paintActiveBtns(){const on=isAdmin()&&isCart();let n=0;if(on){const a=activeCarts();n=a.open.length+a.held.length+a.wait.length}
+  ['ctActive','qActive'].forEach(id=>{const b=$(id);if(b){b.hidden=!on;b.textContent=`Active carts${n?` (${n})`:''}`}})}
+async function openActiveCarts(){
+  if(!isAdmin()){toast('Active carts are for admins',null,true);return}
+  try{await pullQuotes()}catch(e){}
+  const a=activeCarts(),val=q=>{try{const s=quoteTotals(q);return Math.round(s.final||0)}catch(e){return 0}};
+  const row=q=>{const who=q.staff||q.cartBy||q.by||'—',mine=q.id===bill.id;
+    return `<div class="ac-r${mine?' me':''}"><div class="ac-t"><b>${esc(q.cart||q.no||'Cart')}</b><span>${esc(who)}${q.cust&&q.cust.name?' · '+esc(q.cust.name):''}${(q.channel||'store')==='online'?' · Online':''}</span>
+      <small>${q.items.length} item${q.items.length>1?'s':''} · ${esc(q.items.slice(0,3).map(t=>keyOf(t.sku)).join(', '))}${q.items.length>3?'…':''} · ${acTime(q.updated||q.cartAt)}${mine?' · <b>open on this phone</b>':''}</small></div>
+      <div class="ac-v"><b>${inr(val(q))}</b>${mine?'':`<button type="button" class="btn sm" data-ao="${esc(q.id)}">Open</button>`}</div></div>`};
+  const sec=(h,L,empty)=>`<h4 class="ac-h">${h} <small>(${L.length})</small></h4>${L.length?L.sort((x,y)=>(y.updated||0)-(x.updated||0)).map(row).join(''):`<p class="note">${empty}</p>`}`;
+  const tot=[...a.open,...a.held].reduce((s,q)=>s+val(q),0);
+  showModal('Active carts','',[{label:'Refresh',cls:'ghost',run:()=>setTimeout(openActiveCarts,50)},{label:'Close',cls:'primary'}]);
+  $('modalBody').innerHTML=`<p class="note" style="margin-top:0">Every cart on every phone that is not closed yet. ${a.open.length+a.held.length} open or held · ${inr(tot)} in carts.</p>
+    ${sec('Being served now',a.open,'No open carts.')}${sec('Held',a.held,'No held carts.')}${sec('Confirmed · waiting for the invoice',a.wait,'None waiting.')}`;
+  $('modalBody').querySelectorAll('[data-ao]').forEach(b=>b.onclick=()=>{const id=b.dataset.ao;closeModal();
+    if(bill.id!==id&&!billIsEmpty())saveBill(true);openQuote(id);setView('quote');toast('Opened — Refresh shows what the other phone adds')})}
+$('ctActive').onclick=openActiveCarts;$('qActive').onclick=openActiveCarts;
+{const _pc=paintCart;paintCart=function(){const r=_pc.apply(this,arguments);try{paintActiveBtns()}catch(e){}return r}}
+{const _rr=renderRecent;renderRecent=function(){const r=_rr.apply(this,arguments);try{paintActiveBtns()}catch(e){}return r}}
+setTimeout(paintActiveBtns,500);
 })();
 </script>
 </body>
