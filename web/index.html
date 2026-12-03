@@ -2707,6 +2707,8 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
 .ce-add{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:13.5px;background:#F1ECF8;border-radius:10px;padding:8px 10px}
 .mkh-how{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px;font-size:13.5px}.mkh-how summary{font-weight:600;cursor:pointer;color:#5B3A8C}.mkh-how p{margin:6px 0}
 .mkh-d td{text-align:left!important;line-height:1.35}
+.mkl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-size:12.5px;color:var(--muted);margin:2px 0 4px;padding:6px 8px;background:var(--sunk,#F6EEE9);border-radius:8px}
+.mkl b{color:var(--fg)}.mkl-f.on b{color:#1C5E36}.mkl-g{margin-left:auto;font-size:11px}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -9732,7 +9734,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.65',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.66',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -10944,7 +10946,7 @@ function paintCart(){
     return `<div class="ct-it${p.ok?'':' bad'}" role="listitem" data-id="${t.id}"><span class="ct-ph" data-ph="${esc(k)}">${icoFor(sk.category||t.item||'')}</span>
       <span class="ct-d"><b>${esc(k||'—')}</b><span class="nm">${esc(nm)}</span><span class="sp">${esc(PLABEL[t.purity]||'—')} · Gr ${fmtW(num(t.gw))} g · Nt ${fmtW(num(t.nw))} g${t.rng&&t.rng.orig?` <small>(was ${fmtW(num(t.rng.orig.gw))} g)</small>`:''}</span></span>
       <span class="ct-p">${p.ok?`${qp<lp?`<s>${inr(lp)}</s>`:''}<span class="now">${inr(qp)}</span>${lp-qp>=1?`<span class="sv">Save ${inr(lp-qp)}</span>`:''}`:'<span class="now">—</span><small>Check rate / weight</small>'}</span>
-      <span class="ct-ch">${chips.join('')}</span></div>`}).join(''):`<div class="ct-empty">${locked?'No items.':'Cart is empty. Scan a label or search for a design, then Add to Cart.'}</div>`;
+      ${p.ok&&p.hasMk?mkLine(t,p,G):''}<span class="ct-ch">${chips.join('')}</span></div>`}).join(''):`<div class="ct-empty">${locked?'No items.':'Cart is empty. Scan a label or search for a design, then Add to Cart.'}</div>`;
   $('ctList').querySelectorAll('[data-ph]').forEach(d=>{const k=d.dataset.ph;if(!k)return;getProdImg(k).then(u=>{if(u)d.innerHTML=`<img src="${u}" alt="">`}).catch(()=>{})});
   const T=id=>bill.items.find(x=>x.id===id);
   $('ctList').querySelectorAll('[data-cfva]').forEach(b=>b.onclick=()=>{const t=T(b.dataset.cfva);if(!t)return;
@@ -11823,6 +11825,15 @@ function slabWhy(x,kind){const it=x.cat?` · only for ${esc(CAT[x.cat]||x.cat)} 
   if(kind==='cz'){if(/^\d+$/.test(n))return `${pu} tags with <b>S${n}</b> / <b>SLAB ${n}</b> in the Label${it}. ${mm}`;return `${pu} tags marked <b>${esc(n||'—')}</b>${it}. ${mm}`}
   if(/OTHER/i.test(n))return `${pu} diamond items not matched by another row${it}. ${mm}`;
   return `${pu} diamond items with <b>${esc(n)}</b> in the name, supplier or label${it}. ${mm}`}
+
+// ===================== V1.9.66 cart items show the label making and the fair value making (rate and amount) =====================
+function mkRateTxt(type,v){v=num(v);return isNaN(v)?'—':type==='fixed'?`fixed ${inr(v)}`:type==='pergram'?`${inr(v)}/g`:`${fmtN(v)}%`}
+function mkLine(t,p,G){
+  const lab=`${mkRateTxt(t.mkType,t.mkVal)} · ${inr(Math.round(p.making*G))}`;
+  let fv='';try{const f=fvaMaking(t);if(f&&!isNaN(f.amt)){const pc=p.gold>0?f.amt/p.gold*100:NaN,lbl=String(f.label||'');
+    const rt=/%/.test(lbl)?(lbl.match(/[\d.]+\s*%/)||[''])[0].replace(/\s/g,''):/fixed/i.test(lbl)?`fixed ${inr(f.amt)}`:/per piece/i.test(lbl)?lbl:!isNaN(pc)?`≈${fmtN(Math.round(pc*10)/10)}%`:'';
+    fv=`<span class="mkl-f${t.qMk&&t.qMk.fva?' on':''}">Fair value making <b>${esc(rt||lbl)}</b> · ${inr(Math.round(f.amt*G))}${f.special?' <small>(special)</small>':''}</span>`}}catch(e){}
+  return `<span class="mkl"><span class="mkl-l">Label making <b>${esc(lab.split(' · ')[0])}</b> · ${lab.split(' · ')[1]}</span>${fv}<small class="mkl-g">incl. GST</small></span>`}
 })();
 </script>
 </body>
