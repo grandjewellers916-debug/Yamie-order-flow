@@ -414,6 +414,11 @@ export default async (req: Request) => {
       // V1.9.46 staff incentive rules: admins only
       if (op === "incent") { if ((await callerRole()) !== "admin") return json(req, { error: "bad_pin" }, 403); return json(req, { rules: (await st.get("incent", { type: "json" })) || null }) }
       if (op === "ilists") return json(req, { lists: (await st.get("ilists", { type: "json" })) || [] })
+      if (op === "colget") {   // V1.9.64 one live customer link in full, to edit it
+        const c: any = await st.get("col/" + cleanStr(new URL(req.url).searchParams.get("id"), 32), { type: "json" })
+        if (!c || c.exp < Date.now()) return json(req, { error: "not_found" }, 404)
+        return json(req, { col: c })
+      }
       if (op === "cols") {   // V1.9.32 the shop's live customer links, with how often each was opened
         const idx: any[] = ((await st.get("cols", { type: "json" })) as any[]) || []
         const live = idx.filter((x) => x.exp > Date.now())
@@ -617,7 +622,7 @@ export default async (req: Request) => {
       return json(req, { v: meta.quotes, quote: q })
     }
 
-    if (op === "colnew" || op === "colrevoke" || op === "colset") {
+    if (op === "colnew" || op === "colrevoke" || op === "colset" || op === "coledit") {
       // V1.9.32 make / stop a customer collection link (items are a snapshot of what the staff chose to show)
       const idx: any[] = ((await st.get("cols", { type: "json" })) as any[]) || []
       const PM = ["both", "label", "fair", "none"], pmOf = (v: any) => (PM.includes(v) ? v : "both")
@@ -627,6 +632,27 @@ export default async (req: Request) => {
         c.pm = pmOf(body?.pm); await st.setJSON("col/" + id, c)
         const next = idx.map((x) => (x.id === id ? { ...x, pm: c.pm } : x)); await st.setJSON("cols", next)
         return json(req, { ok: 1, pm: c.pm })
+      }
+      if (op === "coledit") {
+        // V1.9.64 edit a live link: title, note, validity, remove designs, add designs (same item shape as colnew)
+        const id = cleanStr(body?.id, 32), c: any = await st.get("col/" + id, { type: "json" })
+        if (!c || c.exp < Date.now()) return json(req, { error: "not_found" }, 404)
+        if (typeof body?.title === "string") c.title = cleanStr(body.title, 80) || c.title
+        if (typeof body?.note === "string") c.note = cleanStr(body.note, 400)
+        if (body?.days) c.exp = Date.now() + Math.max(1, Math.min(90, cleanNum(body.days) || 7)) * 864e5
+        const rm = new Set((Array.isArray(body?.remove) ? body.remove : []).map((k: any) => cleanStr(k, 40).toUpperCase().replace(/[^A-Z0-9]/g, "")))
+        let items: any[] = (c.items || []).filter((x: any) => !rm.has(x.k))
+        const add = (Array.isArray(body?.add) ? body.add : []).slice(0, 300).map((x: any) => ({
+          k: cleanStr(x?.k, 40).toUpperCase().replace(/[^A-Z0-9]/g, ""), t: cleanStr(x?.t, 80), c: cleanStr(x?.c, 40), n: Math.max(0, Math.min(IMG_MAX, cleanNum(x?.n) || 0)),
+          p: cleanNum(x?.p) || 0, f: cleanNum(x?.f) || 0, pu: cleanStr(x?.pu, 20), it: cleanStr(x?.it, 60), m: cleanNum(x?.m) || 0,
+          l: (Array.isArray(x?.l) ? x.l : []).slice(0, 16).map((r: any) => [cleanStr(r?.[0], 30), cleanStr(r?.[1], 80)]).filter((r: any) => r[0] && r[1]) })).filter((x: any) => x.k)
+        const have = new Set(items.map((x: any) => x.k)); add.forEach((x: any) => { if (!have.has(x.k)) { items.push(x); have.add(x.k) } })
+        items = items.slice(0, 300)
+        if (!items.length) return json(req, { error: "no_items" }, 400)
+        c.items = items; c.edited = Date.now()
+        await st.setJSON("col/" + id, c)
+        const next = idx.map((x) => (x.id === id ? { ...x, title: c.title, n: items.length, exp: c.exp } : x)); await st.setJSON("cols", next)
+        return json(req, { ok: 1, col: c, cols: next })
       }
       if (op === "colrevoke") { const id = cleanStr(body?.id, 32); await st.delete("col/" + id); const next = idx.filter((x) => x.id !== id); await st.setJSON("cols", next); return json(req, { cols: next }) }
       const c = body?.col || {}
@@ -1110,9 +1136,10 @@ export default async (req: Request) => {
       const out = {
         gst: Number.isFinite(Number(s.gst)) ? Number(s.gst) : 3,
         huid: Number.isFinite(Number(s.huid)) ? Number(s.huid) : 80,
+        mkView: ((v: any) => ({ mbd: v?.mbd !== false, mad: v?.mad !== false, stone: v?.stone === true, dia: v?.dia !== false, item: v?.item !== false, desc: v?.desc !== false, intro: cleanStr(v?.intro, 600) }))(s?.mkView),
         mkTable: {
-          cz: (Array.isArray(s?.mkTable?.cz) ? s.mkTable.cz : []).slice(0, 200).map((x: any) => ({ purity: cleanStr(x?.purity, 12), slab: cleanStr(x?.slab, 40), mbd: cleanStr(x?.mbd, 20), mad: cleanStr(x?.mad, 20), rate: cleanStr(x?.rate, 20), cat: cleanStr(x?.cat, 40) })),
-          dia: (Array.isArray(s?.mkTable?.dia) ? s.mkTable.dia : []).slice(0, 200).map((x: any) => ({ purity: cleanStr(x?.purity, 12), slab: cleanStr(x?.slab, 40), mbd: cleanStr(x?.mbd, 20), mad: cleanStr(x?.mad, 20), rate: cleanStr(x?.rate, 20), cat: cleanStr(x?.cat, 40) })),
+          cz: (Array.isArray(s?.mkTable?.cz) ? s.mkTable.cz : []).slice(0, 200).map((x: any) => ({ purity: cleanStr(x?.purity, 12), slab: cleanStr(x?.slab, 40), mbd: cleanStr(x?.mbd, 20), mad: cleanStr(x?.mad, 20), rate: cleanStr(x?.rate, 20), cat: cleanStr(x?.cat, 40), desc: cleanStr(x?.desc, 160) })),
+          dia: (Array.isArray(s?.mkTable?.dia) ? s.mkTable.dia : []).slice(0, 200).map((x: any) => ({ purity: cleanStr(x?.purity, 12), slab: cleanStr(x?.slab, 40), mbd: cleanStr(x?.mbd, 20), mad: cleanStr(x?.mad, 20), rate: cleanStr(x?.rate, 20), cat: cleanStr(x?.cat, 40), desc: cleanStr(x?.desc, 160) })),
         },
         cats: cleanCats(s?.cats),
         mkEdit: s?.mkEdit === "all" ? "all" : "admin",
@@ -1172,7 +1199,7 @@ export default async (req: Request) => {
       // Keep the parts this user may not change
       const prev: any = (await st.get("settings", { type: "json" })) || {}
       const keep = (perm: string, keys: string[]) => { if (!roleHas(role, perm)) keys.forEach((k) => { if (k in prev) (out as any)[k] = prev[k] }) }
-      keep("charges", ["gst", "huid"]); keep("mkHelper", ["mkTable", "mkConv", "chkOn"]); keep("suppliers", ["suppliers"]); keep("itemCodes", ["cats"]); keep("ratesShown", ["showRates"]); keep("imgShow", ["showImg", "mkEdit"]); keep("theme", ["ui", "accent", "shCard", "rpCard"]); keep("webLinks", ["webLinks"]); keep("pdRows", ["pdHide"]); keep("footer", ["tabHide", "footHide"]); keep("apprSet", ["apprOn"]); keep("promos", ["promos"]); keep("rules", ["priceRules"])
+      keep("charges", ["gst", "huid"]); keep("mkHelper", ["mkTable", "mkConv", "chkOn", "mkView"]); keep("suppliers", ["suppliers"]); keep("itemCodes", ["cats"]); keep("ratesShown", ["showRates"]); keep("imgShow", ["showImg", "mkEdit"]); keep("theme", ["ui", "accent", "shCard", "rpCard"]); keep("webLinks", ["webLinks"]); keep("pdRows", ["pdHide"]); keep("footer", ["tabHide", "footHide"]); keep("apprSet", ["apprOn"]); keep("promos", ["promos"]); keep("rules", ["priceRules"])
       await st.setJSON("settings", out)
       meta.settings = Date.now(); await saveMeta()
       return json(req, { v: meta.settings })

@@ -2697,6 +2697,14 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
 .rf-b{display:inline-flex;align-items:center;gap:5px}.rf-b svg{width:16px;height:16px}.rf-b.spin svg{animation:rfspin .8s linear infinite}@keyframes rfspin{to{transform:rotate(360deg)}}
 .q-srow{display:flex;gap:8px;align-items:center}.q-srow .q-search{flex:1;min-width:0}
 .ct-chg{animation:ctflash 2.4s ease-out}@keyframes ctflash{0%{background:#FFF3C4}100%{background:transparent}}
+.mkh-s{white-space:normal;display:block;overflow:visible;text-overflow:clip;max-width:none;word-break:normal}.mkh-t td{overflow:visible!important;text-overflow:clip!important;max-width:none!important;height:auto!important}.mkh-t td{vertical-align:top}.mkh-t td:nth-child(2),.mkh-t td:nth-child(3){white-space:normal;min-width:64px}
+.mkh-d td{font-size:12.5px;color:var(--muted);padding-top:0!important;border-top:0!important;white-space:normal!important}
+.mkh-i{background:#FFF7E2;border:1px solid #E3C77A;border-radius:10px;padding:8px 10px;font-size:13.5px;margin:8px 0}
+.tbl-desc{width:100%;font:inherit;font-size:12.5px;padding:5px 8px;margin:2px 0 8px;border:1px dashed var(--line);border-radius:8px;background:transparent;color:var(--fg)}
+.mkv-cols{display:flex;flex-wrap:wrap;gap:6px}.mkv-cols label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13.5px;cursor:pointer}
+.ce-h{margin:12px 0 6px;font-size:14px}.ce-l{display:grid;gap:4px;max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
+.ce-i{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:4px 6px;border-radius:8px}.ce-i span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ce-i.off b,.ce-i.off span{text-decoration:line-through;opacity:.55}
+.ce-add{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:13.5px;background:#F1ECF8;border-radius:10px;padding:8px 10px}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -3452,6 +3460,11 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
       <div class="tbl" id="tblDia"></div>
       <button class="linkbtn" type="button" id="addDia">+ Add diamond row</button>
       <div style="margin-top:10px"><button class="btn sm" type="button" id="resetTbl">Reset helper to starting table</button></div>
+      <h3 style="margin-top:18px">What staff see · Making button</h3>
+      <p class="note" style="margin-block:4px 6px">Choose the columns shown when staff tap <b>Making</b> in the top bar. Each row above can also have a description (the line under it).</p>
+      <div class="mkv-cols" id="mkvCols"></div>
+      <label class="note" for="mkvIntro" style="display:block;margin-top:8px">Text at the top (optional)</label>
+      <textarea id="mkvIntro" rows="3" maxlength="600" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:10px" placeholder="e.g. Slab 1 = up to 3 g net, Slab 2 = 3 – 6 g. Offer MBD first; go down to MAD only with a manager."></textarea>
   </details>
   <details class="card datacard setcard" id="setConv" data-pane="settings" data-perm="mkHelper">
     <summary><span class="dc-t">Making conventions · label check</span><span class="dc-s" id="setConvMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>
@@ -3822,7 +3835,7 @@ async function pullAll(force){
   finally{sync.busy=false}
 }
 function applyRemoteSettings(rs){
-  if(rs.mkTable&&Array.isArray(rs.mkTable.cz))settings.mkTable=rs.mkTable;
+  if(rs.mkTable&&Array.isArray(rs.mkTable.cz))settings.mkTable=rs.mkTable;if(rs.mkView&&typeof rs.mkView==='object')settings.mkView=rs.mkView;
   if('cats' in rs){settings.cats=rs.cats&&typeof rs.cats==='object'&&Object.keys(rs.cats).length?rs.cats:null;try{applyCats()}catch(e){}}
   if('showRates' in rs){settings.showRates=Array.isArray(rs.showRates)&&rs.showRates.length?rs.showRates:null;try{rebuildPurities()}catch(e){}}
   if(rs.gst!=null)settings.gst=rs.gst;if(rs.huid!=null)settings.huid=rs.huid;
@@ -3836,7 +3849,7 @@ function applyRemoteSettings(rs){
 let settingsTimer=null;
 function saveSettings(){store.set('settings2',settings);if(!sync.key)return;sync.dirtySettings=true;saveSyncState();clearTimeout(settingsTimer);settingsTimer=setTimeout(()=>{if(adminCreds)pushSettingsNow().catch(e=>syncMsg('err',syncErrText(e)))},1500)}
 async function pushSettingsNow(){
-  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},footHide:settings.footHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},cpage:settings.cpage||{},priceRules:settings.priceRules||[],mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
+  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,mkView:settings.mkView||null,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},footHide:settings.footHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},cpage:settings.cpage||{},priceRules:settings.priceRules||[],mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
   sync.v.settings=r.v;sync.dirtySettings=false;saveSyncState();syncMsg('ok','Settings saved to the shared database.');
 }
 // V1.8.7: day's rates need a user with "Set day's rates" on the server too (their PIN goes with the request)
@@ -6271,6 +6284,9 @@ function renderTable(kind){
   const catOpts=c=>`<option value="">All</option>`+Object.keys(CAT).map(k=>`<option value="${esc(k)}"${k===c?' selected':''}>${esc(k)}</option>`).join('')+(c&&!CAT[c]?`<option value="${esc(c)}" selected>${esc(c)}</option>`:'');
   el.innerHTML=`<div class="tbl-row head"><span>Purity</span><span>Item</span><span>${kind==='cz'?'Slab':'Name'}</span><span>MBD</span><span>MAD</span><span>${kind==='cz'?'Stone':'Diamond'}</span><span></span></div>`+
     rows.map((x,i)=>`<div class="tbl-row" data-i="${i}"><select data-k="purity" aria-label="Purity">${PURITIES.map(p=>`<option value="${p.id}"${p.id===x.purity?' selected':''}>${p.label}</option>`).join('')}</select><select data-k="cat" aria-label="Item code (All = every item)">${catOpts(x.cat||'')}</select><input data-k="slab" value="${esc(x.slab)}" aria-label="${kind==='cz'?'Slab':'Item'}"><input data-k="mbd" value="${esc(x.mbd)}" aria-label="Making before discount"><input data-k="mad" value="${esc(x.mad)}" aria-label="Making after discount"><input data-k="rate" inputmode="decimal" value="${esc(x.rate)}" aria-label="Stone rate"><button class="x" type="button" aria-label="Remove row">×</button></div>`).join('');
+  // V1.9.64 a description line under each row (shown to staff under Making)
+  el.querySelectorAll('.tbl-row[data-i]').forEach(row=>{const i=+row.dataset.i,x=rows[i];row.insertAdjacentHTML('afterend',`<input class="tbl-desc" data-di="${i}" value="${esc(x.desc||'')}" maxlength="160" placeholder="Description (optional) — e.g. up to 3 g net, plain bands" aria-label="Description">`)});
+  el.querySelectorAll('[data-di]').forEach(inp=>inp.addEventListener('input',()=>{settings.mkTable[kind][+inp.dataset.di].desc=inp.value;saveSettings()}));
   el.querySelectorAll('.tbl-row[data-i]').forEach(row=>{
     const i=+row.dataset.i;
     row.querySelectorAll('[data-k]').forEach(inp=>inp.addEventListener(inp.tagName==='SELECT'?'change':'input',()=>{settings.mkTable[kind][i][inp.dataset.k]=inp.value;saveSettings();paintGuide()}));
@@ -7210,10 +7226,11 @@ async function openLists(){
   paint();
   // V1.9.32 the shop's live customer links
   try{const r=await syncApi('cols');const L=(r&&r.cols)||[];const box=document.createElement('div');box.className='cw-live';
-    box.innerHTML=`<h5>Customer web links <small class="note">· live</small></h5>`+(L.length?L.map(c=>`<div class="il-row" data-c="${esc(c.id)}"><div class="il-t"><b>${esc(c.title)}</b><small>${c.n} item${c.n===1?'':'s'} · ${esc(c.byName||'')} · opened ${c.views||0}× · till ${new Date(c.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small></div><div class="il-a"><select class="cw-pm" data-cp aria-label="Prices on the page">${cwPmOpts(c.pm||'both')}</select><a class="btn sm" target="_blank" rel="noopener" href="${esc(cwUrl(c.id))}">Open</a><button type="button" class="btn sm" data-cc>Copy</button><button type="button" class="btn sm primary" data-csend>Send…</button><button type="button" class="btn sm pl-del" data-cs>Stop</button></div><div class="cw-send" hidden><input data-sn maxlength="60" autocomplete="off" placeholder="Customer name (optional)" aria-label="Customer name"><input data-sp inputmode="tel" autocomplete="off" placeholder="Customer WhatsApp no." aria-label="Customer WhatsApp number"><a class="btn sm wa-btn" data-sgo target="_blank" rel="noopener" href="#">Send on WhatsApp</a></div></div>`).join(''):'<p class="note">No live links. Make one from Share… › Customer web link.</p>');
+    box.innerHTML=`<h5>Customer web links <small class="note">· live</small></h5>`+(L.length?L.map(c=>`<div class="il-row" data-c="${esc(c.id)}"><div class="il-t"><b>${esc(c.title)}</b><small>${c.n} item${c.n===1?'':'s'} · ${esc(c.byName||'')} · opened ${c.views||0}× · till ${new Date(c.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small></div><div class="il-a"><select class="cw-pm" data-cp aria-label="Prices on the page">${cwPmOpts(c.pm||'both')}</select><a class="btn sm" target="_blank" rel="noopener" href="${esc(cwUrl(c.id))}">Open</a><button type="button" class="btn sm" data-cc>Copy</button><button type="button" class="btn sm" data-ced>Edit</button><button type="button" class="btn sm primary" data-csend>Send…</button><button type="button" class="btn sm pl-del" data-cs>Stop</button></div><div class="cw-send" hidden><input data-sn maxlength="60" autocomplete="off" placeholder="Customer name (optional)" aria-label="Customer name"><input data-sp inputmode="tel" autocomplete="off" placeholder="Customer WhatsApp no." aria-label="Customer WhatsApp number"><a class="btn sm wa-btn" data-sgo target="_blank" rel="noopener" href="#">Send on WhatsApp</a></div></div>`).join(''):'<p class="note">No live links. Make one from Share… › Customer web link.</p>');
     $('modalBody').appendChild(box);
     box.querySelectorAll('[data-c]').forEach(row=>{const c=L.find(x=>x.id===row.dataset.c),url=cwUrl(c.id);
       row.querySelector('[data-cc]').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){prompt('Copy the link:',url)}};
+      row.querySelector('[data-ced]').onclick=()=>cwEdit(c.id);
       // V1.9.38 send a live link to another customer, number from the phone book
       const sd=row.querySelector('.cw-send'),sn=sd.querySelector('[data-sn]'),sp=sd.querySelector('[data-sp]'),sgo=sd.querySelector('[data-sgo]');
       const sh=()=>{let ph=(sp.value||'').replace(/\D/g,'');if(ph.length===10)ph='91'+ph;const nm=sn.value.trim();return `https://wa.me/${ph}?text=${encodeURIComponent(`${nm?`Hi ${nm.split(' ')[0]}, `:''}${c.title} — ${c.n} design${c.n===1?'':'s'} from ${BRAND.full||BRAND.name}:\n${url}\n(Link valid till ${new Date(c.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})})`)}`};
@@ -7368,8 +7385,7 @@ function openShareSel(only){
   $('cwGo').onclick=async()=>{const v=pick(),days=+$('cwDays').value||7,title=$('cwTitle').value.replace(/\s+/g,' ').trim()||cpGet().head||'Your Curated Jewellery Edit',wa=$('cwWa').value.replace(/[^\d+]/g,'');
     const pm=$('cwPm').value;store.set('cwTitle',title);store.set('cwDays',days);store.set('cwWa',wa);store.set('cwPm',pm);
     const fvOk=can('fva');   // V1.9.33 both prices are kept with the link; the price setting decides what the customer sees
-    const items=list.slice(0,300).map(r=>{const o=stPrice(r);let pu='';try{pu=String(shVal(r,'carat')||'')}catch(e){}return {k:r.key,t:shTitle(r),c:r.category||r.item||'',pu,it:r.item||'',m:!isNaN(o.mk)?Math.round(o.mk*(1+gstPct()/100)):0,n:imgCount(r.key),p:!isNaN(o.lp)?Math.round(o.lp):0,f:fvOk&&!isNaN(o.fv)?Math.round(o.fv):0,
-      l:v.filter(k=>!['img','item','pname','price','fv','save','key','shop','category'].includes(k)).map(k=>{const x=shVal(r,k);return x?[SH_F.find(c=>c[0]===k)[1],String(x)]:null}).filter(Boolean)}});
+    store.set('cwFields',v);const items=list.slice(0,300).map(r=>cwItemOf(r,v,fvOk));
     $('cwGo').disabled=true;$('cwOut').textContent='Making the link…';
     try{const r=await syncApi('colnew','POST',{col:{title,days,wa,pm,brand:BRAND.id,note:$('cwNote').value.trim(),shop:BRAND.full||BRAND.name,by:curUser?curUser.id:'',byName:meName(),items}});
       const url=cwUrl(r.id);
@@ -9714,7 +9730,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.63',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.64',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -11633,13 +11649,16 @@ function openMkHelpers(){
   const paint=()=>{
     const cz=(T.cz||[]).filter(x=>!f||x.purity===f).sort((a,b)=>ord(a.purity)-ord(b.purity)||String(a.slab).localeCompare(String(b.slab),'en',{numeric:true}));
     const dia=(T.dia||[]).filter(x=>!f||x.purity===f).sort((a,b)=>ord(a.purity)-ord(b.purity));
-    const tb=(head,rows)=>rows.length?`<div class="rp-scroll"><table class="rp-t mkh-t"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table></div>`:'<p class="note">None for this purity.</p>';
+    const V=mkView(),hasCat=L=>V.item&&L.some(x=>x.cat),slabTxt=x=>/^\d+$/.test(String(x.slab||'').trim())?`Slab ${String(x.slab).trim()}`:(x.slab||'—');
+    const tbl=(L,kind)=>{if(!L.length)return '<p class="note">None for this purity.</p>';
+      const cols=[['Purity',x=>`<b>${esc(PLABEL[x.purity]||x.purity)}</b>`],...(hasCat(L)?[['Item',x=>x.cat?esc(CAT[x.cat]||x.cat):'All']]:[]),[kind==='cz'?'Slab':'Name',x=>`<span class="mkh-s">${esc(slabTxt(x))}</span>`],
+        ...(V.mbd?[['MBD',x=>esc(x.mbd||'—'),'mkh-b']]:[]),...(V.mad?[['MAD',x=>esc(x.mad||'—'),'mkh-a']]:[]),...(kind==='cz'&&V.stone?[['Stone ₹',x=>esc(x.rate||'—')]]:[]),...(kind==='dia'&&V.dia?[['Dia ₹/ct',x=>esc(x.rate||'—')]]:[])];
+      return `<div class="rp-scroll"><table class="rp-t mkh-t"><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${L.map(x=>`<tr>${cols.map(c=>`<td${c[2]?` class="${c[2]}"`:''}>${c[1](x)}</td>`).join('')}</tr>${V.desc&&x.desc?`<tr class="mkh-d"><td colspan="${cols.length}">${esc(x.desc)}</td></tr>`:''}`).join('')}</table></div>`};
     $('modalBody').innerHTML=`<div class="mkh-f">${['',...pur].map(p=>`<button type="button" data-p="${p}" aria-pressed="${f===p}">${p?esc(PLABEL[p]||p):'All'}</button>`).join('')}</div>
-      <p class="note" style="margin:6px 0 10px"><b>MBD</b> = customer price (before discount) · <b>MAD</b> = lowest after discount. PG = per gram; a plain number = per piece.</p>
-      <h3 class="mkh-h">CZ jewellery</h3>
-      ${tb(['Purity',...(cz.some(x=>x.cat)?['Item']:[]),'Slab','MBD','MAD','Stone ₹'],cz.map(x=>`<tr><td><b>${esc(PLABEL[x.purity]||x.purity)}</b></td>${cz.some(y=>y.cat)?`<td>${x.cat?esc(CAT[x.cat]||x.cat):'All'}</td>`:''}<td>${fmt(x.slab)}</td><td class="mkh-b">${fmt(x.mbd)}</td><td class="mkh-a">${fmt(x.mad)}</td><td>${fmt(x.rate)}</td></tr>`))}
-      <h3 class="mkh-h">Diamond jewellery</h3>
-      ${tb(['Purity',...(dia.some(x=>x.cat)?['Item']:[]),'Name','MBD','MAD','Dia ₹/ct'],dia.map(x=>`<tr><td><b>${esc(PLABEL[x.purity]||x.purity)}</b></td>${dia.some(y=>y.cat)?`<td>${x.cat?esc(CAT[x.cat]||x.cat):'All'}</td>`:''}<td>${fmt(x.slab)}</td><td class="mkh-b">${fmt(x.mbd)}</td><td class="mkh-a">${fmt(x.mad)}</td><td>${fmt(x.rate)}</td></tr>`))}`;
+      ${V.intro?`<p class="mkh-i">${esc(V.intro).replace(/\n/g,'<br>')}</p>`:''}
+      <p class="note" style="margin:6px 0 10px">${[V.mbd?'<b>MBD</b> = making before discount (the price to offer the customer first)':'',V.mad?'<b>MAD</b> = making after discount (the lowest you may go)':''].filter(Boolean).join(' · ')}${V.mbd||V.mad?'. ':''}A % is of the gold value; <b>PG</b> = per gram; a plain number = per piece.</p>
+      <h3 class="mkh-h">CZ jewellery</h3>${tbl(cz,'cz')}
+      <h3 class="mkh-h">Diamond jewellery</h3>${tbl(dia,'dia')}`;
     $('modalBody').querySelectorAll('.mkh-f [data-p]').forEach(b=>b.onclick=()=>{f=b.dataset.p;paint()})};
   paint();
   const a=$('modalActs');a.innerHTML='';const mk=(t,c,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=fn;a.appendChild(b)};
@@ -11759,6 +11778,40 @@ function showErrs(){let L=[];try{L=JSON.parse(localStorage.getItem('ypc_errs')||
   document.querySelectorAll('#heroVer,.dh-ver,#dkVer,.sb-ver').forEach(on)}
 // re-apply the cart-mode look once the phone has settled (settings, login, cart loaded)
 setTimeout(()=>{try{applyCartMode()}catch(e){appErr(e,'reapply')}},1500);
+
+// ===================== V1.9.64 Making helpers: admin picks what staff see; descriptions =====================
+function mkView(){const v=settings.mkView||{};return {mbd:v.mbd!==false,mad:v.mad!==false,stone:v.stone===true,dia:v.dia!==false,item:v.item!==false,desc:v.desc!==false,intro:v.intro||''}}
+function paintMkView(){const el=$('mkvCols');if(!el)return;const V=mkView();
+  el.innerHTML=[['mbd','MBD'],['mad','MAD'],['stone','Stone rate (CZ)'],['dia','Diamond ₹/ct'],['item','Item column'],['desc','Descriptions']].map(([k,l])=>`<label><input type="checkbox" data-mv="${k}"${V[k]?' checked':''}> ${l}</label>`).join('');
+  el.querySelectorAll('[data-mv]').forEach(c=>c.onchange=()=>{settings.mkView=Object.assign(mkView(),{[c.dataset.mv]:c.checked});saveSettings();toast('Saved · every phone gets it')});
+  const ta=$('mkvIntro');if(ta&&document.activeElement!==ta)ta.value=V.intro;}
+if($('mkvIntro'))$('mkvIntro').addEventListener('input',()=>{settings.mkView=Object.assign(mkView(),{intro:$('mkvIntro').value});saveSettings()});
+paintMkView();if($('setMk'))$('setMk').addEventListener('toggle',()=>{if($('setMk').open)paintMkView()});
+
+// ===================== V1.9.64 edit a live customer web link =====================
+function cwItemOf(r,v,fvOk){const o=stPrice(r);let pu='';try{pu=String(shVal(r,'carat')||'')}catch(e){}
+  return {k:r.key,t:shTitle(r),c:r.category||r.item||'',pu,it:r.item||'',m:!isNaN(o.mk)?Math.round(o.mk*(1+gstPct()/100)):0,n:imgCount(r.key),p:!isNaN(o.lp)?Math.round(o.lp):0,f:fvOk&&!isNaN(o.fv)?Math.round(o.fv):0,
+    l:(v||[]).filter(k=>!['img','item','pname','price','fv','save','key','shop','category'].includes(k)).map(k=>{const x=shVal(r,k);const f=SH_F.find(c=>c[0]===k);return x&&f?[f[1],String(x)]:null}).filter(Boolean)}}
+async function cwEdit(id){
+  let c;try{const r=await syncApi('colget&id='+encodeURIComponent(id));c=r.col}catch(e){toast(e.status===404?'This link has expired':'Could not open the link — check the internet',null,true);return}
+  const rm=new Set(),addRows=[...(typeof stSel!=='undefined'?stSel:[])].map(k=>stockMap.get(k)).filter(r=>r&&!c.items.some(x=>x.k===r.key));
+  let addOn=false;
+  cartModal('Edit link',`${c.title}`,[{label:'Save changes',cls:'primary',run:async()=>{
+      const title=$('ceT').value.replace(/\s+/g,' ').trim(),note=$('ceN').value.trim(),days=+$('ceD').value||0;
+      const add=addOn?addRows.map(r=>cwItemOf(r,store.get('cwFields',['carat','gw','nw','price']),can('fva'))):[];
+      if(c.items.length-rm.size+add.length<1){toast('A link needs at least one design',null,true);return false}
+      try{await syncApi('coledit','POST',{id,title,note,days,remove:[...rm],add});toast(`Link updated${rm.size?` · ${rm.size} removed`:''}${add.length?` · ${add.length} added`:''} · the customer sees it on the same link`)}
+      catch(e){toast(e.status===404?'This link has expired':'Could not save — check the internet',null,true);return false}
+      try{openLists()}catch(e){}}},{label:'Cancel',cls:'ghost'}]);
+  const paint=()=>{$('modalBody').innerHTML=`<div class="cf-f"><label for="ceT">Title</label><input id="ceT" maxlength="80" value="${esc(c.title||'')}"></div>
+    <div class="cf-f"><label for="ceN">Note for the customer</label><textarea id="ceN" rows="2" maxlength="400" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:10px">${esc(c.note||'')}</textarea></div>
+    <div class="cf-f"><label for="ceD">Valid till</label><select id="ceD"><option value="0">Keep — ${new Date(c.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</option>${[3,7,15,30,60,90].map(d=>`<option value="${d}">${d} days from today</option>`).join('')}</select></div>
+    <h4 class="ce-h">Designs on the link (${c.items.length-rm.size})</h4>
+    <div class="ce-l">${c.items.map(x=>`<label class="ce-i${rm.has(x.k)?' off':''}"><input type="checkbox" data-ck="${esc(x.k)}"${rm.has(x.k)?'':' checked'}><b>${esc(x.k)}</b><span>${esc(x.t||x.c||'')}</span></label>`).join('')}</div>
+    ${addRows.length?`<label class="ce-add"><input type="checkbox" id="ceAdd"${addOn?' checked':''}> Add the ${addRows.length} design${addRows.length>1?'s':''} selected in Search (${addRows.slice(0,6).map(r=>esc(r.key)).join(', ')}${addRows.length>6?'…':''})</label>`:`<p class="note">To add designs: select them in Search (tick), then come back here and tap Edit.</p>`}`;
+    $('modalBody').querySelectorAll('[data-ck]').forEach(i=>i.onchange=()=>{const t=$('ceT').value,n=$('ceN').value,d=$('ceD').value;i.checked?rm.delete(i.dataset.ck):rm.add(i.dataset.ck);paint();$('ceT').value=t;$('ceN').value=n;$('ceD').value=d});
+    if($('ceAdd'))$('ceAdd').onchange=()=>{addOn=$('ceAdd').checked}};
+  paint()}
 })();
 </script>
 </body>
