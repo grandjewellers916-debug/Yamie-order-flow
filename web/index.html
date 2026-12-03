@@ -5395,16 +5395,16 @@ function renderRecent(){
   const el=$('recent'),q=($('qSearch').value||'').trim().toLowerCase();
   // search: party name / phone / quote no. (text), user, date
   const us=$('qUser'),all=seesAll();us.hidden=!all;
-  if(all){const cur=us.value,names=[...new Set(quotes.map(x=>x.by).filter(Boolean))].sort();us.innerHTML='<option value="">All users</option>'+names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('')}
+  if(all){const cur=us.value,names=[...new Set(quotes.map(x=>x.staff||x.by).filter(Boolean))].sort();us.innerHTML='<option value="">All users</option>'+names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('')}
   const fu=all?us.value:'',fd=$('qDate').value;$('qFClear').hidden=!q&&!fu&&!fd;
   const dayOf=t=>{const d=new Date(t||0);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-  const vis=quotes.filter(canSeeQuote).filter(x=>(!fu||x.by===fu)&&(!fd||dayOf(x.started||x.updated)===fd||dayOf(x.updated)===fd));
-  const list=vis.filter(x=>(qFilter==='all'||(qFilter==='open'?(!x.status||x.status==='open'):x.status===qFilter))&&(!q||[x.no,x.pno,x.by,x.cust&&x.cust.name,x.cust&&x.cust.phone,x.invoice,x.erp&&x.erp.no,...(x.items||[]).map(t=>t.sku)].some(v=>String(v||'').toLowerCase().includes(q))));
+  const vis=quotes.filter(canSeeQuote).filter(x=>(!fu||(x.staff||x.by)===fu)&&(!fd||dayOf(x.started||x.updated)===fd||dayOf(x.updated)===fd));
+  const list=vis.filter(x=>(qFilter==='all'||(qFilter==='open'?(!x.status||x.status==='open'):x.status===qFilter))&&(!q||[x.no,x.pno,x.by,x.staff,x.cust&&x.cust.name,x.cust&&x.cust.phone,x.invoice,x.erp&&x.erp.no,...(x.items||[]).map(t=>t.sku)].some(v=>String(v||'').toLowerCase().includes(q))));
   if(!list.length){el.innerHTML=`<div class="empty">${vis.length?'No quotes match.':'Quotes appear here once an item is saved to a quote.'}</div>`;return}
   const adm=isAdmin();
   el.innerHTML=list.slice(0,80).map(x=>{const n=(x.items||[]).length;
     let net='';try{const keep=bill;bill=fixBill(clone(x));if(x.rates){bill.overrides={};PURITIES.forEach(p=>{if(x.rates[p.id]!=null)bill.overrides[p.id]=x.rates[p.id]})}net=inr(Math.abs(totals().net));bill=keep}catch(e){}
-    return `<div class="r-wrap${adm?' adm':''}"><button class="r-item${x.id===bill.id?' cur':''}" type="button" data-open="${x.id}"><span><b>${esc(quoteLabel(x))}</b>${isProv(x)?'<span class="st prov">Provisional</span>':''}${seesAll()&&!isMine(x)&&x.by?`<span class="st by">${esc(x.by)}</span>`:''}${x.status==='closed'?'<span class="st closed">Sold</span>':x.status==='cancelled'?'<span class="st cancel">Enquiry</span>':''}${x.id===bill.id?'<span class="st">Open now</span>':''}<br><span class="m">${esc((x.cust&&x.cust.name)||'No name')}${x.cust&&x.cust.phone?' · '+esc(x.cust.phone):''} · ${n} item${n===1?'':'s'} · ${new Date(x.updated||x.started).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}${x.by?' · '+esc(x.by):''}${x.invoice?' · Inv '+esc(x.invoice):''}</span></span><span class="v">${net}</span></button>${adm?`<button type="button" class="r-del" data-qdel="${x.id}" aria-label="Delete ${esc(quoteLabel(x))}" title="Delete quote (admin)">🗑</button>`:''}</div>`}).join('');
+    return `<div class="r-wrap${adm?' adm':''}"><button class="r-item${x.id===bill.id?' cur':''}" type="button" data-open="${x.id}"><span><b>${esc(quoteLabel(x))}</b>${isProv(x)?'<span class="st prov">Provisional</span>':''}${(x.staff||x.by)&&(seesAll()&&!isMine(x)||x.staff)?`<span class="st by">${esc(x.staff||x.by)}</span>`:''}${x.status==='closed'?'<span class="st closed">Sold</span>':x.status==='cancelled'?'<span class="st cancel">Enquiry</span>':''}${x.id===bill.id?'<span class="st">Open now</span>':''}<br><span class="m">${esc((x.cust&&x.cust.name)||'No name')}${x.cust&&x.cust.phone?' · '+esc(x.cust.phone):''} · ${n} item${n===1?'':'s'} · ${new Date(x.updated||x.started).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}${x.by?' · '+esc(x.by):''}${x.invoice?' · Inv '+esc(x.invoice):''}</span></span><span class="v">${net}</span></button>${adm?`<button type="button" class="r-del" data-qdel="${x.id}" aria-label="Delete ${esc(quoteLabel(x))}" title="Delete quote (admin)">🗑</button>`:''}</div>`}).join('');
   el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{if(b.dataset.open!==bill.id)openQuote(b.dataset.open);setView('quote');goStep(qDone('items')?'items':'cust')});
   el.querySelectorAll('[data-qdel]').forEach(b=>b.onclick=e=>{e.stopPropagation();askDeleteQuote(quotes.find(x=>x.id===b.dataset.qdel))});
 }
@@ -9701,7 +9701,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.55',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.56',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -10971,7 +10971,7 @@ $('ctHeld').onclick=()=>{const L=heldCarts();
   $('modalBody').innerHTML=L.length?`<div class="held-l">${L.map(q=>{let tot='';try{const b0=bill;bill=fixBill(clone(q));tot=inr(totals().net);bill=b0}catch(e){}return `<button type="button" data-h="${esc(q.id)}"><span><b>${esc(q.cart||quoteLabel(q))}</b><br><small>${q.items.length} item${q.items.length>1?'s':''} · ${esc(q.cartBy||q.by||'')} · ${new Date(q.heldAt||q.updated).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}${q.cust&&q.cust.name?' · '+esc(q.cust.name):''}</small></span><b>${tot}</b></button>`}).join('')}</div>`:'<p>No held carts.</p>';
   $('modalBody').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{closeModal();if(bill.flow==='cart'&&bill.sales==='cart'&&bill.items.length){bill.sales='held';bill.heldAt=Date.now();saveBill()}openQuote(b.dataset.h);bill.sales='cart';saveBill();renderBill();setView('quote');toast(`Cart ${bill.cart||''} resumed`)})};
 $('ctCust').onclick=()=>custForm(false);
-$('ctStaff').onclick=()=>askStaff('');
+$('ctStaff').onclick=()=>{if(ctLocked()||isClosed()){staffFix();return}askStaff('Who made this sale? It counts for the staff sales report and incentives.')};
 function custForm(confirming,done){
   cartModal(confirming?'Customer details':'Customer','',[{label:confirming?'Confirm purchase':'Save',cls:'primary',run:()=>{
       let nm=$('cfName').value.trim();const ph=$('cfPhone').value.trim(),noPh=settings.cartNoPh===true,def=settings.cartDefName||'Gold Sales';
@@ -11147,11 +11147,11 @@ applyCartMode();
 const shdOn=()=>!!store.get('sharedDev',false);
 function shdList(){const own=(store.get('sharedNames','')||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
   return own.length?own:[...new Set((users||[]).filter(u=>u.active!==false).map(u=>u.name||u.username).filter(Boolean))]}
-function staffName(){return shdOn()&&bill.staff?bill.staff:meName()}
+function staffName(){return bill.staff?bill.staff:meName()}   // V1.9.56 the chosen sales staff on any phone
 let shdAsking=false;
 function askStaff(why,then){
-  if(shdAsking)return;shdAsking=true;const last=store.get('sharedLast','');
-  cartModal('Who is serving?',why||'',[{label:'Save',cls:'primary',run:()=>{
+  if(shdAsking)return;shdAsking=true;const last=shdOn()?store.get('sharedLast',''):meName();
+  cartModal(shdOn()?'Who is serving?':'Sold by',why||'',[{label:'Save',cls:'primary',run:()=>{
       const v=($('shdIn').value||'').trim();if(!v){toast('Choose or type the staff name',null,true);return false}
       bill.staff=v;bill.staffAt=Date.now();store.set('sharedLast',v);
       if(bill.flow==='cart')bill.cartBy=v;saveBill();renderBill();shdAsking=false;if(then)setTimeout(then,40)}},{label:'Later',cls:'ghost',run:()=>{shdAsking=false}}]);
@@ -11163,9 +11163,10 @@ function askStaff(why,then){
 {const _save=saveBill;saveBill=function(noPush){const first=shdOn()&&bill.items.length&&!bill.staff&&bill.status==='open'&&!bill.staffAsked;
   if(first)bill.staffAsked=true;const r=_save(noPush);if(first)setTimeout(()=>askStaff('This phone is shared. The name goes on this '+(isCart()?'cart':'quote')+'.'),250);return r}}
 // cart: show / change the staff, and make sure there is one before confirming
-{const _pc=paintCart;paintCart=function(){_pc();if(!$('ctStaff'))return;const on=shdOn();$('ctStaff').hidden=!on||ctLocked();if(on)$('ctStaff').textContent=bill.staff?`Staff: ${bill.staff} ✎`:'+ Staff name';
+{const _pc=paintCart;paintCart=function(){_pc();if(!$('ctStaff'))return;const on=true;   // V1.9.56 shown on every phone
+  const lk=ctLocked()||isClosed();$('ctStaff').hidden=lk&&!canStaffFix();$('ctStaff').textContent=bill.staff?`Sold by: ${bill.staff} ✎`:`Sold by: ${meName()} ✎`;
   if(on&&bill.staff){const m=$('ctMeta');if(m)m.textContent=m.textContent.replace(meName(),bill.staff)}}}
-{const _cc=confirmCart;confirmCart=function(){if(shdOn()&&!bill.staff){askStaff('Who is serving this customer?',_cc);return}return _cc()}}
+{const _cc=confirmCart;confirmCart=function(){if(!bill.staff){askStaff('Who made this sale? It counts for the staff sales report and incentives.',_cc);return}return _cc()}}
 // confirmation and closing record the staff name on a common phone
 {const _c=closeCartSale;closeCartSale=async function(){
    if(shdOn()&&!bill.staff){askStaff('Who is closing this sale?',()=>_c());return}
@@ -11642,6 +11643,18 @@ function ctDelOpen(){if(ctLocked()||isClosed())return;
 {const _o=$('ctChan').onclick;$('ctChan').onclick=function(){const was=(bill.channel||'store');const r=_o.apply(this,arguments);setTimeout(()=>{if(was!=='online'&&bill.channel==='online'&&!bill.courier&&$('modal').hidden)ctDelOpen()},350);return r}}
 // an online sale needs its delivery chosen before Confirm
 {const _cc=confirmCart;confirmCart=function(){if((bill.channel||'store')==='online'&&bill.items.length){if(!bill.courier){toast('Choose the delivery for this online sale',null,true);ctDelOpen();return}const s=totals();if(s.courierWarn){toast(s.courierWarn,null,true);return}}return _cc.apply(this,arguments)}}
+
+// ===================== V1.9.56 sales staff on every sale; managers / admins can correct it after confirm =====================
+const canStaffFix=()=>isAdmin()||(curUser&&curUser.role==='manager')||can('audit');
+function staffFix(){withPerm('audit','Changing the staff on a confirmed sale needs a manager or admin.',()=>{
+  const id=bill.id,cur=bill.staff||bill.cartBy||bill.by||'';
+  cartModal('Change sales staff',`Sale ${bill.no||''} · now: ${cur||'—'}`,[{label:'Save',cls:'primary',run:async()=>{
+    const v=($('shdIn').value||'').trim();if(!v){toast('Choose the staff name',null,true);return false}if(v===cur)return;
+    try{const r=await syncApi('staffset','POST',{id,staff:v},adminCreds);if(r&&r.quote){const i=quotes.findIndex(x=>x.id===id);if(i>=0)quotes[i]=r.quote;if(bill.id===id)bill=fixBill(r.quote);store.set('quotes',quotes)}
+      renderBill();try{renderRecent()}catch(e){}toast(`Sale moved to ${v}`)}
+    catch(e){toast(e.status===403?'Only a manager or admin can change this':'Could not save — check the internet',null,true);return false}}},{label:'Cancel',cls:'ghost'}]);
+  $('modalBody').innerHTML=`<p class="note" style="margin-top:0">For the staff sales report and incentives. The change is recorded.</p><div class="shd-ch">${shdList().map(n=>`<button type="button" data-n="${esc(n)}" aria-pressed="${n===cur}">${esc(n)}</button>`).join('')}</div><div class="cf-f"><label for="shdIn">Staff name</label><input id="shdIn" maxlength="40" autocomplete="off" value="${esc(cur)}"></div>`;
+  $('modalBody').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{$('shdIn').value=b.dataset.n;$('modalBody').querySelectorAll('[data-n]').forEach(x=>x.setAttribute('aria-pressed',x===b))})},true)}
 })();
 </script>
 </body>

@@ -693,7 +693,7 @@ export default async (req: Request) => {
       return json(req, { error: "busy" }, 409)
     }
 
-    const OP_PERM: Record<string, string> = { audit: "audit", addrdel: "addrDel", courierset: "courierSet", imgmany: "images", plists: "plists", coins: "coins", coindel: "coinSet", coinset: "coinSet", unsell: "stock", release: "approve", img: "images", quotedel: "delQuote", stock: "stock", stockdel: "stockdel", ratelog: "rates", pubrates: "rates", stockrow: "stockEdit", stocksold: "closeSale", pname: "images", pattr: "images" }
+    const OP_PERM: Record<string, string> = { audit: "audit", staffset: "audit", addrdel: "addrDel", courierset: "courierSet", imgmany: "images", plists: "plists", coins: "coins", coindel: "coinSet", coinset: "coinSet", unsell: "stock", release: "approve", img: "images", quotedel: "delQuote", stock: "stock", stockdel: "stockdel", ratelog: "rates", pubrates: "rates", stockrow: "stockEdit", stocksold: "closeSale", pname: "images", pattr: "images" }
     const role = await callerRole()
     if (op === "settings") { if (!role || ![...SETTINGS_PERMS, "theme", "footer", "apprSet", "promos", "rules"].some((p) => roleHas(role, p))) return json(req, { error: "bad_pin" }, 403) }
     else if (op === "incent") { if (role !== "admin") return json(req, { error: "bad_pin" }, 403) }
@@ -720,6 +720,21 @@ export default async (req: Request) => {
       r.by = au?.name || au?.username || un || "admin"; r.at = Date.now()
       await st.setJSON("incent", r)
       return json(req, { rules: r })
+    }
+
+    if (op === "staffset") {
+      // V1.9.56 a manager / admin corrects who made a sale (staff sales report, incentives); every change is kept
+      const id = cleanStr(body?.id, 24), staff = cleanStr(body?.staff, 40).trim(), list: any[] = ((await st.get("quotes", { type: "json" })) as any[]) || []
+      const q = list.find((x) => x.id === id)
+      if (!q) return json(req, { error: "not_found" }, 404)
+      if (!staff) return json(req, { error: "need_staff" }, 400)
+      const un = (req.headers.get("x-user") || "").toLowerCase(), au = users.find((u) => String(u.username || "").toLowerCase() === un)
+      const entry = { from: q.staff || q.cartBy || q.by || "", to: staff, by: au?.name || au?.username || un || "admin", at: Date.now() }
+      q.staff = staff; q.staffAt = entry.at; q.staffHist = [...(Array.isArray(q.staffHist) ? q.staffHist : []), entry].slice(-20)
+      q.updated = Date.now()
+      await st.setJSON("quotes", list.sort((a, b) => (b.updated || 0) - (a.updated || 0)))
+      meta.quotes = Date.now(); await saveMeta()
+      return json(req, { v: meta.quotes, quote: q })
     }
 
     if (op === "audit") {
