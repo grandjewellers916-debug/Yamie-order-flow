@@ -2736,6 +2736,7 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
     <button class="btn sm" id="menuRates" type="button">Day's rates</button>
     <button class="btn sm" id="menuCoins" type="button">Gold coins</button>
     <button class="btn sm" id="menuCourier" type="button">Courier label</button>
+    <button class="btn sm" id="menuDiamond" type="button">Diamond size</button>
     <button class="btn sm" id="stockBtn" type="button">Stock</button>
     <button class="btn sm" id="menuData" type="button">Stock data</button>
     <button class="btn sm" id="menuAdmin" type="button">Admin settings</button>
@@ -3522,6 +3523,7 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
   <button type="button" class="tab" id="tabRates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20l1.5-5h5L13 20"/><path d="M11 20l1.5-5h5L19 20"/><path d="M8 15l1.5-5h5L16 15"/></svg><span>Gold Rates</span></button>
   <button type="button" class="tab" id="tabCoins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7"/><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg><span>Gold Coins</span></button>
   <button type="button" class="tab" id="tabCourier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10M7.5 5l9 4"/></svg><span>Courier label</span></button>
+  <button type="button" class="tab tab-dk" id="tabDiamond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12l3 5-9 11L3 9z"/><path d="M3 9h18M9 4l3 16 3-16"/></svg><span>Diamond size</span></button>
   <button type="button" class="tab" id="tabSet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.6"/><path d="M12 2.5v2.9M12 18.6v2.9M2.5 12h2.9M18.6 12h2.9M5.3 5.3l2 2M16.7 16.7l2 2M5.3 18.7l2-2M16.7 7.3l2-2"/></svg><span>Settings</span></button>
   <button type="button" class="sb-user" id="sbUser" aria-label="Account and log out"><span class="sb-av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span><b id="sbName">—</b><span class="sb-out">Log out</span></button>
 </nav>
@@ -9703,7 +9705,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.57',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.58',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -9934,6 +9936,15 @@ function clOpen(){
   if(sync.key&&Date.now()-clPulled>60000)clPull();else clFlush();
 }
 $('tabCourier').onclick=()=>withPerm('courier','Needs permission: Courier labels.',()=>setView('courier'));
+// V1.9.58 Diamond size calculator (shared with Yamie Service Desk): full-screen overlay, Android back closes it
+let ydOpen=false;
+function openDiamond(){try{setMenu(false)}catch(e){}let o=$('ydOv');
+  if(!o){o=document.createElement('div');o.id='ydOv';o.style.cssText='position:fixed;inset:0;z-index:9000;background:#fdf8f6';o.innerHTML='<iframe src="diamond/index.html?emb=1" title="Diamond size calculator" style="border:0;width:100%;height:100%;display:block"></iframe>';document.body.appendChild(o)}
+  o.hidden=false;if(!ydOpen){ydOpen=true;try{history.pushState({yd:1},'')}catch(e){}}}
+function closeDiamond(fromPop){if(!ydOpen)return;ydOpen=false;const o=$('ydOv');if(o)o.hidden=true;if(!fromPop)try{history.back()}catch(e){}}
+window.YD_close=()=>closeDiamond(false);window.openDiamond=openDiamond;
+window.addEventListener('popstate',()=>closeDiamond(true));
+$('menuDiamond').onclick=openDiamond;$('tabDiamond').onclick=openDiamond;
 $('menuCourier').onclick=()=>{try{setMenu(false)}catch(e){}withPerm('courier','Needs permission: Courier labels.',()=>setView('courier'))};
 $('qLabelBtn').onclick=()=>withPerm('courier','Needs permission: Courier labels.',()=>{setView('courier');clFromQuote()});
 window.addEventListener('online',()=>{if(clQ.length)clFlush()});
@@ -9959,6 +9970,7 @@ const DASH_ICO={
   help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>',
   cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  diamond:'<path d="M6 4h12l3 5-9 11L3 9z"/><path d="M3 9h18M9 4l3 16 3-16"/>',
   gem:'<path d="M6 4h12l3 5-9 11L3 9z"/><path d="M3 9h18M9 4l3 16 3-16M7.5 4 9 9l3-5 3 5 1.5-5"/>',
   refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
   menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',grip:'<circle cx="9" cy="7" r="1"/><circle cx="15" cy="7" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="17" r="1"/><circle cx="15" cy="17" r="1"/>',
@@ -9980,11 +9992,12 @@ const DASH_TILES=[
   {id:'reports',n:'Reports',d:'Sales, quotes and staff',go:()=>withPerm('reports','Needs permission: Reports.',()=>setView('reports'))},
   {id:'quotes',n:'All Quotes',d:'Every saved quote',go:()=>goTab('tabQuotes')},
   {id:'coins',n:'Gold Coins',d:'22K coin prices and rate card',go:()=>goTab('menuCoins')},
+  {id:'diamond',n:'Diamond Size',d:'Lab-grown carat ↔ mm, compare shapes',go:()=>openDiamond()},
   {id:'stock',n:'Stock Data',d:'Import and manage the stock list',go:()=>openSettings('dataCard')},
   {id:'alerts',n:'Notifications',d:'Approvals, leads and items for you',ok:()=>!!sync.key,go:()=>{try{openInbox()}catch(e){}}},
   {id:'settings',n:'Settings',d:'Pricing, users and this app',go:()=>openSettings()},
   {id:'help',n:'Help',d:'How to use the home screen',go:()=>dashHelp()}];
-const DASH_DEF={order:['add','inventory','orders','courier','shop','rates','guide','reports','quotes','settings','help','coins','stock','alerts'],hidden:['coins','stock','alerts'],lay:'3',size:'m'};
+const DASH_DEF={order:['add','inventory','orders','courier','shop','rates','guide','reports','quotes','diamond','settings','help','coins','stock','alerts'],hidden:['coins','stock','alerts'],lay:'3',size:'m'};
 const dashTiles=()=>DASH_TILES.filter(t=>!t.ok||t.ok());
 const dashKey=()=>{let u='';try{u=curUser&&curUser.id||''}catch(e){}return 'dash_'+(u||'guest')};
 function dashPrefs(){

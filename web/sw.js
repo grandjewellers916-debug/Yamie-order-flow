@@ -1,6 +1,6 @@
 // Price Check (Yamie / Grand) — offline shell. Rates are always fetched fresh; the app falls back to the last saved rate.
-const CACHE = 'ypc-v175';
-const SHELL = ['./', 'index.html', 'parser.js', 'ybk.js', 'brand.js', 'brand-id.js', 'manifest.webmanifest', 'manifest-grand.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/grand-192.png', 'icons/grand-512.png', 'brand/yamie/header-w.png', 'brand/yamie/logo-red.png', 'brand/yamie/logo-cream.png', 'brand/yamie/mark-w.png', 'brand/yamie/mark-red.png', 'brand/yamie/header-red.png', 'brand/yamie/logo-2026.png', 'brand/yamie/app-icon.png', 'brand/grand/logo-black.png'];
+const CACHE = 'ypc-v176';
+const SHELL = ['./', 'index.html', 'parser.js', 'ybk.js', 'brand.js', 'brand-id.js', 'manifest.webmanifest', 'manifest-grand.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/grand-192.png', 'icons/grand-512.png', 'brand/yamie/header-w.png', 'brand/yamie/logo-red.png', 'brand/yamie/logo-cream.png', 'brand/yamie/mark-w.png', 'brand/yamie/mark-red.png', 'brand/yamie/header-red.png', 'brand/yamie/logo-2026.png', 'brand/yamie/app-icon.png', 'brand/grand/logo-black.png', 'diamond/index.html', 'diamond/style.css', 'diamond/gems.js', 'diamond/render.js', 'diamond/app.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -14,7 +14,7 @@ self.addEventListener('fetch', e => {
   // Own files: network first so updates arrive, cache when offline
   if (url.origin === location.origin) {
     e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
-      .catch(() => caches.match(e.request).then(r => r || caches.match('/index.html'))));
+      .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('/index.html'))));
     return;
   }
   // OCR engine, language data and fonts: cache first (large, rarely change)
