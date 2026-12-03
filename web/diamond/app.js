@@ -24,7 +24,10 @@
   st.ov = Object.assign(DEF().ov, st.ov || {});
   if (!G.BY[st.shape]) st.shape = 'round';
   let res = null, tool = 'rotate', showAll = false, last = [];
-  let cal = load('yd_cal', null);       // { ppm: CSS px per real mm, method, at }
+  let cal = load('yd_cal', null);
+  // customer view: opened from a link a shop sent (#…&cv=1&shop=…) — staff-only tools hidden
+  const CV = (() => { try { const p = new URLSearchParams(location.hash.slice(1)); return p.get('cv') === '1' ? { shop: (p.get('shop') || '').slice(0, 60) } : null; } catch (e) { return null; } })();
+  const PUBLIC_URL = 'https://yamie-orders-repairs.netlify.app/diamond/';       // { ppm: CSS px per real mm, method, at }
 
   // ---------------- compute ----------------
   function compute() {
@@ -77,7 +80,7 @@
     $('zV').textContent = Math.round(st.zoom * 100) + '%'; $('tool').textContent = tool === 'rotate' ? '⟲ Rotate' : '✥ Pan';
     if (st.mode === 'D') paintSlots(); else paintResults();
     draw();
-    store('yd_state', st);
+    if (!CV) store('yd_state', st);
     try { history.replaceState(null, '', '#' + toHash()); } catch (e) { /* sandboxed */ }
   }
   const viewName = () => { const t = ((st.tilt % 360) + 360) % 360; return t < 22 ? 'top' : t < 67 ? '45' : t < 135 ? 'side' : t < 225 ? 'pavilion' : t < 292 ? 'side' : t < 337 ? '45' : 'top'; };
@@ -307,6 +310,10 @@
     $('calS').oninput = (e) => { calPpm = +e.target.value; paintCal(); };
     $('calM').oninput = (e) => { const v = parseFloat(e.target.value); if (v > 4) { calPpm = calBase * 50 / v; paintCal(true); } };
     $('calSave').onclick = () => { cal = { ppm: +calPpm.toFixed(4), method: calMode, at: Date.now() }; store('yd_cal', cal); $('cal').hidden = true; toast('Calibration saved on this device'); paint(); };
+    $('custX').onclick = () => { $('custM').hidden = true; };
+    $('custName').oninput = $('custLink').onchange = () => { if (!custDirty) $('custMsg').value = custText(); };
+    $('custMsg').oninput = () => { custDirty = true; };
+    $('custCopy').onclick = () => custSend('copy'); $('custShare').onclick = () => custSend('share'); $('custWa').onclick = () => custSend('wa');
     $('calClear').onclick = () => { cal = null; store('yd_cal', null); $('cal').hidden = true; toast('Calibration cleared'); paint(); };
   }
   function paintLight() { $('orientV').textContent = Math.round(st.orient) + '°'; $('orient').value = Math.round(st.orient); $('zV').textContent = Math.round(st.zoom * 100) + '%'; document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === viewName())); draw(); }
@@ -354,6 +361,7 @@
     if (a === 'pngT') return exportCanvas({ transparent: true, clean: true }).then((c) => download(c, fname('-transparent')));
     if (a === 'pngD') return exportCanvas({ caption: true, dims: true }).then((c) => download(c, fname('-dimensions')));
     if (a === 'share') return share();
+    if (a === 'cust') return openCust();
     if (a === 'save') return saveCfg();
     if (a === 'reset') { const keep = { scale: st.scale, useRenders: st.useRenders }; st = Object.assign(DEF(), keep); showAll = false; buildShapes(); paint(); toast('Reset'); }
   }
@@ -380,6 +388,62 @@
       else { l.splice(+b.dataset.d, 1); store('yd_saved', l); paintSaved(); } };
   }
 
+  // ---------------- share with customer ----------------
+  const shopName = () => { try { const b = window.parent !== window && window.parent.BRAND; if (b && b.full) return b.full; } catch (e) { /* cross-origin */ } return (CV && CV.shop) || 'Yamie Fine Jewellery'; };
+  const native = () => { try { return window.YamieNative || (window.parent !== window && window.parent.YamieNative) || null; } catch (e) { return window.YamieNative || null; } };
+  const phoneDigits = (v) => { let d = String(v || '').replace(/\D/g, ''); if (d.length === 11 && d[0] === '0') d = d.slice(1); if (d.length === 10) d = '91' + d; return d.length >= 11 && d.length <= 15 ? d : ''; };
+  function stoneLine(r, q) {
+    const s = G.BY[r.shape], round = r.shape === 'round' || (s.outline === 'ellipse' && Math.abs(r.L - r.W) < 0.005);
+    const size = round ? `${G.fmtMM(r.W)} mm diameter` : `${G.fmtMM(r.L)} × ${G.fmtMM(r.W)} mm`;
+    return `• ${s.name}, ${G.fmtCt(r.ct)} ct — ${size}, depth ${G.fmtMM(r.D)} mm` + (q > 1 ? ` (× ${q}, total ${G.fmtCt(r.ct * q)} ct)` : '');
+  }
+  function custLink() {
+    const p = new URLSearchParams(toHash()); p.set('cv', '1'); p.set('shop', shopName());
+    return PUBLIC_URL + '#' + p.toString();
+  }
+  function custText() {
+    const name = $('custName').value.trim(), withLink = $('custLink').checked;
+    const lines = [st.mode === 'D' ? 'Here is the size comparison we discussed:' : 'Here are the diamond sizes we discussed:'];
+    if (st.mode === 'D') st.cmp.forEach((c) => lines.push(stoneLine(G.dimsFromCarat(c.shape, c.ct), 1)));
+    else lines.push(stoneLine(res, qtyNow()));
+    if (withLink) lines.push('', 'See them at true size, turn and compare: ' + custLink());
+    lines.push('', 'Lab-grown diamond sizes are estimates based on standard cutting proportions; actual stones may vary slightly.', '', '— ' + shopName());
+    return (name ? `Hello ${name},\n` : 'Hello,\n') + lines.join('\n');
+  }
+  let custDirty = false;
+  function openCust() {
+    if (!res && st.mode !== 'D') return toast('Enter valid values first');
+    custDirty = false; $('custMsg').value = custText(); $('custM').hidden = false;
+    const n = native();
+    $('custShare').hidden = !!(n && n.shareWhatsApp) || !(navigator.share);
+    $('custHint').textContent = n && n.shareWhatsApp ? 'Opens WhatsApp with the picture and message.' : navigator.canShare ? 'Send on WhatsApp opens the chat with the message; use Share… to send the picture too.' : 'Send on WhatsApp opens the chat with the message.';
+  }
+  async function custImage() {
+    const c = await exportCanvas({ caption: true, dims: true });
+    const j = document.createElement('canvas'); j.width = c.width; j.height = c.height; const x = j.getContext('2d');
+    x.fillStyle = '#fdf8f6'; x.fillRect(0, 0, j.width, j.height); x.drawImage(c, 0, 0); return j;
+  }
+  async function custSend(how) {
+    const text = $('custMsg').value.trim(), ph = phoneDigits($('custPh').value), img = $('custImg').checked;
+    if ($('custPh').value.trim() && !ph) return toast('Check the WhatsApp number');
+    if (how === 'copy') return copy(text, 'Message copied');
+    const n = native();
+    try {
+      if (how === 'wa' && n && n.shareWhatsApp) {
+        const imgs = img ? [(await custImage()).toDataURL('image/jpeg', 0.88)] : [];
+        n.shareWhatsApp(ph, text, JSON.stringify(imgs)); $('custM').hidden = true; return;
+      }
+      if (how === 'share') {
+        const data = { text, title: 'Diamond sizes' };
+        if (img) { const c = await custImage(); const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.88)); const f = new File([b], fname().replace('.png', '.jpg'), { type: 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [f] })) data.files = [f]; }
+        await navigator.share(data); $('custM').hidden = true; return;
+      }
+      const url = 'https://wa.me/' + ph + '?text=' + encodeURIComponent(text);
+      if (n && n.openUrl) n.openUrl(url); else { const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url; }
+      $('custM').hidden = true;
+    } catch (e) { if (!(e && e.name === 'AbortError')) toast('Could not share — message copied instead'), copy(text, 'Message copied'); }
+  }
+
   // ---------------- share link (URL hash) ----------------
   function toHash() {
     const p = new URLSearchParams({ m: st.mode, s: st.shape });
@@ -387,6 +451,8 @@
     if (st.mode === 'C') { if (st.ratio) p.set('r', +st.ratio.toFixed(3)); if (st.dp) p.set('dp', +st.dp.toFixed(2)); }
     if (st.mode === 'D') p.set('c', st.cmp.map((c) => c.shape + ':' + +(+c.ct).toFixed(4)).join(','));
     if (qtyNow() > 1) p.set('q', qtyNow());
+    if (st.mode !== 'D' && viewName() !== 'top') p.set('v', viewName());
+    if (CV) { p.set('cv', '1'); if (CV.shop) p.set('shop', CV.shop); }
     return p.toString();
   }
   function fromHash() {
@@ -398,6 +464,7 @@
     if (n('l') > 0 && n('w') > 0 && n('d') > 0) { st.L = n('l'); st.W = n('w'); st.D = n('d'); }
     st.ratio = n('r') > 0 ? n('r') : null; st.dp = n('dp') > 0 ? n('dp') : null;
     if (n('q') >= 1) st.qty = Math.round(n('q'));
+    if (R.VIEWS[p.get('v')] != null) st.tilt = R.VIEWS[p.get('v')];
     if (p.get('c')) { const c = p.get('c').split(',').map((x) => { const [s, ct] = x.split(':'); return { shape: G.BY[s] ? s : 'round', ct: G.clampCt(parseFloat(ct) || 1) }; }).slice(0, 5); if (c.length) st.cmp = c; }
   }
 
@@ -430,7 +497,9 @@
 
   // ---------------- boot ----------------
   fromHash();
+  if (CV) { st.ov = Object.assign(DEF().ov, { grid: true, ruler: true, dims: true }); }
   build(); wire(); embed(); paint();
+  if (CV) { document.body.classList.add('cv'); document.querySelector('.top small').textContent = 'Shared by ' + (CV.shop || 'Yamie Fine Jewellery') + ' · lab-grown diamond sizes'; document.title = 'Diamond sizes · ' + (CV.shop || 'Yamie'); }
   G.loadAssets('assets/').then(() => { buildShapes(); paintAssets(); paint(); });
   window.YD = { st: () => st, res: () => res, ppm: () => +cv.dataset.ppm, last: () => last.map((i) => i && { source: i.source, why: i.why, png: !!i.png, view: i.view }), exportTest: (o) => exportCanvas(o || {}).then((c) => [c.width, c.height]), set: (o) => { Object.assign(st, o); paint(); } };
 })();
