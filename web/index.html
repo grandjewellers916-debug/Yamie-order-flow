@@ -2810,6 +2810,7 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
       <button class="find-btn" type="button" id="findBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>Search stock · check if a label is available</button>
     </div>
       <button class="mk-guide-btn rep-m" type="button" id="repBtnM" hidden><span class="mg-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Reports</button>
+      <button class="mk-guide-btn co-m" type="button" id="coBtnM" hidden><span class="mg-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.1 12.5H6.1z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/><path d="m9.3 14.2 2 2 3.5-3.6"/></svg></span><span class="mg-t"><b>Checkout</b><small>Confirmed carts, invoices and closed sales</small></span><span class="mg-ch" aria-hidden="true">›</span></button>
       <button class="mk-guide-btn" type="button" id="mkGuideBtn"><span class="mg-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.4"/><path d="m9.5 16.5 5-5"/><circle cx="10" cy="12" r=".8"/><circle cx="14" cy="16" r=".8"/></svg></span><span class="mg-t"><b>Making guide</b><small>Making &amp; fair value conventions for each item</small></span><svg class="mg-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
   </section>
 
@@ -9713,7 +9714,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.61',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.62',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -11734,6 +11735,17 @@ $('qRefresh').onclick=async()=>{const b=$('qRefresh');if(!sync.key||!navigator.o
 // opening the Cart or Checkout fetches the latest quietly; an open cart also checks every 20 seconds
 {const _sv=setView;setView=function(v){const r=_sv.apply(this,arguments);try{if(isCart()&&v==='quote')refreshCart(true);if(v==='quotes')pullQuotes().then(()=>renderRecent()).catch(()=>{})}catch(e){}return r}}
 setInterval(()=>{try{if(document.visibilityState==='visible'&&document.body.dataset.view==='quote'&&isCart()&&bill.items.length&&$('modal').hidden&&!($('xsWrap')&&!$('xsWrap').hidden))refreshCart(true)}catch(e){}},20000);
+
+// ===================== V1.9.62 Checkout tile on the Price Check page; a closed sale empties the cart =====================
+$('coBtnM').onclick=()=>goTab('tabQuotes');
+function paintCoTile(){const b=$('coBtnM');if(b)b.hidden=!isCart()||modOff('tabQuotes')}
+const canQuotesList=()=>{try{return typeof can!=='function'||can('quotesList')||isAdmin()}catch(e){return true}};
+{const _ac=applyCartMode;applyCartMode=function(){const r=_ac.apply(this,arguments);try{paintCoTile()}catch(e){}return r}}
+{const _at=applyTabs;applyTabs=function(){const r=_at.apply(this,arguments);try{paintCoTile()}catch(e){}return r}}
+setTimeout(paintCoTile,200);
+{const _c=closeCartSale;closeCartSale=async function(){const id=bill.id;const r=await _c.apply(this,arguments);
+  try{if(bill.id===id&&bill.sales==='closed'){const no=bill.no||bill.cart||'',inv=bill.invoice||'';
+    startNewQuote('New cart. Scan the first label.');renderBill();toast(`Sale ${no} closed${inv?' · invoice '+inv:''} · cart emptied for the next customer`)}}catch(e){console.error(e)}return r}}
 })();
 </script>
 </body>
