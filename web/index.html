@@ -466,7 +466,7 @@ window.YOR = {
     if (pendingOpen && pendingOpen[0] === k) { const p = pendingOpen; pendingOpen = null; openFromNative(p); }
     pushCounts();
   },
-  summary(k, d) { sum[k] = d; clearTimeout(hT); hT = setTimeout(() => { if (tab === 'home' && page !== 'backup') render(); else drawSide(); }, 150); },
+  summary(k, d) { sum[k] = d; clearTimeout(hT); hT = setTimeout(() => { if (tab === 'home' && page !== 'backup' && !(page === 'users' && uEdit != null)) render(); else drawSide(); }, 150); },
   count(k, n) { counts[k] = n; pushCounts(); },
   reload() { location.reload(); },
 };
@@ -556,7 +556,7 @@ const listOf = (rows, empty) => (rows.length ? `<div class="list">${rows.join(''
 const NAV = [['home', 'Home', 'home'], ['orders', 'Orders', 'bag'], ['repairs', 'Repairs', 'wrench'], ['customers', 'Customers', 'users'],
   ['vendors', 'Vendors & Workshops', 'factory'], ['payments', 'Payments', 'wallet'], ['reports', 'Reports', 'chart'], ['calendar', 'Job Calendar', 'cal']];
 const TITLES = { home: 'Home', alerts: 'Alerts & Reminders', ready: 'Ready for Delivery', approvals: 'Pending Approvals', followups: 'Follow-ups', customers: 'Customers', customer: 'Customer',
-  payments: 'Advances & Payments', calendar: 'Job Calendar', vendors: 'Vendors & Workshops', reports: 'Reports', settings: 'Settings', backup: 'Backup & Restore', more: 'More', search: 'Search', due: 'Due Today', overdue: 'Overdue', active: 'Active Jobs' };
+  payments: 'Advances & Payments', calendar: 'Job Calendar', vendors: 'Vendors & Workshops', reports: 'Reports', settings: 'Settings', backup: 'Backup & Restore', users: 'Users & Sign-in', more: 'More', search: 'Search', due: 'Due Today', overdue: 'Overdue', active: 'Active Jobs' };
 function nav(k, arg) {
   if (k === 'orders') return openIn('orders', { filter: 'all' });
   if (k === 'repairs') return openIn('repairs', { filter: 'active' });
@@ -571,7 +571,7 @@ function drawer(open) { $('side').classList.toggle('open', !!open); $('drawerBg'
 function drawSide() {
   const cur = tab === 'orders' ? 'orders' : tab === 'repairs' ? 'repairs' : page;
   $('snav').innerHTML = NAV.map(([k, l, ic]) => `<button class="nv ${cur === k ? 'on' : ''}" onclick="nav('${k}')">${I(ic)}${esc(l)}</button>`).join('') +
-    `<div class="nsep"></div><button class="nv ${cur === 'settings' ? 'on' : ''}" onclick="nav('settings')">${I('gear')}Settings</button><button class="nv" onclick="showLock('')">${I('lock')}Lock / switch user</button>`;
+    `<div class="nsep"></div><button class="nv ${cur === 'settings' ? 'on' : ''}" onclick="nav('settings')">${I('gear')}Settings</button>${meU().role === 'admin' ? `<button class="nv ${cur === 'users' ? 'on' : ''}" onclick="nav('users')">${I('users')}Users &amp; sign-in</button>` : ''}<button class="nv" onclick="showLock('')">${I('lock')}Lock / switch user</button>`;
   $('bnav').innerHTML = [['home', 'Home', 'home'], ['orders', 'Orders', 'bag'], ['repairs', 'Repairs', 'wrench'], ['customers', 'Customers', 'users'], ['more', 'More', 'dots']]
     .map(([k, l, ic]) => `<button class="${cur === k || (k === 'more' && !['home', 'orders', 'repairs', 'customers', 'customer'].includes(cur)) || (k === 'customers' && cur === 'customer') ? 'on' : ''}" onclick="nav('${k}')">${I(ic, 'width:26px;height:26px')}${l}</button>`).join('');
   const u = meU(); $('uAv').textContent = initials(u.name); $('uName').textContent = u.name || '';
@@ -619,7 +619,7 @@ function render() {
   drawSide();
   if (!$('srchD').firstChild) $('srchD').innerHTML = searchBox('qD');
   const fn = { home: pHome, alerts: pAlerts, ready: pReady, approvals: pAppr, followups: pFollow, customers: pCustomers, customer: pCustomer, payments: pPayments, calendar: pCalendar,
-    vendors: pVendors, reports: pReports, settings: pSettings, backup: pBackup, more: pMore, search: pSearch, due: pDue, overdue: pOverdue, active: pActive }[page] || pHome;
+    vendors: pVendors, reports: pReports, settings: pSettings, backup: pBackup, users: pUsers, more: pMore, search: pSearch, due: pDue, overdue: pOverdue, active: pActive }[page] || pHome;
   const ae = document.activeElement, keepId = ae && ae.closest && ae.closest('#page') && ae.id, keepV = keepId ? ae.value : null;
   $('page').innerHTML = `<div class="pw">${page === 'home' ? '' : `<div class="pt"><button class="back" onclick="goBack()" aria-label="Back">${I('left')}</button><h1>${esc(TITLES[page] || '')}</h1></div>`}${fn()}</div>`;
   if (keepId && $(keepId)) { const el = $(keepId); el.value = keepV; el.focus(); try { el.setSelectionRange(keepV.length, keepV.length); } catch (e) { /* ignore */ } }
@@ -765,7 +765,8 @@ function pReports() {
     ['Payments', 'Order payments and repair collections', 'wallet', "nav('payments')"]]);
 }
 function pSettings() {
-  return chooser([['Orders settings', 'Gold rates, pricing & policy, staff, permissions, reminders, backup', 'gear', "openIn('orders',{view:'more'})"], ['Repairs settings', 'Services, smiths, staff, permissions, backup', 'gear', "openIn('repairs',{view:'more'})", 'r'],
+  return chooser([meU().role === 'admin' ? ['Users &amp; sign-in', 'Staff logins for Orders and Repairs, roles, PINs, auto-lock', 'users', "nav('users')"] : null,
+    ['Orders settings', 'Gold rates, pricing & policy, staff, permissions, reminders, backup', 'gear', "openIn('orders',{view:'more'})"], ['Repairs settings', 'Services, smiths, staff, permissions, backup', 'gear', "openIn('repairs',{view:'more'})", 'r'],
     meU().role === 'admin' ? ['Backup &amp; restore', 'Orders and Repairs together in one file · admin', 'box', "nav('backup')"] : null,
     ['Change my PIN', 'Same PIN for Orders and Repairs', 'lock', "openIn('orders',{sub:'pin'})"], ['Lock / switch user', 'Back to the sign-in page', 'user', "showLock('')"]]) +
     `<p style="text-align:center;color:var(--mut);font-size:12px;margin-top:16px">Yamie Care Desk v${esc(YOR.version)}</p>`;
@@ -778,6 +779,59 @@ function pMore() {
 }
 function pSearch() { const res = searchAll(pageArg); return `<p class="note">“${esc(pageArg)}” · ${res.length} found</p>` + listOf(res.map(([s, x]) => (s === 'o' ? rowO(x) : rowR(x))), 'No match'); }
 setInterval(() => { if (tab === 'home' && loggedIn && page === 'home') render(); }, 60000);
+
+// ---------------- Users & sign-in (admin): one staff list for Orders and Repairs ----------------
+// Saved through the Orders section (window.YOR_staff → /api/o/user, /api/o/settings); the staff list is shared
+// on the server (store yamie-team), so Repairs phones pick changes up on their next sync.
+let uEdit = null, uMsg = '';
+const ROLES = [['admin', 'Admin', 'Everything, incl. staff, settings, backup'], ['manager', 'Manager', 'As set in each section\'s role permissions'], ['staff', 'Staff', 'As set in each section\'s role permissions']];
+function pUsers() {
+  if (meU().role !== 'admin') return chooser([['Change my PIN', 'Same PIN for Orders and Repairs', 'lock', "openIn('orders',{sub:'pin'})"], ['Lock / switch user', 'Back to the sign-in page', 'user', "showLock('')"]]);
+  const o = sum.o; if (!o) return '<div class="empty">Loading…</div>';
+  const us = (o.users || []).slice().sort((a, b) => (b.active - a.active) || ROLES.findIndex((r) => r[0] === a.role) - ROLES.findIndex((r) => r[0] === b.role) || a.name.localeCompare(b.name));
+  const form = (u) => {
+    const isMe = u.id && u.id === o.meId;
+    return `<div class="bk" id="uForm"><h3>${u.id ? 'Edit ' + esc(u.name) : 'Add staff'}</h3>
+      <div class="kv" style="grid-template-columns:110px 1fr;align-items:center">
+        <span>Name</span><input class="tin" style="margin:0;max-width:340px" id="uN" value="${esc(u.name || '')}" placeholder="Name used to sign in">
+        <span>Mobile</span><input class="tin" style="margin:0;max-width:340px" id="uP" value="${esc(u.phone || '')}" inputmode="tel" placeholder="10-digit mobile (can sign in with it)">
+        <span>Role</span><select class="tin" style="margin:0;max-width:340px" id="uR" ${isMe ? 'disabled' : ''}>${ROLES.map(([k, l]) => `<option value="${k}" ${u.role === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <span>${u.id ? 'New PIN' : 'PIN'}</span><input class="tin" style="margin:0;max-width:340px" id="uPin" inputmode="numeric" maxlength="4" placeholder="${u.id ? 'Leave empty to keep' : '4 digits'}">
+      </div>
+      ${u.id && !isMe ? `<label class="radio" style="padding-top:0"><input type="checkbox" id="uA" ${u.active ? 'checked' : ''}><span><b>Can sign in</b><small>Untick to block this person in Orders and Repairs</small></span></label>` : ''}
+      ${isMe ? '<p style="font-size:13px">This is you: your own role and access can\'t be changed here.</p>' : ''}
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="bbtn" id="uSave" onclick="uSave(${esc(JSON.stringify(u.id || ''))})">Save</button><button class="bbtn alt" onclick="uEdit=null;uMsg='';render()">Cancel</button></div>
+      <div class="msg" id="uMsgE" style="text-align:left">${esc(uMsg)}</div></div>`;
+  };
+  const editing = uEdit === '' ? {} : uEdit ? us.find((x) => x.id === uEdit) : null;
+  return `<p class="note">One sign-in for Orders and Repairs. Staff sign in with their <b>name or mobile number</b> and a 4-digit PIN. Forgot PIN → set a new one here.</p>
+    ${editing ? form(editing) : ''}
+    <div class="sech" style="margin-top:4px"><h2>Staff (${us.filter((u) => u.active).length} active)</h2><button class="bbtn" style="padding:10px 14px;font-size:14px" onclick="uEdit='';uMsg='';render();$('page').scrollTop=0">${I('plus', 'width:18px;height:18px')}Add staff</button></div>
+    ${listOf(us.map((u) => `<button class="li" onclick="uEdit=${esc(JSON.stringify(u.id))};uMsg='';render();$('page').scrollTop=0"><span class="av" style="width:40px;height:40px;font-size:13px;${u.active ? '' : 'background:#c9b8bc'}">${esc(initials(u.name))}</span>
+      <span class="tx"><b>${esc(u.name)}${u.id === o.meId ? ' (you)' : ''}</b><small>${esc((ROLES.find((r) => r[0] === u.role) || [0, u.role])[1])}${u.phone ? ' · ' + esc(u.phone) : ''}${u.mustChange ? ' · must set own PIN' : ''}</small></span>
+      <span class="rt"><i class="tag ${u.active ? 'g' : 'red'}">${u.active ? 'ACTIVE' : 'BLOCKED'}</i></span></button>`), 'No staff yet')}
+    <div class="sech"><h2>Sign-in</h2></div>
+    <div class="bk"><div class="kv" style="grid-template-columns:auto 1fr;align-items:center"><span>Auto-lock after</span><span><input class="tin" style="margin:0;width:90px" id="uLock" inputmode="numeric" value="${esc(o.autoLock != null ? o.autoLock : 20)}"> minutes without use (0 = never) <button class="bbtn alt" style="padding:9px 14px;margin-left:8px" onclick="uLockSave()">Save</button></span></div>
+      <p style="margin:0">Applies to Orders and Repairs on every phone and computer. “Remember me” on the sign-in page keeps a phone signed in after the app is closed; untick it on shared computers.</p></div>
+    <div class="sech"><h2>What each role can do</h2></div>
+    ${chooser([['Orders permissions', 'Estimates, approvals, payments, vendors, final price, delivery…', 'bag', "openIn('orders',{sub:'perms'})"], ['Repairs permissions', 'Receive, send to smith, QC, deliver, prices…', 'wrench', "openIn('repairs',{sub:'perms'})", 'r']])}`;
+}
+async function uSave(id) {
+  const w = win('orders'); if (!w || !w.YOR_staff) { uMsg = 'Orders is still loading — try again'; render(); return; }
+  const b = { name: $('uN').value.trim(), phone: $('uP').value.trim(), role: $('uR').value, pin: $('uPin').value.trim() };
+  if (id) b.id = id;
+  if ($('uA')) b.active = $('uA').checked;
+  if (!b.name) { $('uMsgE').textContent = 'Enter a name'; return; }
+  if (!id && !/^\d{4}$/.test(b.pin)) { $('uMsgE').textContent = 'Enter a 4-digit PIN'; return; }
+  if (b.pin && !/^\d{4}$/.test(b.pin)) { $('uMsgE').textContent = 'PIN must be 4 digits'; return; }
+  $('uSave').disabled = true;
+  try { await w.YOR_staff.save(b); uEdit = null; uMsg = ''; toast(id ? 'Saved' : 'Staff added'); render(); }
+  catch (e) { $('uSave').disabled = false; $('uMsgE').textContent = isNet(e) ? 'No internet — not saved' : e.message; }
+}
+async function uLockSave() {
+  const w = win('orders'); if (!w || !w.YOR_staff) return toast('Orders is still loading — try again');
+  try { const n = await w.YOR_staff.autoLock($('uLock').value); toast(n ? 'Auto-lock after ' + n + ' min' : 'Auto-lock off'); } catch (e) { toast(e.message); }
+}
 
 // ---------------- common backup & restore (Orders + Repairs in one .zip; admin only) ----------------
 // One yamie-backup zip (appId "care-desk"): every record of both sections, keys prefixed "o:" (Orders) / "r:" (Repairs),

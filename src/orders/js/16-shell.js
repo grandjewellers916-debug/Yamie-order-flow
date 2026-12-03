@@ -28,6 +28,8 @@ function shellSummary() {
     recs, pays: pays.sort((a, b) => b.at - a.at).slice(0, 300),
     tasks: tasks.map((x) => { const g = taskGroup(x.text); return { id: x.o.id, text: x.text, c: x.c, g: g[0], gl: g[1], sub: `${refOf(x.o)} · ${(x.o.cust || {}).name || ''} · ${itemsText(x.o)}`, at: x.at }; }),
     taskN: tasks.length,
+    users: me.role === 'admin' ? users.map((u) => ({ id: u.id, name: u.name, role: u.role, phone: u.phone || '', active: u.active !== false, mustChange: !!u.mustChange })) : [],
+    autoLock: S.autoLock, meId: me.id,
   });
 }
 /** Shell → Orders: { filter } list, { id } order, { new: 1 } enquiry, { grand: 1 }, { view: 'reports'|'more' }, { sub: 'vendors'|'pin'|… } a More page. */
@@ -77,3 +79,22 @@ function tableHtml(list) {
       <td class="nw">${ago(o.updatedAt || o.createdAt)}<small>${esc(o.updatedBy || '')}</small></td></tr>`; }).join('')}
     </tbody></table><div class="tfoot">${list.length} ${list.length === 1 ? 'record' : 'records'} · open value ${rupee(list.filter((o) => ['ord', 'ready'].includes(stage(o))).reduce((s, o) => s + orderValue(o), 0))}</div></div>`;
 }
+
+// ---------------- shell Settings → Users & sign-in (admin): staff logins are shared by Orders and Repairs ----------------
+window.YOR_staff = {
+  /** add / edit a staff login: { id?, name, phone, role, pin?, active? } → resolves to the new list, throws with the server's message */
+  async save(u) {
+    const d = await api('user', { user: u });
+    applyCfg(d); cacheLocal(); try { refresh(); } catch (e) { /* not drawn yet */ }
+    shellSummary();
+    return d.users;
+  },
+  /** auto-lock minutes for both sections (Orders setting; 0 = off) */
+  async autoLock(n) {
+    const st = clone(S); st.autoLock = Math.max(0, Math.round(+n || 0));
+    const d = await api('settings', { settings: st });
+    applyCfg(d); cacheLocal(); shellSummary();
+    EMB.ready('o', { autoLock: S.autoLock });
+    return S.autoLock;
+  },
+};

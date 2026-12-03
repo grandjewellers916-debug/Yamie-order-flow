@@ -5784,7 +5784,10 @@ function shellSummary() {
       const g = taskGroup(x.text);
       return { id: x.o.id, text: x.text, c: x.c, g: g[0], gl: g[1], sub: `${refOf(x.o)} · ${(x.o.cust || {}).name || ""} · ${itemsText(x.o)}`, at: x.at };
     }),
-    taskN: tasks.length
+    taskN: tasks.length,
+    users: me.role === "admin" ? users.map((u) => ({ id: u.id, name: u.name, role: u.role, phone: u.phone || "", active: u.active !== false, mustChange: !!u.mustChange })) : [],
+    autoLock: S.autoLock,
+    meId: me.id
   });
 }
 window.YOR_go = function(a) {
@@ -5855,6 +5858,31 @@ function tableHtml(list) {
   }).join("")}
     </tbody></table><div class="tfoot">${list.length} ${list.length === 1 ? "record" : "records"} · open value ${rupee(list.filter((o) => ["ord", "ready"].includes(stage(o))).reduce((s, o) => s + orderValue(o), 0))}</div></div>`;
 }
+window.YOR_staff = {
+  /** add / edit a staff login: { id?, name, phone, role, pin?, active? } → resolves to the new list, throws with the server's message */
+  async save(u) {
+    const d = await api("user", { user: u });
+    applyCfg(d);
+    cacheLocal();
+    try {
+      refresh();
+    } catch (e) {
+    }
+    shellSummary();
+    return d.users;
+  },
+  /** auto-lock minutes for both sections (Orders setting; 0 = off) */
+  async autoLock(n) {
+    const st = clone(S);
+    st.autoLock = Math.max(0, Math.round(+n || 0));
+    const d = await api("settings", { settings: st });
+    applyCfg(d);
+    cacheLocal();
+    shellSummary();
+    EMB.ready("o", { autoLock: S.autoLock });
+    return S.autoLock;
+  }
+};
 ;
 document.querySelectorAll("[data-logo]").forEach((i) => {
   i.src = LOGO[i.dataset.logo];
