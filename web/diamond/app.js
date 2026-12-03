@@ -19,11 +19,11 @@
   // ---------------- state ----------------
   const DEF = () => ({ mode: 'A', shape: 'round', ct: 1, qty: 1, ratio: null, dp: null, L: 6.5, W: 6.5, D: 3.88, colour: 'D', style: '', orient: 0, view: 'top', tilt: 0,
     scale: 'fixed', zoom: 1, pan: [0, 0], bg: 'none', ov: { dims: true, grid: true, ruler: true, cross: false, girdle: false, shadow: true },
-    cmp: [{ shape: 'round', ct: 0.5 }, { shape: 'round', ct: 1 }, { shape: 'oval', ct: 1 }], overlap: false });
+    cmp: [{ shape: 'round', ct: 0.5 }, { shape: 'round', ct: 1 }, { shape: 'oval', ct: 1 }], overlap: false, useRenders: true });
   let st = Object.assign(DEF(), load('yd_state', {}));
   st.ov = Object.assign(DEF().ov, st.ov || {});
   if (!G.BY[st.shape]) st.shape = 'round';
-  let res = null, tool = 'rotate', showAll = false;
+  let res = null, tool = 'rotate', showAll = false, last = [];
   let cal = load('yd_cal', null);       // { ppm: CSS px per real mm, method, at }
 
   // ---------------- compute ----------------
@@ -127,25 +127,26 @@
       if (st.ov.grid && !opt.clean) R.grid(ctx, w, h, cx, cy, ppm);
     }
     if (st.bg !== 'none' && st.mode !== 'D' && !opt.transparent) body(ctx, w, h, cx, cy, ppm);
-    const base = { tilt: st.tilt, orient: st.orient, tint, style: st.mode === 'D' ? '' : styleNow(), shadow: st.ov.shadow && !opt.transparent };
+    const base = { tilt: st.tilt, orient: st.orient, tint, style: st.mode === 'D' ? '' : styleNow(), shadow: st.ov.shadow && !opt.transparent, noAsset: !st.useRenders };
+    const sopt = { png: !!opt.png, onload: () => draw() };
     if (st.mode !== 'D') {
       const r = list[0], o = Object.assign({}, base, { shape: r.shape, L: r.L, W: r.W, D: r.D, view: viewName() });
-      const info = R.drawAsset(ctx, o, cx, cy, ppm, () => draw()) ? null : R.draw(ctx, o, cx, cy, ppm);
+      const info = R.drawStone(ctx, o, cx, cy, ppm, sopt); last = [info];
       if (info && st.ov.girdle) R.girdle(ctx, info, cx, cy, ppm);
       if (info && (st.ov.dims || opt.dims) && !opt.clean) R.dims(ctx, info, o, cx, cy, ppm);
     } else if (st.overlap) {
       const order = list.map((r, i) => [r, i]).sort((a, b) => b[0].area - a[0].area);
-      order.forEach(([r, i], k) => { if (k === 0) R.draw(ctx, Object.assign({}, base, { shape: r.shape, L: r.L, W: r.W, D: r.D }), cx, cy, ppm); });
+      order.forEach(([r, i], k) => { if (k === 0) last = [R.drawStone(ctx, Object.assign({}, base, { shape: r.shape, L: r.L, W: r.W, D: r.D, view: viewName() }), cx, cy, ppm, sopt)]; });
       order.forEach(([r, i]) => outline(ctx, r, cx, cy, ppm, SLOT_COL[i]));
       ctx.save(); ctx.font = '600 12px system-ui,sans-serif'; ctx.textAlign = 'left';
       list.forEach((r, i) => { ctx.fillStyle = SLOT_COL[i]; ctx.fillText(`● ${G.fmtCt(r.ct)} ct ${G.BY[r.shape].name} — ${G.fmtMM(r.L)} × ${G.fmtMM(r.W)} mm · ${r.area.toFixed(1)} mm²`, 12, 60 + i * 18); });
       ctx.restore();
     } else {
       const gap = 1.5 * ppm, widths = list.map((r) => Math.max(r.L, r.W) * ppm), total = widths.reduce((a, b) => a + b, 0) + gap * (list.length - 1);
-      let x = cx - total / 2;
+      let x = cx - total / 2; last = [];
       list.forEach((r, i) => {
         const x0 = x + widths[i] / 2; x += widths[i] + gap;
-        R.draw(ctx, Object.assign({}, base, { shape: r.shape, L: r.L, W: r.W, D: r.D }), x0, cy, ppm);
+        last.push(R.drawStone(ctx, Object.assign({}, base, { shape: r.shape, L: r.L, W: r.W, D: r.D, view: viewName() }), x0, cy, ppm, sopt));
         ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = SLOT_COL[i]; ctx.font = '700 13px system-ui,sans-serif';
         const yb = cy + Math.max(r.L, r.W, r.D) * ppm / 2 + 18;
         ctx.fillText(`${G.fmtCt(r.ct)} ct`, x0, yb); ctx.font = '11px system-ui,sans-serif'; ctx.fillStyle = '#5d4a4c';
@@ -181,7 +182,16 @@
     const t = st.mode === 'D' ? `Comparison · ${list.map((r) => G.fmtCt(r.ct) + ' ct ' + G.BY[r.shape].name).join(' · ')}`
       : `${G.BY[list[0].shape].name} · ${G.fmtCt(list[0].ct)} ct · ${G.fmtMM(list[0].L)} × ${G.fmtMM(list[0].W)} × ${G.fmtMM(list[0].D)} mm`;
     ctx.fillText(t, fs, fs * 1.8); ctx.font = `${Math.round(fs * 0.75)}px system-ui,sans-serif`; ctx.fillStyle = '#7d6a6c';
-    ctx.fillText('Yamie · lab-grown diamond · 3D facet model, not a photograph. ' + G.DISCLAIMER, fs, h - fs * 0.9); ctx.restore();
+    ctx.fillText('Yamie · lab-grown diamond · ' + (last.some((i) => i && i.source === 'asset') ? 'AI-generated illustration scaled to calculated size' : '3D facet model') + ', not a photograph. ' + G.DISCLAIMER, fs, h - fs * 0.9); ctx.restore();
+  }
+  const WHY = { missing: 'no render for this view yet', style: 'render shows the shape’s standard cut', angle: 'renders exist only for straight views', loading: 'render loading', load: 'render could not be loaded', off: 'renders switched off' };
+  function sourceText() {
+    const n = last.filter((i) => i && i.source === 'asset').length;
+    if (!last.length) return '';
+    if (n === last.length) return 'AI-generated illustration (not a photograph), scaled to the calculated size';
+    const i = last.find((x) => x && x.source !== 'asset') || {};
+    const why = i.why === 'ratio' ? `render proportions ${i.fit.have.toFixed(2)} ≠ ${i.fit.want.toFixed(2)}` : WHY[i.why] || '';
+    return (n ? `${n} of ${last.length} illustrated · ` : '') + '3D facet model — not a photographic render' + (why && !n ? ` (${why})` : '');
   }
   let raf = 0;
   function draw() { cancelAnimationFrame(raf); raf = requestAnimationFrame(drawNow); }
@@ -193,7 +203,7 @@
     const ppm = scene(ctx, w, h);
     cv.dataset.ppm = ppm ? ppm.toFixed(4) : '';
     const sm = st.scale === 'actual' ? (cal ? 'actual size (calibrated)' : 'actual size — not calibrated, tap the ruler icon') : st.scale === 'fit' ? 'fit to screen' : `${BASE_PPM} px/mm`;
-    $('badge').textContent = `3D facet model — not a photographic render · ${st.scale === 'fixed' ? '' : (ppm ? ppm.toFixed(1) : '–') + ' px/mm · '}${sm}${st.zoom !== 1 ? ' · zoom ' + Math.round(st.zoom * 100) + '%' : ''}`;
+    $('badge').textContent = `${sourceText()} · ${st.scale === 'fixed' ? '' : (ppm ? ppm.toFixed(1) : '–') + ' px/mm · '}${sm}${st.zoom !== 1 ? ' · zoom ' + Math.round(st.zoom * 100) + '%' : ''}`;
   }
 
   // ---------------- build controls ----------------
@@ -217,11 +227,22 @@
     paintAssets(); paintSaved();
   }
   function paintAssets() {
+    const I = G.ASSET_INFO, V = [['top', 'Top'], ['45', '45°'], ['side', 'Side'], ['pavilion', 'Pavilion']];
     let have = 0, total = 0; const rows = [];
-    G.SHAPES.forEach((s) => { const a = G.ASSETS[s.id]; const v = ['top', '45', 'side', 'pavilion'].map((k) => { total++; if (a[k].src) have++; return a[k].src ? '✓' : '<span class="miss">missing</span>'; }); rows.push(`<tr><td>${esc(s.name)}</td><td>${v.join('</td><td>')}</td></tr>`); });
-    $('assets').innerHTML = `<div class="asset"><p><b>${have} of ${total}</b> photoreal renders available. Until a render is added, the preview uses the 3D facet model (true-scale geometry, not a photograph).</p>
-      <p>Each asset: 2000 × 2000 px transparent PNG + WebP, top / 45° / side / pavilion, at 1 ct reference size, with bounding-box metadata so it can be scaled in millimetres. Use “Copy render prompt” to brief the renders.</p>
-      <table><tr><th>Shape</th><th>Top</th><th>45°</th><th>Side</th><th>Pavilion</th></tr>${rows.join('')}</table></div>`;
+    G.SHAPES.forEach((s) => {
+      const set = G.ASSETS[s.id];
+      const cells = V.map(([k]) => { total++; const a = set[k]; if (!a || a.status !== 'available') return '<td class="miss">3D model</td>'; have++;
+        const low = /low native|contact-sheet/i.test(a.quality) ? ' <small title="' + esc(a.quality) + '">low-res</small>' : '';
+        const f = k === 'top' ? G.assetFits(a, s.L, s.W) : { ok: true };
+        return `<td>${f.ok ? '✓' : `<span class="miss" title="Render ${f.have.toFixed(2)} vs preset ${f.want.toFixed(2)} — 3D model used">✓ ratio ≠</span>`}${low}</td>`; });
+      rows.push(`<tr><td>${esc(s.name)}</td>${cells.join('')}</tr>`);
+    });
+    $('assets').innerHTML = `<div class="asset">${I.error ? `<p class="miss">Render library not loaded (${esc(I.error)}) — showing the 3D facet model.</p>` : ''}
+      <p><b>${have} of ${total}</b> views have a render. Renders are AI-generated photoreal-style illustrations, not photographs or measured stones; each is scaled from its silhouette bounding box to the calculated size, never stretched. A top-view render is used only when its length-to-width is within ${Math.round(G.ASSET_RATIO_TOL * 1000) / 10}% of the calculated stone; otherwise, and for every view marked “3D model”, the true-scale 3D facet model is shown.</p>
+      <label class="tg"><input type="checkbox" id="useRenders"${st.useRenders ? ' checked' : ''}> Use renders where available</label>
+      <table><tr><th>Shape</th>${V.map(([, l]) => `<th>${l}</th>`).join('')}</tr>${rows.join('')}</table>
+      <p class="hint">Previews use WebP; exports use the PNG masters.</p></div>`;
+    $('useRenders').onchange = (e) => { st.useRenders = e.target.checked; paint(); };
   }
 
   // ---------------- events ----------------
@@ -314,10 +335,14 @@
     catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast(msg); } catch (x) { toast('Copy not allowed here'); } ta.remove(); }
   }
   function specAll() { return st.mode === 'D' ? st.cmp.map((c, i) => `Stone ${i + 1}\n` + G.specText(G.dimsFromCarat(c.shape, c.ct), extra())).join('\n\n') : G.specText(res, extra()); }
-  function exportCanvas(opt) {
+  /** exports use the PNG masters of any renders in view (WebP if a PNG cannot be reached) */
+  async function exportCanvas(opt) {
     const w = cv.clientWidth, h = cv.clientHeight, k = Math.max(2, Math.min(4, 2000 / Math.max(w, h)));
+    const pngs = last.filter((i) => i && i.source === 'asset' && i.asset.png).map((i) => i.asset.png);
+    const got = await Promise.all(pngs.map((u) => R.imgReady(u)));
+    if (got.some((x) => !x)) toast('PNG master not reachable — exported from the WebP render');
     const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
-    const ctx = c.getContext('2d'); ctx.scale(k, k); scene(ctx, w, h, Object.assign({ export: true }, opt)); return c;
+    const ctx = c.getContext('2d'); ctx.scale(k, k); scene(ctx, w, h, Object.assign({ export: true, png: true }, opt)); return c;
   }
   const fname = (sfx) => { const r = st.mode === 'D' ? null : res; return `yamie-diamond-${r ? G.BY[r.shape].id + '-' + G.fmtCt(r.ct) + 'ct' : 'comparison'}${sfx || ''}.png`; };
   function download(c, name) { c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast('Image saved'); }, 'image/png'); }
@@ -325,17 +350,17 @@
     if (!res && st.mode !== 'D') return toast('Enter valid values first');
     if (a === 'spec') return copy(specAll(), 'Specification copied');
     if (a === 'prompt') return copy(st.mode === 'D' ? st.cmp.map((c) => G.promptText(G.dimsFromCarat(c.shape, c.ct), extra())).join('\n\n') : G.promptText(res, extra()), 'Render prompt copied');
-    if (a === 'png') return download(exportCanvas({ caption: true }), fname());
-    if (a === 'pngT') return download(exportCanvas({ transparent: true, clean: true }), fname('-transparent'));
-    if (a === 'pngD') return download(exportCanvas({ caption: true, dims: true }), fname('-dimensions'));
+    if (a === 'png') return exportCanvas({ caption: true }).then((c) => download(c, fname()));
+    if (a === 'pngT') return exportCanvas({ transparent: true, clean: true }).then((c) => download(c, fname('-transparent')));
+    if (a === 'pngD') return exportCanvas({ caption: true, dims: true }).then((c) => download(c, fname('-dimensions')));
     if (a === 'share') return share();
     if (a === 'save') return saveCfg();
-    if (a === 'reset') { const keep = { scale: st.scale }; st = Object.assign(DEF(), keep); showAll = false; buildShapes(); paint(); toast('Reset'); }
+    if (a === 'reset') { const keep = { scale: st.scale, useRenders: st.useRenders }; st = Object.assign(DEF(), keep); showAll = false; buildShapes(); paint(); toast('Reset'); }
   }
   async function share() {
     const url = location.href.split('#')[0] + '#' + toHash(), text = specAll();
     try {
-      const c = exportCanvas({ caption: true, dims: true }); const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+      const c = await exportCanvas({ caption: true, dims: true }); const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
       const file = new File([blob], fname(), { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Diamond size', text }); return; }
       if (navigator.share) { await navigator.share({ title: 'Diamond size', text, url }); return; }
@@ -406,5 +431,6 @@
   // ---------------- boot ----------------
   fromHash();
   build(); wire(); embed(); paint();
-  window.YD = { st: () => st, res: () => res, ppm: () => +cv.dataset.ppm, set: (o) => { Object.assign(st, o); paint(); } };
+  G.loadAssets('assets/').then(() => { buildShapes(); paintAssets(); paint(); });
+  window.YD = { st: () => st, res: () => res, ppm: () => +cv.dataset.ppm, last: () => last.map((i) => i && { source: i.source, why: i.why, png: !!i.png, view: i.view }), exportTest: (o) => exportCanvas(o || {}).then((c) => [c.width, c.height]), set: (o) => { Object.assign(st, o); paint(); } };
 })();

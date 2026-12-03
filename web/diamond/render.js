@@ -160,6 +160,7 @@
     ctx.beginPath(); ctx.moveTo(0, cy + 0.5); ctx.lineTo(w, cy + 0.5); ctx.moveTo(cx + 0.5, 0); ctx.lineTo(cx + 0.5, h); ctx.stroke(); ctx.restore();
   }
   function girdle(ctx, info, cx, cy, ppm) {
+    if (info.noGirdle) return;
     const { mesh: m, R } = info; ctx.save(); ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 3]);
     ctx.beginPath(); m.outline.forEach(([x, y], i) => { const q = R([x, y, 0]); const X = cx + q[0] * ppm, Y = cy - q[1] * ppm; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); ctx.stroke(); ctx.restore();
   }
@@ -185,28 +186,104 @@
       arrowLine(ctx, b.x1 + gap, b.y0, b.x1 + gap, b.y1, `D ${G.fmtMM(o.D)} mm`, 'right');
     } else {
       arrowLine(ctx, b.x0, b.y1 + gap, b.x1, b.y1 + gap, `${((b.x1 - b.x0) / ppm).toFixed(2)} mm`, 'below');
-      arrowLine(ctx, b.x1 + gap, b.y0, b.x1 + gap, b.y1, `${((b.y1 - b.y0) / ppm).toFixed(2)} mm`, 'right');
+      if (!b.noHeight) arrowLine(ctx, b.x1 + gap, b.y0, b.x1 + gap, b.y1, `${((b.y1 - b.y0) / ppm).toFixed(2)} mm`, 'right');
     }
   }
 
-  /** photoreal asset hook — returns true when an approved render exists and was drawn */
-  const imgs = {};
-  function drawAsset(ctx, o, cx, cy, ppm, onload) {
-    const a = G.ASSETS[o.shape] && G.ASSETS[o.shape][o.view]; if (!a || !a.src || !a.bbox) return false;
-    let im = imgs[a.src]; if (!im) { im = imgs[a.src] = new Image(); im.onload = onload; im.src = a.webp || a.src; }
-    if (!im.complete || !im.naturalWidth) return false;
-    const [bx, by, bw, bh] = a.bbox, sx = o.W * ppm / bw, sy = o.L * ppm / bh;
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate((o.orient || 0) * Math.PI / 180);
-    ctx.drawImage(im, bx, by, bw, bh, -bw * sx / 2, -bh * sy / 2, bw * sx, bh * sy); ctx.restore(); return true;
+  // ---------- render library (AI photoreal-style illustrations from assets/manifest.json) ----------
+  const imgs = new Map();            // url → { im, ok, err, waiters }
+  function img(url, cb) {
+    let e = imgs.get(url);
+    if (!e) {
+      e = { im: new Image(), ok: false, err: false, waiters: [] }; imgs.set(url, e);
+      e.im.crossOrigin = 'anonymous'; e.im.decoding = 'async';
+      e.im.onload = () => { e.ok = true; e.waiters.splice(0).forEach((f) => f(true)); };
+      e.im.onerror = () => { e.err = true; e.waiters.splice(0).forEach((f) => f(false)); };
+      e.im.src = url;
+    }
+    if (cb && !e.ok && !e.err) e.waiters.push(cb);
+    return e;
   }
+  /** resolves when the image is decoded (true) or failed (false) */
+  const imgReady = (url) => new Promise((res) => { const e = img(url, res); if (e.ok) res(true); else if (e.err) res(false); });
+  const tinted = new Map();
+  function tintOf(e, url, tint) {    // colour the colourless render for fancy colours (multiply, alpha kept)
+    if (!tint || (tint[0] > 0.995 && tint[1] > 0.995 && tint[2] > 0.995)) return e.im;
+    const key = url + '|' + tint.join(','); let c = tinted.get(key); if (c) return c;
+    const im = e.im, sc = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight));
+    c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * sc); c.height = Math.round(im.naturalHeight * sc); c.sc = sc;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height);
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = `rgb(${tint.map((v) => Math.round(255 * Math.min(1, v))).join(',')})`; x.fillRect(0, 0, c.width, c.height);
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0, c.width, c.height);
+    if (tinted.size > 40) tinted.clear(); tinted.set(key, c); return c;
+  }
+  /** which render (if any) can show this stone exactly as asked — returns { a } or { why } */
+  function pickAsset(o) {
+    const s = G.BY[o.shape], set = G.ASSETS[o.shape]; if (!set) return { why: 'missing' };
+    const view = o.view || 'top', a = set[view];
+    if (!a || a.status !== 'available') return { why: 'missing', view };
+    if ((o.style || s.style) !== s.style) return { why: 'style', view };
+    if (Math.abs((o.tilt || 0) - VIEWS[view]) > 3) return { why: 'angle', view };
+    const round = s.outline === 'ellipse' && Math.abs(o.L / o.W - 1) < 0.01;
+    if (view !== 'top' && !round && Math.abs(Math.sin((o.orient || 0) * Math.PI / 180)) > 0.03) return { why: 'angle', view };
+    const f = G.assetFits(a, o.L, o.W); if (!f.ok) return Object.assign({ view }, f);
+    return { a, view };
+  }
+  /**
+   * Draw a stone: the render when one fits, otherwise the 3D facet model. Never stretches a render:
+   * one uniform scale from the silhouette bounding box (top: geometric mean of L and W; other views: girdle width).
+   * opt.png → use the PNG master (exports); falls back to WebP if the PNG cannot be loaded.
+   */
+  function drawStone(ctx, o, cx, cy, ppm, opt) {
+    opt = opt || {};
+    const p = o.noAsset ? { why: 'off' } : pickAsset(o);
+    if (p.a) {
+      const a = p.a; let url = a.webp, e = null;
+      if (opt.png && a.png) { const pe = img(a.png); if (pe.ok) { url = a.png; e = pe; } }
+      if (!e) e = img(url, opt.onload);
+      if (e.ok) {
+        const [bx, by, bw, bh] = a.bbox, r90 = a.rotate % 180 !== 0;
+        const dw = r90 ? bh : bw, dh = r90 ? bw : bh;  // silhouette as displayed
+        const k = p.view === 'top' ? Math.sqrt(o.W * o.L / (dw * dh)) * ppm : o.W * ppm / dw;
+        const src = tintOf(e, url, o.tint), ss = src === e.im ? 1 : src.sc;
+        const rot = (a.rotate - (p.view === 'top' ? (o.orient || 0) : 0)) * Math.PI / 180;
+        const m = mesh(o.shape, o.L, o.W, o.D, o.style), Rr = rotator(o.orient || 0, o.tilt || 0);
+        let mx0 = Infinity, mx1 = -Infinity, my0 = Infinity, my1 = -Infinity;
+        if (p.view !== 'top') m.faces.forEach((f) => f.v.forEach((q) => { const r = Rr(q); mx0 = Math.min(mx0, cx + r[0] * ppm); mx1 = Math.max(mx1, cx + r[0] * ppm); my0 = Math.min(my0, cy - r[1] * ppm); my1 = Math.max(my1, cy - r[1] * ppm); }));
+        const ox = p.view === 'top' ? cx : (mx0 + mx1) / 2, oy = p.view === 'top' ? cy : (my0 + my1) / 2; // side views: centre on the calculated stone
+        ctx.save(); ctx.translate(ox, oy); ctx.rotate(rot);
+        if (o.shadow) { ctx.shadowColor = 'rgba(60,40,40,0.28)'; ctx.shadowBlur = Math.max(4, ppm * 0.6); ctx.shadowOffsetY = Math.max(2, ppm * 0.25); }
+        ctx.drawImage(src, bx * ss, by * ss, bw * ss, bh * ss, -bw * k / 2, -bh * k / 2, bw * k, bh * k);
+        ctx.restore();
+        const c = Math.abs(Math.cos(rot)), sn = Math.abs(Math.sin(rot)), hw = (bw * k * c + bh * k * sn) / 2, hh = (bw * k * sn + bh * k * c) / 2;
+        const info = { x0: ox - hw, x1: ox + hw, y0: oy - hh, y1: oy + hh, mesh: m, R: Rr, source: 'asset', asset: a, png: url === a.png, view: p.view };
+        if (p.view !== 'top') { // illustrative projection: dimension arrows follow the calculated stone, not the picture
+          Object.assign(info, { x0: mx0, x1: mx1, y0: my0, y1: my1, noGirdle: true, noHeight: p.view === '45' });
+        }
+        return info;
+      }
+      if (e.err) p.why = 'load';
+      else p.why = 'loading';
+    }
+    const info = draw(ctx, o, cx, cy, ppm);
+    info.source = '3d'; info.why = p.why; info.fit = p; return info;
+  }
+  function drawAsset(ctx, o, cx, cy, ppm, onload) { const i = drawStone(ctx, o, cx, cy, ppm, { onload }); return i.source === 'asset'; }
 
-  /** small top-view icon for the shape picker */
+  /** small top-view icon for the shape picker: library thumbnail if present, else the 3D model */
   function thumb(canvas, shapeId) {
     const s = G.BY[shapeId], dpr = Math.min(2, root.devicePixelRatio || 1), size = canvas.clientWidth || 48;
-    canvas.width = size * dpr; canvas.height = size * dpr; const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
-    const ppm = size * 0.8 / Math.max(s.L, s.W);
-    draw(ctx, { shape: s.id, L: s.L, W: s.W, D: s.D, tilt: 0, orient: 0 }, size / 2, size / 2, ppm);
+    canvas.width = size * dpr; canvas.height = size * dpr; const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const t = G.ASSETS[shapeId] && G.ASSETS[shapeId].thumb;
+    const paint3d = () => { ctx.clearRect(0, 0, size, size); draw(ctx, { shape: s.id, L: s.L, W: s.W, D: s.D, tilt: 0, orient: 0 }, size / 2, size / 2, size * 0.8 / Math.max(s.L, s.W)); };
+    if (!t) return paint3d();
+    const e = img(t, (ok) => (ok ? paintImg() : paint3d()));
+    function paintImg() { const im = e.im, a = G.ASSETS[shapeId].top, rot = a && a.rotate ? a.rotate * Math.PI / 180 : 0;
+      ctx.clearRect(0, 0, size, size); ctx.save(); ctx.translate(size / 2, size / 2); ctx.rotate(rot);
+      const f = size * 1.04 / Math.max(im.naturalWidth, im.naturalHeight);
+      ctx.drawImage(im, -im.naturalWidth * f / 2, -im.naturalHeight * f / 2, im.naturalWidth * f, im.naturalHeight * f); ctx.restore(); }
+    if (e.ok) paintImg(); else if (e.err) paint3d(); else paint3d();
   }
 
-  root.GEMR = { VIEWS, mesh, draw, grid, ruler, crosshair, girdle, dims, arrowLine, drawAsset, thumb, env };
+  root.GEMR = { VIEWS, mesh, draw, drawStone, pickAsset, imgReady, grid, ruler, crosshair, girdle, dims, arrowLine, drawAsset, thumb, env };
 })(typeof window !== 'undefined' ? window : globalThis);

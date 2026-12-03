@@ -1,0 +1,3 @@
+YAMIE Diamond Studio — partial photorealistic-style asset pack
+{'top': 30, 'three-quarter': 1, 'side': 1}
+All exported images 2000 x 2000, upscaled from native assets; native sizes recorded in metadata. Individual assets and contact-sheet crops differ in quality. No verified 3D geometry or actual product photographs. Missing views explicitly marked, no fake substitutes. Keep existing 3D fallback for missing views. Match shape IDs against your app. Rotate horizontal assets as needed according to actual silhouette orientation; do not distort facets. Review cutouts and proportions before publishing.

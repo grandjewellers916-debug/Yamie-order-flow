@@ -60,6 +60,29 @@ async def main():
         # share link round trip
         h = await pg.evaluate("location.hash"); pg2 = await b.new_page(); await pg2.goto(BASE + '/diamond/' + h); await pg2.wait_for_timeout(300)
         check('hash restore', abs((await pg2.evaluate("YD.res().ct")) - (await pg.evaluate("YD.res().ct"))) < 1e-9)
+        # render library
+        pg3 = await b.new_page(viewport={'width': 1300, 'height': 900}); reqs = []
+        pg3.on('request', lambda r: reqs.append(r.url)); pg3.on('pageerror', lambda e: errs.append(str(e)))
+        await pg3.goto(BASE + '/diamond/#m=A&s=round&ct=1'); await pg3.evaluate("localStorage.clear()"); await pg3.reload(); await pg3.wait_for_timeout(1500)
+        cnt = await pg3.evaluate("(()=>{let n=0,pv=0;for(const s of GEM.SHAPES){for(const v of ['top','45','side','pavilion']){if(GEM.ASSETS[s.id][v].status==='available'){n++;if(v==='pavilion')pv++}}}return [n,pv,GEM.ASSET_INFO.loaded]})()")
+        check('32 renders loaded, no pavilion', cnt == [32, 0, True], cnt)
+        async def src(o):
+            await pg3.evaluate(f"YD.set({o})"); await pg3.wait_for_timeout(500); return (await pg3.evaluate("YD.last()"))[0]
+        check('round top uses render', (await src("{shape:'round',tilt:0}"))['source'] == 'asset')
+        check('round 45 uses render', (await src("{shape:'round',tilt:45}"))['source'] == 'asset')
+        check('round side uses render', (await src("{shape:'round',tilt:90}"))['source'] == 'asset')
+        x = await src("{shape:'round',tilt:180}"); check('round pavilion → 3D (missing)', x['source'] == '3d' and x['why'] == 'missing', x)
+        x = await src("{shape:'round',tilt:30}"); check('odd angle → 3D', x['source'] == '3d' and x['why'] == 'angle', x)
+        x = await src("{shape:'oval',tilt:90}"); check('oval side → 3D', x['source'] == '3d', x)
+        x = await src("{shape:'emerald',tilt:0}"); check('emerald ratio mismatch → 3D', x['source'] == '3d' and x['why'] == 'ratio', x)
+        x = await src("{shape:'pear',tilt:0,style:'step'}"); check('other cutting style → 3D', x['source'] == '3d' and x['why'] == 'style', x)
+        x = await src("{shape:'pear',tilt:0,style:''}"); check('pear top render', x['source'] == 'asset' and not x['png'], x)
+        await pg3.evaluate("YD.set({useRenders:false})"); await pg3.wait_for_timeout(300); check('renders switch off', (await pg3.evaluate("YD.last()"))[0]['source'] == '3d')
+        await pg3.evaluate("YD.set({useRenders:true})"); await pg3.wait_for_timeout(500)
+        before = [u for u in reqs if u.endswith('.png')]
+        await pg3.evaluate("YD.exportTest({caption:true})"); await pg3.wait_for_timeout(300)
+        check('export loads PNG master', any(u.endswith('pear/top.png') for u in reqs) and not any(u.endswith('pear/top.png') for u in before), [u for u in reqs if 'pear' in u])
+        check('preview used WebP only', any(u.endswith('pear/top.webp') for u in reqs))
         check('no page errors', not errs, errs)
         await b.close()
     print(f'diamond_ui: {ok} passed, {bad} failed'); sys.exit(1 if bad else 0)
