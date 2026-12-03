@@ -45,3 +45,11 @@ node test/api-flow.mjs ; node test/noadv.mjs   # Order Desk rule checks (fresh s
 PORT=8789 node test/server.mjs ; python3 test/shell_ui.py   # shell walkthrough, screenshots /tmp/shots/shell-*
 python3 test/ui_flow.py                        # Orders walkthrough (server on 8789 with PC_SHOP_KEY=testkey PC_URL=http://localhost:8792 + node test/pc-mock.mjs; needs /tmp/pc1.jpg and /tmp/ring.jpg)
 ```
+
+## Diamond Size Calculator (`web/diamond/`)
+Lab-grown diamond carat ↔ mm calculator, shared with Yamie Price Check (same files on the `price-check` branch — edit here, copy there).
+- `gems.js` — shape master (30 shapes; 14 one-carat presets from the Yamie spec, the rest marked *estimate*), engine (cbrt scaling, round = avg diameter² × depth × 0.0061, fancy = L × W × D × k calibrated to each preset), constant-volume proportion edits, face-up area from real outline, validation, spec / render-prompt text, photoreal asset library slots (all `src: null` = missing).
+- `render.js` — 3D faceted mesh per shape and cutting style (brilliant, step, rose, old cut), top / 45° / side / pavilion, true mm scale, overlays (dimensions, grid, ruler, crosshair, girdle outline, shadow). Labelled “3D facet model — not a photographic render”.
+- `app.js` — modes Carat→Size, Size→Carat, Custom (constant volume), Compare (5 slots, presets, overlay); fixed 20 px/mm / fit / actual size (per-device calibration by bank card 85.60 mm or ruler, `localStorage.yd_cal`); export PNG / transparent / with dimensions, share, saved configs (`yd_saved`), share link in URL hash.
+- Service Desk: sidebar “Diamond Size”, quick tile, More page; iframe `#f-diamond`, loaded on first open.
+- Tests: `python3 test/diamond_ui.py` (static server on :8765 serving `web/`), `python3 test/shell_diamond.py` (after `shell_ui.py` on :8789).

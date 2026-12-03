@@ -11,7 +11,7 @@ for (const [k, f] of [['o', 'orders'], ['r', 'repairs']]) {
   buildSync({ entryPoints: [root + `/netlify/functions/${f}.mts`], bundle: true, platform: 'node', format: 'esm', outfile: root + `/test/.${f}.mjs`, alias: { '@netlify/blobs': root + '/test/blobs-mock.mjs' }, loader: { '.mts': 'ts' } });
   fns[k] = (await import(root + `/test/.${f}.mjs?` + Date.now())).default;
 }
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/json' };
+const types = { '.html': 'text/html', '.css': 'text/css', '.ico': 'image/x-icon', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/json' };
 http.createServer(async (req, res) => {
   const m = /^\/api\/([or])\//.exec(req.url);
   if (m) {

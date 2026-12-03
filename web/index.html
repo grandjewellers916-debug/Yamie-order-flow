@@ -211,7 +211,7 @@ body.insec #top,body.insec #page,body.insec #bnav{visibility:hidden}
   .kpi{flex-direction:row;justify-content:center;gap:14px;padding:22px 12px;text-align:left}
   .kpi .kv{display:flex;flex-direction:column;gap:4px}
   .dq{display:grid}.dqi{display:inline}
-  .dq.q5{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:10px}
+  .dq.q5{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:10px}
   .month{grid-template-columns:auto repeat(4,minmax(0,1fr));align-items:center;padding:18px 24px}
   .month .mh{grid-column:auto;padding-right:24px;border-right:1px solid #e8cfc9}
   .month div.m+div.m{border-left:1px solid #e8cfc9}
@@ -259,6 +259,7 @@ body.insec #top,body.insec #page,body.insec #bnav{visibility:hidden}
 </div>
 <iframe class="sec" id="f-orders" title="Orders"></iframe>
 <iframe class="sec" id="f-repairs" title="Repairs"></iframe>
+<iframe class="sec" id="f-diamond" title="Diamond Size Calculator"></iframe>
 <div class="toast" id="toast"></div>
 <input type="file" id="bkFile" accept=".zip,application/zip" hidden onchange="bkPick(event)">
 <script src="/orders/ybk.js"></script>
@@ -295,6 +296,7 @@ body.insec #top,body.insec #page,body.insec #bnav{visibility:hidden}
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
   <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
   <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></symbol>
+  <symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3 7.5 9 12 21l4.5-12L15 3"/></symbol>
   <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></symbol>
 </svg>
 
@@ -308,7 +310,7 @@ body.insec #top,body.insec #page,body.insec #bnav{visibility:hidden}
 // Sections reach the shell through window.parent.YOR and send their data with YOR.summary, which feeds the dashboard
 // and the cross-section pages (ready, approvals, follow-ups, customers, payments, calendar, search).
 // ======================================================================
-const SHELL_VERSION = '1.1';
+const SHELL_VERSION = '1.2';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[x]);
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
@@ -316,7 +318,7 @@ const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const N = window.YamieNative || null;
 const appVer = (() => { try { return N && N.version ? N.version() : ''; } catch (e) { return ''; } })();
 const API = (localStorage.getItem('yor_api') || '') + '/api/o/';
-const SECS = { orders: { key: 'o', frame: 'f-orders', src: '/orders/' }, repairs: { key: 'r', frame: 'f-repairs', src: '/repairs/' } };
+const SECS = { orders: { key: 'o', frame: 'f-orders', src: '/orders/' }, repairs: { key: 'r', frame: 'f-repairs', src: '/repairs/' }, diamond: { key: 'd', frame: 'f-diamond', src: '/diamond/', lazy: 1 } };
 const KEY2SEC = { o: 'orders', r: 'repairs' };
 const I = (n, st) => `<svg class="i"${st ? ` style="${st}"` : ''}><use href="#i-${n}"/></svg>`;
 const rs = (n) => (n < 0 ? '−' : '') + '₹' + Math.abs(Math.round(Number(n || 0))).toLocaleString('en-IN');
@@ -346,6 +348,7 @@ const isNet = (e) => !e || !e.status;
 function loadSections(fresh) {
   for (const sec of Object.keys(SECS)) {
     const f = $(SECS[sec].frame);
+    if (SECS[sec].lazy && !f.getAttribute('src') && sec !== tab) continue; // loaded on first open
     if (fresh || !f.getAttribute('src')) f.src = SECS[sec].src + (fresh ? '?r=' + Date.now() : '');
   }
   showTab(tab);
@@ -354,6 +357,7 @@ function loadSections(fresh) {
 function showTab(sec) {
   tab = sec;
   document.body.classList.toggle('insec', sec !== 'home');
+  if (SECS[sec] && !$(SECS[sec].frame).getAttribute('src')) $(SECS[sec].frame).src = SECS[sec].src;
   for (const s of Object.keys(SECS)) $(SECS[s].frame).classList.toggle('on', s === sec);
   drawer(false); $('umenu').hidden = true;
   if (sec === 'home') render(); else { drawSide(); try { $(SECS[sec].frame).focus(); } catch (e) { /* ignore */ } }
@@ -554,12 +558,13 @@ const listOf = (rows, empty) => (rows.length ? `<div class="list">${rows.join(''
 // Navigation
 // ======================================================================
 const NAV = [['home', 'Home', 'home'], ['orders', 'Orders', 'bag'], ['repairs', 'Repairs', 'wrench'], ['customers', 'Customers', 'users'],
-  ['vendors', 'Vendors & Workshops', 'factory'], ['payments', 'Payments', 'wallet'], ['reports', 'Reports', 'chart'], ['calendar', 'Job Calendar', 'cal']];
+  ['vendors', 'Vendors & Workshops', 'factory'], ['payments', 'Payments', 'wallet'], ['reports', 'Reports', 'chart'], ['calendar', 'Job Calendar', 'cal'], ['diamond', 'Diamond Size', 'gem']];
 const TITLES = { home: 'Home', alerts: 'Alerts & Reminders', ready: 'Ready for Delivery', approvals: 'Pending Approvals', followups: 'Follow-ups', customers: 'Customers', customer: 'Customer',
   payments: 'Advances & Payments', calendar: 'Job Calendar', vendors: 'Vendors & Workshops', reports: 'Reports', settings: 'Settings', backup: 'Backup & Restore', users: 'Users & Sign-in', more: 'More', search: 'Search', due: 'Due Today', overdue: 'Overdue', active: 'Active Jobs' };
 function nav(k, arg) {
   if (k === 'orders') return openIn('orders', { filter: 'all' });
   if (k === 'repairs') return openIn('repairs', { filter: 'active' });
+  if (k === 'diamond') return showTab('diamond');
   if (k === 'enq') return openIn('orders', { filter: 'enq' });
   if (k === 'home') stack = []; else if (tab === 'home' && (page !== k || pageArg !== (arg || ''))) stack.push([page, pageArg]);
   page = k; pageArg = arg || '';
@@ -569,7 +574,7 @@ function nav(k, arg) {
 function goBack() { const p = stack.pop() || ['home', '']; page = p[0]; pageArg = p[1]; render(); }
 function drawer(open) { $('side').classList.toggle('open', !!open); $('drawerBg').hidden = !open; }
 function drawSide() {
-  const cur = tab === 'orders' ? 'orders' : tab === 'repairs' ? 'repairs' : page;
+  const cur = tab === 'orders' ? 'orders' : tab === 'repairs' ? 'repairs' : tab === 'diamond' ? 'diamond' : page;
   $('snav').innerHTML = NAV.map(([k, l, ic]) => `<button class="nv ${cur === k ? 'on' : ''}" onclick="nav('${k}')">${I(ic)}${esc(l)}</button>`).join('') +
     `<div class="nsep"></div><button class="nv ${cur === 'settings' ? 'on' : ''}" onclick="nav('settings')">${I('gear')}Settings</button>${meU().role === 'admin' ? `<button class="nv ${cur === 'users' ? 'on' : ''}" onclick="nav('users')">${I('users')}Users &amp; sign-in</button>` : ''}<button class="nv" onclick="showLock('')">${I('lock')}Lock / switch user</button>`;
   $('bnav').innerHTML = [['home', 'Home', 'home'], ['orders', 'Orders', 'bag'], ['repairs', 'Repairs', 'wrench'], ['customers', 'Customers', 'users'], ['more', 'More', 'dots']]
@@ -660,10 +665,10 @@ function pHome() {
     <div class="qgrid mob">
       ${qt('Orders', 'bag', "nav('orders')")}${qt('Repairs', 'wrench', "nav('repairs')")}${qt('Due Today', 'clock', "nav('due')", d.dueO.length + d.dueR.length)}${qt('Ready for Delivery', 'box', "nav('ready')", d.readyO.length + d.readyR.length)}
       ${qt('Pending Approvals', 'clip', "nav('approvals')", d.apprO.length)}${qt('Follow-ups', 'chat', "nav('followups')", fuN)}${qt('Customers', 'users', "nav('customers')")}${qt('Vendors &amp; Workshops', 'factory', "nav('vendors')")}
-      ${qt('Advances &amp; Payments', 'wallet', "nav('payments')")}${qt('Reports', 'chart', "nav('reports')")}${qt('Job Calendar', 'cal', "nav('calendar')")}${qt('Settings', 'gear', "nav('settings')")}
+      ${qt('Advances &amp; Payments', 'wallet', "nav('payments')")}${qt('Reports', 'chart', "nav('reports')")}${qt('Job Calendar', 'cal', "nav('calendar')")}${qt('Diamond Size', 'gem', "nav('diamond')")}${qt('Settings', 'gear', "nav('settings')")}
     </div>
     <div class="qgrid dq">${qt('Due Today', 'clock', "nav('due')", d.dueO.length + d.dueR.length)}${qt('Ready for Delivery', 'box', "nav('ready')", d.readyO.length + d.readyR.length)}${qt('Pending Approvals', 'clip', "nav('approvals')", d.apprO.length)}${qt('Follow-ups', 'chat', "nav('followups')", fuN)}</div>
-    <div class="qgrid dq q5">${qt('Customers', 'users', "nav('customers')")}${qt('Vendors &amp; Workshops', 'factory', "nav('vendors')")}${qt('Advances &amp; Payments', 'wallet', "nav('payments')")}${qt('Reports', 'chart', "nav('reports')")}${qt('Job Calendar', 'cal', "nav('calendar')")}</div>
+    <div class="qgrid dq q5">${qt('Customers', 'users', "nav('customers')")}${qt('Vendors &amp; Workshops', 'factory', "nav('vendors')")}${qt('Advances &amp; Payments', 'wallet', "nav('payments')")}${qt('Reports', 'chart', "nav('reports')")}${qt('Job Calendar', 'cal', "nav('calendar')")}${qt('Diamond Size', 'gem', "nav('diamond')")}</div>
     <div class="mtodo" style="margin-top:16px">${tasksN ? '' : todo + '<div style="height:14px"></div>'}${alerts}</div>
     <div class="month">
       <div class="mh">${I('chart')}This Month</div>
@@ -774,7 +779,7 @@ function pSettings() {
 function pMore() {
   return chooser([['Ready for Delivery', 'Orders and repairs to collect', 'box', "nav('ready')"], ['Pending Approvals', 'Estimates, final prices, no-advance', 'clip', "nav('approvals')"],
     ['Follow-ups', 'Customers, vendors and smiths', 'chat', "nav('followups')"], ['Vendors &amp; Workshops', 'Order vendors, repair smiths', 'factory', "nav('vendors')"], ['Advances &amp; Payments', 'Order payments, repair collections', 'wallet', "nav('payments')"],
-    ['Reports', 'Orders and repairs', 'chart', "nav('reports')"], ['Job Calendar', 'Promise, ETD and smith dates', 'cal', "nav('calendar')"], sum.o && sum.o.pcUrl ? ['Price Check', 'Open the Price Check app', 'tag', `ext(${esc(JSON.stringify(sum.o.pcUrl))})`] : null,
+    ['Reports', 'Orders and repairs', 'chart', "nav('reports')"], ['Job Calendar', 'Promise, ETD and smith dates', 'cal', "nav('calendar')"], ['Diamond Size Calculator', 'Carat ↔ mm, 30 shapes, compare, true-scale preview', 'gem', "nav('diamond')"], sum.o && sum.o.pcUrl ? ['Price Check', 'Open the Price Check app', 'tag', `ext(${esc(JSON.stringify(sum.o.pcUrl))})`] : null,
     ['Settings', 'Orders and repairs settings, PIN', 'gear', "nav('settings')"], ['Lock / switch user', 'Back to the sign-in page', 'lock', "showLock('')"]]);
 }
 function pSearch() { const res = searchAll(pageArg); return `<p class="note">“${esc(pageArg)}” · ${res.length} found</p>` + listOf(res.map(([s, x]) => (s === 'o' ? rowO(x) : rowR(x))), 'No match'); }
