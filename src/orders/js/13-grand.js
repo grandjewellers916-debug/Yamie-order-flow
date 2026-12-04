@@ -49,7 +49,21 @@ function renderGrand() {
 }
 
 // ---------- new / edit ----------
-function gBlankLine() { return { item: '', model: '', img: '', purity: '', wt: '', size: '', qty: 1, urgent: false, due: '', note: '' }; }
+function gBlankLine() { return { item: '', model: '', img: '', more: [], purity: '', wt: '', size: '', qty: 1, urgent: false, due: '', note: '' }; }
+// Item photos: `img` = first photo (model photo or own), `more` = extra own photos (up to G_MAXPIC in all)
+const G_MAXPIC = 6;
+function gPics(l) { return [l.img].concat(l.more || []).filter(Boolean); }
+function gAddPic(i, r) {
+  const l = GF.lines[i]; if (!l) return; l.more = l.more || [];
+  if (gPics(l).length >= G_MAXPIC) return toast(`Up to ${G_MAXPIC} photos per item`);
+  if (!l.img) { l.img = r; l.ownImg = 1; } else l.more.push(r);
+  gForm();
+}
+function gDelPic(i, k) {
+  const l = GF.lines[i]; l.more = l.more || [];
+  if (k === 0) { const nx = l.more.shift(); l.img = nx || ''; l.ownImg = nx ? 1 : 0; } else l.more.splice(k - 1, 1);
+  gForm();
+}
 function gNew() {
   const c = GC();
   GF = { type: 'stock', vendor: '', vphone: '', by: c.staff.includes(me.name) ? me.name : (c.staff.length === 1 ? c.staff[0] : ''), purity: gStdPur(), lockPur: true, photos: true, due: '', note: '', refs: [], edit: 0, isEdit: false, lines: [gBlankLine()] };
@@ -115,7 +129,7 @@ function gLineHtml(l, i, c) {
     <div class="kv tot"><span>i. Line weight (${fmtN(l.wt) || 0} g × ${Math.max(1, num(l.qty) || 1)})</span><span id="gLt${i}">${fmtN(gLineWt(l))} g</span></div>
     <label class="check" style="margin-top:8px"><input type="checkbox" ${l.urgent ? 'checked' : ''} onchange="gL(${i},'urgent',this.checked);gForm()"><span>j. 🚨 Emergency order</span></label>
     ${l.urgent ? `<div class="field"><label>Delivery date <i class="req">*</i></label><input type="date" value="${esc(l.due)}" min="${today()}" onchange="gL(${i},'due',this.value)"></div>` : ''}
-    <div class="field"><label>Photo of item</label><div class="phRow">${l.img ? `<span class="ph"><img src="${esc(imgUrl(l.img))}" alt=""><button onclick="gL(${i},'img','');gL(${i},'ownImg',0);gForm()">✕</button></span>` : ''}<button class="addPh" onclick="pickPhoto((r)=>{gL(${i},'img',r);gL(${i},'ownImg',1);gForm()},true)">📷 Camera</button><button class="addPh" onclick="pickPhoto((r)=>{gL(${i},'img',r);gL(${i},'ownImg',1);gForm()})">＋ Gallery</button></div></div>
+    <div class="field"><label>Photos of item <small class="mute">(up to ${G_MAXPIC})</small></label><div class="phRow">${gPics(l).map((u, k) => `<span class="ph"><img src="${esc(imgUrl(u))}" alt=""><button onclick="gDelPic(${i},${k})">✕</button></span>`).join('')}${gPics(l).length < G_MAXPIC ? `<button class="addPh" onclick="pickPhoto((r)=>gAddPic(${i},r),true)">📷 Camera</button><button class="addPh" onclick="pickPhoto((r)=>gAddPic(${i},r))">＋ Gallery</button>` : ''}</div></div>
     <div class="field"><label>Note</label><input value="${esc(l.note)}" oninput="gL(${i},'note',this.value)" placeholder="Optional"></div>
     ${gEntryBtns(i)}
   </div>`;
@@ -268,6 +282,13 @@ async function gCard(o) {
     k.t('Reference photos', P, y + 16, 22, 700, T.mute); y += 34;
     rim.forEach((im, i) => { const px = P + (i % 4) * (sz + 20), py = y + Math.floor(i / 4) * (sz + 20); k.box(px, py, sz, sz, 14, T.soft); if (im) k.contain(im, px, py, sz, sz, 4); });
     y += Math.ceil(rim.length / 4) * (sz + 20) + 4;
+  }
+  const extra = o.photos !== false ? lines.flatMap((l, r) => (l.more || []).map((u) => ({ u, cap: `${r + 1}. ${l.item || ''}${l.model ? ' · ' + l.model : ''}` }))) : [];
+  if (extra.length) {
+    const eim = await Promise.all(extra.map((e) => loadImg(imgUrl(e.u)))), sz = (W - 2 * P - 20 * 3) / 4;
+    k.t('More item photos', P, y + 16, 22, 700, T.mute); y += 34;
+    eim.forEach((im, i) => { const px = P + (i % 4) * (sz + 20), py = y + Math.floor(i / 4) * (sz + 50); k.box(px, py, sz, sz, 14, T.soft); if (im) k.contain(im, px, py, sz, sz, 4); k.t(extra[i].cap.slice(0, 22), px + 4, py + sz + 28, 18, 600, T.txt); });
+    y += Math.ceil(eim.length / 4) * (sz + 50) + 4;
   }
   x.fillStyle = k.grad(P, y, W - P, y, T.a, T.b); x.fillRect(P, y, W - 2 * P, 2); y += 40;
   k.t('Please confirm receipt and delivery date on WhatsApp · Grand Jewellers, Koothattukulam', W / 2, y, 20, 500, T.mute, 'center'); y += 36;
@@ -609,7 +630,7 @@ function gListHtml() {
   return `<details class="sec gList" open><summary>Items in this order (${rows.length})</summary><div class="in">${rows.map(({ l, i }) => {
     const sub = gIsSub(i); if (!sub) n++;
     const lock = num(l.rq) || l.nr;
-    return `<div class="gRow ${sub ? 'sub' : ''} ${l.urgent ? 'urg' : ''}">${l.img ? `<img src="${esc(imgUrl(l.img))}" alt="">` : `<span class="no">${sub ? '↳' : n}</span>`}
+    return `<div class="gRow ${sub ? 'sub' : ''} ${l.urgent ? 'urg' : ''}">${l.img ? `<span class="gPic"><img src="${esc(imgUrl(l.img))}" alt="">${(l.more || []).length ? `<i>+${l.more.length}</i>` : ''}</span>` : `<span class="no">${sub ? '↳' : n}</span>`}
       <span class="t"><b>${sub ? '↳ ' : ''}${esc(l.item)}${l.model ? ' · ' + esc(l.model) : ''}</b>${l.size ? ' · ' + esc(l.size) : ''}<small>${fmtN(l.wt)} g × ${l.qty} = <b>${fmtN(gLineWt(l))} g</b>${!GF.lockPur && l.purity ? ' · ' + esc(l.purity) : ''}${l.urgent ? ` · <span class="bad">🚨 by ${dshort(l.due)}</span>` : ''}${lock ? ' · received ' + num(l.rq) : ''}${l.note ? ' · ' + esc(l.note) : ''}</small></span>
       <span class="a"><button class="btn small soft" onclick="gEditLine(${i})">✎ Edit</button>${lock ? '' : `<button class="btn small secondary" onclick="gDelLine(${i})">Delete</button>`}</span></div>`; }).join('')}</div></details>`;
 }

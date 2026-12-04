@@ -805,7 +805,7 @@ export default async (req: Request) => {
       need('grand');
       const g = body.o || {}, old: any = g.id ? await s.get('grand/o/' + String(g.id).replace(/[^A-Z0-9]/gi, ''), { type: 'json' }) : null;
       const lines = (Array.isArray(g.lines) ? g.lines : []).slice(0, 60).map((l: any) => ({
-        item: clip(l.item, 60), model: clip(l.model, 80), img: clip(l.img, 200), purity: clip(l.purity, 30), wt: Math.max(0, num(l.wt)), size: clip(l.size, 60),
+        item: clip(l.item, 60), model: clip(l.model, 80), img: clip(l.img, 200), more: (Array.isArray(l.more) ? l.more : []).slice(0, 5).map((u: any) => clip(u, 200)).filter(Boolean), purity: clip(l.purity, 30), wt: Math.max(0, num(l.wt)), size: clip(l.size, 60),
         qty: Math.max(1, Math.min(9999, Math.round(num(l.qty) || 1))), urgent: !!l.urgent, due: clip(l.due, 10), note: clip(l.note, 200), sub: !!l.sub,
       })).filter((l: any) => l.item);
       // photo show/hide on the card: creator or sender; anything else (new, edit, cancel, re-open): order creation
