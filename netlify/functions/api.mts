@@ -139,14 +139,16 @@ async function readKiosk(url: string) {
 /** Apply kiosk rates. Automatic runs skip a day on which someone typed rates by hand. Returns true if rates changed. */
 async function applyKiosk(s: any, who: string, auto: boolean) {
   const st = await getSettings(s);
+  // Rates typed by hand today are kept, unless the kiosk is updated after them (e.g. a Yamie SOP rate update).
+  const manualToday = st.rates.src === 'manual' && istDate(num(st.rates.at)) === istDate(now());
   if (auto) {
     if (!st.kioskAuto) return false;
-    if (st.rates.src === 'manual' && istDate(num(st.rates.at)) === istDate(now())) return false;
     const last = +((await s.get('meta/kioskCheck')) || 0);
     if (now() - last < 10 * 60000) return false;
     await s.set('meta/kioskCheck', String(now()));
   }
   const k = await readKiosk(st.kioskUrl || DEF_SETTINGS.kioskUrl);
+  if (auto && manualToday && !(Date.parse(k.updated) > num(st.rates.at))) return false;
   const merged = { ...st.rates, ...k.rates };
   const same = ['k22', 'k18', 'k14', 'k9', 'pt', 'ag'].every((x) => num(merged[x]) === num(st.rates[x]));
   if (same && st.rates.src === 'kiosk') { if (!auto) { st.rates.checkedAt = now(); } return false; }
