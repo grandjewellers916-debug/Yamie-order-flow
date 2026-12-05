@@ -186,8 +186,8 @@ export default async (req: Request) => {
       const pm = c.pm || "both", sl = pm === "both" || pm === "label", sf = pm === "both" || pm === "fair"
       const set: any = (await st.get("settings", { type: "json" })) || {}, cp = cleanCp(set?.cpage?.[c.brand === "grand" ? "grand" : "yamie"])
       const { offers, wp, ...look } = cp
-      return json(req, { title: c.title, note: c.note, shop: c.shop, wa: c.wa, by: c.byName, exp: c.exp, at: c.at, pm, brand: c.brand || "yamie", cp: look, items: (c.items || []).map((x: any) => {
-        const web: any = pm === "none" ? {} : cpWeb(cp, x), { m, ...pub } = x
+      return json(req, { title: c.title, note: c.note, shop: c.shop, wa: c.wa, by: c.byName, exp: c.exp, at: c.at, priced: c.priced || c.at, pm, brand: c.brand || "yamie", cp: look, items: (c.items || []).map((x: any) => {
+        const web: any = pm === "none" || x.so ? {} : cpWeb(cp, x), { m, ...pub } = x
         return { ...pub, p: sl ? x.p : 0, f: sf ? x.f : 0, b: cpBadges(cp, x), ...web }
       }) })
     }
@@ -622,7 +622,7 @@ export default async (req: Request) => {
       return json(req, { v: meta.quotes, quote: q })
     }
 
-    if (op === "colnew" || op === "colrevoke" || op === "colset" || op === "coledit") {
+    if (op === "colnew" || op === "colrevoke" || op === "colset" || op === "coledit" || op === "colprice") {
       // V1.9.32 make / stop a customer collection link (items are a snapshot of what the staff chose to show)
       const idx: any[] = ((await st.get("cols", { type: "json" })) as any[]) || []
       const PM = ["both", "label", "fair", "none"], pmOf = (v: any) => (PM.includes(v) ? v : "both")
@@ -632,6 +632,19 @@ export default async (req: Request) => {
         c.pm = pmOf(body?.pm); await st.setJSON("col/" + id, c)
         const next = idx.map((x) => (x.id === id ? { ...x, pm: c.pm } : x)); await st.setJSON("cols", next)
         return json(req, { ok: 1, pm: c.pm })
+      }
+      if (op === "colprice") {
+        // V1.9.72 today's prices for a live link, worked out on a phone at the current gold rates (rk = those rates)
+        const id = cleanStr(body?.id, 32), c: any = await st.get("col/" + id, { type: "json" })
+        if (!c || c.exp < Date.now()) return json(req, { error: "not_found" }, 404)
+        const P = new Map<string, any>(); (Array.isArray(body?.items) ? body.items : []).slice(0, 300).forEach((x: any) => { const k = cleanStr(x?.k, 40).toUpperCase().replace(/[^A-Z0-9]/g, ""); if (k) P.set(k, x) })
+        const gone = new Set((Array.isArray(body?.gone) ? body.gone : []).map((k: any) => cleanStr(k, 40).toUpperCase().replace(/[^A-Z0-9]/g, "")))
+        c.items = (c.items || []).map((x: any) => { const n = P.get(x.k); if (gone.has(x.k)) return { ...x, so: 1 }; if (!n) return x
+          const { so, ...rest } = x; return { ...rest, p: cleanNum(n.p) || 0, f: x.f > 0 || cleanNum(n.f) > 0 ? cleanNum(n.f) || 0 : 0, m: cleanNum(n.m) || 0 } })
+        c.priced = Date.now(); c.rk = cleanStr(body?.rk, 300)
+        await st.setJSON("col/" + id, c)
+        const next = idx.map((x) => (x.id === id ? { ...x, priced: c.priced, rk: c.rk } : x)); await st.setJSON("cols", next)
+        return json(req, { ok: 1, priced: c.priced })
       }
       if (op === "coledit") {
         // V1.9.64 edit a live link: title, note, validity, remove designs, add designs (same item shape as colnew)
@@ -1157,6 +1170,7 @@ export default async (req: Request) => {
         apprOn: s?.apprOn !== false,
         // V1.9.41 which quote system the shop uses: the cart (default) or the original step-by-step quote
         qMode: s?.qMode === "steps" ? "steps" : "cart",
+        linkAuto: s?.linkAuto !== false,   // V1.9.72 re-price customer links when the day's rates change
         // V1.9.45 cart: confirm without a customer number; default customer name
         cartNoPh: s?.cartNoPh === true, cartDefName: cleanStr(s?.cartDefName ?? "Gold Sales", 40).trim() || "Gold Sales",
         // V1.9.35 customer web link page look, per shop
@@ -1200,7 +1214,7 @@ export default async (req: Request) => {
       // Keep the parts this user may not change
       const prev: any = (await st.get("settings", { type: "json" })) || {}
       const keep = (perm: string, keys: string[]) => { if (!roleHas(role, perm)) keys.forEach((k) => { if (k in prev) (out as any)[k] = prev[k] }) }
-      keep("charges", ["gst", "huid"]); keep("mkHelper", ["mkTable", "mkConv", "chkOn", "mkView"]); keep("suppliers", ["suppliers"]); keep("itemCodes", ["cats"]); keep("ratesShown", ["showRates"]); keep("imgShow", ["showImg", "mkEdit"]); keep("theme", ["ui", "accent", "shCard", "rpCard"]); keep("webLinks", ["webLinks"]); keep("pdRows", ["pdHide"]); keep("footer", ["tabHide", "footHide"]); keep("apprSet", ["apprOn"]); keep("promos", ["promos"]); keep("rules", ["priceRules"])
+      keep("charges", ["gst", "huid"]); keep("mkHelper", ["mkTable", "mkConv", "chkOn", "mkView"]); keep("suppliers", ["suppliers"]); keep("itemCodes", ["cats"]); keep("ratesShown", ["showRates"]); keep("imgShow", ["showImg", "mkEdit"]); keep("theme", ["ui", "accent", "shCard", "rpCard"]); keep("webLinks", ["webLinks", "linkAuto"]); keep("pdRows", ["pdHide"]); keep("footer", ["tabHide", "footHide"]); keep("apprSet", ["apprOn"]); keep("promos", ["promos"]); keep("rules", ["priceRules"])
       await st.setJSON("settings", out)
       meta.settings = Date.now(); await saveMeta()
       return json(req, { v: meta.settings })

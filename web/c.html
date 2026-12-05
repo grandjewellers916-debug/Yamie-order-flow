@@ -214,6 +214,7 @@ h1{margin:10px 0 0;font:600 clamp(34px,4.6vw,56px)/1.05 var(--serif);color:var(-
 .ofr-wa{background:#1A7E45}.ofr-call{background:var(--maroon,#6E2236)}
 @media (max-width:759px){.ofr{flex-direction:column;align-items:stretch;text-align:center;padding:7px 6px;font-size:12px;min-width:0}.ofr-b{display:grid;grid-template-columns:1fr 1fr;gap:5px;min-width:0}.ofr-b a{justify-content:center;padding:6px 4px;gap:4px;min-width:0;font-size:12px}.ofr-b svg{width:14px;height:14px;flex:none}}
 .ofr-t{margin:10px 0 6px;font-weight:600;color:#8A5A12;text-align:center}
+.sold{display:inline-block;background:#E9E2E2;color:#7A2E2E;font-weight:700;border-radius:999px;padding:3px 10px;font-size:12px;letter-spacing:.04em}
 </style>
 </head>
 <body class="bg-silk">
@@ -298,6 +299,7 @@ function rates(cp){
 }
 function fail(t,p){document.title=t;$('top').innerHTML=`<header class="hero">${logo?`<img class="logo" src="${esc(logo)}" alt="">`:''}</header>`;$('main').innerHTML=`<div class="msg"><h2>${esc(t)}</h2><p>${esc(p)}</p>${street?`<p>${esc(street)}</p>`:''}${phone?`<p><a href="tel:${esc(phone.replace(/\s/g,''))}">${esc(phone)}</a></p>`:''}</div>`}
 const nowOf=x=>x.w>0?x.w:(x.f>0?x.f:x.p);
+const soldTag=x=>x.so?'<span class="pr"><span class="sold">Sold</span></span>':'';
 function price(x){if(!x.p&&!x.f&&!x.w)return '';const now=nowOf(x);const was=Math.max(x.p||0,x.f||0)>now?Math.max(x.p||0,x.f||0):0;
   return `${x.w?`<span class="wl">Web price</span>`:''}<div class="pr"><span class="now">${inr(now)}</span>${was?`<s>${inr(was)}</s><span class="sv">Save ${inr(was-now)}</span>`:''}</div>`}
 const pTxt=x=>nowOf(x)>0?` at ${x.w?'web price ':''}${inr(nowOf(x))}`:'';
@@ -313,7 +315,7 @@ function paint(){
   const L=C.items.filter(x=>!cat||(x.c||'Other')===cat);
   $('count').textContent=`${L.length} Design${L.length===1?'':'s'}`;
   $('grid').className='grid'+(view==='list'?' list':'');
-  $('grid').innerHTML=L.length?L.map(x=>`<div class="card" role="button" tabindex="0" data-k="${esc(x.k)}" aria-label="${esc(x.t)}"><div class="ph">${x.n?`<img loading="lazy" src="${img(x.k,1)}" alt="">`:'<span class="none">Photo coming soon</span>'}${badges(x)}${favBtn(x)}${x.n>1?`<span class="np">${x.n} photos</span>`:''}</div><div class="ci"><b>${esc(x.t)}</b><span class="meta">${esc(meta(x))}</span>${price(x)||'<span></span>'}${offerHtml(x)}${C.wa&&!noOffer(x)?`<span class="tact"><a class="tb wa" href="${wa(itemMsg(x))}" target="_blank" rel="noopener" aria-label="WhatsApp us about ${esc(x.t)}">${I.wa}</a><a class="tb call" href="${tel()}" aria-label="Call us">${I.call}</a></span>`:`<span class="go">${I.go}</span>`}</div></div>`).join(''):'<p class="empty">Nothing here.</p>';
+  $('grid').innerHTML=L.length?L.map(x=>`<div class="card" role="button" tabindex="0" data-k="${esc(x.k)}" aria-label="${esc(x.t)}"><div class="ph">${x.n?`<img loading="lazy" src="${img(x.k,1)}" alt="">`:'<span class="none">Photo coming soon</span>'}${badges(x)}${favBtn(x)}${x.n>1?`<span class="np">${x.n} photos</span>`:''}</div><div class="ci"><b>${esc(x.t)}</b><span class="meta">${esc(meta(x))}</span>${x.so?soldTag(x):price(x)||'<span></span>'}${x.so?'':offerHtml(x)}${C.wa&&!noOffer(x)&&!x.so?`<span class="tact"><a class="tb wa" href="${wa(itemMsg(x))}" target="_blank" rel="noopener" aria-label="WhatsApp us about ${esc(x.t)}">${I.wa}</a><a class="tb call" href="${tel()}" aria-label="Call us">${I.call}</a></span>`:`<span class="go">${I.go}</span>`}</div></div>`).join(''):'<p class="empty">Nothing here.</p>';
   lastL=L;$('grid').querySelectorAll('[data-k]').forEach(b=>{b.onclick=e=>{if(e.target.closest('[data-fav],a'))return;open(C.items.find(x=>x.k===b.dataset.k))};b.onkeydown=e=>{if(e.key==='Enter')b.click()}});
   wireFav($('grid'));actions();
 }
@@ -329,7 +331,7 @@ function actions(){if(!C.wa)return;const n=C.items.filter(x=>FAV.has(x.k)).lengt
 let SEQ=[],si=0,lastL=[],fvDet=false,fvHist=false;
 const itemMsg=x=>`Hi ${shop()}, I'm interested in ${x.t} (${x.k})${pTxt(x)} from “${C.title}”.`;
 // V1.9.69 no fair value shown → invite the customer to ask for the offer price
-const noOffer=x=>!(x.f>0)&&!(x.w>0);
+const noOffer=x=>!x.so&&!(x.f>0)&&!(x.w>0);
 const offerMsg=x=>`Hello ${shop()}, I'd like the offer price for ${x.t} (${x.k})${x.pu?' · '+x.pu:''} from "${C.title}". ${location.origin}/c/${id}`;
 const offerHtml=(x,big)=>!noOffer(x)||!C.wa?'':`<div class="ofr${big?' big':''}"><span>For offer prices, call / chat</span><span class="ofr-b"><a class="ofr-wa" href="${wa(offerMsg(x))}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp for the offer price of ${esc(x.t)}">${I.wa}<b>Chat</b></a><a class="ofr-call" href="${tel()}" aria-label="Call for the offer price">${I.call}<b>Call</b></a></span></div>`;
 function seqBuild(){SEQ=[];(lastL.length?lastL:C.items).forEach(x=>{const n=Math.max(1,x.n||0);for(let i=1;i<=n;i++)SEQ.push({x,i,n})})}
@@ -380,7 +382,7 @@ fetch(api('col'),{cache:'no-store'}).then(async r=>{const j=await r.json().catch
   look(cp);rates(cp);
   $('ttl').textContent=C.title||cp.head||'Curated Designs for You';
   $('sub').textContent=C.note||cp.sub||'';
-  if(C.exp){$('valid').innerHTML=`${I.clock}Link valid till ${esc(new Date(C.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}))}`;$('valid').hidden=false}
+  if(C.exp){const pa=C.priced&&C.pm!=='none'?` · prices as of ${esc(new Date(C.priced).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}`:'';$('valid').innerHTML=`${I.clock}Link valid till ${esc(new Date(C.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}))}${pa}`;$('valid').hidden=false}
   if(C.items.some(x=>x.w>0)&&cp.wtxt){$('wban').innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.4 11.6 12.4 2.6A2 2 0 0 0 11 2H4a2 2 0 0 0-2 2v7c0 .5.2 1 .6 1.4l9 9a2 2 0 0 0 2.8 0l7-7a2 2 0 0 0 0-2.8ZM6.5 8A1.5 1.5 0 1 1 6.5 5a1.5 1.5 0 0 1 0 3Z"/></svg>${esc(cp.wtxt)}`;$('wban').hidden=false}
   foot();paint();
 }).catch(()=>fail('Could not load','Check your internet and open the link again.'));

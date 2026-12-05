@@ -2717,6 +2717,8 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
 .ce-q input{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px}
 .ce-res{display:grid;gap:4px;max-height:30vh;overflow:auto;margin-top:6px}.ce-r{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;font-size:13.5px}.ce-r span{flex:1;min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ce-new{margin-top:8px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ce-chip{display:inline-flex;align-items:center;gap:4px;background:#E3F4E8;color:#1C5E36;border-radius:999px;padding:3px 4px 3px 10px;font-weight:600}.ce-chip button{border:0;background:none;color:inherit;font-size:16px;line-height:1;cursor:pointer;padding:0 4px}
+.lk-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}.lk-auto{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted)}
+.lk-as{display:block;font-size:11.5px;color:#8A5A12}.lk-as.ok{color:#1C5E36}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -3855,14 +3857,14 @@ function applyRemoteSettings(rs){
   if(rs.mkEdit)settings.mkEdit=rs.mkEdit;if(Array.isArray(rs.pdHide))settings.pdHide=rs.pdHide;if(rs.tabHide&&typeof rs.tabHide==='object')settings.tabHide=rs.tabHide;if(rs.footHide&&typeof rs.footHide==='object')settings.footHide=rs.footHide;if(typeof rs.apprOn==='boolean')settings.apprOn=rs.apprOn;if(Array.isArray(rs.promos))settings.promos=rs.promos;if(Array.isArray(rs.priceRules))settings.priceRules=rs.priceRules;if(Array.isArray(rs.mkConv))settings.mkConv=rs.mkConv;if(Array.isArray(rs.suppliers)){settings.suppliers=rs.suppliers;try{paintSupMini();if($('setSup').open)paintSup()}catch(e){}}if(typeof rs.chkOn==='boolean')settings.chkOn=rs.chkOn;try{paintConv()}catch(e){}try{paintPromoBar()}catch(e){}try{paintApprSet();renderBill(true)}catch(e){}try{applyTabs()}catch(e){}if(rs.ui)settings.ui=rs.ui;if(rs.accent)settings.accent=rs.accent;if(rs.shCard&&typeof rs.shCard==='object')settings.shCard=rs.shCard;if(Array.isArray(rs.webLinks)){settings.webLinks=rs.webLinks;try{paintWl()}catch(e){}}try{applyTheme()}catch(e){}if('showImg' in rs)settings.showImg=rs.showImg!==false;
   if(typeof rs.cartNoPh==='boolean')settings.cartNoPh=rs.cartNoPh;if(typeof rs.cartDefName==='string')settings.cartDefName=rs.cartDefName;   // V1.9.45
   if(rs.qMode==='cart'||rs.qMode==='steps'){const ch=(settings.qMode||'cart')!==rs.qMode;settings.qMode=rs.qMode;if(ch)setTimeout(()=>{try{applyCartMode()}catch(e){}},0)}   // V1.9.41
-  if(rs.look&&typeof rs.look==='object')settings.look=rs.look;if(rs.cpage&&typeof rs.cpage==='object')settings.cpage=rs.cpage;   // V1.9.35
+  if(typeof rs.linkAuto==='boolean')settings.linkAuto=rs.linkAuto;  if(rs.look&&typeof rs.look==='object')settings.look=rs.look;if(rs.cpage&&typeof rs.cpage==='object')settings.cpage=rs.cpage;   // V1.9.35
   store.set('settings2',settings);try{paintAdminExtras()}catch(e){}
   try{renderTable('cz');renderTable('dia');$('setGst').value=settings.gst;$('setHuid').value=settings.huid;renderEditor();renderBill(true)}catch(e){}
 }
 let settingsTimer=null;
 function saveSettings(){store.set('settings2',settings);if(!sync.key)return;sync.dirtySettings=true;saveSyncState();clearTimeout(settingsTimer);settingsTimer=setTimeout(()=>{if(adminCreds)pushSettingsNow().catch(e=>syncMsg('err',syncErrText(e)))},1500)}
 async function pushSettingsNow(){
-  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,mkView:settings.mkView||null,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},footHide:settings.footHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},cpage:settings.cpage||{},priceRules:settings.priceRules||[],mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
+  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,mkView:settings.mkView||null,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},footHide:settings.footHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},linkAuto:settings.linkAuto!==false,cpage:settings.cpage||{},priceRules:settings.priceRules||[],mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
   sync.v.settings=r.v;sync.dirtySettings=false;saveSyncState();syncMsg('ok','Settings saved to the shared database.');
 }
 // V1.8.7: day's rates need a user with "Set day's rates" on the server too (their PIN goes with the request)
@@ -7245,6 +7247,7 @@ async function openLists(){
   try{const r=await syncApi('cols');const L=(r&&r.cols)||[];const box=document.createElement('div');box.className='cw-live';
     box.innerHTML=`<h5>Customer web links <small class="note">· live</small></h5>`+(L.length?L.map(c=>`<div class="il-row" data-c="${esc(c.id)}"><div class="il-t"><b>${esc(c.title)}</b><small>${c.n} item${c.n===1?'':'s'} · ${esc(c.byName||'')} · opened ${c.views||0}× · till ${new Date(c.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small></div><div class="il-a"><select class="cw-pm" data-cp aria-label="Prices on the page">${cwPmOpts(c.pm||'both')}</select><a class="btn sm" target="_blank" rel="noopener" href="${esc(cwUrl(c.id))}">Open</a><button type="button" class="btn sm" data-cc>Copy</button><button type="button" class="btn sm" data-ced>Edit</button><button type="button" class="btn sm primary" data-csend>Send…</button><button type="button" class="btn sm pl-del" data-cs>Delete</button></div><div class="cw-send" hidden><input data-sn maxlength="60" autocomplete="off" placeholder="Customer name (optional)" aria-label="Customer name"><input data-sp inputmode="tel" autocomplete="off" placeholder="Customer WhatsApp no." aria-label="Customer WhatsApp number"><a class="btn sm wa-btn" data-sgo target="_blank" rel="noopener" href="#">Send on WhatsApp</a></div></div>`).join(''):'<p class="note">No live links. Make one from Share… › Customer web link.</p>');
     $('modalBody').appendChild(box);
+    try{linksExtras(box,L)}catch(e){appErr(e,'linksExtras')}
     box.querySelectorAll('[data-c]').forEach(row=>{const c=L.find(x=>x.id===row.dataset.c),url=cwUrl(c.id);
       row.querySelector('[data-cc]').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){prompt('Copy the link:',url)}};
       row.querySelector('[data-ced]').onclick=()=>cwEdit(c.id);
@@ -9747,7 +9750,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.71',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.72',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -11887,6 +11890,40 @@ $('ctActive').onclick=openActiveCarts;$('qActive').onclick=openActiveCarts;
 {const _pc=paintCart;paintCart=function(){const r=_pc.apply(this,arguments);try{paintActiveBtns()}catch(e){}return r}}
 {const _rr=renderRecent;renderRecent=function(){const r=_rr.apply(this,arguments);try{paintActiveBtns()}catch(e){}return r}}
 setTimeout(paintActiveBtns,500);
+
+// ===================== V1.9.72 customer links follow the day's gold rates =====================
+function rateSig(){try{return JSON.stringify(PURITIES.map(p=>[p.id,baseRate(p.id)]).filter(x=>x[1]!=null))}catch(e){return ''}}
+async function repriceLink(id){
+  const r=await syncApi('colget&id='+encodeURIComponent(id)),c=r.col;if(!c)return {n:0,gone:0};
+  const F=store.get('cwFields',['carat','gw','nw','price']),items=[],gone=[];
+  (c.items||[]).forEach(x=>{const row=stockMap.get(x.k);if(!row){gone.push(x.k);return}const it=cwItemOf(row,F,true);items.push({k:x.k,p:it.p,f:x.f>0?it.f:0,m:it.m})});
+  await syncApi('colprice','POST',{id,rk:rateSig(),items,gone});return {n:items.length,gone:gone.length}}
+let linksBusy=false;
+async function refreshLinks(auto){
+  if(linksBusy)return null;if(!sync.key||!navigator.onLine)return null;
+  if(stockMap.size<10){if(!auto)toast('Stock is not loaded on this phone yet — try again in a moment',null,true);return null}
+  const sig=rateSig();if(!sig)return null;linksBusy=true;let done=0,sold=0;
+  try{const r=await syncApi('cols');const L=((r&&r.cols)||[]).filter(c=>c.exp>Date.now()&&(!auto||c.rk!==sig));
+    for(const c of L){try{const x=await repriceLink(c.id);done++;sold+=x.gone}catch(e){}}
+  }catch(e){if(!auto)toast('Could not update the links — check the internet',null,true)}finally{linksBusy=false}
+  if(done&&auto)toast(`${done} customer link${done>1?'s':''} updated to today's gold rate`);
+  return {done,sold}}
+function linksExtras(box,L){
+  const h=box.querySelector('h5');const auto=settings.linkAuto!==false;
+  h.insertAdjacentHTML('afterend',`<div class="lk-bar"><button type="button" class="btn sm" id="lkAll">Update all to today's rate</button><label class="lk-auto"><input type="checkbox" id="lkAuto"${auto?' checked':''}${isAdmin()?'':' disabled'}> Update automatically when the day's rates change${isAdmin()?'':' (admin)'}</label></div>`);
+  $('lkAll').onclick=async()=>{const b=$('lkAll');b.disabled=true;b.textContent='Updating…';const r=await refreshLinks(false);b.disabled=false;b.textContent="Update all to today's rate";if(r){toast(`${r.done} link${r.done===1?'':'s'} updated${r.sold?` · ${r.sold} design${r.sold>1?'s':''} now shown as Sold`:''}`);try{openLists()}catch(e){}}};
+  $('lkAuto').onchange=()=>{if(!isAdmin())return;settings.linkAuto=$('lkAuto').checked;saveSettings();toast(settings.linkAuto?'Links will follow the day\'s rates':'Automatic link updates off')};
+  const sig=rateSig();
+  box.querySelectorAll('[data-c]').forEach(row=>{const c=L.find(x=>x.id===row.dataset.c);if(!c)return;const fresh=c.rk&&c.rk===sig;
+    const t=row.querySelector('.il-t');t.insertAdjacentHTML('beforeend',`<small class="lk-as${fresh?' ok':''}">${fresh?'✓ ':''}Prices as of ${new Date(c.priced||c.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}${fresh?' · today\'s rate':''}</small>`);
+    const a=row.querySelector('[data-ced]');if(a)a.insertAdjacentHTML('beforebegin','<button type="button" class="btn sm" data-cup>Update prices</button>');
+    const u=row.querySelector('[data-cup]');if(u)u.onclick=async()=>{if(stockMap.size<10){toast('Stock is not loaded on this phone yet',null,true);return}u.disabled=true;u.textContent='Updating…';
+      try{const x=await repriceLink(c.id);toast(`“${c.title}” updated to today's rate${x.gone?` · ${x.gone} sold`:''}`);try{openLists()}catch(e){}}catch(e){u.disabled=false;u.textContent='Update prices';toast('Could not update — check the internet',null,true)}}})}
+// automatic: any phone with the app open checks every 5 minutes and soon after the rates change
+let lkLastSig='';
+function lkTick(){try{if(settings.linkAuto===false||!curUser||!(can('fva')||isAdmin()))return;const sig=rateSig();if(!sig)return;lkLastSig=sig;refreshLinks(true)}catch(e){appErr(e,'lkTick')}}
+setTimeout(lkTick,20000);setInterval(()=>{lkLastSig='';lkTick()},5*60000);
+{const _pr=paintRates;paintRates=function(){const r=_pr.apply(this,arguments);try{const sig=rateSig();if(sig&&sig!==lkLastSig)setTimeout(lkTick,4000)}catch(e){}return r}}
 })();
 </script>
 </body>
