@@ -640,6 +640,7 @@ export default async (req: Request) => {
         if (typeof body?.title === "string") c.title = cleanStr(body.title, 80) || c.title
         if (typeof body?.note === "string") c.note = cleanStr(body.note, 400)
         if (body?.days) c.exp = Date.now() + Math.max(1, Math.min(90, cleanNum(body.days) || 7)) * 864e5
+        if (typeof body?.pm === "string" && PM.includes(body.pm)) c.pm = body.pm   // V1.9.70 price visibility from Edit link
         const rm = new Set((Array.isArray(body?.remove) ? body.remove : []).map((k: any) => cleanStr(k, 40).toUpperCase().replace(/[^A-Z0-9]/g, "")))
         let items: any[] = (c.items || []).filter((x: any) => !rm.has(x.k))
         const add = (Array.isArray(body?.add) ? body.add : []).slice(0, 300).map((x: any) => ({
@@ -651,7 +652,7 @@ export default async (req: Request) => {
         if (!items.length) return json(req, { error: "no_items" }, 400)
         c.items = items; c.edited = Date.now()
         await st.setJSON("col/" + id, c)
-        const next = idx.map((x) => (x.id === id ? { ...x, title: c.title, n: items.length, exp: c.exp } : x)); await st.setJSON("cols", next)
+        const next = idx.map((x) => (x.id === id ? { ...x, title: c.title, n: items.length, exp: c.exp, pm: c.pm || "both" } : x)); await st.setJSON("cols", next)
         return json(req, { ok: 1, col: c, cols: next })
       }
       if (op === "colrevoke") { const id = cleanStr(body?.id, 32); await st.delete("col/" + id); const next = idx.filter((x) => x.id !== id); await st.setJSON("cols", next); return json(req, { cols: next }) }

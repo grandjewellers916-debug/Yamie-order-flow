@@ -2702,7 +2702,7 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
 .mkh-i{background:#FFF7E2;border:1px solid #E3C77A;border-radius:10px;padding:8px 10px;font-size:13.5px;margin:8px 0}
 .tbl-desc{width:100%;font:inherit;font-size:12.5px;padding:5px 8px;margin:2px 0 8px;border:1px dashed var(--line);border-radius:8px;background:transparent;color:var(--fg)}
 .mkv-cols{display:flex;flex-wrap:wrap;gap:6px}.mkv-cols label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13.5px;cursor:pointer}
-.ce-h{margin:12px 0 6px;font-size:14px}.ce-l{display:grid;gap:4px;max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
+.ce-h{margin:12px 0 6px!important;font-size:14px!important;font-family:var(--body)!important;font-weight:700!important;letter-spacing:0!important}#ceP,#ceD{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg)}.ce-l{display:grid;gap:4px;max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
 .ce-i{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:4px 6px;border-radius:8px}.ce-i span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ce-i.off b,.ce-i.off span{text-decoration:line-through;opacity:.55}
 .ce-add{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:13.5px;background:#F1ECF8;border-radius:10px;padding:8px 10px}
 .mkh-how{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px;font-size:13.5px}.mkh-how summary{font-weight:600;cursor:pointer;color:#5B3A8C}.mkh-how p{margin:6px 0}
@@ -2714,6 +2714,9 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
 .ac-r{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:10px;margin:0 0 6px;background:var(--surface)}
 .ac-r.me{border-color:#5B3A8C;background:#F7F3FC}.ac-t{min-width:0;display:flex;flex-direction:column;gap:1px}.ac-t span{font-size:13px}.ac-t small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
 .ac-v{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
+.ce-q input{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px}
+.ce-res{display:grid;gap:4px;max-height:30vh;overflow:auto;margin-top:6px}.ce-r{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;font-size:13.5px}.ce-r span{flex:1;min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ce-new{margin-top:8px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ce-chip{display:inline-flex;align-items:center;gap:4px;background:#E3F4E8;color:#1C5E36;border-radius:999px;padding:3px 4px 3px 10px;font-weight:600}.ce-chip button{border:0;background:none;color:inherit;font-size:16px;line-height:1;cursor:pointer;padding:0 4px}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -9744,7 +9747,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.69',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.70',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -11809,22 +11812,35 @@ function cwItemOf(r,v,fvOk){const o=stPrice(r);let pu='';try{pu=String(shVal(r,'
     l:(v||[]).filter(k=>!['img','item','pname','price','fv','save','key','shop','category'].includes(k)).map(k=>{const x=shVal(r,k);const f=SH_F.find(c=>c[0]===k);return x&&f?[f[1],String(x)]:null}).filter(Boolean)}}
 async function cwEdit(id){
   let c;try{const r=await syncApi('colget&id='+encodeURIComponent(id));c=r.col}catch(e){toast(e.status===404?'This link has expired':'Could not open the link — check the internet',null,true);return}
-  const rm=new Set(),addRows=[...(typeof stSel!=='undefined'?stSel:[])].map(k=>stockMap.get(k)).filter(r=>r&&!c.items.some(x=>x.k===r.key));
+  let pmNow=c.pm||'both',ceQv='';const extra=new Set();const rm=new Set(),addRows=[...(typeof stSel!=='undefined'?stSel:[])].map(k=>stockMap.get(k)).filter(r=>r&&!c.items.some(x=>x.k===r.key));
   let addOn=false;
   cartModal('Edit link',`${c.title}`,[{label:'Save changes',cls:'primary',run:async()=>{
-      const title=$('ceT').value.replace(/\s+/g,' ').trim(),note=$('ceN').value.trim(),days=+$('ceD').value||0;
-      const add=addOn?addRows.map(r=>cwItemOf(r,store.get('cwFields',['carat','gw','nw','price']),can('fva'))):[];
+      const title=$('ceT').value.replace(/\s+/g,' ').trim(),note=$('ceN').value.trim(),days=+$('ceD').value||0,pm=$('ceP').value;pmNow=pm;
+      const F=store.get('cwFields',['carat','gw','nw','price']),rows=[...(addOn?addRows:[]),...[...extra].map(k=>stockMap.get(k)).filter(Boolean)],seen=new Set();
+      const add=rows.filter(r=>!seen.has(r.key)&&seen.add(r.key)).map(r=>cwItemOf(r,F,can('fva')));
       if(c.items.length-rm.size+add.length<1){toast('A link needs at least one design',null,true);return false}
-      try{await syncApi('coledit','POST',{id,title,note,days,remove:[...rm],add});toast(`Link updated${rm.size?` · ${rm.size} removed`:''}${add.length?` · ${add.length} added`:''} · the customer sees it on the same link`)}
+      try{await syncApi('coledit','POST',{id,title,note,days,pm,remove:[...rm],add});toast(`Link updated${rm.size?` · ${rm.size} removed`:''}${add.length?` · ${add.length} added`:''} · the customer sees it on the same link`)}
       catch(e){toast(e.status===404?'This link has expired':'Could not save — check the internet',null,true);return false}
       try{openLists()}catch(e){}}},{label:'Cancel',cls:'ghost'}]);
   const paint=()=>{$('modalBody').innerHTML=`<div class="cf-f"><label for="ceT">Title</label><input id="ceT" maxlength="80" value="${esc(c.title||'')}"></div>
     <div class="cf-f"><label for="ceN">Note for the customer</label><textarea id="ceN" rows="2" maxlength="400" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:10px">${esc(c.note||'')}</textarea></div>
+    <div class="cf-f"><label for="ceP">Prices shown to the customer</label><select id="ceP">${cwPmOpts(pmNow)}</select></div>
     <div class="cf-f"><label for="ceD">Valid till</label><select id="ceD"><option value="0">Keep — ${new Date(c.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</option>${[3,7,15,30,60,90].map(d=>`<option value="${d}">${d} days from today</option>`).join('')}</select></div>
     <h4 class="ce-h">Designs on the link (${c.items.length-rm.size})</h4>
     <div class="ce-l">${c.items.map(x=>`<label class="ce-i${rm.has(x.k)?' off':''}"><input type="checkbox" data-ck="${esc(x.k)}"${rm.has(x.k)?'':' checked'}><b>${esc(x.k)}</b><span>${esc(x.t||x.c||'')}</span></label>`).join('')}</div>
-    ${addRows.length?`<label class="ce-add"><input type="checkbox" id="ceAdd"${addOn?' checked':''}> Add the ${addRows.length} design${addRows.length>1?'s':''} selected in Search (${addRows.slice(0,6).map(r=>esc(r.key)).join(', ')}${addRows.length>6?'…':''})</label>`:`<p class="note">To add designs: select them in Search (tick), then come back here and tap Edit.</p>`}`;
-    $('modalBody').querySelectorAll('[data-ck]').forEach(i=>i.onchange=()=>{const t=$('ceT').value,n=$('ceN').value,d=$('ceD').value;i.checked?rm.delete(i.dataset.ck):rm.add(i.dataset.ck);paint();$('ceT').value=t;$('ceN').value=n;$('ceD').value=d});
+    <h4 class="ce-h">Add more designs</h4>
+    <div class="ce-q"><input id="ceQ" type="search" placeholder="Type a label or design, e.g. RNG1004 or ring" autocomplete="off" value="${esc(ceQv)}"></div>
+    <div class="ce-res" id="ceRes"></div>
+    ${extra.size?`<div class="ce-new"><b>Adding (${extra.size}):</b> ${[...extra].map(k=>`<span class="ce-chip">${esc(k)}<button type="button" data-xk="${esc(k)}" aria-label="Remove ${esc(k)}">×</button></span>`).join('')}</div>`:''}
+    ${addRows.length?`<label class="ce-add"><input type="checkbox" id="ceAdd"${addOn?' checked':''}> Also add the ${addRows.length} design${addRows.length>1?'s':''} selected in Search (${addRows.slice(0,6).map(r=>esc(r.key)).join(', ')}${addRows.length>6?'…':''})</label>`:''}`;
+    const keep=()=>({t:$('ceT').value,n:$('ceN').value,d:$('ceD').value,p:$('ceP').value}),back=v=>{$('ceT').value=v.t;$('ceN').value=v.n;$('ceD').value=v.d;$('ceP').value=v.p};
+    const res=()=>{const q=($('ceQ').value||'').trim().toUpperCase();ceQv=$('ceQ').value;const box=$('ceRes');if(q.length<2){box.innerHTML='';return}
+      const on=new Set([...c.items.map(x=>x.k),...extra]);const L=[];for(const r of stockMap.values()){if(L.length>=25)break;if(r.sold||on.has(r.key))continue;const t=String(shTitle(r)||'').toUpperCase();if(r.key.includes(q)||t.includes(q)||String(r.item||'').toUpperCase()===q)L.push(r)}
+      box.innerHTML=L.length?L.map(r=>`<div class="ce-r"><b>${esc(r.key)}</b><span>${esc(shTitle(r)||r.item||'')}${r.carat?' · '+esc(r.carat):''}</span><button type="button" class="btn sm" data-ak="${esc(r.key)}">+ Add</button></div>`).join(''):'<p class="note">No unsold design matches.</p>';
+      box.querySelectorAll('[data-ak]').forEach(b=>b.onclick=()=>{const v=keep();extra.add(b.dataset.ak);paint();back(v);$('ceQ').focus()})};
+    $('ceQ').addEventListener('input',res);res();
+    $('modalBody').querySelectorAll('[data-xk]').forEach(b=>b.onclick=()=>{const v=keep();extra.delete(b.dataset.xk);paint();back(v)});
+    $('modalBody').querySelectorAll('[data-ck]').forEach(i=>i.onchange=()=>{const t=$('ceT').value,n=$('ceN').value,d=$('ceD').value;pmNow=$('ceP').value;i.checked?rm.delete(i.dataset.ck):rm.add(i.dataset.ck);paint();$('ceT').value=t;$('ceN').value=n;$('ceD').value=d});
     if($('ceAdd'))$('ceAdd').onchange=()=>{addOn=$('ceAdd').checked}};
   paint()}
 
