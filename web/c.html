@@ -209,6 +209,11 @@ h1{margin:10px 0 0;font:600 clamp(34px,4.6vw,56px)/1.05 var(--serif);color:var(-
 .msg{max-width:520px;margin:70px auto;text-align:center;padding:24px;background:rgba(255,255,255,.9);border-radius:22px;box-shadow:0 10px 30px rgba(74,20,36,.1)}
 .msg h2{font:600 32px var(--serif);margin:0 0 8px;color:var(--maroon)}
 .msg p{color:var(--muted)}
+.ofr{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;padding:7px 8px 7px 12px;border-radius:12px;background:linear-gradient(135deg,#F9EDD3,#EFD8A8);color:#5A3A0E;font-size:13px;font-weight:600}
+.ofr-b{display:flex;gap:6px}.ofr-b a{display:flex;align-items:center;gap:5px;text-decoration:none;color:#fff;border-radius:999px;padding:6px 11px;font-size:12.5px}.ofr-b svg{width:15px;height:15px}
+.ofr-wa{background:#1A7E45}.ofr-call{background:var(--maroon,#6E2236)}
+@media (max-width:759px){.ofr{flex-direction:column;align-items:stretch;text-align:center;padding:7px 6px;font-size:12px;min-width:0}.ofr-b{display:grid;grid-template-columns:1fr 1fr;gap:5px;min-width:0}.ofr-b a{justify-content:center;padding:6px 4px;gap:4px;min-width:0;font-size:12px}.ofr-b svg{width:14px;height:14px;flex:none}}
+.ofr-t{margin:10px 0 6px;font-weight:600;color:#8A5A12;text-align:center}
 </style>
 </head>
 <body class="bg-silk">
@@ -308,7 +313,7 @@ function paint(){
   const L=C.items.filter(x=>!cat||(x.c||'Other')===cat);
   $('count').textContent=`${L.length} Design${L.length===1?'':'s'}`;
   $('grid').className='grid'+(view==='list'?' list':'');
-  $('grid').innerHTML=L.length?L.map(x=>`<div class="card" role="button" tabindex="0" data-k="${esc(x.k)}" aria-label="${esc(x.t)}"><div class="ph">${x.n?`<img loading="lazy" src="${img(x.k,1)}" alt="">`:'<span class="none">Photo coming soon</span>'}${badges(x)}${favBtn(x)}${x.n>1?`<span class="np">${x.n} photos</span>`:''}</div><div class="ci"><b>${esc(x.t)}</b><span class="meta">${esc(meta(x))}</span>${price(x)||'<span></span>'}${C.wa?`<span class="tact"><a class="tb wa" href="${wa(itemMsg(x))}" target="_blank" rel="noopener" aria-label="WhatsApp us about ${esc(x.t)}">${I.wa}</a><a class="tb call" href="${tel()}" aria-label="Call us">${I.call}</a></span>`:`<span class="go">${I.go}</span>`}</div></div>`).join(''):'<p class="empty">Nothing here.</p>';
+  $('grid').innerHTML=L.length?L.map(x=>`<div class="card" role="button" tabindex="0" data-k="${esc(x.k)}" aria-label="${esc(x.t)}"><div class="ph">${x.n?`<img loading="lazy" src="${img(x.k,1)}" alt="">`:'<span class="none">Photo coming soon</span>'}${badges(x)}${favBtn(x)}${x.n>1?`<span class="np">${x.n} photos</span>`:''}</div><div class="ci"><b>${esc(x.t)}</b><span class="meta">${esc(meta(x))}</span>${price(x)||'<span></span>'}${offerHtml(x)}${C.wa&&!noOffer(x)?`<span class="tact"><a class="tb wa" href="${wa(itemMsg(x))}" target="_blank" rel="noopener" aria-label="WhatsApp us about ${esc(x.t)}">${I.wa}</a><a class="tb call" href="${tel()}" aria-label="Call us">${I.call}</a></span>`:`<span class="go">${I.go}</span>`}</div></div>`).join(''):'<p class="empty">Nothing here.</p>';
   lastL=L;$('grid').querySelectorAll('[data-k]').forEach(b=>{b.onclick=e=>{if(e.target.closest('[data-fav],a'))return;open(C.items.find(x=>x.k===b.dataset.k))};b.onkeydown=e=>{if(e.key==='Enter')b.click()}});
   wireFav($('grid'));actions();
 }
@@ -323,6 +328,10 @@ function actions(){if(!C.wa)return;const n=C.items.filter(x=>FAV.has(x.k)).lengt
 // V1.9.38 full-screen photo viewer: swipe left / right through every photo of every design on show
 let SEQ=[],si=0,lastL=[],fvDet=false,fvHist=false;
 const itemMsg=x=>`Hi ${shop()}, I'm interested in ${x.t} (${x.k})${pTxt(x)} from “${C.title}”.`;
+// V1.9.69 no fair value shown → invite the customer to ask for the offer price
+const noOffer=x=>!(x.f>0)&&!(x.w>0);
+const offerMsg=x=>`Hello ${shop()}, I'd like the offer price for ${x.t} (${x.k})${x.pu?' · '+x.pu:''} from "${C.title}". ${location.origin}/c/${id}`;
+const offerHtml=(x,big)=>!noOffer(x)||!C.wa?'':`<div class="ofr${big?' big':''}"><span>For offer prices, call / chat</span><span class="ofr-b"><a class="ofr-wa" href="${wa(offerMsg(x))}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp for the offer price of ${esc(x.t)}">${I.wa}<b>Chat</b></a><a class="ofr-call" href="${tel()}" aria-label="Call for the offer price">${I.call}<b>Call</b></a></span></div>`;
 function seqBuild(){SEQ=[];(lastL.length?lastL:C.items).forEach(x=>{const n=Math.max(1,x.n||0);for(let i=1;i<=n;i++)SEQ.push({x,i,n})})}
 const slide=q=>q?(q.x.n?`<img src="${img(q.x.k,q.i)}" alt="${esc(q.x.t)}" draggable="false">`:'<div class="fv-none">Photo coming soon</div>'):'';
 function open(x){seqBuild();si=Math.max(0,SEQ.findIndex(q=>q.x===x));cur=x;fvDet=false;$('fv').hidden=false;$('fv').classList.remove('clean');document.body.style.overflow='hidden';
@@ -339,7 +348,7 @@ function fvRender(){const q=SEQ[si];if(!q)return;const x=q.x;cur=x;
   $('fvDots').innerHTML=q.n>1?Array.from({length:q.n},(_,i)=>`<i class="${i===q.i-1?'on':''}"></i>`).join(''):'';
   $('fvInfo').innerHTML=`${badges(x).replace('class="bdgs"','class="bdgs fv-b"')}<div class="fv-h"><div><b id="fvName">${esc(x.t)}</b><span class="meta">${esc(meta(x))}</span></div>${price(x)?`<div class="fv-pr">${price(x)}</div>`:''}</div>
     ${x.l&&x.l.length?`<button type="button" class="fv-more" id="fvMore" aria-expanded="${fvDet}">${fvDet?'Hide details':'Details'}</button><dl class="dl fv-dl"${fvDet?'':' hidden'}>${x.l.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`:''}
-    ${C.wa?`<div class="fv-acts"><a class="call" href="${tel()}" aria-label="Call us">${I.call}<span>Call</span></a><a class="wa" target="_blank" rel="noopener" href="${wa(itemMsg(x))}">${I.wa}<span>Ask about this design</span></a></div>`:''}`;
+    ${C.wa?`${noOffer(x)?'<p class="ofr-t">For offer prices, call / chat</p>':''}<div class="fv-acts"><a class="call" href="${tel()}" aria-label="Call us">${I.call}<span>Call</span></a><a class="wa" target="_blank" rel="noopener" href="${wa(noOffer(x)?offerMsg(x):itemMsg(x))}">${I.wa}<span>${noOffer(x)?'Chat for offer price':'Ask about this design'}</span></a></div>`:''}`;
   if($('fvMore'))$('fvMore').onclick=()=>{fvDet=!fvDet;fvRender()};
   [SEQ[si+2],SEQ[si-2]].forEach(z=>{if(z&&z.x.n){const im=new Image();im.src=img(z.x.k,z.i)}});
 }
