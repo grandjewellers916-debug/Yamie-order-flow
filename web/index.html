@@ -2719,6 +2719,7 @@ body:has(#modal:not([hidden])) .ct-pay,body:has(#xsWrap:not([hidden])) .ct-pay{d
 .ce-new{margin-top:8px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ce-chip{display:inline-flex;align-items:center;gap:4px;background:#E3F4E8;color:#1C5E36;border-radius:999px;padding:3px 4px 3px 10px;font-weight:600}.ce-chip button{border:0;background:none;color:inherit;font-size:16px;line-height:1;cursor:pointer;padding:0 4px}
 .lk-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}.lk-auto{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted)}
 .lk-as{display:block;font-size:11.5px;color:#8A5A12}.lk-as.ok{color:#1C5E36}
+.lk-old{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px}.lk-old summary{cursor:pointer;font-weight:600;padding:6px 0}.lk-old .il-row{opacity:.92}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -7244,10 +7245,11 @@ async function openLists(){
           leads.unshift(ld);store.set('leads',leads);const ok=await pushLead(ld);toast(ok?`“${l.name}” sent to ${ld.toName}${upd?' to update':''}`:'Could not send. Check the internet.',null,!ok);if(ok)closeModal()}})});if(kb)$('modalBody').appendChild(kb)};   // V1.9.71 keep the web links when a saved list is deleted or renamed
   paint();
   // V1.9.32 the shop's live customer links
-  try{const r=await syncApi('cols');const L=(r&&r.cols)||[];const box=document.createElement('div');box.className='cw-live';
+  try{const r=await syncApi('cols&all=1');const L=(r&&r.cols)||[],OLD=(r&&r.old)||[];const box=document.createElement('div');box.className='cw-live';
     box.innerHTML=`<h5>Customer web links <small class="note">· live</small></h5>`+(L.length?L.map(c=>`<div class="il-row" data-c="${esc(c.id)}"><div class="il-t"><b>${esc(c.title)}</b><small>${c.n} item${c.n===1?'':'s'} · ${esc(c.byName||'')} · opened ${c.views||0}× · till ${new Date(c.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small></div><div class="il-a"><select class="cw-pm" data-cp aria-label="Prices on the page">${cwPmOpts(c.pm||'both')}</select><a class="btn sm" target="_blank" rel="noopener" href="${esc(cwUrl(c.id))}">Open</a><button type="button" class="btn sm" data-cc>Copy</button><button type="button" class="btn sm" data-ced>Edit</button><button type="button" class="btn sm primary" data-csend>Send…</button><button type="button" class="btn sm pl-del" data-cs>Delete</button></div><div class="cw-send" hidden><input data-sn maxlength="60" autocomplete="off" placeholder="Customer name (optional)" aria-label="Customer name"><input data-sp inputmode="tel" autocomplete="off" placeholder="Customer WhatsApp no." aria-label="Customer WhatsApp number"><a class="btn sm wa-btn" data-sgo target="_blank" rel="noopener" href="#">Send on WhatsApp</a></div></div>`).join(''):'<p class="note">No live links. Make one from Share… › Customer web link.</p>');
     $('modalBody').appendChild(box);
     try{linksExtras(box,L)}catch(e){appErr(e,'linksExtras')}
+    try{linksOld(box,OLD)}catch(e){appErr(e,'linksOld')}
     box.querySelectorAll('[data-c]').forEach(row=>{const c=L.find(x=>x.id===row.dataset.c),url=cwUrl(c.id);
       row.querySelector('[data-cc]').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){prompt('Copy the link:',url)}};
       row.querySelector('[data-ced]').onclick=()=>cwEdit(c.id);
@@ -9750,7 +9752,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.72',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.73',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -11815,21 +11817,22 @@ function cwItemOf(r,v,fvOk){const o=stPrice(r);let pu='';try{pu=String(shVal(r,'
     l:(v||[]).filter(k=>!['img','item','pname','price','fv','save','key','shop','category'].includes(k)).map(k=>{const x=shVal(r,k);const f=SH_F.find(c=>c[0]===k);return x&&f?[f[1],String(x)]:null}).filter(Boolean)}}
 async function cwEdit(id){
   let c;try{const r=await syncApi('colget&id='+encodeURIComponent(id));c=r.col}catch(e){toast(e.status===404?'This link has expired':'Could not open the link — check the internet',null,true);return}
+  const expd=c.exp<=Date.now();
   let pmNow=c.pm||'both',ceQv='';const extra=new Set();const rm=new Set(),addRows=[...(typeof stSel!=='undefined'?stSel:[])].map(k=>stockMap.get(k)).filter(r=>r&&!c.items.some(x=>x.k===r.key));
   let addOn=false;
-  cartModal('Edit link',`${c.title}`,[{label:'Delete link',cls:'ghost danger',run:async()=>{if(!confirm(`Delete the link “${c.title}”? The customer will see “link expired”.`))return false;
+  cartModal(expd?'Renew expired link':'Edit link',`${c.title}${expd?' · expired — choose how long it should stay open':''}`,[{label:'Delete link',cls:'ghost danger',run:async()=>{if(!confirm(`Delete the link “${c.title}”? The customer will see “link expired”.`))return false;
       try{await syncApi('colrevoke','POST',{id});toast('Link deleted')}catch(e){toast('Could not delete — check the internet',null,true);return false}try{openLists()}catch(e){}}},{label:'Save changes',cls:'primary',run:async()=>{
       const title=$('ceT').value.replace(/\s+/g,' ').trim(),note=$('ceN').value.trim(),days=+$('ceD').value||0,pm=$('ceP').value;pmNow=pm;
       const F=store.get('cwFields',['carat','gw','nw','price']),rows=[...(addOn?addRows:[]),...[...extra].map(k=>stockMap.get(k)).filter(Boolean)],seen=new Set();
       const add=rows.filter(r=>!seen.has(r.key)&&seen.add(r.key)).map(r=>cwItemOf(r,F,can('fva')));
       if(c.items.length-rm.size+add.length<1){toast('A link needs at least one design',null,true);return false}
-      try{await syncApi('coledit','POST',{id,title,note,days,pm,remove:[...rm],add});toast(`Link updated${rm.size?` · ${rm.size} removed`:''}${add.length?` · ${add.length} added`:''} · the customer sees it on the same link`)}
+      try{await syncApi('coledit','POST',{id,title,note,days,pm,remove:[...rm],add});if(expd&&days&&stockMap.size>=10){try{await repriceLink(id)}catch(e){}}toast(`${expd&&days?'Link renewed at today\'s rate':'Link updated'}${rm.size?` · ${rm.size} removed`:''}${add.length?` · ${add.length} added`:''} · the customer sees it on the same link`)}
       catch(e){toast(e.status===404?'This link has expired':'Could not save — check the internet',null,true);return false}
       try{openLists()}catch(e){}}},{label:'Cancel',cls:'ghost'}]);
   const paint=()=>{$('modalBody').innerHTML=`<div class="cf-f"><label for="ceT">Title</label><input id="ceT" maxlength="80" value="${esc(c.title||'')}"></div>
     <div class="cf-f"><label for="ceN">Note for the customer</label><textarea id="ceN" rows="2" maxlength="400" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:10px">${esc(c.note||'')}</textarea></div>
     <div class="cf-f"><label for="ceP">Prices shown to the customer</label><select id="ceP">${cwPmOpts(pmNow)}</select></div>
-    <div class="cf-f"><label for="ceD">Valid till</label><select id="ceD"><option value="0">Keep — ${new Date(c.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</option>${[3,7,15,30,60,90].map(d=>`<option value="${d}">${d} days from today</option>`).join('')}</select></div>
+    <div class="cf-f"><label for="ceD">Valid till</label><select id="ceD"><option value="0">${expd?'Keep expired — ended':'Keep —'} ${new Date(c.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</option>${[3,7,15,30,60,90].map(d=>`<option value="${d}"${expd&&d===7?' selected':''}>${d} days from today</option>`).join('')}</select></div>
     <h4 class="ce-h">Designs on the link (${c.items.length-rm.size})</h4>
     <div class="ce-l">${c.items.map(x=>`<label class="ce-i${rm.has(x.k)?' off':''}"><input type="checkbox" data-ck="${esc(x.k)}"${rm.has(x.k)?'':' checked'}><b>${esc(x.k)}</b><span>${esc(x.t||x.c||'')}</span></label>`).join('')}</div>
     <h4 class="ce-h">Add more designs</h4>
@@ -11924,6 +11927,21 @@ let lkLastSig='';
 function lkTick(){try{if(settings.linkAuto===false||!curUser||!(can('fva')||isAdmin()))return;const sig=rateSig();if(!sig)return;lkLastSig=sig;refreshLinks(true)}catch(e){appErr(e,'lkTick')}}
 setTimeout(lkTick,20000);setInterval(()=>{lkLastSig='';lkTick()},5*60000);
 {const _pr=paintRates;paintRates=function(){const r=_pr.apply(this,arguments);try{const sig=rateSig();if(sig&&sig!==lkLastSig)setTimeout(lkTick,4000)}catch(e){}return r}}
+
+// ===================== V1.9.73 expired customer links: renew (Edit) or delete =====================
+function linksOld(box,OLD){
+  if(!OLD.length)return;const d=document.createElement('details');d.className='lk-old';
+  const fmt=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+  d.innerHTML=`<summary>Expired links (${OLD.length}) <small class="note">— customers see “link expired”</small></summary><div class="lk-bar"><button type="button" class="btn sm pl-del" id="lkOldAll">Delete all ${OLD.length} expired</button></div>`+
+    OLD.map(c=>`<div class="il-row" data-o="${esc(c.id)}"><div class="il-t"><b>${esc(c.title||'Link')}</b><small>${c.n} item${c.n===1?'':'s'}${c.byName?' · '+esc(c.byName):''} · opened ${c.views||0}× · expired ${fmt(c.exp)}</small></div><div class="il-a"><button type="button" class="btn sm" data-oe>Edit / renew</button><button type="button" class="btn sm pl-del" data-od>Delete</button></div></div>`).join('');
+  box.appendChild(d);
+  d.querySelectorAll('[data-o]').forEach(row=>{const id=row.dataset.o,c=OLD.find(x=>x.id===id);
+    row.querySelector('[data-oe]').onclick=()=>cwEdit(id);
+    row.querySelector('[data-od]').onclick=async()=>{if(!confirm(`Delete the expired link “${c.title}”? This cannot be undone.`))return;
+      try{await syncApi('colrevoke','POST',{id});row.remove();toast('Link deleted')}catch(e){toast('Could not delete — check the internet',null,true)}}});
+  $('lkOldAll').onclick=async()=>{if(!confirm(`Delete all ${OLD.length} expired links? This cannot be undone. Live links are not touched.`))return;
+    try{const r=await syncApi('colrevoke','POST',{ids:OLD.map(c=>c.id)});toast(`${r.n||OLD.length} expired link${OLD.length>1?'s':''} deleted`);try{openLists()}catch(e){}}catch(e){toast('Could not delete — check the internet',null,true)}};
+}
 })();
 </script>
 </body>

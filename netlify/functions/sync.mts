@@ -416,14 +416,22 @@ export default async (req: Request) => {
       if (op === "ilists") return json(req, { lists: (await st.get("ilists", { type: "json" })) || [] })
       if (op === "colget") {   // V1.9.64 one live customer link in full, to edit it
         const c: any = await st.get("col/" + cleanStr(new URL(req.url).searchParams.get("id"), 32), { type: "json" })
-        if (!c || c.exp < Date.now()) return json(req, { error: "not_found" }, 404)
+        if (!c) return json(req, { error: "not_found" }, 404)   // V1.9.73 expired links can be opened to renew
         return json(req, { col: c })
       }
       if (op === "cols") {   // V1.9.32 the shop's live customer links, with how often each was opened
         const idx: any[] = ((await st.get("cols", { type: "json" })) as any[]) || []
         const live = idx.filter((x) => x.exp > Date.now())
         const out = await Promise.all(live.map(async (x) => { const c: any = await st.get("col/" + x.id, { type: "json" }); return c ? { ...x, views: c.views || 0, seen: c.seen || 0 } : null }))
-        return json(req, { cols: out.filter(Boolean).map((x: any) => ({ ...x, pm: x.pm || "both" })) })
+        const res: any = { cols: out.filter(Boolean).map((x: any) => ({ ...x, pm: x.pm || "both" })) }
+        if (new URL(req.url).searchParams.get("all")) {
+          // V1.9.73 expired links too (also ones dropped from the index), so they can be renewed or deleted
+          const liveIds = new Set(live.map((x) => x.id)), keys = new Set<string>(idx.filter((x) => !liveIds.has(x.id)).map((x) => "col/" + x.id))
+          try { const l: any = await st.list({ prefix: "col/" }); for (const b of l.blobs || []) if (/^col\/[a-z0-9]+$/.test(b.key) && !liveIds.has(b.key.slice(4))) keys.add(b.key) } catch (e) {}
+          const old = (await Promise.all([...keys].slice(0, 400).map(async (k) => { const c: any = await st.get(k, { type: "json" }); return c && c.exp <= Date.now() ? { id: c.id || k.slice(4), title: c.title, n: (c.items || []).length, byName: c.byName || "", at: c.at, exp: c.exp, views: c.views || 0, pm: c.pm || "both" } : null }))).filter(Boolean)
+          res.old = old.sort((a: any, b: any) => b.exp - a.exp)
+        }
+        return json(req, res)
       }
       // V1.9.22 which rate-publishing links are set up (yes/no only, never the values)
       if (op === "pubcheck") return json(req, { kiosk: !!process.env.KIOSK_RATES_PIN, shopify: !!(process.env.SHOPIFY_STORE_DOMAIN && (process.env.SHOPIFY_ADMIN_TOKEN || (process.env.SHOPIFY_CLIENT_ID && process.env.SHOPIFY_CLIENT_SECRET))) })
@@ -649,7 +657,7 @@ export default async (req: Request) => {
       if (op === "coledit") {
         // V1.9.64 edit a live link: title, note, validity, remove designs, add designs (same item shape as colnew)
         const id = cleanStr(body?.id, 32), c: any = await st.get("col/" + id, { type: "json" })
-        if (!c || c.exp < Date.now()) return json(req, { error: "not_found" }, 404)
+        if (!c) return json(req, { error: "not_found" }, 404)
         if (typeof body?.title === "string") c.title = cleanStr(body.title, 80) || c.title
         if (typeof body?.note === "string") c.note = cleanStr(body.note, 400)
         if (body?.days) c.exp = Date.now() + Math.max(1, Math.min(90, cleanNum(body.days) || 7)) * 864e5
@@ -665,10 +673,14 @@ export default async (req: Request) => {
         if (!items.length) return json(req, { error: "no_items" }, 400)
         c.items = items; c.edited = Date.now()
         await st.setJSON("col/" + id, c)
-        const next = idx.map((x) => (x.id === id ? { ...x, title: c.title, n: items.length, exp: c.exp, pm: c.pm || "both" } : x)); await st.setJSON("cols", next)
+        const row = { id, title: c.title, pm: c.pm || "both", n: items.length, by: c.by || "", byName: c.byName || "", at: c.at, exp: c.exp }
+        const next = idx.some((x) => x.id === id) ? idx.map((x) => (x.id === id ? { ...x, ...row, priced: x.priced, rk: x.rk } : x)) : [row, ...idx].slice(0, 300); await st.setJSON("cols", next)
         return json(req, { ok: 1, col: c, cols: next })
       }
-      if (op === "colrevoke") { const id = cleanStr(body?.id, 32); await st.delete("col/" + id); const next = idx.filter((x) => x.id !== id); await st.setJSON("cols", next); return json(req, { cols: next }) }
+      if (op === "colrevoke") {   // V1.9.73 ids: delete several (e.g. all expired links)
+        const ids = new Set((Array.isArray(body?.ids) ? body.ids.slice(0, 400) : [body?.id]).map((x: any) => cleanStr(x, 32)).filter(Boolean))
+        for (const id of ids) await st.delete("col/" + id)
+        const next = idx.filter((x) => !ids.has(x.id)); await st.setJSON("cols", next); return json(req, { cols: next, n: ids.size }) }
       const c = body?.col || {}
       const id = Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("")
       const items = (Array.isArray(c.items) ? c.items : []).slice(0, 300).map((x: any) => ({
