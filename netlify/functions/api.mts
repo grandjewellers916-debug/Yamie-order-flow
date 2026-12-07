@@ -251,6 +251,19 @@ export default async (req: Request) => {
       const users = await getUsers(s);
       return J({ users: users.filter((u) => u.active !== false).map((u) => ({ id: u.id, name: u.name, role: u.role })), settings: { shopName: (await getSettings(s)).shopName } });
     }
+    // v1.69 move to the merged Yamie Core (one database): the new site pulls every key, page by page (LINK_SECRET).
+    if (path === 'link-export' && method === 'GET') {
+      const sec = LINK(), got = req.headers.get('x-link-secret') || '';
+      if (!sec || got.length !== sec.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(sec))) return err('Not allowed', 403);
+      const keys = (await s.list()).blobs.map((b: any) => b.key).sort();
+      let i = Math.max(0, +(url.searchParams.get('from') || 0)), size = 0; const items: any[] = [];
+      while (i < keys.length && size < 3_000_000 && items.length < 400) {
+        const e = await s.getWithMetadata(keys[i], { type: 'arrayBuffer' });
+        if (e) { const b64 = Buffer.from(e.data as ArrayBuffer).toString('base64'); size += b64.length; items.push({ k: keys[i], b: b64, m: e.metadata || {} }); }
+        i++;
+      }
+      return J({ total: keys.length, next: i < keys.length ? i : null, items });
+    }
     if (path === 'sso' && method === 'POST') {
       // A pass signed by Yamie SOP (LINK_SECRET). Matched to a Core user by link, else by name; the owner signs in as admin.
       const sec = LINK(); if (!sec) return err('Sign-in from Yamie SOP is not set up (LINK_SECRET)', 503);
