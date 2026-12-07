@@ -4585,7 +4585,7 @@ function paintSoldReg(){
 }
 $('soldRegQ').addEventListener('input',paintSoldReg);setTimeout(paintSoldReg,0);
 // V1.7.82 one label, one open quote: check before the item goes into this quote
-function heldWarn(key){const k=keyOf(key);delete cur.held;heldBy(k).then(h=>{if(keyOf(cur.sku)!==k)return;if(h&&h.sold){soldPop(k,h.sold);return}if(h){cur.held=h;renderEditor();toast(`${k} is already in ${h.no||'another quote'} · ${h.by||''}`,null,true)}})}
+function heldWarn(key){const k=keyOf(key);delete cur.held;heldBy(k).then(h=>{if(keyOf(cur.sku)!==k)return;if(h&&h.sold){soldPop(k,h.sold);return}if(h){cur.held=h;renderEditor();toast(h.cart?`${k} is in cart ${h.cart} · ${h.by||''}`:`${k} is already in ${h.no||'another quote'} · ${h.by||''}`,null,true)}})}
 async function heldBy(k){
   if(!sync.key||!navigator.onLine)return null;
   try{const r=await Promise.race([syncApi('held&keys='+encodeURIComponent(k)+'&id='+encodeURIComponent(isClosed()?'':bill.id)),new Promise((_,j)=>setTimeout(()=>j(new Error('slow')),5000))]);
@@ -4594,8 +4594,8 @@ async function heldBy(k){
 }
 function heldPop(h,k,go){
   const mine=curUser&&h.by===(curUser.name||curUser.username);
-  $('modalTitle').textContent=`${k} is already in a quote`;$('modalTitle').classList.remove('price-pop');
-  $('modalBody').innerHTML=`<div class="held-box"><b>${esc(h.no||'A quote')}</b>${h.cust?` · ${esc(h.cust)}`:''}<br><small>${mine?'Your quote':'Made by '+esc(h.by||'another user')} · updated ${esc(ago(h.at))}</small></div>
+  $('modalTitle').textContent=h.cart?`${k} is in cart ${h.cart}`:`${k} is already in a quote`;$('modalTitle').classList.remove('price-pop');
+  $('modalBody').innerHTML=h.cart?`<div class="held-box"><b>Cart ${esc(h.cart)}</b>${h.cust?` · ${esc(h.cust)}`:''}<br><small>${mine?'Your cart':'In '+esc(h.by||'another user')+'’s cart'} · updated ${esc(ago(h.at))}</small></div><p class="note">One label can be in one open cart only. It can be added here once it is removed from that cart or the sale is closed.</p>`:`<div class="held-box"><b>${esc(h.no||'A quote')}</b>${h.cust?` · ${esc(h.cust)}`:''}<br><small>${mine?'Your quote':'Made by '+esc(h.by||'another user')} · updated ${esc(ago(h.at))}</small></div>
     <p class="note">One label can be in one open quote only. It can be added here once it is removed from that quote, the quote is deleted or the sale is closed.</p>`;
   const a=$('modalActs');a.innerHTML='';const mk=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=f;a.appendChild(b)};
   if(mine&&quotes.some(x=>x.id===h.id))mk('Open that quote','',()=>{closeModal();openQuote(h.id)});
@@ -4946,6 +4946,7 @@ function queueQuotePush(){if(!sync.key)return;if(bill&&bill.id)qPushIds.add(bill
 async function pushQuote(id){
   const q=quotes.find(x=>x.id===id);if(!q||!sync.key||!navigator.onLine||(!q.items.length&&!q.pushed))return false;
   try{const r=await syncApi('quote','POST',{quote:q});
+    if(r&&r.taken&&r.taken.length)try{dropTaken(id,r.taken)}catch(e){appErr(e,'dropTaken')}
     if(r&&r.quote){
       if(r.conflict){upsertQuote(r.quote);if(bill.id===id){bill=fixBill(clone(r.quote));store.set('bill',bill);renderBill();toast('This quote was changed on another phone. Showing the latest.',null,true)}}
       else{const nn=q.no!==r.quote.no;q.no=r.quote.no;q.pno=r.quote.pno||q.pno;q.pushed=q.updated;upsertQuote(q);if(bill.id===id&&(bill.no!==r.quote.no||bill.pno!==q.pno)){bill.no=r.quote.no;bill.pno=q.pno;store.set('bill',bill);paintQuoteHead();renderBill(true)}if(nn&&/^(QT|ON|SW)-/.test(r.quote.no)&&q.pno)toast(`${q.pno} is now ${r.quote.no}`)}
@@ -6311,7 +6312,7 @@ function paintProduct(){
   if(((swv>0)||(dwv>0))&&!(p.stone>0))al.push(['stone',`Stone weight ${fmtW(swv>0?swv:dwv)} g but no stone charges retrieved.`]);
   if(!p.hasMk)al.push(['mk','No making charges retrieved for this item.']);
   else if(st&&!cur.read.includes('making'))al.push(['mkman',`Making entered by hand (${valText({type:cur.mkType,val:num(cur.mkVal)})}); not in the stock data.`]);
-  if(cur.held&&cur.held.key===keyOf(cur.sku)&&!editingId)al.unshift(['held',`In ${cur.held.no||'another quote'}${cur.held.cust?' ('+cur.held.cust+')':''} by ${cur.held.by||'another user'}. It cannot be added to another quote.`]);
+  if(cur.held&&cur.held.key===keyOf(cur.sku)&&!editingId)al.unshift(['held',cur.held.cart?`In cart ${cur.held.cart} (${cur.held.by||'another user'}). It cannot be added to another cart until it is removed there or the sale is closed.`:`In ${cur.held.no||'another quote'}${cur.held.cust?' ('+cur.held.cust+')':''} by ${cur.held.by||'another user'}. It cannot be added to another quote.`]);
   const ae=$('pdAlerts');ae.hidden=!al.length;
   ae.innerHTML=al.map(([k,t])=>`<div class="pa ${k==='mkman'?'info':k==='held'?'held':''}"><span>⚠ ${esc(t)}</span>${k==='stone'?'<button class="btn sm" type="button" data-al="stone">Enter</button>':k==='mk'?'<button class="btn sm" type="button" data-al="mk">Enter</button>':''}</div>`).join('');
   ae.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>b.dataset.al==='mk'?openMkPop(()=>{}):openStonePop());
@@ -9915,7 +9916,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.74',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.75',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -11058,7 +11059,10 @@ if('serviceWorker' in navigator&&location.protocol==='https:'&&!NATIVE)navigator
 function cartModal(title,body,buttons){showModal(title,body,buttons);const a=$('modalActs');[...a.children].forEach((el,i)=>{const b=buttons[i];el.onclick=async()=>{const r=b.run?await b.run():undefined;if(r!==false&&!$('modal').hidden&&!b.keep)closeModal()}})}
 function isCart(){return (settings.qMode||'cart')!=='steps'}
 const CT_NC=[['enquiry','Just enquiry'],['notfound','Did not find product'],['price','Price too high'],['other','Other']];
-function cartNoNew(){const d=new Date(Date.now()+5.5*36e5),y=String(d.getUTCFullYear()).slice(-2)+String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0');
+function cartNoNew(){ // V1.9.75 the cart is named after the login (RAVI, RAVI-2 for a second open cart)
+  const u=String(curUser&&(curUser.username||curUser.name)||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);if(u){const used=new Set(quotes.filter(q=>q.flow==='cart'&&q.status==='open'&&q.id!==bill.id&&!q.void).map(q=>q.cart));let n=u,i=2;while(used.has(n))n=u+'-'+(i++);return n}
+  return cartNoOld()}
+function cartNoOld(){const d=new Date(Date.now()+5.5*36e5),y=String(d.getUTCFullYear()).slice(-2)+String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0');
   const r=Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b%31]).join('');return `C${y}-${r}`}
 const ctLocked=()=>bill.flow==='cart'&&(bill.sales==='awaiting'||bill.sales==='closed'||bill.sales==='notclosed');
 // --- hooks into the existing quote ---
@@ -12221,6 +12225,19 @@ function tbPaint(){if(!document.body.classList.contains('tbl'))return;cancelAnim
 TAB.addEventListener?TAB.addEventListener('change',()=>setTimeout(deskLayout,0)):0;
 WIDE.addEventListener?WIDE.addEventListener('change',()=>setTimeout(deskLayout,0)):0;
 tbApply();
+
+// ===================== V1.9.75 a label in one login's cart can't go into another cart =====================
+function dropTaken(id,taken){
+  const ks=new Set(taken.map(t=>t.key)),K=v=>keyOf(v||''),strip=o=>{if(!o||!Array.isArray(o.items))return 0;const n=o.items.length;o.items=o.items.filter(it=>!ks.has(K(it.sku)));return n-o.items.length};
+  const q=quotes.find(x=>x.id===id);if(q){strip(q);upsertQuote(q)}
+  if(bill&&bill.id===id&&strip(bill)){store.set('bill',bill);try{renderBill(true)}catch(e){}try{saveDraft()}catch(e){}}
+  const t=taken[0];
+  $('modalTitle').textContent=taken.length>1?`${taken.length} labels were already taken`:`${t.key} is already in cart ${t.cart||t.no||''}`;$('modalTitle').classList.remove('price-pop');
+  $('modalBody').innerHTML=`<p>${taken.map(x=>`<b>${esc(x.key)}</b> — ${x.cart?'cart <b>'+esc(x.cart)+'</b>':esc(x.no||'another quote')}${x.by?' · '+esc(x.by):''}`).join('<br>')}</p><p class="note">Another login added ${taken.length>1?'them':'it'} to their cart a moment earlier, so ${taken.length>1?'they were':'it was'} removed from this cart. One label can be in one open cart only.</p>`;
+  $('modalActs').innerHTML='<button type="button" class="btn primary" id="tkOk">OK</button>';$('tkOk').onclick=closeModal;$('modal').hidden=false;
+}
+// send the cart at once after adding, so other phones see the label is taken
+{const _c=commitTagNow;commitTagNow=function(){const r=_c.apply(this,arguments);try{if(sync.key&&bill&&bill.id){const id=bill.id;setTimeout(()=>{if(!quotes.some(x=>x.id===id))return;qPushIds.delete(id);pushQuote(id)},250)}}catch(e){}return r}}
 })();
 </script>
 </body>

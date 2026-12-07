@@ -517,7 +517,7 @@ export default async (req: Request) => {
           if (!q || q.id === me || q.status === "closed" || q.status === "cancelled" || q.void) continue
           for (const it of q.items || []) {
             const k = K(it?.sku)
-            if (keys.has(k) && !held.some((h) => h.key === k)) held.push({ key: k, id: q.id, no: q.no || "", by: q.by || "", cust: q.cust?.name || "", at: q.updated || 0 })
+            if (keys.has(k) && !held.some((h) => h.key === k)) held.push({ key: k, id: q.id, no: q.no || "", cart: q.cart || "", by: q.cartBy || q.by || "", cust: q.cust?.name || "", at: q.updated || 0 })
           }
         }
         return json(req, { held, sold })
@@ -624,10 +624,26 @@ export default async (req: Request) => {
         q.pno = q.pno || q.no
         q.no = (online ? "ON-" : "SW-") + String(seq).padStart(6, "0")
       }
+      // V1.9.75 one label, one open cart: a label already in another open cart / quote is not added here (the first one keeps it)
+      const taken: any[] = []
+      if (q.status === "open" && !q.void && Array.isArray(q.items)) {
+        const K = (v: any) => String(v ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "")
+        const had = new Set((prev?.items || []).map((it: any) => K(it?.sku)))
+        const owner = new Map<string, any>()
+        for (const x of list) {
+          if (!x || x.id === q.id || x.status === "closed" || x.status === "cancelled" || x.void) continue
+          for (const it of x.items || []) { const k = K(it?.sku); if (k && !owner.has(k)) owner.set(k, x) }
+        }
+        q.items = q.items.filter((it: any) => {
+          const k = K(it?.sku), o = k && !had.has(k) ? owner.get(k) : null
+          if (o) { taken.push({ key: k, id: o.id, no: o.no || "", cart: o.cart || "", by: o.cartBy || o.by || "" }); return false }
+          return true
+        })
+      }
       const next = [q, ...list.filter((x) => x.id !== q.id)].sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 600)
       await st.setJSON("quotes", next)
       meta.quotes = Date.now(); await saveMeta()
-      return json(req, { v: meta.quotes, quote: q })
+      return json(req, taken.length ? { v: meta.quotes, quote: q, taken } : { v: meta.quotes, quote: q })
     }
 
     if (op === "colnew" || op === "colrevoke" || op === "colset" || op === "coledit" || op === "colprice") {
