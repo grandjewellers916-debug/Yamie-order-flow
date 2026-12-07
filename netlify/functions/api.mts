@@ -15,6 +15,16 @@ const J = (data: any, status = 200) => new Response(JSON.stringify(data), { stat
 const err = (msg: string, status = 400) => J({ error: msg }, status);
 const rid = () => crypto.randomBytes(5).toString('hex');
 const now = () => Date.now();
+// v1.68 combined Yamie Core app: sign-in comes from Yamie SOP; Core tells SOP when cash or counts are done.
+const LINK = () => process.env.LINK_SECRET || '';
+const SOP_URL = () => (process.env.SOP_URL || 'https://yamiesop.netlify.app').replace(/\/$/, '');
+async function tellSop(ev: any) {
+  if (!LINK()) return;
+  try {
+    const c = new AbortController(); const t = setTimeout(() => c.abort(), 4000);
+    await fetch(SOP_URL() + '/api/link-event', { method: 'POST', headers: { 'content-type': 'application/json', 'x-link-secret': LINK() }, body: JSON.stringify(ev), signal: c.signal }).finally(() => clearTimeout(t));
+  } catch {}
+}
 
 // ---------- auth ----------
 async function secret(s: any) {
@@ -240,6 +250,22 @@ export default async (req: Request) => {
     if (path === 'login-list') {
       const users = await getUsers(s);
       return J({ users: users.filter((u) => u.active !== false).map((u) => ({ id: u.id, name: u.name, role: u.role })), settings: { shopName: (await getSettings(s)).shopName } });
+    }
+    if (path === 'sso' && method === 'POST') {
+      // A pass signed by Yamie SOP (LINK_SECRET). Matched to a Core user by link, else by name; the owner signs in as admin.
+      const sec = LINK(); if (!sec) return err('Sign-in from Yamie SOP is not set up (LINK_SECRET)', 503);
+      const [b64, sig] = String(body.ticket || '').split('.');
+      const good = b64 && sig ? crypto.createHmac('sha256', sec).update(b64).digest('base64url') : '';
+      if (!good || good.length !== sig.length || !crypto.timingSafeEqual(Buffer.from(good), Buffer.from(sig))) return err('Sign-in pass not valid', 403);
+      const t = JSON.parse(Buffer.from(b64, 'base64url').toString());
+      if (!t.exp || t.exp < now()) return err('Sign-in pass expired. Open it again.', 403);
+      const all = await getUsers(s); const act = all.filter((u) => u.active !== false);
+      const norm = (x: string) => String(x || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      let u = act.find((x) => x.sopId === t.sid) || (t.role === 'owner' || t.role === 'partner' ? act.find((x) => x.role === 'admin' && norm(x.name) === norm(t.name)) || act.find((x) => x.role === 'admin') : null) || act.find((x) => norm(x.name) === norm(t.name));
+      if (!u) return err(`${t.name} has no Yamie Core user yet. An admin adds one in Settings › Users with the same name.`, 403);
+      if (u.sopId !== t.sid) { const doc = await s.get('cfg/users', { type: 'json' }); const x = doc.users.find((y: any) => y.id === u.id); if (x) { x.sopId = t.sid; await s.setJSON('cfg/users', doc); } }
+      const token = await sign(s, { uid: u.id, exp: now() + 14 * 864e5 });
+      return J({ token, user: pubUser(u) });
     }
     if (path === 'login' && method === 'POST') {
       const users = await getUsers(s);
@@ -470,6 +496,7 @@ export default async (req: Request) => {
       const label = (ses.round === 'evening' ? 'Evening · ' : 'Morning · ') + (ses.label || (cats.length === 3 ? 'Full stock count' : cats.map((k: string) => CC_LABEL[k]).join(' + ')));
       const text = `${label} (${ses.no || ses.id}) by ${me.name}: ${done}/${inScope.length} verified. Expected ${exp}, actual ${act}, short ${short}, excess ${excess}. Pending discrepancies ${pend}.` + (lines.length ? ' ' + lines.join('; ') : '');
       await addAlert(s, { type: 'report', title: `${label} ${complete ? 'completed' : 'submitted (partial)'}`, body: text, by: me.id, ok: !pend && complete });
+      if (complete) await tellSop({ type: ses.round === 'evening' ? 'count-evening' : 'count-morning', date: today, by: me.name, note: `${done}/${inScope.length} verified, ${pend} pending discrepancies` });
       return J({ ok: true, session: ses, text });
     }
     // v1.60 counting reports: sessions over a date range, day-wise period / category results, configuration change history
@@ -989,6 +1016,7 @@ export default async (req: Request) => {
         else await addAlert(s, { type: 'report', ok: true, title: `Cash ${rec.result === 'nobase' ? 'opening recorded' : 'tallied'} · ${counter} · ${shift}`, body: `${date} ${shift}: ₹${rec.gt.toLocaleString('en-IN')} counted by ${rec.countedByName}, verified by ${me.name}.`, by: me.id });
       }
       await s.setJSON(key, rec);
+      if (final && date === today) await tellSop({ type: shift === 'Morning' ? 'cash-morning' : 'cash-evening', date, by: me.name, note: `${counter}: ₹${(rec.gt || 0).toLocaleString('en-IN')} counted${rec.variance ? `, variance ₹${rec.variance}` : ''}` });
       return J({ ok: true, rec });
     }
     if (path === 'cash/reopen' && method === 'POST') {
