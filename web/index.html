@@ -190,7 +190,7 @@ body.insec #top,body.insec #page,body.insec #bnav{visibility:hidden}
 .toast.on{opacity:1;transform:translateX(-50%)}
 
 /* ---------- desktop ---------- */
-@media (min-width:1024px){
+@media (min-width:768px){
   #side{transform:none}
   #drawerBg,.mob{display:none!important}
   #top{left:var(--side);height:78px;padding:0 28px;gap:12px}
@@ -218,8 +218,23 @@ body.insec #top,body.insec #page,body.insec #bnav{visibility:hidden}
   .sumbar{grid-template-columns:repeat(4,minmax(0,1fr))}
   .mtodo{display:none}
 }
-@media (max-width:1023px){.kpi .kv{display:contents}.kpi .kh svg{display:none}.kpi .kh{flex-direction:column;gap:6px}}
+@media (max-width:767px){.kpi .kv{display:contents}.kpi .kh svg{display:none}.kpi .kh{flex-direction:column;gap:6px}}
 @media (max-width:440px){.bigb{font-size:17px}.bigb svg.i{width:24px;height:24px}.bigb .pl{width:28px;height:28px}.qgrid{gap:8px}.qt{font-size:13px;min-height:104px;padding:14px 4px 12px}.kpis{gap:8px}.kpi .kl{font-size:12.5px}.bigb{gap:8px;padding:16px 10px}}
+
+/* Adaptive tablet edition — shared shell, no phone overrides */
+@media screen and (min-width:768px) and (max-width:1365px){
+ :root{--side:200px;--red:#702438;--deep:#491525;--ivory:#FAF7F3;--blush2:#F2E4DB;--line:#E8DAD4;--sans:Roboto,system-ui,-apple-system,sans-serif}
+ #side{background:#fff;transform:none} .sbrand{background:linear-gradient(145deg,#491525,#702438);padding:24px 8px 34px} .sbrand .logoT{font-size:29px}.sbrand .sub2{font-size:13px}.tagl{font-size:11px}
+ #snav{padding:10px 8px}.nv{min-height:48px;padding:10px;gap:10px;font-size:13px;border-radius:10px}.nv svg{width:22px;height:22px}
+ #top{height:64px;padding:0 16px;gap:8px}#top .ttl{font-size:19px;min-width:0}.ib{min-height:48px;min-width:48px;align-items:center;justify-content:center}.user{padding-left:8px;margin:0}.user b{font-size:13px}
+ #page{top:64px;background:var(--ivory)}.pw{padding:18px 20px}.dash{grid-template-columns:minmax(0,1fr) minmax(230px,32%);gap:14px}.bigb{padding:16px 12px;font-size:16px}.kpi{padding:14px 8px;gap:6px}.kpi .kh svg{display:none}.kpi .kv{min-width:0}.kpis{gap:8px}.month{padding:12px;gap:8px}.month .mh{padding-right:8px}.qt{min-height:88px}.srch input{min-height:44px}
+ #lock .signin{min-width:0;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:24px}#lock .card{min-width:0;padding:26px}#lock .brand img{max-width:100%}
+}
+@media screen and (min-width:768px) and (max-width:1100px){
+ :root{--side:76px}.sbrand{padding:18px 2px 28px}.sbrand .logoT{font-size:13px;letter-spacing:.08em;padding:0}.sbrand .sub2{font-size:8px;letter-spacing:.02em;padding:0}.sbrand .tagl{display:none}#snav{padding:8px}.nv{font-size:0;gap:0;justify-content:center;padding:10px}.nv svg{width:24px;height:24px}.nsep{margin:8px 4px}.dash{grid-template-columns:minmax(0,1fr)}.rcol{display:block}.dq.q5{grid-template-columns:repeat(3,minmax(0,1fr))}.datep{display:none}.kpi{flex-direction:column;text-align:center}.month{grid-template-columns:repeat(4,minmax(0,1fr))}.month .mh{grid-column:1/-1;border:0}.user b{display:none}
+}
+@media screen and (min-width:768px) and (max-width:899px){#lock .signin{grid-template-columns:1fr;gap:20px}#lock .brand img{width:160px}#lock .card{max-width:400px}.pw{padding:16px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -577,6 +592,7 @@ function drawSide() {
   const cur = tab === 'orders' ? 'orders' : tab === 'repairs' ? 'repairs' : tab === 'diamond' ? 'diamond' : page;
   $('snav').innerHTML = NAV.map(([k, l, ic]) => `<button class="nv ${cur === k ? 'on' : ''}" onclick="nav('${k}')">${I(ic)}${esc(l)}</button>`).join('') +
     `<div class="nsep"></div><button class="nv ${cur === 'settings' ? 'on' : ''}" onclick="nav('settings')">${I('gear')}Settings</button>${meU().role === 'admin' ? `<button class="nv ${cur === 'users' ? 'on' : ''}" onclick="nav('users')">${I('users')}Users &amp; sign-in</button>` : ''}<button class="nv" onclick="showLock('')">${I('lock')}Lock / switch user</button>`;
+  $('snav').querySelectorAll('button.nv').forEach(b => { b.title = b.textContent.trim(); b.setAttribute('aria-label', b.title); });
   $('bnav').innerHTML = [['home', 'Home', 'home'], ['orders', 'Orders', 'bag'], ['repairs', 'Repairs', 'wrench'], ['customers', 'Customers', 'users'], ['more', 'More', 'dots']]
     .map(([k, l, ic]) => `<button class="${cur === k || (k === 'more' && !['home', 'orders', 'repairs', 'customers', 'customer'].includes(cur)) || (k === 'customers' && cur === 'customer') ? 'on' : ''}" onclick="nav('${k}')">${I(ic, 'width:26px;height:26px')}${l}</button>`).join('');
   const u = meU(); $('uAv').textContent = initials(u.name); $('uName').textContent = u.name || '';

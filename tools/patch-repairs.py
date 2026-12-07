@@ -73,7 +73,7 @@ window.YOR_go = function(a) {
 window.YOR_otherCount = function(n) {''')
 # --- Care Desk shell on a computer: full-width web workspace (top bar + tab row instead of the left sidebar) ---
 rep('const deskMQ = window.matchMedia("(min-width:1024px) and (pointer:fine)");',
-    'const deskMQ = window.matchMedia(EMB ? "(min-width:720px) and (pointer:fine)" : "(min-width:1024px) and (pointer:fine)");\nif (EMB) document.body.classList.add("emb");')
+    'const deskMQ = window.matchMedia(EMB ? "(min-width:680px)" : "(min-width:1024px)");\nif (EMB) document.body.classList.add("emb");')
 rep('.field label.agree{display:flex;', '''body.emb{--wine:#8f1d2c;--deep:#5a1424;--blush:#fbf1ee;--bg:#fdf8f6;--line:#efe2e2}
 body.desk.emb{background:#fdf8f6}
 body.desk.emb .app{padding:0;background:#fdf8f6}
@@ -101,5 +101,9 @@ rep('if (EMB) $("secSw").hidden = false;', 'if (EMB) $("secSw").hidden = false;\
 import re as _re
 s, _n = _re.subn(r'<link rel="icon" href="data:[^"]*"><link rel="apple-touch-icon" href="data:[^"]*">', '<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">', s)
 assert _n == 1, _n
+# --- Tablet edition v1 (7 Dec): touch workspace CSS block, kept in tools/repairs-tablet.css ---
+import os as _os
+_tab = open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'repairs-tablet.css')).read()
+rep('</style></head><body><div class="app" id="app">', _tab + '</style></head><body><div class="app" id="app">')
 open(f, 'w').write(s)
 print('patched', f)

@@ -187,6 +187,33 @@ body.desk.emb .sticky{left:0}
 body.desk.emb .toast{left:50%}
 body.desk.emb #vNew,body.desk.emb #vSub,body.desk.emb #vMore,body.desk.emb #vAlerts{max-width:900px}
 .field label.agree{display:flex;gap:10px;font-weight:400;font-size:12px;line-height:1.5;color:#544750;margin-bottom:12px}.field label.agree b{color:var(--ink);font-size:13px}.agree input[type=radio]{accent-color:var(--wine)}
+
+/* Tablet touch workspace */
+@media screen and (min-width:680px) and (max-width:1365px){
+ body.desk{--wine:#702438;--deep:#491525;--bg:#FAF7F3;--blush:#F2E4DB;--line:#E8DAD4;font-family:Roboto,system-ui,-apple-system,sans-serif}
+ body.desk.emb .app{background:var(--bg)}
+ body.desk.emb .main{padding:18px 20px 72px;min-width:0}
+ body.desk.emb .nav{gap:5px;overflow-x:auto;scrollbar-width:thin;padding:6px 16px;top:64px;flex-wrap:nowrap}
+ body.desk.emb .nav button{min-height:48px;flex-shrink:0;padding:8px 12px;font-size:13px;white-space:nowrap}
+ body.desk.emb .iconBtn,body.desk .btn,body.desk .btn.small,body.desk .chip,body.desk .sheet .x{min-height:48px}
+ body.desk .iconBtn,body.desk .sheet .x{min-width:48px}
+ body.desk .field input:not([type=checkbox]):not([type=radio]),body.desk .field select,body.desk .search{min-height:48px;font-size:16px}
+ body.desk .field label{font-size:13px}body.desk .sub,body.desk .hint{font-size:13px}
+ body.desk .row{min-height:72px}body.desk .row strong{font-size:14px}body.desk .row small{font-size:12px}
+ body.desk .card{border-radius:14px;padding:16px}body.desk .two>* ,body.desk .three>*{min-width:0}
+ body.desk .filters{gap:8px}body.desk .sheet{max-width:720px;width:calc(100% - 32px)}
+ body.desk .tcard{overflow-x:auto}body.desk table td{overflow-wrap:anywhere}body.desk .jtab td,body.desk .otab td{height:56px;vertical-align:middle}
+ body.desk.emb .search{max-width:none}body.desk.emb #vNew{max-width:900px;margin:0 auto}
+}
+@media screen and (min-width:680px) and (max-width:1365px){
+ body.desk.emb #shell>.top{height:64px;padding:0 20px;background:#FAF7F3}body.desk.emb #shell>.nav{top:64px;padding:6px 16px;overflow-x:auto;flex-wrap:nowrap}
+ body.desk.emb .top small::before{font:600 23px Roboto,system-ui,sans-serif}body.desk.emb .nav .fab{background:#702438}
+ body.desk.emb main.split{grid-template-columns:minmax(0,1fr) minmax(300px,44%);gap:16px}body.desk.emb main.split #vDetail{top:126px;max-height:calc(100dvh - 144px);min-width:0}body.desk.emb main.split #vJobs{min-width:0}
+ body.desk.emb .sticky{padding:12px 20px;justify-content:center}body.desk.emb .sticky .btn{min-height:48px}
+}
+@media screen and (min-width:680px) and (max-width:820px){body.desk.emb main.split{grid-template-columns:minmax(0,1fr)}body.desk.emb main.split #vJobs{display:none}body.desk.emb main.split #vDetail{grid-column:1;position:static;max-height:none}body.desk.emb .main{padding:14px 16px 80px}}
+
+@media screen and (min-width:680px) and (max-width:959px){body.desk .otab,body.desk .tcard{overflow-x:auto;-webkit-overflow-scrolling:touch}body.desk .otab table,body.desk table.jtab{min-width:900px}body.desk table td{overflow-wrap:normal}}
 </style></head><body><div class="app" id="app">
 <div id="lockScreen" class="lock" style="display:none"></div>
 <div id="shell" style="display:none">
@@ -950,7 +977,7 @@ window.YOR_otherCount = function(n) {
     e.textContent = n;
   }
 };
-const deskMQ = window.matchMedia(EMB ? "(min-width:720px) and (pointer:fine)" : "(min-width:1024px) and (pointer:fine)");
+const deskMQ = window.matchMedia(EMB ? "(min-width:680px)" : "(min-width:1024px)");
 if (EMB) document.body.classList.add("emb");
 const DESK = () => document.body.classList.contains("desk");
 function applyDesk() {
