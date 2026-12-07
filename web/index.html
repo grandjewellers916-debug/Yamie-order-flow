@@ -2962,6 +2962,17 @@ body.tbl:not(.tb-has) .tb-low{grid-template-columns:1.5fr 1fr 1.05fr}
 :root:not(#_) body.tbl .cl-view .f{margin:0!important;padding:0!important;min-height:0!important}
 :root:not(#_) body.tbl .cl-view .f label{display:block;margin:0 0 3px!important}
 :root:not(#_) body.tbl .cl-view .cl-hint:empty{display:none}
+/* V1.9.78 tablet search bar on/off */
+:root:not(#_) body.tbl:not(.tb-srch) #tbBar .wt-search{display:none!important}
+:root:not(#_) body.tbl:not(.tb-srch) #tbBar .tb-sw{flex:none;min-width:0;padding:5px;gap:6px}
+:root:not(#_) body.tbl:not(.tb-srch) #tbBar{flex-wrap:nowrap}
+:root:not(#_) body.tbl.tb-srch #tbBar .tb-sbtn{display:none}
+:root:not(#_) body.tbl:not(.tb-srch)[data-view="quote"] .tb-sw{flex-basis:auto}
+:root:not(#_) body.tbl:not(.tb-srch) .tb-bar .dk-acts{margin-left:auto!important}
+.tbs-tg{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer}
+.tbs-tg input{width:22px;height:22px;margin-top:2px;accent-color:var(--maroon)}.tbs-tg span{display:flex;flex-direction:column;gap:2px}.tbs-tg small{color:var(--muted)}
+@media (min-width:900px){.tabbar{z-index:20}}
+:root:not(#_) body.tbl[data-view="search"] #tbBar .tb-sbtn{display:none}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -3574,6 +3585,11 @@ body.tbl:not(.tb-has) .tb-low{grid-template-columns:1.5fr 1fr 1.05fr}
     <summary><span class="dc-t">Product details · items shown</span><span class="dc-s" id="setPdMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>
       <p class="note" style="margin-block:4px 0">Tick the items to show on the Product Details card. Items with no value are skipped anyway.</p>
       <div class="pd-rowpick" id="pdRowPick"></div>
+  </details>
+  <details class="card datacard setcard" id="setTabUi" data-pane="settings" data-perm="" hidden>
+    <summary><span class="dc-t">Tablet layout</span><span class="dc-s" id="setTabMini">Search bar hidden</span><span class="dc-chev" aria-hidden="true">▾</span></summary>
+      <p class="note" style="margin-block:4px 10px">For this tablet. The camera scan, Making, New Cart and Cart buttons stay at the top of every page.</p>
+      <label class="tbs-tg"><input type="checkbox" id="tbSrchOn"><span><b>Show the search bar on every page</b><small>Off: a search button takes you to Search, which opens with the product photos.</small></span></label>
   </details>
   <details class="card datacard setcard" id="setDash" data-pane="settings" data-perm="">
     <summary><span class="dc-t">Home dashboard · your tiles</span><span class="dc-s" id="setDashMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>
@@ -6772,7 +6788,9 @@ $('menu').addEventListener('click',e=>{if(e.target.closest('.menu-acts button'))
 const VIEW_TITLE={dash:'Home',courier:'Courier label',coins:'Gold Coins',orders:'Orders',shop:'Shop links',quotes:'All quotations',home:'Price Check',quote:'Quote',settings:'Settings',search:'Search',reports:'Reports'};
 const VIEW_SUB={dash:'Your home screen.',courier:'Print the parcel address label. Addresses are saved for every phone.',coins:'22K gold coin prices from the Bhima benchmark, with our margin. Rate card for WhatsApp.',orders:'Orders and customisation sent to Yamie Order Desk, with their status.',shop:'Website, catalogue and collection links to share with customers.',quotes:'Every quote. Tap one to make it the current quote.',home:'Scan or type a label to price it at today\u2019s gold rate.',quote:'Create a bill or price quote for jewellery items.',settings:'Configure pricing, charges, products, users and application preferences.',search:'Find items by label no., item name, item type, supplier or stone.',reports:'Sales, quotes and staff performance.'};
 /* V1.9.22 the Gold Rates, Stock data and Making guide sheets close when you pick another page (no need to press Back first) */
-function closeSheets(){try{if(!$('rsheet').hidden)closeRates()}catch(e){}try{if(!$('ssheet').hidden)closeStock()}catch(e){}try{if(!$('helper').hidden)closeHelper()}catch(e){}}
+function closeSheets(){ // V1.9.78 from the side bar: close without history.back() (it could undo the tap on a tablet)
+  let any=false;try{if(!$('rsheet').hidden){closeRates(true);any=true}}catch(e){}try{if(!$('ssheet').hidden){closeStock(true);any=true}}catch(e){}try{if(!$('helper').hidden){closeHelper(true);any=true}}catch(e){}
+  if(any)try{if(history.state)history.replaceState(null,'')}catch(e){}}
 document.querySelectorAll('.tab,#menu button').forEach(b=>{if(b.id!=='tabRates'&&b.id!=='menuRates')b.addEventListener('click',closeSheets,true)});
 function setView(v){closeSheets();
   const was=document.body.dataset.view;document.body.dataset.view=v;
@@ -9996,7 +10014,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.77',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.78',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -12364,6 +12382,18 @@ function sfFold(){const bar=$('stFilters');if(!bar||!DESK.matches){const t=$('st
   t.querySelector('.stf-tb').onclick=()=>{store.set('sfOpen',!store.get('sfOpen',false));sfFold()};
   const c=t.querySelector('[data-sfc]');if(c)c.onclick=()=>{const b=$('stfClear');if(b)b.click()}}
 {const _rf=runFindTable;runFindTable=function(){const r=_rf.apply(this,arguments);try{sfFold()}catch(e){appErr(e,'sfFold')}return r}}
+
+// ===================== V1.9.78 tablet: search bar hidden by default (Settings › Tablet layout); Search opens with the photos =====================
+function tbSrch(){const on=!!store.get('tbSrch',false);document.body.classList.toggle('tb-srch',on);
+  const c=$('setTabUi');if(c)c.hidden=!document.body.classList.contains('tbl');const m=$('setTabMini');if(m)m.textContent=on?'Search bar shown':'Search bar hidden';const t=$('tbSrchOn');if(t)t.checked=on;
+  const sw=document.querySelector('#tbBar .tb-sw');if(sw&&!sw.querySelector('.tb-sbtn')){const b=document.createElement('button');b.type='button';b.className='tb-scan tb-sbtn';b.title='Search';b.setAttribute('aria-label','Search stock');
+    b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>';
+    b.onclick=()=>{findType='';try{openFind()}catch(e){setView('search')}};sw.prepend(b)}}
+$('tbSrchOn').onchange=e=>{store.set('tbSrch',e.target.checked);tbSrch();toast(e.target.checked?'Search bar shown on every page':'Search bar hidden · use the search button')};
+{const _ta=tbApply;tbApply=function(){const r=_ta.apply(this,arguments);try{tbSrch();
+  tbGridInit()}catch(e){appErr(e,'tbSrch')}return r}}
+function tbGridInit(){if(TAB.matches&&!store.get('tbGridInit',false)){store.set('tbGridInit',1);stGrid=true;store.set('stGrid',true)}}
+tbSrch();tbGridInit();
 })();
 </script>
 </body>
