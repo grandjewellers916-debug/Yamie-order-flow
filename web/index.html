@@ -2973,6 +2973,44 @@ body.tbl:not(.tb-has) .tb-low{grid-template-columns:1.5fr 1fr 1.05fr}
 .tbs-tg input{width:22px;height:22px;margin-top:2px;accent-color:var(--maroon)}.tbs-tg span{display:flex;flex-direction:column;gap:2px}.tbs-tg small{color:var(--muted)}
 @media (min-width:900px){.tabbar{z-index:20}}
 :root:not(#_) body.tbl[data-view="search"] #tbBar .tb-sbtn{display:none}
+/* V1.9.79 tablet: greeting / search in the top bar, compact Home and Search */
+.tb-mid{display:none}
+:root:not(#_) body.tbl .tb-mid{display:flex;align-items:center;gap:12px;flex:1 1 auto;min-width:0}
+:root:not(#_) body.tbl:not([data-view="dash"]) .tb-mid #dwHead{display:none!important}
+:root:not(#_) body.tbl:not([data-view="search"]) .tb-mid .find-in,:root:not(#_) body.tbl:not([data-view="search"]) .tb-mid #stfTog{display:none!important}
+:root:not(#_) body.tbl .tb-mid #dwHead{display:flex!important;align-items:center;justify-content:space-between;gap:12px;flex:1;min-width:0;margin:0!important;padding:0 0 0 6px!important}
+:root:not(#_) body.tbl .tb-mid #dwHead h2{font-size:21px!important;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+:root:not(#_) body.tbl .tb-mid #dwHead p{font-size:12.5px!important;margin:1px 0 0!important;color:var(--tb-mut);white-space:nowrap}
+:root:not(#_) body.tbl .tb-mid #dwHead>div{min-width:0}
+:root:not(#_) body.tbl .tb-mid .dw-hb{display:flex;gap:8px;flex:none}
+:root:not(#_) body.tbl .tb-mid .dw-cust{height:42px!important;padding:0 12px!important;font-size:13.5px!important;border-radius:12px!important}
+:root:not(#_) body.tbl .tb-mid .find-in{flex:0 1 320px;min-width:200px;margin:0!important;height:46px;background:#fff;border:1px solid var(--tb-line);border-radius:14px;display:flex;align-items:center;gap:8px;padding:0 10px}
+:root:not(#_) body.tbl .tb-mid .find-in input{height:44px!important;border:0!important;background:transparent!important;font-size:15px!important;padding:0!important;box-shadow:none!important;flex:1;min-width:0}
+:root:not(#_) body.tbl .tb-mid #stfTog{margin:0}
+:root:not(#_) body.tbl .tb-mid .stf-tb{height:46px;border-radius:14px!important;background:#fff;border:1px solid var(--tb-line)}
+:root:not(#_) body.tbl .tb-bar{padding-bottom:8px}
+/* Search page: no title block, tools in one tidy row */
+:root:not(#_) body.tbl .find-view{padding:12px 16px!important;margin-top:0!important}
+:root:not(#_) body.tbl .find-view>.sec-head,:root:not(#_) body.tbl .find-view>p.note:not(#findNote){display:none!important}
+:root:not(#_) body.tbl .find-view .find-top{margin:0 0 6px!important;justify-content:flex-start}
+:root:not(#_) body.tbl .find-view .find-acts{display:flex;flex-wrap:wrap;gap:8px;margin:0!important}
+:root:not(#_) body.tbl .find-view .find-acts .btn{height:40px;border-radius:12px!important;font-size:13.5px!important;padding:0 14px!important}
+:root:not(#_) body.tbl #findNote:empty{display:none}
+/* Home: compact tiles */
+:root:not(#_) body.tbl #dashView{padding-top:0!important}
+:root:not(#_) body.tbl .dh-prim{gap:12px!important}
+:root:not(#_) body.tbl .dh-p{min-height:78px!important;padding:12px 16px!important}
+:root:not(#_) body.tbl .dh-p svg{width:30px!important;height:30px!important}
+:root:not(#_) body.tbl .dh-grid{gap:10px!important;margin-top:12px!important}
+:root:not(#_) body.tbl .dh-t{min-height:72px!important;padding:10px 8px!important}
+:root:not(#_) body.tbl .dh-t svg{width:24px!important;height:24px!important}
+:root:not(#_) body.tbl .dh-t small{font-size:11px!important;line-height:1.25}
+:root:not(#_) body.tbl #dashView{grid-template-areas:"prim side" "grid side" "cust side"!important;row-gap:12px!important}
+:root:not(#_) body.tbl .wrap{padding-top:2px!important}
+:root:not(#_) body.tbl .find-view{border-radius:20px!important}
+@media (max-width:1200px){:root:not(#_) body.tbl .tb-mid .dw-cust{padding:0 9px!important;font-size:12.5px!important}:root:not(#_) body.tbl .tb-mid #dwHead h2{font-size:19px!important}}
+:root:not(#_) body.tbl #dashView .dh-cust{display:none!important}
+:root:not(#_) body.tbl #dashView{grid-template-areas:"prim side" "grid side"!important}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -10014,7 +10052,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.78',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.79',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -12234,6 +12272,7 @@ function tbBuild(){
   const sw=tbMake('div','tb-sw');bar.appendChild(sw);
   tbMove($('wtSearch'),sw);
   const sc=tbMake('button','tb-scan',TBI.scan);sc.type='button';sc.title='Scan with the camera';sc.setAttribute('aria-label','Scan barcode with camera');sc.onclick=()=>{setView('home');$('scanBc').click()};sw.appendChild(sc);
+  {const mid=tbMake('div','tb-mid');mid.id='tbMid';bar.appendChild(mid);tbMove($('dwHead'),mid);const fi=document.querySelector('.find-view .find-in');if(fi)tbMove(fi,mid)}
   tbMove(acts,bar);
   {const b=$('dkBell');if(b&&b.parentElement!==acts)acts.prepend(b)}
   // Price Check page
@@ -12375,7 +12414,9 @@ const DT_PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 // ===================== V1.9.77 Search: filters fold away on wide screens (more room for the product photos) =====================
 function sfFold(){const bar=$('stFilters');if(!bar||!DESK.matches){const t=$('stfTog');if(t)t.remove();if(bar)bar.classList.remove('sf-fold');return}
   const open=store.get('sfOpen',false);let t=$('stfTog');
-  if(!t){t=document.createElement('div');t.id='stfTog';t.className='stf-tog';bar.before(t)}else if(t.nextElementSibling!==bar)bar.before(t);
+  const slot=TAB.matches&&$('tbMid');
+  if(!t){t=document.createElement('div');t.id='stfTog';t.className='stf-tog'}
+  if(slot){if(t.parentElement!==slot)slot.appendChild(t)}else if(t.nextElementSibling!==bar)bar.before(t);
   const n=[...bar.querySelectorAll('select[data-f]')].filter(x=>x.value).length+(bar.querySelector('input[name="stfImg"]:checked')&&bar.querySelector('input[name="stfImg"]:checked').value?1:0)+bar.querySelectorAll('.rg.on').length;
   t.innerHTML=`<button type="button" class="btn stf-tb${open?' on':''}" aria-expanded="${open}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Filters${n?` <b>${n}</b>`:''}<span class="stf-ch">${open?'▴':'▾'}</span></button>${n?'<button type="button" class="linkbtn" data-sfc>Clear filters</button>':''}`;
   bar.classList.toggle('sf-fold',!open);
