@@ -542,13 +542,50 @@ const can = (p) => S.me && (S.me.role === 'admin' || (S.me.perms || []).includes
 const isToday = () => S.D && S.D.date === S.D.today;
 const editable = () => isToday() && S.D.day.status !== 'closed';
 
+// v1.74 phase 6 — entries that fail only because the connection is down are kept on this phone (outbox) and re-sent
+// with the same client id, so the server applies each exactly once. The screen shows them as "saved on this phone".
+const OUTQ = new Set(['count', 'move', 'txns', 'moves/confirm']);
+const obGet = () => { try { return JSON.parse(localStorage.ysc_outbox || '[]'); } catch { return []; } };
+const obSet = (a) => { try { localStorage.ysc_outbox = JSON.stringify(a); } catch {} S.pend = a.length; };
+const cidNew = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+async function rawPost(path, body, cid) {
+  const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 25000);
+  try { return await fetch('/api/' + path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-cid': cid, ...(S.token ? { authorization: 'Bearer ' + S.token } : {}) }, body: JSON.stringify(body), signal: ac.signal }); }
+  finally { clearTimeout(tm); }
+}
 async function api(path, body) {
+  if (body && OUTQ.has(path)) {
+    const cid = cidNew(); let r;
+    try { r = await rawPost(path, body, cid); }
+    catch { const a = obGet(); a.push({ cid, path, body, at: Date.now(), by: S.me?.id || '' }); obSet(a); S.syncErr = true; return { ok: true, queued: true, saved: (body.rows || []).length, count: { result: 'queued' } }; }
+    const j = await r.json().catch(() => ({ error: 'Network error' }));
+    if (r.status === 401) { logout(); throw new Error(j.error || 'Please log in'); }
+    if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+    return j;
+  }
   const r = await fetch('/api/' + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(S.token ? { authorization: 'Bearer ' + S.token } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({ error: 'Network error' }));
   if (r.status === 401 && path !== 'login') { logout(); throw new Error(j.error || 'Please log in'); }
   if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
   return j;
 }
+let flushing = false;
+async function flushOutbox() {
+  if (flushing || !S.token) return; let a = obGet(); S.pend = a.length; if (!a.length) return; flushing = true; let sent = 0;
+  try {
+    while (a.length) {
+      const q = a[0]; let r;
+      try { r = await rawPost(q.path, q.body, q.cid); } catch { break; }   // still offline: keep everything, in order
+      if (r.status === 401) break;
+      if (!r.ok) { const j = await r.json().catch(() => ({})); const f = obGet(); f.shift(); a = f; (S.rejected ||= []).push({ ...q, error: j.error || 'Error ' + r.status }); toast('⚠ A saved entry was refused by the server: ' + (j.error || r.status), 6000); obSet(a); continue; }
+      a = obGet().filter((x) => x.cid !== q.cid); obSet(a); sent++;
+    }
+  } finally { flushing = false; }
+  if (sent) { toast(`✓ ${sent} saved entr${sent === 1 ? 'y' : 'ies'} sent to the server`, 3500); load(true); }
+}
+window.addEventListener('online', flushOutbox);
+setInterval(flushOutbox, 20000);
+S.pend = obGet().length;
 function toast(msg, ms = 2600) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
 const fail = (e) => toast('⚠ ' + e.message, 4000);
 const img = (key) => `/api/img/${key}?t=${encodeURIComponent(S.token)}`;
@@ -1428,6 +1465,10 @@ function countFlow(id, ctx) {
   if (!K.rows) { K.rows = [...new Set([...Object.keys(e.lines), ...(l.itemType && !Object.keys(e.lines).length ? [l.itemType] : [])])].sort((a, b) => (types.indexOf(itemOf(a)) - types.indexOf(itemOf(b))) || (LINE_JTYPES.indexOf(jtOfLine(l, a)) - LINE_JTYPES.indexOf(jtOfLine(l, b)))); if (!K.rows.length) K.rows.push(l.itemType || types[0]); }
   const rows = K.rows; const v = K.v;
   if (!K.notes) { K.notes = { ...(l.itemNotes || {}) }; K.ph = {}; K.open = {}; }
+  // v1.74 phase 6 — what has been typed survives the app being closed or the phone dying; cleared when the count is saved
+  { const dk = `ysc_cd/${S.D.date}/${id}/${S.me.id}`; K.dk = dk;
+    if (!K.restored) { K.restored = true; try { const d = JSON.parse(localStorage.getItem(dk) || 'null'); if (d && d.sess === (S.sess?.id || '')) { Object.assign(K, d.k); K.notes = { ...K.notes, ...(d.k.notes || {}) }; toast('↺ Your unsaved entries for ' + l.name + ' were restored', 3500); } } catch {} }
+    clearInterval(K.sv); K.sv = setInterval(() => { if (!document.querySelector('#ov')) { clearInterval(K.sv); return; } try { const { step, v, wt, note, notes, ph, slots, sN, sE, reason, va } = K; localStorage.setItem(dk, JSON.stringify({ at: Date.now(), sess: S.sess?.id || '', k: { step, v, wt, note, notes, ph, slots, sN, sE, reason, va } })); } catch {} }, 1500); }
   const reqPh = !!S.D.settings.reqPhotos;
   // slot mode: Total = Σ (filled slots × number of trays)
   const ins = +l.insert || 0; const sT = slotMode ? rows[0] : null;
@@ -1581,7 +1622,8 @@ function countFlow(id, ctx) {
       $('#nx').disabled = true;
       try {
         const r = await api('count', { date: S.D.date, locId: id, lines, wt: mode === 'count' ? null : K.wt, mode, note: K.note, reasons, sessionId: S.sess?.id || '', itemNotes: K.notes, photos: K.ph, verifyAll: !!K.va, slots: slotMode ? K.slots.filter((r) => +r.n > 0).map((r) => ({ f: +r.f, n: +r.n, per: ins })) : null });
-        toast(r.count.result === 'ok' ? `✓ ${l.name} verified` : `⚠ ${l.name}: discrepancy sent for approval`, 2200);
+        try { localStorage.removeItem(K.dk); clearInterval(K.sv); } catch {}
+        toast(r.queued ? `📴 ${l.name} saved on this phone — will send when online` : r.count.result === 'ok' ? `✓ ${l.name} verified` : `⚠ ${l.name}: discrepancy sent for approval`, 2200);
         await load(true);
         if (ctx.sess && S.sess) openNext(id);
         else if (ctx.list) { const nx = nextInList(id); if (nx) locSheet(nx, { list: true }); else { resultView(id, { list: true }); toast('✓ All locations in this list are checked', 3000); } }
@@ -1866,7 +1908,7 @@ async function finishSection(sec) {
 // v1.74 one Close-the-Day action; readiness is calculated on the server
 async function closeDayFlow() {
   let R; try { R = await api('day/readiness'); } catch (e) { return fail(e); }
-  const T = S.sum.total; const synced = !S.syncErr && navigator.onLine; const isAdmin = S.me.role === 'admin';
+  const T = S.sum.total; const synced = !S.syncErr && navigator.onLine && !obGet().length; const isAdmin = S.me.role === 'admin';
   const fix = { morning: 'stock', evening: 'stock', movements: 'eod', diffs: 'mgmt', sessions: 'mgmt', cash: 'cash', erpphoto: 'cash', erp: 'erp' };
   modal('Close the day · ' + dt(S.D.date), "Closing stock and physical cash carry forward", `
     <div class="card list" style="padding:0">${R.items.map((i) => `<div class="li"><span class="tk ${i.ok ? 'ok' : 'cur'}" style="color:${i.ok ? 'var(--ok)' : 'var(--bad)'}">${i.ok ? '✓' : '✕'}</span><div class="grow"><b>${esc(i.label)}</b><div class="mut sm">${esc(i.detail)}</div></div>${i.ok ? '' : `<button class="btn sm ghost" data-fix="${fix[i.key] || 'stock'}">Fix ›</button>`}</div>`).join('')}
@@ -2643,14 +2685,14 @@ function todayBlock() {
     can('close') ? task(closed, eDone && !closed, '🔒', 'Close the day', closed ? 'closed' : 'when all counts are done', 'close') : '',
   ].join('');
   const mine = Object.entries(S.sum.last || {}).filter(([id, c]) => c && c.recountAllowed && !c.recountUsed && (c.by === S.me.id || can('count')) && S.locById[id]).map(([id]) => id);
-  const syncing = S.syncErr || !navigator.onLine; const ago = S.syncOk ? Math.max(0, Math.round((Date.now() - S.syncOk) / 1000)) : null;
+  const syncing = S.syncErr || !navigator.onLine || obGet().length > 0; const pend = obGet().length; const ago = S.syncOk ? Math.max(0, Math.round((Date.now() - S.syncOk) / 1000)) : null;
   return `<div class="today">
     ${closed ? '<div class="done-b">✓ The day is closed</div>' : nx ? `<div class="nsxw">${nx}</div>` : '<div class="card mut">Nothing pending for you right now.</div>'}
     ${mine.length ? `<div class="banner" style="margin:10px 0"><b>↺ ${mine.length} recount request${mine.length > 1 ? 's' : ''}</b>${mine.slice(0, 6).map((id) => `<button class="lnk" style="display:block;margin-top:4px" data-rc="${esc(id)}">${esc(S.locById[id].name)} ›</button>`).join('')}</div>` : ''}
     ${quickActions()}
     <div class="card list" style="padding:0;margin-top:10px">${tasks}</div>
     ${can('accept') || can('close') ? '<button class="btn sec" style="width:100%;margin-top:8px" data-go="mgmt">📋 Manage today\'s exceptions ›</button>' : ''}
-    <div class="sm ${syncing ? '' : 'mut'}" style="margin:8px 2px;color:${syncing ? 'var(--bad)' : ''}">${syncing ? '⚠ Not synced — check the connection. Entries are saved only after the server confirms.' : `● Synced${ago != null ? ` · ${ago < 60 ? 'just now' : Math.round(ago / 60) + ' min ago'}` : ''}`}</div></div>`;
+    <div class="sm ${syncing ? '' : 'mut'}" style="margin:8px 2px;color:${syncing ? 'var(--bad)' : ''}">${pend ? `📴 ${pend} entr${pend === 1 ? 'y is' : 'ies are'} saved on this phone only — not yet confirmed by the server. They send automatically when the connection returns.` : syncing ? '⚠ Not synced — check the connection. Entries are saved only after the server confirms.' : `● Synced${ago != null ? ` · ${ago < 60 ? 'just now' : Math.round(ago / 60) + ' min ago'}` : ''}`}</div></div>`;
 }
 function vHub() {
   const T = S.sum.total; const h = new Date().getHours();

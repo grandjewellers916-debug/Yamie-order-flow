@@ -281,9 +281,11 @@ export default async (req: Request) => {
     const path = new URL(req.url).pathname.replace(/^\/api\//, '');
     if (DEDUPE.has(path)) {
       const raw = await req.text(); const s = store();
-      const key = `idem/${sha((req.headers.get('authorization') || '') + '|' + path + '|' + raw)}`;
+      // v1.74 phase 6: a phone that lost the connection re-sends the same client id (x-cid) — it is applied once, whenever it arrives
+      const cid = (req.headers.get('x-cid') || '').replace(/[^\w-]/g, '').slice(0, 64);
+      const key = cid ? `idem/c-${sha(cid)}` : `idem/${sha((req.headers.get('authorization') || '') + '|' + path + '|' + raw)}`;
       const hit: any = await s.get(key, { type: 'json' }).catch(() => null);
-      if (hit && now() - hit.at < 6000) return new Response(hit.text, { status: hit.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-duplicate': '1' } });
+      if (hit && (cid || now() - hit.at < 6000)) return new Response(hit.text, { status: hit.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-duplicate': '1' } });
       const res = await handle(new Request(req.url, { method: 'POST', headers: req.headers, body: raw }));
       if (res.status === 200) { const text = await res.clone().text(); await s.setJSON(key, { at: now(), status: 200, text }).catch(() => {}); }
       return res;
