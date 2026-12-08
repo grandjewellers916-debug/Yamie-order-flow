@@ -453,6 +453,7 @@ const handle = async (req: Request) => {
       const { day, mvs, counts } = await loadDay(s, today);
       const exp = computeExpected(day.opening, mvs)[loc.id] || { lines: {}, wt: 0 };
       const prev = latestCounts(counts)[loc.id];
+      if (prev && prev.recountAllowed?.spot && prev.by === me.id) return err('A random check needs a different person to recount this — ask a colleague.', 409);
       if (prev && !can('accept') && ccOf(settings).recountAdmin) {
         const pst = locStatus(exp, prev, mvs, loc.id, settings);
         if (pst.state !== 'stale' && !prev.recountAllowed) return err(`Already verified by ${users.find((u) => u.id === prev.by)?.name || prev.by}. Changes need a manager correction.`, 409);
@@ -478,6 +479,19 @@ const handle = async (req: Request) => {
       }
       const st = locStatus(exp, rec, [], loc.id, settings);
       rec.result = st.state; rec.diff = st.diff; rec.wtDiff = st.wtDiff;
+      // v1.74 phase 7 — random recount checks: a verified count may be picked for an independent blind recount by a different person
+      const wasSpot = !!(prev && prev.recountAllowed && prev.recountAllowed.spot);
+      if (wasSpot) {
+        rec.spotOf = prev.id; rec.spotBy = prev.by;
+        const sameLines = JSON.stringify(Object.entries(prev.lines || {}).sort()) === JSON.stringify(Object.entries(rec.lines || {}).sort());
+        const sameWt = prev.wt == null || rec.wt == null || Math.abs((+prev.wt) - (+rec.wt)) <= (+settings.wtTol || 0);
+        rec.spotMatch = (prev.lines == null || rec.lines == null || sameLines) && sameWt;
+        await addAlert(s, rec.spotMatch ? { type: 'info', title: `Random check passed · ${loc.name}`, body: `${me.name}'s blind recount matches ${users.find((u) => u.id === prev.by)?.name || 'the first count'}.`, locId: loc.id, sec: loc.sec, by: me.id }
+          : { type: 'variance', title: `Random check MISMATCH · ${loc.name}`, body: `Two people counted ${loc.name} differently (first: ${users.find((u) => u.id === prev.by)?.name || prev.by}, recount: ${me.name}). Manager to review.`, locId: loc.id, sec: loc.sec, by: me.id });
+        await audit(s, me, 'spot-check', { locId: loc.id, match: rec.spotMatch });
+      } else if (rec.result === 'ok' && +settings.spotPct > 0 && !can('accept') && Math.random() * 100 < +settings.spotPct) {
+        rec.recountAllowed = { by: 'spot', at: now(), spot: true };
+      }
       await s.setJSON(`ct/${today}/${loc.id}/${rec.id}`, rec);
       try { await s.delete(`cl/${today}/${loc.id}`); } catch {}
       if (st.state === 'var') {
@@ -1001,6 +1015,7 @@ const handle = async (req: Request) => {
       if (typeof b.boxFullForce === 'string' && (b.boxFullForce === '' || /^\d{4}-\d{2}-\d{2}$/.test(b.boxFullForce))) next.boxFullForce = b.boxFullForce;
       if (b.wtTol != null) next.wtTol = Math.max(0, r3(b.wtTol));
       if (b.blind != null) next.blind = !!b.blind;
+      if (b.spotPct != null) next.spotPct = Math.max(0, Math.min(100, Math.round(+b.spotPct || 0)));   // v1.74 random recount checks (% of verified counts)
       if (b.reqPhotos != null) next.reqPhotos = !!b.reqPhotos;
       if (Array.isArray(b.labelCodes)) next.labelCodes = b.labelCodes.slice(0, 60).map((x: any) => ({ item: String(x.item || '').trim().slice(0, 40), code: String(x.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) })).filter((x: any) => x.item && x.code);
       // v1.32 holidays, report recipients, daily report

@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS = {
   cashVerifyPin: true,  // v1.74 verifier re-enters their PIN
   wtTol: 0.010,        // grams allowed either way on box weight checks
   blind: false,
+  spotPct: 0,
   reqPhotos: false,    // require one photo per piece for each item before submit
   waNumber: '',        // admin WhatsApp number for reports
   erpBasis: 'lbl',
