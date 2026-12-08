@@ -476,6 +476,15 @@ export default async (req: Request) => {
       await s.setJSON(`ss/${today}/${rec.id}`, rec);
       return J({ session: rec });
     }
+    // v1.69 admin / manager unlock: close an active count session someone else left open and/or free phone claims, so counting can continue
+    if (path === 'session/unlock' && method === 'POST') {
+      need('accept');
+      const all = await listJSON(s, `ss/${today}/`); let n = 0; const who = new Set<string>();
+      for (const x of all.filter((x: any) => x.status === 'active' && (!body.id || x.id === String(body.id)))) { x.status = 'abandoned'; x.endedAt = now(); x.unlockedBy = me.id; (x.staff || [x.by]).forEach((u: string) => who.add(u)); await s.setJSON(`ss/${today}/${x.id}`, x); n++; }
+      let c = 0;
+      for (const cl of await listJSON(s, `cl/${today}/`)) { if (body.id && !who.has(cl.by)) continue; try { await s.delete(`cl/${today}/${cl.locId}`); c++; } catch {} }
+      return J({ ok: true, sessions: n, claims: c });
+    }
     if (path === 'session/finish' && method === 'POST') {
       need('count');
       const key = `ss/${today}/${String(body.id).replace(/[^a-z0-9-]/gi, '')}`;
