@@ -314,6 +314,7 @@ td.pos{color:var(--ok);font-weight:600}td.neg{color:var(--bad);font-weight:600}
 .step.sm2 button{width:34px}.step.sm2 input{width:44px}
 .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
 .fs{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:10px;font-size:13px;cursor:default}
+.today .tkr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:14px;background:none;border:0;border-bottom:1px solid var(--bd,#E9DDD3);min-height:48px;cursor:pointer;color:inherit}.today .tkr:last-child{border-bottom:0}.tk{width:22px;text-align:center;color:var(--mut,#795B4D)}.tk.ok{color:var(--ok)}.tk.cur{color:var(--m)}
 .nsxw{margin:10px 0}.nsx{width:100%;font-size:17px;padding:14px}
 .fs[data-flow]{cursor:pointer}.fs i{font-style:normal;font-size:20px;width:36px;height:36px;border-radius:10px;background:var(--cr);display:grid;place-items:center;flex:none}
 .fs b{display:block;font-size:14px}.fs span{color:var(--mut)}
@@ -491,7 +492,7 @@ const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 
   apply();
 })();
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.68';
+const VERSION = '1.74-dev';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -597,6 +598,7 @@ async function load(quiet) {
   try {
     lastLoadAt = Date.now();
     const j = await api('state' + (S.date ? '?date=' + S.date : ''));
+    S.syncOk = Date.now(); S.syncErr = false;   // v1.74 confirmed by the server
     const sig = JSON.stringify(j);
     if (quiet && sig === lastSig) return;   // nothing changed: leave the page as it is
     lastSig = sig;
@@ -620,7 +622,7 @@ async function load(quiet) {
     if (!quiet) render();
     else if (S.modal || typingNow()) { renderTop(); pendingRender = !S.modal || pendingRender; }
     else keepScroll(render);
-  } catch (e) { if (S.token) fail(e); }
+  } catch (e) { S.syncErr = true; if (S.token) fail(e); }
 }
 function notify(n) {
   if (notiOn() && 'Notification' in window && Notification.permission === 'granted') {
@@ -721,12 +723,12 @@ const diffTxt = (d, loc) => Object.entries(d || {}).map(([t, n]) => `${kT(t, loc
 
 // ---------------- shell ----------------
 // v1.17 Yamie Core: phone bottom bar = Home · Cash · Counter · Trays · Box; the computer sidebar also has Stock, Consolidated and More
-const NAV = [['home', 'Home', 'home'], ['stock', 'Stock', 'stock', 1], ['cash', 'Cash', 'cash'], ['counter', 'Counter', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Box', 'box'], ['total', 'Consolidated', 'total', 1], ['reports', 'Reports', 'rep', 1], ['sx', 'Bullion & Grand', 'gold', 1], ['coins', 'Gold coins', 'coin', 1], ['docs', 'Documents', 'doc', 1], ['more', 'Settings', 'gear', 1]];
+const NAV = [['home', 'Today', 'home'], ['stock', 'Stock', 'stock'], ['cash', 'Cash', 'cash'], ['counter', 'Counter', 'counter', 1], ['tray', 'Trays', 'tray', 1], ['box', 'Box', 'box', 1], ['total', 'Consolidated', 'total', 1], ['reports', 'Reports', 'rep', 1], ['sx', 'Bullion & Grand', 'gold', 1], ['coins', 'Gold coins', 'coin', 1], ['docs', 'Documents', 'doc', 1], ['more', 'More', 'gear']];
 const MORE_VIEWS = ['more', 'alerts', 'log', 'admin', 'history', 'eod'];
 function render() {
   if (!S.me) return showLogin();
   document.title = `Yamie Core · ${S.D.date}`;
-  const navOn = (k) => S.view === k || (k === 'more' && MORE_VIEWS.includes(S.view)) || (k === 'box' && S.view === 'boxwt') || (k === 'home' && innerWidth < 900 && (S.view === 'stock' || S.view === 'total' || S.view === 'docs' || S.view === 'coins' || MORE_VIEWS.includes(S.view)));
+  const navOn = (k) => S.view === k || (k === 'more' && (MORE_VIEWS.includes(S.view) || (innerWidth < 900 && ['docs', 'coins', 'sx', 'reports'].includes(S.view)))) || (k === 'box' && S.view === 'boxwt') || (k === 'stock' && ['counter', 'tray', 'box', 'boxwt', 'total'].includes(S.view));
   $('#app').innerHTML = `<header class="top" id="top"></header><main id="main"></main><nav class="nav">${NAV.map(([k, l, i, dk]) => `<button data-nav="${k}" class="${dk ? 'dk' : ''} ${navOn(k) ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('')}<div class="navver">${esc(verText())}</div></nav>`;
   $('#app').querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => go(b.dataset.nav));
   renderTop();
@@ -760,11 +762,9 @@ function bindBanner() {
 }
 
 // ---------------- day flow: morning count → entries → evening count → close ----------------
-function dayFlow() {
+// v1.74 the next permitted task for this employee (shared by Stock and Today)
+function nextTaskBtn() {
   const R = S.rounds; const ev = S.round === 'evening'; const closed = S.D.day.status === 'closed';
-  const st = (done, cur) => done ? 'done' : cur ? 'cur' : '';
-  const mDone = R.morning.off || R.morning.done >= R.morning.locs, eDone = ev && (R.evening.off || R.evening.done >= R.evening.locs);
-  // v1.72 one "next step" button for the whole day
   const cnt = (k) => { const cats = S.cc ? periodCats(S.cc, k).filter((c) => R[k].cats?.[c] && R[k].cats[c].done < R[k].cats[c].locs) : []; return cats; };
   let nx = '';
   if (!closed && editable()) {
@@ -774,6 +774,13 @@ function dayFlow() {
     else if (ec.length && can('count')) nx = `<button class="btn nsx" data-nsc="${ec.join(',')}">🌙 ${R.evening.done ? 'Continue' : 'Start'} evening count ›</button>`;
     else if (ev && !ec.length && can('close')) nx = `<button class="btn nsx" data-flow="close">🔒 Next: close the day ›</button>`;
   }
+  return nx;
+}
+function dayFlow() {
+  const R = S.rounds; const ev = S.round === 'evening'; const closed = S.D.day.status === 'closed';
+  const st = (done, cur) => done ? 'done' : cur ? 'cur' : '';
+  const mDone = R.morning.off || R.morning.done >= R.morning.locs, eDone = ev && (R.evening.off || R.evening.done >= R.evening.locs);
+  const nx = nextTaskBtn();
   return `${nx ? `<div class="nsxw">${nx}</div>` : ''}<div class="flow">
     ${R.morning.off ? '' : `<div class="fs ${st(mDone, !ev)}"><i>☀</i><div><b>Morning count</b><span>${R.morning.done}/${R.morning.locs} verified</span></div></div>`}
     <div class="fs ${st(ev, mDone && !ev)}" data-flow="eod"><i>🧾</i><div><b>End-of-day entries</b><span>${S.eodCount} entr${S.eodCount === 1 ? 'y' : 'ies'}${ev ? ' · done' : ''}</span></div></div>
@@ -1452,7 +1459,8 @@ function countFlow(id, ctx) {
     ${steps.length === 1 ? '' : `<div class="steps">${steps.map(([k, t], i) => `<button data-step="${k}" class="${k === K.step ? 'on' : ''} ${i < sIdx ? 'past' : ''}" ${k === 'submit' || i > sIdx ? 'disabled' : ''}><i>${i < sIdx ? '✓' : i + 1}</i>${t}</button>`).join('')}</div>`}
     ${body}
     <div class="foot">${footL}<span class="who hs2">${svg('user', 18)} <span><span class="mut sm">Counted by</span><br><b>${esc(S.me.name)}</b></span></span><button class="btn sec" id="rst">↺ Reset</button>${S.sess && ctx.sess ? '<button class="btn sec hs2" id="vsum">☰ View summary</button>' : ''}<button class="btn" id="nx">${nextLbl} ›</button></div>`;
-  const rerender = () => { const sc = $('#ov .md')?.scrollTop || 0; countFlow(id, ctx); const m = $('#ov .md'); if (m) m.scrollTop = sc; };
+  const rerender = () => { if (ctx.hold) { ctx.pend = true; return; }   // v1.74 a tap on the main button is in progress: don't replace it under the finger
+    const sc = $('#ov .md')?.scrollTop || 0; countFlow(id, ctx); const m = $('#ov .md'); if (m) m.scrollTop = sc; };
   modal(head(l, `<button class="who hs" id="who" title="Change counter">${svg('user', 18)}<span><span class="mut sm">Counted by</span><br><b>${esc(S.me.name)}</b></span> ✎</button>`), '', html, (ov) => {
     bindPhotos(ov, l, rerender);
     $('#who').onclick = () => { if (confirm('Switch staff? Your verified trays are saved. The next person logs in with their name.')) { closeModal(); logout(); } };
@@ -1496,7 +1504,9 @@ function countFlow(id, ctx) {
       rerender();
     });
     $('#rst').onclick = () => { if (!confirm('Clear this tray\'s entries?')) return; ctx.k = null; countFlow(id, ctx); };
+    $('#nx').onpointerdown = () => { ctx.hold = true; setTimeout(() => { ctx.hold = false; }, 700); };
     $('#nx').onclick = async () => {
+      if (ctx.pend) { ctx.pend = false; ctx.hold = false; rerender(); return setTimeout(() => $('#nx')?.click(), 0); }   // apply the typed value first, then continue
       if (K.step === 'slots') {
         if (!slotTrays) return toast('Enter the number of trays');
         if (!blind && slotTot !== (e.lines[sT] || 0) && !K.reason) return toast('Choose a reason for the difference');
@@ -2561,10 +2571,32 @@ function hubNotes() {
     out.push(`<button class="card holcard due" id="rpDue">📤 <b>Send today's report</b> — ${esc((RP_TYPES.find((x) => x[0] === D.type) || RP_TYPES[1])[1])} to ${(st.rpRecipients || []).map((r) => esc(r.name)).join(', ') || 'WhatsApp / e-mail'} ›</button>`);
   return out.join('');
 }
+// v1.74 Today dashboard: next task, today's tasks, my recount requests, sync status
+function todayBlock() {
+  const R = S.rounds; const ev = S.round === 'evening'; const closed = S.D.day.status === 'closed';
+  const nx = nextTaskBtn();
+  const mark = (done, cur) => done ? '<span class="tk ok">✓</span>' : cur ? '<span class="tk cur">●</span>' : '<span class="tk">○</span>';
+  const task = (done, cur, ic, name, sub, go) => `<button class="tkr" ${go ? `data-flow="${go}"` : ''}>${mark(done, cur)}<span class="grow"><b>${ic} ${name}</b><span class="mut sm"> · ${sub}</span></span><span class="mut">›</span></button>`;
+  const mDone = R.morning.off || R.morning.done >= R.morning.locs; const eDone = ev && (R.evening.off || R.evening.done >= R.evening.locs);
+  const tasks = [
+    R.morning.off ? '' : task(mDone, !ev && !mDone, '☀', 'Morning count', `${R.morning.done}/${R.morning.locs} verified`, ''),
+    can('move') ? task(ev, !ev && mDone, '🧾', 'End-of-day entries', `${S.eodCount} entr${S.eodCount === 1 ? 'y' : 'ies'}`, 'eod') : '',
+    R.evening.off ? '' : task(eDone, ev && !eDone, '🌙', 'Evening count', ev ? `${R.evening.done}/${R.evening.locs} verified` : 'after end-of-day entries', ''),
+    can('close') ? task(closed, eDone && !closed, '🔒', 'Close the day', closed ? 'closed' : 'when all counts are done', 'close') : '',
+  ].join('');
+  const mine = Object.entries(S.sum.last || {}).filter(([id, c]) => c && c.recountAllowed && !c.recountUsed && (c.by === S.me.id || can('count')) && S.locById[id]).map(([id]) => id);
+  const syncing = S.syncErr || !navigator.onLine; const ago = S.syncOk ? Math.max(0, Math.round((Date.now() - S.syncOk) / 1000)) : null;
+  return `<div class="today">
+    ${closed ? '<div class="done-b">✓ The day is closed</div>' : nx ? `<div class="nsxw">${nx}</div>` : '<div class="card mut">Nothing pending for you right now.</div>'}
+    ${mine.length ? `<div class="banner" style="margin:10px 0"><b>↺ ${mine.length} recount request${mine.length > 1 ? 's' : ''}</b>${mine.slice(0, 6).map((id) => `<button class="lnk" style="display:block;margin-top:4px" data-rc="${esc(id)}">${esc(S.locById[id].name)} ›</button>`).join('')}</div>` : ''}
+    <div class="card list" style="padding:0;margin-top:10px">${tasks}</div>
+    <div class="sm ${syncing ? '' : 'mut'}" style="margin:8px 2px;color:${syncing ? 'var(--bad)' : ''}">${syncing ? '⚠ Not synced — check the connection. Entries are saved only after the server confirms.' : `● Synced${ago != null ? ` · ${ago < 60 ? 'just now' : Math.round(ago / 60) + ' min ago'}` : ''}`}</div></div>`;
+}
 function vHub() {
   const T = S.sum.total; const h = new Date().getHours();
   const varN = T.var + T.stale;
   $('#main').innerHTML = `<div class="hero"><div class="hi">Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, ${esc(S.me.name)}</div><div class="sub">${dt(S.D.date)} · Yamie Core</div></div>
+  ${todayBlock()}
   <div class="mods">
     <button class="mod" data-go="stock"><div class="ic">${svg('stock', 24)}</div><div class="num">01</div><h2>Stock</h2><div class="mut sm">Counter · Trays · Boxes · ERP match</div>
       <div class="stats"><div><b>${fmt(T.expected)}</b><span>pcs expected</span></div><div><b>${T.locs - T.pending}/${T.locs}</b><span>checked</span></div><div><b style="color:${varN ? 'var(--bad)' : 'var(--ok)'}">${varN}</b><span>variance</span></div></div>
@@ -2581,6 +2613,9 @@ function vHub() {
     ${[['eod', 'total', 'End-of-day entries', can('move')], ['total', 'total', 'Consolidated', can('reports')], ['reports', 'rep', 'Reports · Excel / PDF', can('reports')], ['sx', 'gold', 'Bullion & Grand-Yamie boxes', can('special') || can('grandBul')], ['coins', 'coin', 'Gold coin prices', can('coins') || can('coinSet')], ['docs', 'doc', 'Documents', can('docs') || can('docsEdit')], ['alerts', 'bell', 'Alerts', can('alerts')], ['more', 'gear', 'Settings', true]].filter((x) => x[3]).map(([k, i, t]) => `<button data-go="${k}">${svg(i)}<span>${t}</span></button>`).join('')}
   </div>`;
   $('#main').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
+  $('#main').querySelectorAll('[data-nsc]').forEach((b) => b.onclick = () => startCats(b.dataset.nsc.split(',')));
+  $('#main').querySelectorAll('[data-flow]').forEach((b) => b.onclick = () => { const f = b.dataset.flow; if (f === 'eod') go('eod'); else if (f === 'eve') editable() && startEvening(); else if (f === 'close') can('close') && editable() && closeDayFlow(); });
+  $('#main').querySelectorAll('[data-rc]').forEach((b) => b.onclick = () => locSheet(b.dataset.rc, { recount: true }));
   $('#hubRv') && ($('#hubRv').onclick = () => reviewAsk());
   $('#hubGde') && ($('#hubGde').onclick = () => { S.sxBox = 'gbul'; go('sx'); if (!(S.me.role === 'admin' || can('grandBul'))) return; const t = setInterval(() => { if ($('#deBtn')) { clearInterval(t); $('#deBtn').click(); } }, 150); setTimeout(() => clearInterval(t), 6000); });
   $('#hubLoc') && ($('#hubLoc').onclick = () => pickShareLoc(S.D.shopLocs));
