@@ -12,6 +12,7 @@
 // business rules (20% verified advance before confirming, QC + final price before ready,
 // invoice + payment + handover before closing). Order numbers are issued here, once.
 import { getStore } from '@netlify/blobs';
+import { NS_PUR, nsLine, nsBill, nsIssue, nsRtgs, nsBullion, nsDelta } from '../lib/newstock.mjs';
 import crypto from 'node:crypto';
 import { backupOp } from '../lib/backup.mts';
 import { teamStore, backupStore } from '../lib/team.mts';
@@ -20,11 +21,11 @@ export const config = { path: '/api/o/*' };
 
 /** Lowest APK that can run the current web page; raise it only when the Android (Kotlin) part changes. */
 const APK_MIN = '';   // the Orders & Repairs APK loads the live site, so it never needs a new APK for web changes
-const SERVER_VERSION = '3.1';
+const SERVER_VERSION = '3.2';
 const PERM_KEYS = ['enquiry', 'estimate', 'approve', 'advance', 'verify', 'discount', 'confirm', 'noadvance', 'vendor', 'production', 'receive', 'qc',
-  'finalprice', 'approvefinal', 'ready', 'close', 'cancel', 'rates', 'vendors', 'vendorcontact', 'review', 'viewcost', 'reports', 'delete', 'settings', 'grand', 'grandCreate', 'grandSend', 'grandRecv', 'grandQc', 'grandLabel', 'grandMark', 'grandPack', 'grandDispatch', 'grandAcct', 'grandcfg'];
+  'finalprice', 'approvefinal', 'ready', 'close', 'cancel', 'rates', 'vendors', 'vendorcontact', 'review', 'viewcost', 'reports', 'delete', 'settings', 'grand', 'grandCreate', 'grandSend', 'grandRecv', 'grandQc', 'grandLabel', 'grandMark', 'grandPack', 'grandDispatch', 'grandAcct', 'grandcfg', 'newStock', 'newStockAll', 'nsAcct'];
 const DEF_ROLE_PERMS: Record<string, string[]> = {
-  manager: PERM_KEYS.filter((k) => k !== 'settings' && !k.startsWith('grand')),
+  manager: PERM_KEYS.filter((k) => k !== 'settings' && !k.startsWith('grand') && k !== 'newStockAll' && k !== 'nsAcct'),
   staff: ['enquiry', 'estimate', 'approve', 'advance', 'confirm', 'production', 'receive', 'finalprice', 'ready', 'close'],
 };
 const DEF_SETTINGS: any = {
@@ -657,6 +658,23 @@ async function pcOrders(s: any, by: string) {
 }
 
 // ---------- handler ----------
+// ---------- New stock accounts: one ledger per party (brand + name) ----------
+const nsKey = (brand: string, name: string) => (brand === 'grand' ? 'g-' : 'y-') + String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+async function nsRebal(s: any, k: string) {
+  const led = ((await s.get(`np/led/${k}`, { type: 'json' })) as any[]) || [], parties = ((await s.get('np/parties', { type: 'json' })) as any[]) || [], p = parties.find((x: any) => x.k === k);
+  if (p) { p.bal = Math.round(led.reduce((a: number, e: any) => a + nsDelta(e), 0) * 1000) / 1000; p.n = led.length; p.last = led.length ? led[led.length - 1].date : ''; await s.setJSON('np/parties', parties); }
+}
+async function nsLedPut(s: any, brand: string, name: string, kind: string, e: any) {
+  const k = nsKey(brand, name), parties = ((await s.get('np/parties', { type: 'json' })) as any[]) || [];
+  if (!parties.some((x: any) => x.k === k)) { parties.push({ k, brand, name, kind, calc: kind === 'smith' ? 91.8 : 0, bal: 0, n: 0 }); await s.setJSON('np/parties', parties); }
+  if (e) { const led = ((await s.get(`np/led/${k}`, { type: 'json' })) as any[]) || []; const next = [...led.filter((x: any) => x.id !== e.id), e].sort((a: any, b: any) => a.date.localeCompare(b.date) || a.at - b.at); await s.setJSON(`np/led/${k}`, next); }
+  await nsRebal(s, k);
+}
+async function nsLedDrop(s: any, k: string, id: string) {
+  const led = ((await s.get(`np/led/${k}`, { type: 'json' })) as any[]) || [];
+  if (led.some((x: any) => x.id === id)) { await s.setJSON(`np/led/${k}`, led.filter((x: any) => x.id !== id)); await nsRebal(s, k); }
+}
+
 export default async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   const s = store();
@@ -794,6 +812,87 @@ export default async (req: Request) => {
     }
 
     // ----- Grand module: vendor orders for Grand Jewellers -----
+    // ----- New stock: purchase bills for Yamie & Grand (supplier touch % or handmade smith) -----
+    if (path === 'np' && method === 'GET') {
+      if (!can('newStock') && !can('newStockAll')) need('newStock');
+      const mon = /^\d{4}-\d{2}$/.test(String(url.searchParams.get('m') || '')) ? String(url.searchParams.get('m')) : istDate(now()).slice(0, 7);
+      let list = ((await s.get(`np/${mon}`, { type: 'json' })) as any[]) || [];
+      if (!can('newStockAll') && me.role !== 'admin') list = list.filter((b: any) => b.byId === me.id);
+      const sup = ((await s.get('np/suppliers', { type: 'json' })) as any[]) || [];
+      return J({ m: mon, bills: list, suppliers: sup });
+    }
+    if (path === 'np/save' && method === 'POST') {
+      if (!can('newStock') && !can('newStockAll')) need('newStock');
+      const B = body.bill || {}, txt = (v: any, n: number) => String(v == null ? '' : v).trim().slice(0, n), nm = (v: any, lo: number, hi: number) => { const x = Number(v); return Number.isFinite(x) ? Math.max(lo, Math.min(hi, x)) : 0; };
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(B.date)) ? String(B.date) : istDate(now());
+      const lines = (Array.isArray(B.lines) ? B.lines : []).slice(0, 200).map((l: any) => ({ item: txt(l.item, 60), purity: NS_PUR[l.purity as keyof typeof NS_PUR] ? l.purity : '22K', pcs: Math.round(nm(l.pcs, 0, 1e5)), gross: nm(l.gross, 0, 1e6), tagPc: nm(l.tagPc, 0, 100), stoneWt: nm(l.stoneWt, 0, 1e6), mk: nm(l.mk, 0, 200), stoneChg: nm(l.stoneChg, 0, 1e8), hm: l.hm === '' || l.hm == null ? '' : nm(l.hm, 0, 1e7), note: txt(l.note, 120) })).filter((l: any) => l.item && l.gross > 0);
+      if (!lines.length) return err('Add at least one item with its gross weight');
+      const bill: any = { date, brand: B.brand === 'grand' ? 'grand' : 'yamie', kind: B.kind === 'smith' ? 'smith' : 'supplier', supplier: txt(B.supplier, 80), billNo: txt(B.billNo, 40), rate: nm(B.rate, 0, 1e6), hmRate: nm(B.hmRate, 0, 1e4), polish: nm(B.polish, 0, 1e7), delivery: nm(B.delivery, 0, 1e7), note: txt(B.note, 300), lines };
+      if (!bill.supplier) return err(bill.kind === 'smith' ? 'Enter the smith name' : 'Enter the supplier');
+      if (bill.kind === 'smith' && lines.some((l: any) => l.mk > 0) && !bill.rate) return err('Enter the gold rate for the smith making charge');
+      for (const l of lines) { const x = nsLine(l, bill); if (x.net <= 0) return err(`${l.item}: tag and stone weight are more than the gross weight`); }
+      bill.tot = nsBill(bill).t;
+      const id = String(B.id || ''), oldMon = /^\d{4}-\d{2}$/.test(String(B.m || '')) ? String(B.m) : '';
+      let prev: any = null;
+      if (id && oldMon) { const ol = ((await s.get(`np/${oldMon}`, { type: 'json' })) as any[]) || []; prev = ol.find((b: any) => b.id === id);
+        if (!prev) return err('Bill not found', 404);
+        if (prev.byId !== me.id && !can('newStockAll') && me.role !== 'admin') return err('You can only edit your own bills', 403);
+        await s.setJSON(`np/${oldMon}`, ol.filter((b: any) => b.id !== id)); }
+      const rec = { ...bill, id: id || 'np' + now().toString(36) + rid().slice(0, 4), at: prev ? prev.at : now(), by: prev ? prev.by : me.name, byId: prev ? prev.byId : me.id, ...(prev ? { edAt: now(), edBy: me.name } : {}) };
+      const mon = date.slice(0, 7), list = ((await s.get(`np/${mon}`, { type: 'json' })) as any[]) || [];
+      const next = [rec, ...list.filter((b: any) => b.id !== rec.id)].sort((a: any, b: any) => b.date.localeCompare(a.date) || b.at - a.at); await s.setJSON(`np/${mon}`, next);
+      // the bill goes into the party's account (supplier: fine payable; smith: received weight at their calculation point)
+      if (prev) await nsLedDrop(s, nsKey(prev.brand, prev.supplier), rec.id);
+      await nsLedPut(s, rec.brand, rec.supplier, rec.kind, { id: rec.id, type: 'bill', date: rec.date, wt: rec.tot.fine, billNo: rec.billNo, m: mon, cash: rec.tot.cash, pcs: rec.tot.pcs, net: rec.tot.net, at: now(), by: me.name });
+      const sup = ((await s.get('np/suppliers', { type: 'json' })) as any[]) || [];
+      const key = bill.supplier.toLowerCase(); await s.setJSON('np/suppliers', [{ name: bill.supplier, kind: bill.kind }, ...sup.filter((x: any) => x.name.toLowerCase() !== key)].slice(0, 300));
+      return J({ ok: true, bill: rec, m: mon });
+    }
+    if (path === 'np/del' && method === 'POST') {
+      if (me.role !== 'admin' && !can('newStockAll')) return err('Only an admin can delete a bill', 403);
+      const mon = String(body.m || ''), id = String(body.id || ''); if (!/^\d{4}-\d{2}$/.test(mon)) return err('Bad month');
+      const list = ((await s.get(`np/${mon}`, { type: 'json' })) as any[]) || [], b = list.find((x: any) => x.id === id); if (!b) return err('Not found', 404);
+      await s.setJSON(`np/${mon}`, list.filter((x: any) => x.id !== id));
+      await nsLedDrop(s, nsKey(b.brand, b.supplier), id);
+      return J({ ok: true });
+    }
+    // ----- smith & supplier accounts: gold issued, settlements (RTGS / bullion), running balance -----
+    if (path === 'np/acct' && method === 'GET') {
+      if (!can('nsAcct')) need('nsAcct');
+      const parties = ((await s.get('np/parties', { type: 'json' })) as any[]) || [], k = String(url.searchParams.get('k') || '');
+      if (!k) return J({ parties });
+      const p = parties.find((x: any) => x.k === k); if (!p) return err('Account not found', 404);
+      return J({ party: p, led: ((await s.get(`np/led/${k}`, { type: 'json' })) as any[]) || [] });
+    }
+    if (path === 'np/acct' && method === 'POST') {
+      need('nsAcct');
+      const E = body.entry || {}, txt = (v: any, n: number) => String(v == null ? '' : v).trim().slice(0, n), nm = (v: any, lo: number, hi: number) => { const x = Number(v); return Number.isFinite(x) ? Math.max(lo, Math.min(hi, x)) : 0; };
+      const parties = ((await s.get('np/parties', { type: 'json' })) as any[]) || [];
+      let p = parties.find((x: any) => x.k === String(body.k || ''));
+      if (body.party) {   // new account or settings (calculation point, opening)
+        const P = body.party, name = txt(P.name, 80); if (!p && !name) return err('Enter the name');
+        if (!p) { await nsLedPut(s, P.brand === 'grand' ? 'grand' : 'yamie', name, P.kind === 'smith' ? 'smith' : 'supplier', null); p = (((await s.get('np/parties', { type: 'json' })) as any[]) || []).find((x: any) => x.k === nsKey(P.brand === 'grand' ? 'grand' : 'yamie', name)); }
+        if (P.calc != null) { const all = ((await s.get('np/parties', { type: 'json' })) as any[]) || []; const q = all.find((x: any) => x.k === p.k); q.calc = nm(P.calc, 50, 100) || 91.8; await s.setJSON('np/parties', all); p = q; }
+        if (!body.entry) return J({ party: p, led: ((await s.get(`np/led/${p.k}`, { type: 'json' })) as any[]) || [] });
+      }
+      if (!p) return err('Account not found', 404);
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(E.date)) ? String(E.date) : istDate(now()), base = { id: 'le' + now().toString(36) + rid().slice(0, 4), date, doc: txt(E.doc, 40), note: txt(E.note, 200), at: now(), by: me.name };
+      let e: any;
+      if (E.type === 'issue') { if (p.kind !== 'smith') return err('Gold issue is for a smith account'); const x = nsIssue({ bullion: nm(E.bullion, 0, 1e6), purity: nm(E.purity, 50, 100) || 99.9, calc: nm(E.calc, 50, 100) || p.calc || 91.8 }); if (!x.bullion) return err('Enter the bullion weight'); e = { ...base, type: 'issue', ...x, issuedBy: txt(E.issuedBy, 60) }; }
+      else if (E.type === 'rtgs') { const x = nsRtgs({ fine: nm(E.fine, 0, 1e6), purity: nm(E.purity, 50, 100) || 99.5, rate: nm(E.rate, 0, 1e7), other: nm(E.other, 0, 1e8), gst: E.gst === '' ? 3 : nm(E.gst, 0, 28) }); if (!x.fine || !x.rate) return err('Enter the weight and the rate'); e = { ...base, type: 'rtgs', ...x, utr: txt(E.utr, 40) }; delete e.convX; }
+      else if (E.type === 'bullion') { const x = nsBullion({ fine: nm(E.fine, 0, 1e6), purity: nm(E.purity, 50, 100) || 99.9 }); if (!x.fine) return err('Enter the weight'); e = { ...base, type: 'bullion', ...x }; delete e.wtX; }
+      else if (E.type === 'opening' || E.type === 'adj') { const w = Number(E.wt); if (!Number.isFinite(w) || !w && E.type === 'adj') return err('Enter the weight (+ payable to them, − they owe us)'); if (E.type === 'adj' && !base.note) return err('Give the reason'); e = { ...base, type: E.type, wt: Math.round(w * 1000) / 1000 }; }
+      else return err('Unknown entry');
+      await nsLedPut(s, p.brand, p.name, p.kind, e);
+      return J({ ok: true, party: (((await s.get('np/parties', { type: 'json' })) as any[]) || []).find((x: any) => x.k === p.k), led: ((await s.get(`np/led/${p.k}`, { type: 'json' })) as any[]) || [] });
+    }
+    if (path === 'np/acct/del' && method === 'POST') {
+      if (me.role !== 'admin') return err('Only an admin can delete an account entry', 403);
+      const k = String(body.k || ''), led = ((await s.get(`np/led/${k}`, { type: 'json' })) as any[]) || [], e = led.find((x: any) => x.id === String(body.id || ''));
+      if (!e) return err('Not found', 404); if (e.type === 'bill') return err('Delete the bill itself on the Bills tab');
+      await nsLedDrop(s, k, e.id);
+      return J({ ok: true, led: ((await s.get(`np/led/${k}`, { type: 'json' })) as any[]) || [] });
+    }
     if (path === 'grand/list') {
       need('grand');
       const { blobs } = await s.list({ prefix: 'grand/o/' });

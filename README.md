@@ -56,3 +56,13 @@ Lab-grown diamond carat ↔ mm calculator, shared with Yamie Price Check (same f
 - Price Check gets a WebP-only copy (`--out … --png-base https://yamie-orders-repairs.netlify.app/diamond/assets/`); its exports fetch the PNG masters from this site (CORS header in netlify.toml) and fall back to WebP offline.
 - Service Desk: sidebar “Diamond Size”, quick tile, More page; iframe `#f-diamond`, loaded on first open.
 - Tests: `python3 test/diamond_ui.py` (static server on :8765 serving `web/`), `python3 test/shell_diamond.py` (after `shell_ui.py` on :8789).
+
+## New stock (8 Dec 2026) — Orders section, Orders v3.2
+Moved here from Yamie Core at Praveen's request. Orders list → **New stock** (also Vendors & Workshops in the shell; `YOR_go({ns:1})`).
+- **Bills** (Yamie / Grand): date, supplier or handmade smith, item, purity 22K/18K/14K/9K, pcs, gross, less tag wt (pcs × wt), less stone wt, net, making %, stone charges, hallmarking (pcs × ₹/pc unless typed), delivery; smith bills also gold rate and polishing. One item at a time → Add to bill → list with Edit / Delete; asks "more of the same item?".
+  - Supplier: fine payable = net × making % (25.30 × 95% = 24.035 g).
+  - Handmade smith: received weight goes to the smith account at their calculation point; making = weight × making % × rate (118.3 × 2.5% × 11,900 = ₹35,194.25) + polishing.
+- **Smith & supplier accounts** (per brand + name): bills post automatically; Issue gold (bullion × purity ÷ calculation point = 108.824; alloy 8.824; total issue 117.647 — Praveen's method), Settle by RTGS (fine ÷ 99.5 × rate + HUID/other + GST 3%), Settle in bullion (fine ÷ 99.9), opening balance, adjustments; running balance; print.
+- Math shared: `netlify/lib/newstock.mjs` (server import; `build.mjs` includes it in the Orders page). Client `src/orders/js/17-newstock.js`. API `/api/o/np`, `np/save`, `np/del`, `np/acct` (GET/POST), `np/acct/del`; store keys `np/<YYYY-MM>`, `np/suppliers`, `np/parties`, `np/led/<k>`.
+- Permissions (Orders → Permissions): `newStock` (enter, own bills), `newStockAll` (all bills, edit any, delete), `nsAcct` (accounts). Admin has all; managers get newStock by default; newStockAll and nsAcct only when ticked.
+- Tests: `node test/newstock.mjs` 11/11 (fresh server), `python3 test/newstock_ui.py`.

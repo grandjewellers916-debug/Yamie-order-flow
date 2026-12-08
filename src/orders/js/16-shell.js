@@ -24,7 +24,7 @@ function shellSummary() {
   if (can('reports') || can('verify')) orders.forEach((o) => (o.pays || []).forEach((p) => pays.push({ id: o.id, ref: refOf(o), cust: (o.cust || {}).name || '', amt: (p.kind === 'refund' ? -1 : 1) * num(p.amt), kind: p.kind, mode: p.mode || '', at: p.at || 0, ok: !!p.ok, okAt: (p.ok && p.ok.at) || 0, by: p.by || '' })));
   EMB.summary('o', {
     name: me.name, role: me.role, shop: S.shop, addr: S.shopAddr || '', rates: S.rates || {}, pcUrl: S.priceCheckUrl || '',
-    canNew: can('enquiry'), canMoney: can('reports'), canVerify: can('verify'), grand: typeof openGrand === 'function' && can('grand'),
+    canNew: can('enquiry'), canMoney: can('reports'), canVerify: can('verify'), grand: typeof openGrand === 'function' && can('grand'), ns: typeof openNs === 'function' && (can('newStock') || can('newStockAll') || can('nsAcct')),
     recs, pays: pays.sort((a, b) => b.at - a.at).slice(0, 300),
     tasks: tasks.map((x) => { const g = taskGroup(x.text); return { id: x.o.id, text: x.text, c: x.c, g: g[0], gl: g[1], sub: `${refOf(x.o)} · ${(x.o.cust || {}).name || ''} · ${itemsText(x.o)}`, at: x.at }; }),
     taskN: tasks.length,
@@ -39,6 +39,7 @@ window.YOR_go = function (a) {
   if (a.id) return openOrder(a.id);
   if (a.new) return newEnquiry();
   if (a.grand && typeof openGrand === 'function') return openGrand();
+  if (a.ns && typeof openNs === 'function') return openNs(a.ns === 'acct' ? 'acct' : '');
   if (a.sub) return openSub(a.sub);
   if (a.view === 'reports') return go('vReports');
   if (a.view === 'more') return go('vMore');
