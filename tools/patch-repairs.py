@@ -101,20 +101,6 @@ rep('if (EMB) $("secSw").hidden = false;', 'if (EMB) $("secSw").hidden = false;\
 import re as _re
 s, _n = _re.subn(r'<link rel="icon" href="data:[^"]*"><link rel="apple-touch-icon" href="data:[^"]*">', '<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">', s)
 assert _n == 1, _n
-
-# --- 8 Dec: customer price = approximate charge quoted at intake; smith charges are the shop's cost, not added ---
-rep("""function finalPrice(j) {
-  return j.back ? j.back.price != null ? j.back.price : smithTotal(j) + S.margin : null;
-}""", """function quotedPrice(j) {
-  return +j.estimate > 0 ? +j.estimate : smithTotal(j) + S.margin;
-}
-function finalPrice(j) {
-  return j.back ? j.back.price != null ? j.back.price : quotedPrice(j) : null;
-}""")
-rep("""<span>Shop margin</span><b>${rupee(S.margin)}</b><span class="tot">Customer price</span><b class="tot">${rupee(c + S.margin)}</b></div>""",
-    """<span>Shop margin</span><b>${rupee((+j.estimate > 0 ? +j.estimate : c + S.margin) - c)}</b><span class="tot">Customer price</span><b class="tot">${rupee(+j.estimate > 0 ? +j.estimate : c + S.margin)}</b></div>""")
-rep("""Smith charges ${rupee(smithTotal(j))} + \\u20B9${S.margin} margin""",
-    """${+j.estimate > 0 ? `Quoted to customer ${rupee(+j.estimate)} \\xB7 smith charges ${rupee(smithTotal(j))} (shop cost)` : `No quote at intake: smith charges ${rupee(smithTotal(j))} + \\u20B9${S.margin} margin`}""")
 # --- Tablet edition v1 (7 Dec): touch workspace CSS block, kept in tools/repairs-tablet.css ---
 import os as _os
 _tab = open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'repairs-tablet.css')).read()
