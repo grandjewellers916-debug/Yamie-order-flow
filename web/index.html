@@ -316,6 +316,7 @@ td.pos{color:var(--ok);font-weight:600}td.neg{color:var(--bad);font-weight:600}
 .fs{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:10px;font-size:13px;cursor:default}
 .today .tkr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:14px;background:none;border:0;border-bottom:1px solid var(--bd,#E9DDD3);min-height:48px;cursor:pointer;color:inherit}.today .tkr:last-child{border-bottom:0}.tk{width:22px;text-align:center;color:var(--mut,#795B4D)}.tk.ok{color:var(--ok)}.tk.cur{color:var(--m)}
 .cwsteps{display:flex;gap:6px;margin:8px 0}.cwsteps span{flex:1;display:flex;align-items:center;gap:6px;font-size:13px;padding:8px;border-radius:10px;background:var(--cr,#F2E4DB);color:var(--mut,#795B4D)}.cwsteps span.on{background:var(--m);color:#fff}.cwsteps span.past{color:var(--ok)}.cwsteps i{font-style:normal;font-weight:700}.cw .card.dim{opacity:.55}.cw .cday{display:flex;gap:8px;flex-wrap:wrap}.cw .cday select{flex:1;min-width:140px}
+.qa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.qab{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;padding:8px;border-radius:14px;border:1px solid var(--bd,#E9DDD3);background:#fff;color:inherit;font-size:13px;cursor:pointer}.qab span{font-size:18px}
 .nsxw{margin:10px 0}.nsx{width:100%;font-size:17px;padding:14px}
 .fs[data-flow]{cursor:pointer}.fs i{font-style:normal;font-size:20px;width:36px;height:36px;border-radius:10px;background:var(--cr);display:grid;place-items:center;flex:none}
 .fs b{display:block;font-size:14px}.fs span{color:var(--mut)}
@@ -764,6 +765,26 @@ function bindBanner() {
 
 // ---------------- day flow: morning count → entries → evening count → close ----------------
 // v1.74 the next permitted task for this employee (shared by Stock and Today)
+// v1.74 quick stock-movement actions + confirmation before the evening count
+const QUICK = [['🧾', 'Sale', 'out', 'Sales'], ['↩', 'Return', 'in', 'Sales returns'], ['⚒', 'To smith', 'out', 'Smith issues'], ['⚒', 'From smith', 'in', 'Smith receipts'], ['⇄', 'Transfer', 'move', 'Counter refill'], ['＋', 'Other', 'in', 'New stock in']];
+function quickActions() {
+  if (!can('move') || !editable() || S.D.day.status === 'closed') return '';
+  return `<div class="qa">${QUICK.map(([i, l], n) => `<button class="qab" data-qm="${n}"><span>${i}</span>${l}</button>`).join('')}</div>`;
+}
+function bindQuick(root) {
+  root.querySelectorAll('[data-qm]').forEach((b) => b.onclick = () => { const [, , kind, reason] = QUICK[+b.dataset.qm]; moveForm(kind, null, { kind, locId: '', toLocId: '', lines: [{ t: '', n: '' }], wt: '', toWt: '', reason, ref: '', note: '' }); });
+  root.querySelectorAll('[data-mvc]').forEach((b) => b.onclick = mvConfirmModal);
+}
+function mvConfirmModal() {
+  const list = S.D.mvs.filter((m) => !m.void); const n = list.length;
+  modal('Confirm stock movements', 'Before the evening count', `<div class="mut sm" style="margin-bottom:8px">Sales, returns, smith and transfer entries for today must be complete so expected stock is right.</div>
+    ${n ? `<div class="card list" style="padding:0;max-height:240px;overflow:auto">${list.slice(-12).reverse().map((m) => `<div class="li"><div class="grow"><b>${esc(m.reason || m.kind)}</b><div class="mut sm">${esc(uname(m.by))} · ${tm(m.at)}${m.ref ? ' · ' + esc(m.ref) : ''}</div></div></div>`).join('')}</div><div class="mut sm" style="margin:6px 0">${n} movement${n > 1 ? 's' : ''} today.</div>` : '<div class="banner">No movements entered today.</div>'}
+    <div class="row wrap" style="gap:8px;margin-top:10px">${n ? '<button class="btn grow" id="mcAll">✓ All movements are entered</button>' : '<button class="btn grow" id="mcNone">No movements today</button>'}<button class="btn sec grow" id="mcAdd">＋ Add a movement</button></div>`, (ov) => {
+    const go2 = async (none) => { try { await api('moves/confirm', { date: S.D.date, none }); closeModal(); toast('✓ Movements confirmed'); await load(true); render(); } catch (e) { fail(e); } };
+    $('#mcAll') && ($('#mcAll').onclick = () => go2(false)); $('#mcNone') && ($('#mcNone').onclick = () => go2(true));
+    $('#mcAdd').onclick = () => { closeModal(); moveForm('out'); };
+  });
+}
 function nextTaskBtn() {
   const R = S.rounds; const ev = S.round === 'evening'; const closed = S.D.day.status === 'closed';
   const cnt = (k) => { const cats = S.cc ? periodCats(S.cc, k).filter((c) => R[k].cats?.[c] && R[k].cats[c].done < R[k].cats[c].locs) : []; return cats; };
@@ -771,7 +792,7 @@ function nextTaskBtn() {
   if (!closed && editable()) {
     const mc = !R.morning.off && !ev ? cnt('morning') : []; const ec = ev && !R.evening.off ? cnt('evening') : [];
     if (mc.length && can('count')) nx = `<button class="btn nsx" data-nsc="${mc.join(',')}">☀ ${R.morning.done ? 'Continue' : 'Start'} morning count ›</button>`;
-    else if (!ev && can('move')) nx = `<button class="btn nsx" data-flow="eod">🧾 Next: end-of-day entries ›</button>`;
+    else if (!ev && can('move')) nx = S.D.day.mvConfirm ? `<button class="btn nsx" data-flow="eve">🌙 Start evening count ›</button>` : `<button class="btn nsx" data-mvc>🧾 Confirm today's stock movements ›</button>`;
     else if (ec.length && can('count')) nx = `<button class="btn nsx" data-nsc="${ec.join(',')}">🌙 ${R.evening.done ? 'Continue' : 'Start'} evening count ›</button>`;
     else if (ev && !ec.length && can('close')) nx = `<button class="btn nsx" data-flow="close">🔒 Next: close the day ›</button>`;
   }
@@ -890,6 +911,7 @@ function vHome() {
     <div class="kpi"><div class="l">Checked</div><div class="v">${T.locs - T.pending}<span class="mut" style="font-size:16px">/${T.locs}</span></div><div class="sm" style="color:${T.var + T.stale ? 'var(--bad)' : 'var(--ok)'}">${T.var + T.stale ? `${T.var + T.stale} with variance` : 'No variance'}</div></div>
   </div>
   ${dayFlow()}
+  ${quickActions()}
   ${countBoard()}
   <div class="secs">${SECTIONS.map((s) => secCard(s)).join('')}</div>
   ${mainLocPanel()}
@@ -902,6 +924,7 @@ function vHome() {
   $('#main').querySelectorAll('[data-sec]').forEach((b) => b.onclick = () => go(b.dataset.sec));
   $('#main').querySelectorAll('[data-mlgo]').forEach((b) => b.onclick = () => { const [sec, a, sb] = b.dataset.mlgo.split('||'); const SEL = ((S.sel ||= {})[sec] ||= {}); for (const k of Object.keys(SEL)) SEL[k] = ['j', 'i', 'p'].includes(k) ? [] : ''; SEL.m = a; if (sb) SEL[sec === 'tray' ? 's' : 'b'] = sb; go(sec); });
   $('#main').querySelectorAll('[data-mv]').forEach((b) => b.onclick = () => moveForm(b.dataset.mv));
+  bindQuick($('#main'));
   $('#closeBtn') && ($('#closeBtn').onclick = closeDayFlow);
   $('#eodBtn') && ($('#eodBtn').onclick = () => go('eod'));
   $('#main').querySelectorAll('[data-nsc]').forEach((b) => b.onclick = () => startCats(b.dataset.nsc.split(',')));
@@ -954,7 +977,7 @@ function countBoard() {
 async function startEvening() {
   const R = S.rounds;
   if (!R.morning.off && R.morning.done < R.morning.locs && !confirm(`Morning count is not complete (${R.morning.done}/${R.morning.locs}). Start the evening count anyway?\n\nMake sure today's end-of-day entries (sales, returns, smith…) are saved first.`)) return;
-  if (!S.eodCount && !confirm('No end-of-day entries saved today. Start the evening count anyway?')) return;
+  if (!S.D.day.mvConfirm) return mvConfirmModal();   // v1.74 movements must be confirmed (or none declared) first
   try { await api('round', { date: S.D.date, round: 'evening' }); toast('🌙 Evening count started'); await load(true); S.view = 'stock'; render(); } catch (e) { fail(e); }
 }
 function bindBoard() {
@@ -2581,7 +2604,7 @@ function todayBlock() {
   const mDone = R.morning.off || R.morning.done >= R.morning.locs; const eDone = ev && (R.evening.off || R.evening.done >= R.evening.locs);
   const tasks = [
     R.morning.off ? '' : task(mDone, !ev && !mDone, '☀', 'Morning count', `${R.morning.done}/${R.morning.locs} verified`, ''),
-    can('move') ? task(ev, !ev && mDone, '🧾', 'End-of-day entries', `${S.eodCount} entr${S.eodCount === 1 ? 'y' : 'ies'}`, 'eod') : '',
+    can('move') ? task(ev || !!S.D.day.mvConfirm, !ev && mDone, '🧾', 'Stock movements', S.D.day.mvConfirm ? (S.D.day.mvConfirm.none ? 'none today · confirmed' : `${S.D.day.mvConfirm.count} confirmed`) : `${S.D.mvs.filter((m) => !m.void).length} entered · not confirmed`, 'eod') : '',
     R.evening.off ? '' : task(eDone, ev && !eDone, '🌙', 'Evening count', ev ? `${R.evening.done}/${R.evening.locs} verified` : 'after end-of-day entries', ''),
     can('close') ? task(closed, eDone && !closed, '🔒', 'Close the day', closed ? 'closed' : 'when all counts are done', 'close') : '',
   ].join('');
@@ -2590,6 +2613,7 @@ function todayBlock() {
   return `<div class="today">
     ${closed ? '<div class="done-b">✓ The day is closed</div>' : nx ? `<div class="nsxw">${nx}</div>` : '<div class="card mut">Nothing pending for you right now.</div>'}
     ${mine.length ? `<div class="banner" style="margin:10px 0"><b>↺ ${mine.length} recount request${mine.length > 1 ? 's' : ''}</b>${mine.slice(0, 6).map((id) => `<button class="lnk" style="display:block;margin-top:4px" data-rc="${esc(id)}">${esc(S.locById[id].name)} ›</button>`).join('')}</div>` : ''}
+    ${quickActions()}
     <div class="card list" style="padding:0;margin-top:10px">${tasks}</div>
     <div class="sm ${syncing ? '' : 'mut'}" style="margin:8px 2px;color:${syncing ? 'var(--bad)' : ''}">${syncing ? '⚠ Not synced — check the connection. Entries are saved only after the server confirms.' : `● Synced${ago != null ? ` · ${ago < 60 ? 'just now' : Math.round(ago / 60) + ' min ago'}` : ''}`}</div></div>`;
 }
@@ -2615,6 +2639,7 @@ function vHub() {
   </div>`;
   $('#main').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
   $('#main').querySelectorAll('[data-nsc]').forEach((b) => b.onclick = () => startCats(b.dataset.nsc.split(',')));
+  bindQuick($('#main'));
   $('#main').querySelectorAll('[data-flow]').forEach((b) => b.onclick = () => { const f = b.dataset.flow; if (f === 'eod') go('eod'); else if (f === 'eve') editable() && startEvening(); else if (f === 'close') can('close') && editable() && closeDayFlow(); });
   $('#main').querySelectorAll('[data-rc]').forEach((b) => b.onclick = () => locSheet(b.dataset.rc, { recount: true }));
   $('#hubRv') && ($('#hubRv').onclick = () => reviewAsk());

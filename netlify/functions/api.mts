@@ -585,8 +585,20 @@ export default async (req: Request) => {
       return J({ ok: true, text });
     }
 
+    // v1.74 before the evening count the day's stock movements are confirmed complete (or "no movements today" is declared)
+    if (path === 'moves/confirm' && method === 'POST') {
+      need('move'); await openDay(body.date); const day: any = await ensureToday(s);
+      if ((day.round || 'morning') !== 'morning') return J({ ok: true, already: true });
+      const { mvs } = await loadDay(s, today, 'morning'); const n = mvs.filter((m: any) => !m.void).length;
+      const none = !!body.none; if (!none && !n) return err('No movements are entered — choose "No movements today" if there were none.', 409);
+      if (none && n) return err(`${n} movement${n > 1 ? 's are' : ' is'} already entered — confirm them instead.`, 409);
+      day.mvConfirm = { by: me.id, byName: me.name, at: now(), none, count: n }; await s.setJSON(`day/${today}`, day);
+      await addAlert(s, { type: 'info', title: none ? 'No stock movements today' : 'Stock movements confirmed', body: `${me.name} ${none ? 'declared no stock movements for today' : `confirmed ${n} stock movement${n > 1 ? 's' : ''} as complete`}.`, by: me.id });
+      return J({ ok: true, mvConfirm: day.mvConfirm });
+    }
     if (path === 'round' && method === 'POST') {
       need('move'); const day = await openDay(body.date);
+      if (body.round === 'evening' && (day.round || 'morning') === 'morning' && !day.mvConfirm && !(me.role === 'admin' && body.force)) return err("Confirm today's stock movements (or declare none) before the evening count.", 409);
       const to = body.round === 'evening' ? 'evening' : 'morning';
       if (to === 'morning' && me.role !== 'admin') return err('Only admin can go back to the morning count', 403);
       day.round = to; if (to === 'evening') { day.eveningAt = now(); day.eveningBy = me.id; }
@@ -621,6 +633,7 @@ export default async (req: Request) => {
         const L0 = (expAll[r.loc.id] ||= { lines: {}, wt: 0 }); L0.wt = r3(L0.wt + mv.legs[0].wt);
         await s.setJSON(`mv/${today}/${mv.id}`, mv); saved.push(mv);
       }
+      { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }
       return J({ ok: true, saved: saved.length });
     }
 
@@ -659,6 +672,7 @@ export default async (req: Request) => {
       if (!legs.some((l) => Object.keys(l.lines).length || l.wt)) return err('Enter a quantity or weight');
       const mv = { id: `${now()}-${rid()}`, date: today, kind: body.kind, txn: TXN_TYPES.find((t: any) => t.label === body.reason)?.k, wtTotal: r3(body.wtTotal ?? body.wt), reason: String(body.reason || '').slice(0, 60), ref: String(body.ref || '').slice(0, 60), note: String(body.note || '').slice(0, 300), legs, by: me.id, at: now(), ...(body.kind === 'accept' ? { countId: body.countId } : {}) };
       await s.setJSON(`mv/${today}/${mv.id}`, mv);
+      { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }   // v1.74 a new movement needs re-confirming
       if (body.kind === 'set' || body.kind === 'accept') {
         const loc = byId[body.locId];
         await addAlert(s, { type: 'info', title: `${body.kind === 'accept' ? 'Count accepted' : 'Count set'} · ${loc.name}`, body: `${me.name} changed stock by ${Object.entries(legs[0].lines).map(([t, n]: any) => `${t} ${n > 0 ? '+' : ''}${n}`).join(', ') || '0 pcs'}${legs[0].wt ? `, ${legs[0].wt > 0 ? '+' : ''}${legs[0].wt} g` : ''}. ${mv.note}`, locId: loc.id, by: me.id });
@@ -671,8 +685,11 @@ export default async (req: Request) => {
       const key = `mv/${today}/${String(body.id).replace(/[^a-z0-9-]/gi, '')}`;
       const mv: any = await s.get(key, { type: 'json' }); if (!mv) return err('Not found');
       if (mv.kind === 'set' || mv.kind === 'accept') need('setup');
-      mv.void = { by: me.id, at: now(), why: String(body.why || '').slice(0, 120) };
+      if (!String(body.why || '').trim()) return err('Give a reason to reverse this entry');   // v1.74 reversals are audited, never deleted
+      mv.void = { by: me.id, byName: me.name, at: now(), why: String(body.why || '').slice(0, 120) };
       await s.setJSON(key, mv);
+      { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }
+      await addAlert(s, { type: 'info', title: 'Stock entry reversed', body: `${me.name} reversed a ${mv.reason || mv.kind} entry. Reason: ${mv.void.why}`, by: me.id });
       return J({ ok: true });
     }
 
