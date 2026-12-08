@@ -477,6 +477,20 @@ input:not([type]),input[type=date],input[type=text],input[type=number],input[typ
 .top button:not(.logo){min-height:44px;min-width:44px}#uiz button{width:44px!important;height:44px!important}
 .top{background:var(--grad)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* v1.74 phase 9 — desktop: compact icon sidebar (76px) by default, expandable to the full 200px menu */
+@media(min-width:900px){
+  .nav{width:76px;padding-top:70px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+  .navver{order:-1;margin-top:0!important;position:sticky;top:0;background:#fff;z-index:2}
+  .nav button{flex-direction:column;gap:3px;font-size:11px;padding:10px 4px;justify-content:center;align-items:center;min-height:60px}
+  .navver{padding:8px 4px 12px;text-align:center}.navver .nvt{display:none}
+  .navtog{width:100%;min-height:44px;border-radius:10px;color:var(--mut);font-size:18px}.navtog:hover{background:var(--m3)}
+  main{margin-left:76px;padding:22px 32px 110px}
+  html.navw .nav{width:200px}
+  html.navw .nav button{flex-direction:row;gap:12px;font-size:15px;padding:12px 20px;justify-content:flex-start}
+  html.navw .navver{text-align:left;padding:8px 14px 14px;display:flex;align-items:center;gap:8px}html.navw .navver .nvt{display:inline}html.navw .navtog{width:44px}
+  html.navw main{margin-left:200px}
+}
 </style>
 </head>
 <body>
@@ -786,7 +800,8 @@ function render() {
   if (!S.me) return showLogin();
   document.title = `Yamie Core · ${S.D.date}`;
   const navOn = (k) => S.view === k || (k === 'more' && (MORE_VIEWS.includes(S.view) || (innerWidth < 900 && ['docs', 'coins', 'sx', 'reports'].includes(S.view)))) || (k === 'box' && S.view === 'boxwt') || (k === 'stock' && ['counter', 'tray', 'box', 'boxwt', 'total'].includes(S.view));
-  $('#app').innerHTML = `<header class="top" id="top"></header><main id="main"></main><nav class="nav">${NAV.map(([k, l, i, dk]) => `<button data-nav="${k}" class="${dk ? 'dk' : ''} ${navOn(k) ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('')}<div class="navver">${esc(verText())}</div></nav>`;
+  $('#app').innerHTML = `<header class="top" id="top"></header><main id="main"></main><nav class="nav">${NAV.map(([k, l, i, dk]) => `<button data-nav="${k}" class="${dk ? 'dk' : ''} ${navOn(k) ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('')}<div class="navver"><button class="navtog" id="navTog" aria-label="Expand or collapse the menu" title="Expand / collapse menu">«</button><span class="nvt">${esc(verText())}</span></div></nav>`;
+  { const tg = $('#navTog'); const ap = () => { let w = false; try { w = localStorage.ysc_navw === '1'; } catch {} document.documentElement.classList.toggle('navw', w); tg.textContent = w ? '«' : '»'; }; ap(); tg.onclick = () => { try { localStorage.ysc_navw = localStorage.ysc_navw === '1' ? '0' : '1'; } catch {} ap(); window.dispatchEvent(new Event('resize')); }; }
   $('#app').querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => go(b.dataset.nav));
   renderTop();
   S.cardF = null;   // section filters only shape the cards on their own page
