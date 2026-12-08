@@ -466,6 +466,10 @@ export default async (req: Request) => {
           else return err(`${users.find((u) => u.id === same.by)?.name || 'Someone'} already has this ${pn.toLowerCase()} count open — joining is turned off.`, 409);
         }
         const clash = act.find((x: any) => !x.ids && (x.cats || [x.scope === 'all' ? null : x.scope].filter(Boolean)).some((k: string) => cats.includes(k)) && !(x.by === me.id && !cc.resume));
+        if (clash) {   // v1.70 an open session that overlaps (e.g. started as Counters+Trays+Boxes, now asked for Boxes only) is resumed / joined instead of blocking
+          const mine2 = clash.by === me.id || (clash.staff || []).includes(me.id);
+          if (mine2 || cc.multiStaff) { if (!mine2) { clash.staff = [...new Set([...(clash.staff || [clash.by]), me.id])]; await s.setJSON(`ss/${today}/${clash.id}`, clash); } return J({ session: clash, resumed: true, joined: !mine2 }); }
+        }
         if (clash) return err(`${CC_LABEL[(clash.cats || []).find((k: string) => cats.includes(k))] || 'This stock'} already has an active ${pn.toLowerCase()} session (${users.find((u) => u.id === clash.by)?.name || clash.by}). Resume or join that one.`, 409);
         for (const x of act.filter((x: any) => !x.ids && x.by === me.id && !cc.resume)) { x.status = 'abandoned'; x.endedAt = now(); await s.setJSON(`ss/${today}/${x.id}`, x); }
       }

@@ -957,7 +957,8 @@ async function startCats(cats) {
   try {
     const r = await api('session/start', { date: S.D.date, cats, scope: cats.length === 1 ? cats[0] : 'all' });
     const cs = r.session.cats?.length ? r.session.cats : cats;
-    S.sess = { ...r.session, order: cs.flatMap((k) => activeLocs(k)).map((l) => l.id) };
+    const use = cats.filter((c) => cs.includes(c));   // v1.70 resumed session may be wider than what was asked (e.g. Boxes only)
+    S.sess = { ...r.session, order: (use.length ? use : cs).flatMap((k) => activeLocs(k)).map((l) => l.id) };
     toast(r.joined ? 'Joined the count — your counts are recorded under your name' : r.resumed ? 'Resuming your count' : `Session ${r.session.no || ''} started`);
     openNext(null);
   } catch (e) { fail(e); }
