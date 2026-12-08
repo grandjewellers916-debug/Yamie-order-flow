@@ -529,6 +529,15 @@ body[data-enter] #main>*:nth-child(2){animation-delay:.05s}body[data-enter] #mai
 @media(min-width:700px){.ov{align-items:center}.md{border-radius:24px}}
 .skel{background:linear-gradient(90deg,var(--cr) 25%,#fff 50%,var(--cr) 75%);background-size:200% 100%;animation:ysk 1.2s infinite;border-radius:10px;min-height:16px}@keyframes ysk{to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.trk{display:flex;align-items:center;margin:4px 2px 14px}.ts{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mut);min-width:56px}
+.ts i{font-style:normal;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid var(--ln);font-size:15px}
+.ts.done i{background:var(--ok);border-color:var(--ok);color:#fff}.ts.cur i{border-color:var(--m);box-shadow:0 0 0 4px var(--m3);animation:ypulse 1.8s infinite}.ts.cur,.ts.done{color:var(--ink);font-weight:600}
+.tl{flex:1;height:3px;background:var(--ln);border-radius:2px;margin-bottom:16px}@keyframes ypulse{50%{box-shadow:0 0 0 8px transparent}}
+.srch{margin:0 0 10px}.srch input{border-radius:99px;padding-left:16px;box-shadow:var(--sh)}#tqr{background:#fff;border-radius:14px;box-shadow:var(--sh2);margin-top:6px;overflow:hidden}#tqr:empty{display:none}
+.tqi{display:flex;gap:8px;align-items:center;width:100%;padding:12px 14px;text-align:left;border-bottom:1px solid var(--ln);min-height:48px}.tqi b{flex:none}.tqi span.mut.sm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.undo{margin-left:10px;color:#E3CFF7;font-weight:700;text-transform:uppercase;font-size:13px;min-height:36px;padding:0 6px}
+.ptr{position:fixed;top:60px;left:50%;z-index:80;background:var(--ink);color:#fff;padding:6px 14px;border-radius:99px;font-size:13px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -611,6 +620,29 @@ function popNums() {
   }));
 }
 document.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('button,.loc,.stt,.kpi') && navigator.vibrate) { try { navigator.vibrate(6); } catch {} } }, { passive: true });
+
+// v1.75 familiar online-shopping patterns: "Undo" after saving, pull down to refresh, order-tracker style day progress, one search box
+function undoToast(msg, undo) {
+  const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `${esc(msg)} <button class="undo">Undo</button>`; document.body.appendChild(t);
+  const k = setTimeout(() => t.remove(), 6000);
+  t.querySelector('.undo').onclick = async () => { clearTimeout(k); t.remove(); try { await undo(); toast('↩ Undone'); await load(true); } catch (e) { fail(e); } };
+}
+(function pullRefresh() {
+  let y0 = null, ind = null;
+  const main = () => document.querySelector('#main');
+  document.addEventListener('touchstart', (e) => { const m = main(); y0 = (!S.modal && m && m.scrollTop <= 0 && scrollY <= 0 && e.touches.length === 1) ? e.touches[0].clientY : null; }, { passive: true });
+  document.addEventListener('touchmove', (e) => { if (y0 == null) return; const d = e.touches[0].clientY - y0; if (d > 12) { if (!ind) { ind = document.createElement('div'); ind.className = 'ptr'; document.body.appendChild(ind); } ind.textContent = d > 80 ? '↻ Release to refresh' : '↓ Pull to refresh'; ind.style.transform = `translate(-50%,${Math.min(d, 110) - 40}px)`; ind.dataset.go = d > 80 ? '1' : ''; } }, { passive: true });
+  document.addEventListener('touchend', async () => { if (ind) { const go1 = ind.dataset.go; ind.textContent = go1 ? '↻ Refreshing…' : ''; if (go1) { await Promise.all([load(true), flushOutbox()]); toast('✓ Up to date', 1500); } ind.remove(); ind = null; } y0 = null; });
+})();
+function trackerHTML(steps) { const cur = steps.findIndex((x) => !x[2]); return `<div class="trk">${steps.map(([ic, l, done], i) => `<div class="ts ${done ? 'done' : i === cur ? 'cur' : ''}"><i>${done ? '✓' : ic}</i><span>${l}</span></div>`).join('<b class="tl"></b>')}</div>`; }
+function todaySearch() {
+  const inp = $('#tq'); if (!inp) return; const out = $('#tqr');
+  inp.oninput = () => { const q = inp.value.trim().toLowerCase(); if (!q) { out.innerHTML = ''; return; } const ws = q.split(/\s+/);
+    const L = activeLocs().filter((l) => { const h = `${l.name} ${l.group || ''} ${l.area || ''} ${l.sub || ''} ${l.itemType || ''} ${l.sec}`.toLowerCase(); return ws.every((w) => h.includes(w)); }).slice(0, 8);
+    out.innerHTML = L.length ? L.map((l) => `<button class="tqi" data-tl="${esc(l.id)}"><b>${esc(l.name)}</b><span class="mut sm">${esc([l.group, SEC_LABEL(l.sec)].filter(Boolean).join(' · '))}</span><span class="mut">›</span></button>`).join('') : '<div class="mut sm" style="padding:8px">Nothing found</div>';
+    out.querySelectorAll('[data-tl]').forEach((b) => b.onclick = () => locSheet(b.dataset.tl)); };
+}
+const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
 const VERSION = '1.75';
 const ICON = {
@@ -1889,7 +1921,7 @@ function moveForm(kind, locId, keep) {
       const toBox = S.locById[g.toLocId]?.sec === 'box', fromBox = S.locById[g.locId]?.sec === 'box';
       const wt = +g.wt || 0;
       const body = { kind: g.kind, date: S.D.date, locId: g.locId, toLocId: g.toLocId, lines, wt: fromBox ? wt : 0, toWt: toBox ? wt : 0, wtTotal: wt, reason: g.reason, ref: g.ref, note: g.note };
-      try { await api('move', body); toast('Saved'); closeModal(); await load(); if (locId) locSheet(locId); } catch (e) { fail(e); }
+      try { const r = await api('move', body); closeModal(); if (r.mv && !r.queued) undoToast('✓ Saved', () => api('move/void', { date: S.D.date, id: r.mv.id, why: 'Undone right after saving' })); else toast('Saved'); await load(); if (locId && !r.queued) locSheet(locId); } catch (e) { fail(e); }
     };
   });
 }
@@ -2832,7 +2864,10 @@ function todayBlock() {
   const mine = Object.entries(S.sum.last || {}).filter(([id, c]) => c && c.recountAllowed && !c.recountUsed && (c.recountAllowed.spot ? (c.by !== S.me.id && can('count')) : (c.by === S.me.id || can('count'))) && S.locById[id]).map(([id]) => id);
   const mineSpot = mine.filter((id) => S.sum.last[id].recountAllowed.spot).length;
   const syncing = S.syncErr || !navigator.onLine || obGet().length > 0; const pend = obGet().length; const ago = S.syncOk ? Math.max(0, Math.round((Date.now() - S.syncOk) / 1000)) : null;
+  const trk = trackerHTML([['☀', 'Morning', mDone], ['🧾', 'Movements', ev || !!S.D.day.mvConfirm], ['🌙', 'Evening', eDone], ['🔒', 'Closed', closed]]);
   return `<div class="today">
+    <div class="srch"><input type="search" id="tq" placeholder="🔍 Find any tray, box or counter…" autocomplete="off"><div id="tqr"></div></div>
+    ${trk}
     ${closed ? '<div class="done-b">✓ The day is closed</div>' : nx ? `<div class="nsxw">${nx}</div>` : '<div class="card mut">Nothing pending for you right now.</div>'}
     ${mine.length ? `<div class="banner" style="margin:10px 0"><b>${mineSpot ? '🎲 Random check' : '↺'} · ${mine.length} recount${mine.length > 1 ? 's' : ''}${mineSpot ? ' (count blind — do not look at the first count)' : ' requested'}</b>${mine.slice(0, 6).map((id) => `<button class="lnk" style="display:block;margin-top:4px" data-rc="${esc(id)}">${esc(S.locById[id].name)} ›</button>`).join('')}</div>` : ''}
     ${rcvList().length ? `<div class="banner" style="margin:10px 0"><b>⇄ ${rcvList().length} transfer${rcvList().length > 1 ? 's' : ''} to confirm</b><button class="lnk" data-recv="1">Check what arrived ›</button></div>` : ''}
@@ -2869,6 +2904,7 @@ function vHub() {
   $('#main').querySelectorAll('[data-rc]').forEach((b) => b.onclick = () => locSheet(b.dataset.rc, { recount: true }));
   $('#main').querySelectorAll('[data-recv]').forEach((b) => b.onclick = rcvModal);
   $('#main').querySelectorAll('[data-rpt]').forEach((b) => b.onclick = dayReportView);
+  todaySearch();
   $('#hubRv') && ($('#hubRv').onclick = () => reviewAsk());
   $('#hubGde') && ($('#hubGde').onclick = () => { S.sxBox = 'gbul'; go('sx'); if (!(S.me.role === 'admin' || can('grandBul'))) return; const t = setInterval(() => { if ($('#deBtn')) { clearInterval(t); $('#deBtn').click(); } }, 150); setTimeout(() => clearInterval(t), 6000); });
   $('#hubLoc') && ($('#hubLoc').onclick = () => pickShareLoc(S.D.shopLocs));
