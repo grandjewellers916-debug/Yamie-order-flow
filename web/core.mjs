@@ -72,7 +72,7 @@ export const PERMS = {
   coinSet: 'Gold coins — margin, rounding & disclaimers',
 };
 // v1.17 Cash closing
-export const CASH_DENOMS = [500, 200, 100, 50, 20, 10];
+export const CASH_DENOMS = [500, 200, 100, 50, 20, 10, 5];
 export const CASH_COUNTERS = ['Cash / Billing', 'Counter 1', 'Counter 2', 'Counter 3', 'Other'];
 // v1.18: two cash counts a day — Morning (checked against the previous evening closing, carried forward) and Evening (closing, checked against ACME)
 /** v1.74 bundle size per denomination from settings.cashBundle {def, per:{500:100,...}} (default 100 notes). A chit stores the sizes it was counted with (rec.bs) so history never changes. */
