@@ -582,10 +582,17 @@ async function doLogin() {
   try {
     const j = await api('login', { userId: LG.sel, pin: LG.pin });
     S.token = j.token; localStorage.ysc_token = j.token; localStorage.ysc_last = LG.sel; S.me = j.user; S.view = 'home';
+    if (j.mustChangePin) return forcePinChange(LG.pin);   // v1.74 the factory PIN must be replaced before anything else
     await load();
   } catch (e) { LG.pin = ''; renderLogin(); fail(e); }
 }
 document.addEventListener('keydown', (e) => { if (S.me || !LG.sel) return; if (/^\d$/.test(e.key)) padKey(e.key); else if (e.key === 'Backspace') padKey('⌫'); else if (e.key === 'Enter') padKey('→'); });
+// v1.74 first sign-in with the factory admin PIN: choose a new one (no way around it)
+function forcePinChange(oldPin) {
+  $('#app').innerHTML = `<div class="login"><div class="lcard" style="max-width:360px;margin:60px auto;padding:20px"><h2>Set a new admin PIN</h2><div class="mut sm" style="margin:6px 0 12px">The factory PIN can't be used any more. Choose 4–6 digits (not repeated or sequential).</div>
+    <input type="password" inputmode="numeric" id="fp1" placeholder="New PIN" maxlength="6" style="width:100%;margin-bottom:8px"><input type="password" inputmode="numeric" id="fp2" placeholder="Repeat new PIN" maxlength="6" style="width:100%"><button class="btn" style="width:100%;margin-top:14px" id="fpGo">Save and continue</button></div></div>`;
+  $('#fpGo').onclick = async () => { const a = $('#fp1').value, b = $('#fp2').value; if (a !== b) return toast('The two PINs do not match'); try { const r = await api('me/pin', { old: oldPin, pin: a }); S.token = r.token; localStorage.ysc_token = r.token; toast('✓ PIN changed'); await load(); } catch (e) { fail(e); } };
+}
 function logout() { S.token = ''; localStorage.removeItem('ysc_token'); S.me = null; showLogin(); }
 
 // ---------------- data ----------------
@@ -803,11 +810,13 @@ async function vMgmt() {
   ${card('Recount requests', !rc.length, rc.length ? `<div class="card list" style="padding:0;margin-top:6px">${rc.map((id) => `<button class="li" style="width:100%;text-align:left" data-loc="${esc(id)}"><div class="grow b">${esc(S.locById[id].name)}</div><span class="mut">waiting for staff</span></button>`).join('')}</div>` : '<div class="mut sm">None</div>')}
   ${card('Cash verification', it('cash').ok && it('erpphoto').ok, `<div class="mut sm" style="margin:6px 0">${esc(it('cash').detail)}${it('erpphoto').ok ? '' : ' · ' + esc(it('erpphoto').detail)}</div>${(it('cash').list || []).map((c) => `<div class="sm">• ${esc(c.name)} — ${esc(c.state)}</div>`).join('')}<button class="btn sm sec" style="margin-top:8px" data-go3="cash">Open cash ›</button>`)}
   ${card('Blocked / open sessions', !sess.length, sess.length ? sess.map((x) => `<div class="row sp wrap" style="margin-top:6px"><span class="sm">${esc((x.staff || [x.by]).map(uname).join(', '))} · ${esc(x.no || '')} · ${tm(x.at)}</span>${can('accept') ? `<button class="btn sm sec" data-unl="${esc(x.id)}">🔓 Unlock</button>` : ''}</div>`).join('') : '<div class="mut sm">None</div>')}
-  </div>`;
+  </div>
+  ${S.me.role === 'admin' ? '<button class="btn ghost" id="mgAud" style="width:100%;margin-top:6px">🛡 Audit log ›</button>' : ''}`;
   $('#main').querySelectorAll('[data-loc]').forEach((b) => b.onclick = () => locSheet(b.dataset.loc, {}));
   $('#main').querySelectorAll('[data-go3]').forEach((b) => b.onclick = () => go(b.dataset.go3));
   $('#main').querySelectorAll('[data-unl]').forEach((b) => b.onclick = async () => { if (!confirm('Unlock this count? Their open session is closed (saved counts are kept).')) return; try { await api('session/unlock', { id: b.dataset.unl }); toast('Unlocked'); await load(true); render(); } catch (e) { fail(e); } });
   $('#mgClose') && ($('#mgClose').onclick = closeDayFlow);
+  $('#mgAud') && ($('#mgAud').onclick = async () => { try { const j = await api('audit'); modal('Audit log · ' + dt(j.date), 'who did what', `<div class="card list" style="padding:0;max-height:60vh;overflow:auto">${j.list.map((x) => `<div class="li"><div class="grow"><b>${esc(x.act)}</b> <span class="mut sm">${esc(x.byName)} · ${tm(x.at)}</span><div class="mut sm">${esc(Object.entries(x).filter(([k]) => !['at', 'by', 'byName', 'act'].includes(k)).map(([k, v]) => k + ': ' + (typeof v === 'object' ? JSON.stringify(v) : v)).join(' · '))}</div></div></div>`).join('') || '<div class="mut" style="padding:16px">Nothing logged today.</div>'}</div>`, () => {}); } catch (e) { fail(e); } });
   bindBanner && bindBanner();
 }
 function nextTaskBtn() {
@@ -3888,7 +3897,7 @@ function vMore() {
   $('#sndBtn').onclick = () => { if (saLocked()) return toast('🔒 Sound alerts are kept on by the admin'); if (sndDev()) localStorage.ysc_snd = 'off'; else { localStorage.ysc_snd = 'on'; const A = saOf(S.D.settings); playTone(A.tone, A.vol); } render(); };
   $('#rldBtn').onclick = () => { if (window.YamieStock?.reload) window.YamieStock.reload(); else location.reload(); };
   $('#notiBtn').onclick = async () => { if (saLocked()) { if ('Notification' in window && Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') toast('Notifications blocked in browser settings — in-app alerts still work'); } else toast('🔒 Notifications are kept on by the admin'); return; } if (localStorage.ysc_notify === '1') localStorage.ysc_notify = '0'; else { if ('Notification' in window) { const p = await Notification.requestPermission(); if (p !== 'granted') toast('Notifications blocked in browser settings — in-app alerts still work'); } localStorage.ysc_notify = '1'; } vMore(); };
-  $('#pinBtn').onclick = () => modal('Change my PIN', '', `<label class="f">Current PIN</label><input type="password" inputmode="numeric" id="p0"><label class="f">New PIN (4–6 digits)</label><input type="password" inputmode="numeric" id="p1"><button class="btn" style="width:100%;margin-top:14px" id="pS">Save</button>`, () => { $('#pS').onclick = async () => { try { await api('me/pin', { old: $('#p0').value, pin: $('#p1').value }); toast('PIN changed'); closeModal(); } catch (e) { fail(e); } }; });
+  $('#pinBtn').onclick = () => modal('Change my PIN', '', `<label class="f">Current PIN</label><input type="password" inputmode="numeric" id="p0"><label class="f">New PIN (4–6 digits)</label><input type="password" inputmode="numeric" id="p1"><button class="btn" style="width:100%;margin-top:14px" id="pS">Save</button>`, () => { $('#pS').onclick = async () => { try { const r = await api('me/pin', { old: $('#p0').value, pin: $('#p1').value }); if (r.token) { S.token = r.token; localStorage.ysc_token = r.token; } toast('PIN changed'); closeModal(); } catch (e) { fail(e); } }; });
 }
 async function vAlerts() {
   $('#main').innerHTML = '<h1>Alerts</h1><div class="mut" style="margin-top:8px">Loading…</div>';

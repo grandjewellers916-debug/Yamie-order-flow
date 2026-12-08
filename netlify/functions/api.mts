@@ -92,6 +92,16 @@ async function getUsers(s: any) {
   }
   return u.users as any[];
 }
+// v1.74 security helpers
+const TRIVIAL = (pin: string) => /^(\d)\1+$/.test(pin) || '0123456789'.includes(pin) || '9876543210'.includes(pin) || pin === '1986';   // all-same digit, sequences, the factory admin PIN
+const TOKEN_MS = 7 * 864e5;
+const issue = async (s: any, u: any, mc = false) => sign(s, { uid: u.id, exp: now() + TOKEN_MS, v: u.tv || 0, ...(mc ? { mc: 1 } : {}) });
+const clientIp = (req: Request) => (req.headers.get('x-nf-client-connection-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0] || 'unknown').trim();
+const sha = (x: string) => crypto.createHash('sha256').update(x).digest('hex').slice(0, 24);
+/** append-only audit trail: who did what, when (never stores PINs or secrets) */
+async function audit(s: any, who: any, act: string, detail: any = {}) {
+  try { const at = now(); await s.setJSON(`aud/${istDate()}/${at}-${rid().slice(0, 5)}`, { at, by: who?.id || 'system', byName: who?.name || 'system', act, ...detail }); } catch {}
+}
 const pubUser = (u: any) => ({ id: u.id, name: u.name, role: u.role, perms: u.perms, active: u.active !== false, phone: u.phone || '' });
 async function getSettings(s: any) {
   const st: any = { ...DEFAULT_SETTINGS, ...((await s.get('cfg/settings', { type: 'json' })) || {}) };
@@ -264,7 +274,24 @@ async function addAlert(s: any, a: any) {
 }
 
 // ---------- handler ----------
+// v1.74 a double tap or a retried request with identical content within a few seconds returns the first result instead of saving twice
+const DEDUPE = new Set(['move', 'txns', 'count', 'cash/save', 'session/start', 'moves/confirm', 'cash/recount', 'move/void']);
 export default async (req: Request) => {
+  if (req.method === 'POST') {
+    const path = new URL(req.url).pathname.replace(/^\/api\//, '');
+    if (DEDUPE.has(path)) {
+      const raw = await req.text(); const s = store();
+      const key = `idem/${sha((req.headers.get('authorization') || '') + '|' + path + '|' + raw)}`;
+      const hit: any = await s.get(key, { type: 'json' }).catch(() => null);
+      if (hit && now() - hit.at < 6000) return new Response(hit.text, { status: hit.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-duplicate': '1' } });
+      const res = await handle(new Request(req.url, { method: 'POST', headers: req.headers, body: raw }));
+      if (res.status === 200) { const text = await res.clone().text(); await s.setJSON(key, { at: now(), status: 200, text }).catch(() => {}); }
+      return res;
+    }
+  }
+  return handle(req);
+};
+const handle = async (req: Request) => {
   const s = store();
   const url = new URL(req.url);
   const path = url.pathname.replace(/^\/api\/?/, '').replace(/\/$/, '');
@@ -303,32 +330,41 @@ export default async (req: Request) => {
       let u = act.find((x) => x.sopId === t.sid) || (t.role === 'owner' || t.role === 'partner' ? act.find((x) => x.role === 'admin' && norm(x.name) === norm(t.name)) || act.find((x) => x.role === 'admin') : null) || act.find((x) => norm(x.name) === norm(t.name));
       if (!u) return err(`${t.name} has no Yamie Core user yet. An admin adds one in Settings › Users with the same name.`, 403);
       if (u.sopId !== t.sid) { const doc = await s.get('cfg/users', { type: 'json' }); const x = doc.users.find((y: any) => y.id === u.id); if (x) { x.sopId = t.sid; await s.setJSON('cfg/users', doc); } }
-      const token = await sign(s, { uid: u.id, exp: now() + 14 * 864e5 });
+      const token = await issue(s, u);
       return J({ token, user: pubUser(u) });
     }
     if (path === 'login' && method === 'POST') {
       const users = await getUsers(s);
+      const ipKey = `lock/ip-${sha(clientIp(req))}`; const ipl: any = (await s.get(ipKey, { type: 'json' })) || { n: 0, since: now() };
+      if (now() - ipl.since > 10 * 60000) { ipl.n = 0; ipl.since = now(); }
+      if (ipl.n >= 30) return err('Too many attempts from this device. Wait a few minutes.', 429);
       const u = users.find((x) => x.id === body.userId && x.active !== false);
-      if (!u) return err('Unknown user', 401);
-      const lk: any = (await s.get(`lock/${u.id}`, { type: 'json' })) || { n: 0, until: 0 };
+      if (!u) { ipl.n++; await s.setJSON(ipKey, ipl); return err('Unknown user', 401); }
+      const lk: any = (await s.get(`lock/${u.id}`, { type: 'json' })) || { n: 0, until: 0, lvl: 0 };
       if (lk.until > now()) return err(`Too many wrong PINs. Try again in ${Math.ceil((lk.until - now()) / 60000)} min.`, 429);
       if (hashPin(body.pin, u.salt) !== u.pinHash) {
-        lk.n++; if (lk.n >= 5) { lk.until = now() + 5 * 60000; lk.n = 0; }
+        ipl.n++; await s.setJSON(ipKey, ipl);
+        lk.n++;
+        if (lk.n >= 5) { lk.lvl = (lk.lvl || 0) + 1; const mins = [5, 15, 60, 240][Math.min(lk.lvl - 1, 3)]; lk.until = now() + mins * 60000; lk.n = 0; await audit(s, u, 'login-locked', { minutes: mins }); }   // lock time grows with repeated lockouts
         await s.setJSON(`lock/${u.id}`, lk);
         return err('Wrong PIN', 401);
       }
       await s.delete(`lock/${u.id}`);
-      const token = await sign(s, { uid: u.id, exp: now() + 14 * 864e5 });
-      return J({ token, user: pubUser(u) });
+      const mc = u.id === 'admin' && String(body.pin) === '1986';   // v1.74 the factory admin PIN must be changed before anything else
+      if (mc) await audit(s, u, 'login-default-pin', {});
+      const token = await issue(s, u, mc);
+      return J({ token, user: pubUser(u), mustChangePin: mc });
     }
 
     // ----- authenticated -----
-    const tok = (req.headers.get('authorization') || '').replace(/^Bearer /, '') || url.searchParams.get('t');
+    const tok = (req.headers.get('authorization') || '').replace(/^Bearer /, '') || (path.startsWith('img/') ? url.searchParams.get('t') : null);   // v1.74 a token in the URL only for photo links
     const p = await verify(s, tok);
     if (!p) return err('Please log in again', 401);
     const users = await getUsers(s);
     const me = users.find((u) => u.id === p.uid && u.active !== false);
     if (!me) return err('User disabled', 401);
+    if ((p.v || 0) !== (me.tv || 0)) return err('Please log in again', 401);   // v1.74 PIN changed / reset → old sessions end
+    if (p.mc && path !== 'me/pin') return err('Change the default PIN first', 403);
     const can = (perm: string) => me.role === 'admin' || (me.perms || []).includes(perm);
     const need = (perm: string) => { if (!can(perm)) throw Object.assign(new Error(`No permission: ${PERMS[perm as keyof typeof PERMS] || perm}`), { status: 403 }); };
     const today = istDate();
@@ -391,6 +427,7 @@ export default async (req: Request) => {
       if (body.release) { if (cur && cur.by === me.id) await s.delete(key); return J({ ok: true }); }
       if (cur && cur.by !== me.id && now() - cur.at < CLAIM_MS && !body.force) return J({ ok: false, by: cur.by, name: users.find((u) => u.id === cur.by)?.name || cur.by, at: cur.at });
       if (cur && cur.by !== me.id && body.force && !can('accept')) return err('Only a manager can take over a count', 403);
+      if (cur && cur.by !== me.id && body.force) await audit(s, me, 'count-takeover', { locId, from: cur.by });
       await s.setJSON(key, { locId, by: me.id, at: now() });
       return J({ ok: true });
     }
@@ -514,6 +551,7 @@ export default async (req: Request) => {
       for (const x of all.filter((x: any) => x.status === 'active' && (!body.id || x.id === String(body.id)))) { x.status = 'abandoned'; x.endedAt = now(); x.unlockedBy = me.id; (x.staff || [x.by]).forEach((u: string) => who.add(u)); await s.setJSON(`ss/${today}/${x.id}`, x); n++; }
       let c = 0;
       for (const cl of await listJSON(s, `cl/${today}/`)) { if (body.id && !who.has(cl.by)) continue; try { await s.delete(`cl/${today}/${cl.locId}`); c++; } catch {} }
+      await audit(s, me, 'session-unlock', { sessions: n, claims: c, sessionId: body.id || 'all' });
       return J({ ok: true, sessions: n, claims: c });
     }
     if (path === 'session/finish' && method === 'POST') {
@@ -698,6 +736,7 @@ export default async (req: Request) => {
       if (!legs.some((l) => Object.keys(l.lines).length || l.wt)) return err('Enter a quantity or weight');
       const mv = { id: `${now()}-${rid()}`, date: today, kind: body.kind, txn: TXN_TYPES.find((t: any) => t.label === body.reason)?.k, wtTotal: r3(body.wtTotal ?? body.wt), reason: String(body.reason || '').slice(0, 60), ref: String(body.ref || '').slice(0, 60), note: String(body.note || '').slice(0, 300), legs, by: me.id, at: now(), ...(body.kind === 'accept' ? { countId: body.countId } : {}) };
       await s.setJSON(`mv/${today}/${mv.id}`, mv);
+      if (body.kind === 'set' || body.kind === 'accept') await audit(s, me, body.kind === 'accept' ? 'count-approved' : 'stock-set', { locId: body.locId });
       { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }   // v1.74 a new movement needs re-confirming
       if (body.kind === 'set' || body.kind === 'accept') {
         const loc = byId[body.locId];
@@ -712,6 +751,7 @@ export default async (req: Request) => {
       const mv: any = await s.get(key, { type: 'json' }); if (!mv) return err('Not found');
       if (mv.kind === 'set' || mv.kind === 'accept') need('setup');
       if (!String(body.why || '').trim()) return err('Give a reason to reverse this entry');   // v1.74 reversals are audited, never deleted
+      await audit(s, me, 'movement-reversed', { movement: mv.id, reason: String(body.why).slice(0, 120) });
       mv.void = { by: me.id, byName: me.name, at: now(), why: String(body.why || '').slice(0, 120) };
       await s.setJSON(key, mv);
       { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }
@@ -766,6 +806,7 @@ export default async (req: Request) => {
       return J({ key });
     }
 
+    if (path === 'audit' && method === 'GET') { if (me.role !== 'admin') return err('Admin only', 403); const dte = (url.searchParams.get('date') || today).replace(/[^0-9-]/g, ''); return J({ date: dte, list: (await listJSON(s, `aud/${dte}/`)).sort((a: any, b: any) => b.at - a.at).slice(0, 400) }); }
     if (path === 'day/readiness' && method === 'GET') { if (!can('close') && !can('accept') && !can('reports')) need('close'); return J(await dayReadiness(s, today)); }
     if (path === 'close' && method === 'POST') {
       need('close');
@@ -777,7 +818,9 @@ export default async (req: Request) => {
         if (me.role !== 'admin') return err(`The day is not ready to close — ${why}.`, 409);
         if (!String(body.override || '').trim()) return err(`Not ready: ${why}. Admin must give a reason to close anyway.`, 409);
       }
+      if (!rdy.ready) await audit(s, me, 'day-closed-override', { reason: String(body.override).slice(0, 120), failed: rdy.blocking });
       const day = await closeDay(s, today, me.id);
+      await audit(s, me, 'day-closed', { ready: rdy.ready });
       { const cashNow = await listJSON(s, `cash/${today}/`); const rp = await dayReadiness(s, today);
         day.report = { at: now(), by: me.id, byName: me.name, readiness: rp.items.map((i: any) => ({ key: i.key, label: i.label, ok: i.ok, detail: i.detail })), movements: { count: (await loadDay(s, today)).mvs.filter((m: any) => !m.void).length, confirm: day.mvConfirm || null },
           cash: cashNow.map((c: any) => ({ counter: c.counter, shift: c.shift, physical: c.gt, erp: c.acme === '' ? null : c.acme, variance: c.variance ?? null, state: c.state, countedBy: c.countedByName, verifiedBy: c.verifiedByName, photo: !!c.erpPhoto, remarks: c.remarks || '' })) };
@@ -793,6 +836,7 @@ export default async (req: Request) => {
       if (!body.pin || hashPin(String(body.pin), me.salt) !== me.pinHash) return err(body.pin ? 'Wrong PIN' : 'Enter your PIN to reopen the day', 403);
       const day = await s.get(`day/${today}`, { type: 'json' });
       if (!day || day.status !== 'closed') return err('Today is not closed');
+      await audit(s, me, 'day-reopened', { reason: String(body.reason).slice(0, 120) });
       day.reopenLog = [...(day.reopenLog || []), { by: me.id, byName: me.name, at: now(), reason: String(body.reason).slice(0, 200), previousReport: day.report || null }];
       await addAlert(s, { type: 'info', title: `Day reopened · ${today}`, body: `${me.name} reopened the closed day. Reason: ${String(body.reason).slice(0, 120)}`, by: me.id });
       day.status = 'open'; delete day.closing; delete day.summary; delete day.report; day.reopenedBy = me.id; day.reopenedAt = now();
@@ -940,6 +984,7 @@ export default async (req: Request) => {
     if (path === 'settings' && method === 'POST') {
       need('setup');
       const cur = await getSettings(s); const b = body.settings || {};
+      await audit(s, me, 'settings-changed', { keys: Object.keys(b).slice(0, 30) });
       const next: any = { ...cur };
       if (typeof b.shopName === 'string') next.shopName = b.shopName.slice(0, 60);
       if (b.erpBasis === 'lbl' || b.erpBasis === 'pcs') next.erpBasis = b.erpBasis;
@@ -1074,6 +1119,7 @@ export default async (req: Request) => {
       const slug = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       const id = `${date}_${slug(counter)}_${slug(shift)}`; const key = `cash/${date}/${slug(counter)}_${slug(shift)}`;
       const old = await s.get(key, { type: 'json' });
+      if (old && R.updatedAt && old.updatedAt && R.updatedAt !== old.updatedAt) return err('This chit was changed on another device — reload the page, then save again.', 409);   // v1.74 no silent overwrite between devices
       if (old?.state === 'closed') return err(`This chit was already closed by ${old.verifiedByName}. Ask admin to reopen it.`, 409);
       const denoms = CASH_DENOMS.map((d) => { const x = (R.denoms || []).find((y: any) => +y.note === d) || {}; return { note: d, bundles: Math.max(0, Math.floor(+x.bundles || 0)), loose: Math.max(0, Math.floor(+x.loose || 0)) }; });
       const rec: any = { id, date, counter, shift, chit: String(R.chit || '').trim().slice(0, 30), denoms, coins: Math.max(0, +R.coins || 0), acme: R.acme === '' || R.acme == null ? '' : +R.acme, remarks: String(R.remarks || '').trim().slice(0, 600),
@@ -1111,6 +1157,7 @@ export default async (req: Request) => {
         if (rec.countedBy === me.id) return err('The verifier must be a different person from the one who counted the cash', 409);
         if (rec.variance && !rec.remarks) return err('Explain the cash variance in remarks');
         Object.assign(rec, { state: 'closed', verifiedBy: me.id, verifiedByName: me.name, closedAt: now() });
+        await audit(s, me, 'cash-verified', { chit: rec.id, variance: rec.variance || 0, counter: rec.counter, shift: rec.shift });
         if (rec.variance) await addAlert(s, { type: 'variance', title: `Cash ${rec.result} · ${counter} · ${shift}`, body: `${date} ${shift}: counted ₹${rec.gt.toLocaleString('en-IN')} vs ${shift === 'Morning' ? `carried-forward opening ₹${(+rec.expected).toLocaleString('en-IN')} (closing of ${rec.opening?.date})` : `ACME ₹${(+rec.acme).toLocaleString('en-IN')}`} → ${rec.variance > 0 ? '+' : ''}₹${rec.variance.toLocaleString('en-IN')}. ${rec.remarks}`, by: me.id });
         else await addAlert(s, { type: 'report', ok: true, title: `Cash ${rec.result === 'nobase' ? 'opening recorded' : 'tallied'} · ${counter} · ${shift}`, body: `${date} ${shift}: ₹${rec.gt.toLocaleString('en-IN')} counted by ${rec.countedByName}, verified by ${me.name}.`, by: me.id });
       }
@@ -1125,6 +1172,7 @@ export default async (req: Request) => {
       if (!rec) return err('Not found', 404); if (rec.state === 'closed') return err('Already closed', 409);
       if (!String(body.reason || '').trim()) return err('Say what to recheck');
       rec.history = [...(rec.history || []), { at: now(), by: me.id, byName: me.name, reason: String(body.reason).slice(0, 200), denoms: rec.denoms, coins: rec.coins, acme: rec.acme, erpPhoto: rec.erpPhoto || null, gt: rec.gt }];
+      await audit(s, me, 'cash-recount-requested', { chit: rec.id, reason: String(body.reason).slice(0, 120) });
       rec.recount = { open: true, by: me.id, byName: me.name, reason: String(body.reason).slice(0, 200), at: now() }; rec.physLocked = false; rec.submitted = false; rec.state = 'draft';
       rec.log = [...(rec.log || []), { at: now(), by: me.id, name: me.name, act: 'recount-request', reason: String(body.reason).slice(0, 200) }];
       await s.setJSON(key, rec); return J({ ok: true, rec });
@@ -1135,6 +1183,7 @@ export default async (req: Request) => {
       const key = `cash/${date}/${id.split('_').slice(1).join('_')}`; const rec = await s.get(key, { type: 'json' });
       if (!rec) return err('Not found', 404);
       if (!String(body.reason || '').trim()) return err('Give a reason to reopen');
+      await audit(s, me, 'cash-reopened', { chit: rec.id, reason: String(body.reason).slice(0, 120) });
       rec.state = 'draft'; rec.log = [...(rec.log || []), { at: now(), by: me.id, name: me.name, act: 'reopen', reason: String(body.reason).slice(0, 200) }]; delete rec.verifiedBy; delete rec.verifiedByName; delete rec.closedAt;
       await s.setJSON(key, rec);
       await addAlert(s, { type: 'info', title: `Cash chit reopened · ${rec.counter}`, body: `${me.name} reopened ${rec.date} ${rec.shift}. Reason: ${body.reason}`, by: me.id });
@@ -1210,6 +1259,7 @@ export default async (req: Request) => {
         const id = String(U.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 16) || 'user';
         let nid = id, i = 2; while (data.users.find((x: any) => x.id === nid)) nid = id + i++;
         if (!/^\d{4,6}$/.test(String(body.pin || ''))) return err('Set a 4–6 digit PIN');
+        if (TRIVIAL(String(body.pin))) return err('Choose a PIN that is not a repeated or sequential number, and not the factory PIN.');
         u = { id: nid, salt: rid() }; data.users.push(u);
       }
       if (u.id === 'admin' && (U.role && U.role !== 'admin' || U.active === false)) return err('The main admin cannot be demoted or disabled');
@@ -1219,17 +1269,19 @@ export default async (req: Request) => {
       else if (!u.perms) u.perms = ROLE_PERMS[u.role as keyof typeof ROLE_PERMS];
       if (U.active != null) u.active = !!U.active;
       if (typeof U.phone === 'string') u.phone = U.phone.replace(/[^0-9]/g, '').slice(0, 15);
-      if (body.pin) { if (!/^\d{4,6}$/.test(String(body.pin))) return err('PIN must be 4–6 digits'); u.salt = rid(); u.pinHash = hashPin(body.pin, u.salt); }
-      await s.setJSON('cfg/users', data);
+      if (body.pin) { if (!/^\d{4,6}$/.test(String(body.pin))) return err('PIN must be 4–6 digits'); if (TRIVIAL(String(body.pin))) return err('Choose a PIN that is not a repeated or sequential number, and not the factory PIN.'); u.salt = rid(); u.pinHash = hashPin(body.pin, u.salt); u.tv = (u.tv || 0) + 1; }
+      if (U.active === false) u.tv = (u.tv || 0) + 1;
+      await s.setJSON('cfg/users', data); await audit(s, me, U.id ? 'user-edited' : 'user-created', { user: u.id, role: u.role, pinReset: !!body.pin, active: u.active !== false });
       return J({ ok: true, user: pubUser(u) });
     }
     if (path === 'me/pin' && method === 'POST') {
       if (hashPin(body.old, me.salt) !== me.pinHash) return err('Current PIN is wrong');
       if (!/^\d{4,6}$/.test(String(body.pin || ''))) return err('PIN must be 4–6 digits');
+      if (TRIVIAL(String(body.pin))) return err('Choose a PIN that is not a repeated or sequential number, and not the factory PIN.');
       const data = await s.get('cfg/users', { type: 'json' });
-      const u = data.users.find((x: any) => x.id === me.id); u.salt = rid(); u.pinHash = hashPin(body.pin, u.salt);
-      await s.setJSON('cfg/users', data);
-      return J({ ok: true });
+      const u = data.users.find((x: any) => x.id === me.id); u.salt = rid(); u.pinHash = hashPin(body.pin, u.salt); u.tv = (u.tv || 0) + 1; u.pinChangedAt = now();
+      await s.setJSON('cfg/users', data); await audit(s, me, 'pin-changed', {});
+      return J({ ok: true, token: await issue(s, u) });   // this device stays signed in; every other session ends
     }
 
     return err('Not found', 404);
