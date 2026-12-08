@@ -9,6 +9,9 @@ export const DEFAULT_SETTINGS = {
   itemTypes: ['Ring', 'Stud', 'Pendant', 'Set', 'Bracelet', 'Necklace', 'Bangle', 'Chain', 'Nosepin', 'Coin', 'Findings', 'Mixed'],
   purities: ['22K', '18K', '14K', '9K', 'PT950', '925', 'Silver', 'Mixed'],
   categories: ['Gold', 'Diamond', 'Platinum', 'Lab-grown', 'Kids', 'Gents', 'Silver'],
+  boxFullEvery: 2,     // v1.71 boxes: weight check every day, full piece count every N days (1 = daily, 0 = never)
+  boxFullAnchor: '2026-12-08',   // a full-count day; every N days from here
+  boxFullForce: '',    // a date on which a manager asked for a full box count
   wtTol: 0.010,        // grams allowed either way on box weight checks
   blind: false,
   reqPhotos: false,    // require one photo per piece for each item before submit

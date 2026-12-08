@@ -902,6 +902,9 @@ export default async (req: Request) => {
       for (const k of ['erpItemMap', 'erpCatMap']) if (b[k] && typeof b[k] === 'object') next[k] = Object.fromEntries(Object.entries(b[k]).slice(0, 60).map(([a, v]: any) => [String(a).trim().slice(0, 30), String(v).trim().slice(0, 60)]).filter(([a]) => a));
       if (Array.isArray(b.erpOrder)) next.erpOrder = b.erpOrder.map((x: any) => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 80);
       for (const k of ['itemTypes', 'purities', 'categories', 'reasons']) if (Array.isArray(b[k])) next[k] = b[k].map((x: any) => String(x).trim().slice(0, 30)).filter(Boolean);
+      if (b.boxFullEvery != null) next.boxFullEvery = Math.max(0, Math.min(60, Math.round(+b.boxFullEvery || 0)));
+      if (typeof b.boxFullAnchor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.boxFullAnchor)) next.boxFullAnchor = b.boxFullAnchor;
+      if (typeof b.boxFullForce === 'string' && (b.boxFullForce === '' || /^\d{4}-\d{2}-\d{2}$/.test(b.boxFullForce))) next.boxFullForce = b.boxFullForce;
       if (b.wtTol != null) next.wtTol = Math.max(0, r3(b.wtTol));
       if (b.blind != null) next.blind = !!b.blind;
       if (b.reqPhotos != null) next.reqPhotos = !!b.reqPhotos;

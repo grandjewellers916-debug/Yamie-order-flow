@@ -1331,10 +1331,19 @@ function bindPhotos(ov, l, reopen) {
   ov.querySelectorAll('[data-delimg]').forEach((b) => b.onclick = async () => { if (!confirm('Remove this photo?')) return; const imgs = [...l.images]; imgs.splice(+b.dataset.delimg, 1); await saveLoc({ ...l, images: imgs }); reopen(); });
   ov.querySelectorAll('.phIn').forEach((inp) => inp.onchange = async (ev) => { const file = ev.target.files[0]; if (!file) return; const label = prompt('Label for this photo (e.g. Tray, Items, Ring close-up)', (l.images || []).length ? 'Items' : (l.sec === 'box' ? 'Box' : 'Tray')) ?? 'Photo'; try { toast('Uploading…'); const dataUrl = await shrink(file); const { key } = await api('img', { dataUrl }); await saveLoc({ ...S.locById[l.id], images: [...(l.images || []), { key, label }] }); reopen(); toast('Photo added'); } catch (er) { fail(er); } });
 }
+// v1.71 boxes: weight is checked every time, the piece count only on a "full count" day (every N days, or when a manager forces it)
+function boxFullDay(date) {
+  const st = S.D.settings; const d = date || S.D.date; const n = +(st.boxFullEvery ?? 2);
+  if (st.boxFullForce === d) return true;
+  if (!n) return false; if (n === 1) return true;
+  const diff = Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse((st.boxFullAnchor || d) + 'T00:00:00Z')) / 864e5);
+  return ((diff % n) + n) % n === 0;
+}
+const boxMode = (l) => { const m = l.mode || 'both'; return m === 'both' && !boxFullDay() ? 'weight' : m; };
 function countFlow(id, ctx) {
   const l = S.locById[id]; const e = expOf(id); const o = opOf(id); const f = S.sum.flows[id] || { in: {}, out: {}, wtIn: 0, wtOut: 0 };
   const blind = hideExp(); const box = l.sec === 'box'; const types = S.D.settings.itemTypes; const tol = +S.D.settings.wtTol;
-  const mode = box ? (l.mode || 'both') : 'count';
+  const mode = box ? boxMode(l) : 'count';
   const slotMode = l.sec === 'tray' && +l.insert > 0 && Object.keys(e.lines).length <= 1;
   const steps = slotMode ? [['slots', 'Tray count details'], ['review', 'Review'], ['submit', 'Submit']] : [...(mode !== 'weight' ? [['verify', 'Verify items']] : []), ...(mode !== 'count' ? [['weight', 'Verify box weight']] : []), ['review', 'Review'], ['submit', 'Submit']];
   const K = ctx.k || (ctx.k = { step: steps[0][0], v: {}, rows: null, wt: null, note: '' });
@@ -1399,7 +1408,7 @@ function countFlow(id, ctx) {
       <div class="vr add"><select id="addType"><option value="">＋ Found another item…</option>${jtOrder(l).map((j) => `<optgroup label="${esc(JT_LABEL[j])}">${types.map((it) => lineKey(l, it, j)).filter((k) => !rows.includes(k)).map((k) => `<option value="${esc(k)}">${esc(keyText(l, k))}</option>`).join('')}</optgroup>`).join('')}</select></div></div>`;
   } else if (K.step === 'weight') {
     body = `<div class="wbox"><div class="row sp wrap"><h3 style="color:var(--m)">⚖ Box weight verification</h3><span class="chip" style="background:var(--warnb);color:var(--warn)">Opening weight carried from last verified check</span></div>
-      <div class="formula">Expected closing weight = Opening + In − Out</div>
+      <div class="formula">Expected closing weight = Opening + In − Out</div>${box && (l.mode || 'both') === 'both' && mode === 'weight' ? '<div class="info">ⓘ Weight-only check today — the piece count is taken as correct. Full count every ' + (+S.D.settings.boxFullEvery || '—') + ' day(s) or when a manager asks.</div>' : ''}
       <div class="wgrid">
         <div class="wc lock"><div class="sm b">🔒 Opening</div><div class="wv">${blind ? '—' : g3(o.wt) + ' g'}</div><div class="sm mut">Carried forward</div></div>
         <div class="wc"><div class="sm b">In</div><div class="wv">${g3(f.wtIn)} g</div></div>
@@ -4305,6 +4314,9 @@ function admSettings() {
     <label class="f">Shop name</label><input type="text" id="sN" value="${esc(st.shopName)}">
     <label class="f">Admin WhatsApp number for reports (with country code, e.g. 9187141 22750)</label><input type="tel" id="sW" value="${esc(st.waNumber)}" placeholder="91XXXXXXXXXX">
     <label class="f">Box weight tolerance (± grams)</label><input type="number" step="0.001" id="sT" value="${st.wtTol}">
+    <label class="f">Box piece count — full count every N days (weight is checked every time; 1 = daily, 0 = never)</label><input type="number" min="0" max="60" id="sBE" value="${st.boxFullEvery ?? 2}">
+    <label class="f">Full-count day starts from</label><input type="date" id="sBA" value="${esc(st.boxFullAnchor || S.D.date)}">
+    <div class="row wrap" style="margin-top:6px;gap:8px"><span class="mut sm grow">${boxFullDay() ? '✓ Today is a full box count day' : 'Today: weight check only'}</span><button class="btn sm sec" id="sBF">${st.boxFullForce === S.D.date ? 'Cancel full count today' : 'Full box count today'}</button></div>
     <label class="chk" style="margin-top:10px"><input type="checkbox" id="sPh" ${st.reqPhotos ? 'checked' : ''}> Require item photos — one photo per piece before a tray can be submitted</label>
     <label class="chk"><input type="checkbox" id="sB" ${st.blind ? 'checked' : ''}> Blind count — staff don't see expected numbers while counting</label>
     <label class="f">Match app count against ERP</label><select id="sE"><option value="lbl" ${st.erpBasis !== 'pcs' ? 'selected' : ''}>Labels (Lbl)</option><option value="pcs" ${st.erpBasis === 'pcs' ? 'selected' : ''}>Pieces (Pc)</option></select>
@@ -4322,7 +4334,8 @@ function admSettings() {
     <button class="btn" style="width:100%;margin-top:14px" id="sS">Save settings</button></div>`;
   const list = (v) => v.split(',').map((x) => x.trim()).filter(Boolean);
   const kv = (v) => Object.fromEntries(v.split('\n').map((x) => x.split('=').map((y) => y.trim())).filter((x) => x[0] && x.length > 1));
-  $('#sS').onclick = async () => { try { await api('settings', { settings: { shopName: $('#sN').value, waNumber: $('#sW').value, wtTol: +$('#sT').value, blind: $('#sB').checked, reqPhotos: $('#sPh').checked, erpBasis: $('#sE').value, erpPlatinum: $('#sPt').value, erpTanih: $('#sTn').value, erpSilver: $('#sAg').value, erpItemMap: kv($('#sM').value), erpCatMap: kv($('#sCM').value), erpOrder: $('#sOrd').value.split('\n').map((x) => x.trim()).filter(Boolean), reasons: list($('#sR').value), purities: list($('#sP').value), categories: list($('#sC').value) } }); toast('Settings saved'); load(true); } catch (e) { fail(e); } };
+  $('#sBF').onclick = async () => { try { await api('settings', { settings: { boxFullForce: S.D.settings.boxFullForce === S.D.date ? '' : S.D.date } }); toast('Saved'); await load(true); admSettings(); } catch (e) { fail(e); } };
+  $('#sS').onclick = async () => { try { await api('settings', { settings: { shopName: $('#sN').value, waNumber: $('#sW').value, wtTol: +$('#sT').value, boxFullEvery: +$('#sBE').value, boxFullAnchor: $('#sBA').value, blind: $('#sB').checked, reqPhotos: $('#sPh').checked, erpBasis: $('#sE').value, erpPlatinum: $('#sPt').value, erpTanih: $('#sTn').value, erpSilver: $('#sAg').value, erpItemMap: kv($('#sM').value), erpCatMap: kv($('#sCM').value), erpOrder: $('#sOrd').value.split('\n').map((x) => x.trim()).filter(Boolean), reasons: list($('#sR').value), purities: list($('#sP').value), categories: list($('#sC').value) } }); toast('Settings saved'); load(true); } catch (e) { fail(e); } };
 }
 
 // ---------------- boot ----------------
