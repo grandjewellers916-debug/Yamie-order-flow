@@ -195,6 +195,31 @@ function daySummaryLine(locs: any[], day: any, mvs: any[], counts: any[], settin
   const sm = summarize(locs, day.opening, mvs, counts, settings);
   return { opening: sm.total.opening, closing: sm.total.expected, in: sm.total.in, out: sm.total.out, checked: sm.total.locs - sm.total.pending, locs: sm.total.locs, variances: sm.total.var + sm.total.stale, sec: Object.fromEntries(Object.entries(sm.sec).map(([k, v]: any) => [k, { opening: v.opening, closing: v.expected, var: v.var + v.stale, checked: v.locs - v.pending, locs: v.locs, wt: v.wtExpected }])) };
 }
+// v1.74 server-side day-closure readiness: everything that must be true before the business day can be locked
+async function dayReadiness(s: any, date: string) {
+  const locs = await getLocs(s); const settings = await getSettings(s); const d = await loadDay(s, date, 'evening'); const cc = ccOf(settings);
+  const items: any[] = []; const add = (key: string, label: string, ok: boolean, detail: string, extra: any = {}) => items.push({ key, label, ok, detail, ...extra });
+  const rd = roundsDone(locs, d.day, d.mvs, d.allCounts.filter((c: any) => (c.round || 'morning') === 'morning'), d.allCounts.filter((c: any) => c.round === 'evening'), settings);
+  if (!rd.morning.off) add('morning', 'Morning stock count', rd.morning.done >= rd.morning.locs, `${rd.morning.done}/${rd.morning.locs} verified`);
+  add('movements', 'Stock movements confirmed', !!d.day.mvConfirm || (d.day.round || 'morning') === 'evening', d.day.mvConfirm ? (d.day.mvConfirm.none ? 'none today' : `${d.day.mvConfirm.count} confirmed`) : 'not confirmed');
+  if (!rd.evening.off) add('evening', 'Evening stock count', (d.day.round || 'morning') === 'evening' && rd.evening.done >= rd.evening.locs, (d.day.round || 'morning') === 'evening' ? `${rd.evening.done}/${rd.evening.locs} verified` : 'not started');
+  // unresolved stock differences (a mismatch waits for a manager to approve or recount)
+  const per = !rd.evening.off ? 'evening' : 'morning'; const cats = periodCats(cc, per);
+  const sm = summarize(locs, d.day.opening, d.mvs, per === 'evening' ? d.counts : d.allCounts.filter((c: any) => (c.round || 'morning') === 'morning'), settings);
+  const open = locs.filter((l: any) => cats.includes(l.sec) && ['var', 'stale'].includes(sm.status[l.id]?.state) && l.active !== false).map((l: any) => ({ id: l.id, name: l.name, state: sm.status[l.id].state }));
+  add('diffs', 'Stock differences resolved', open.length === 0, open.length ? `${open.length} waiting for approval / recount` : 'none', { list: open.slice(0, 40) });
+  const ses = (await listJSON(s, `ss/${date}/`)).filter((x: any) => x.status === 'active');
+  add('sessions', 'No count session left open', ses.length === 0, ses.length ? `${ses.length} open (${ses.map((x: any) => x.no).join(', ')})` : 'none', { list: ses.map((x: any) => ({ id: x.id, no: x.no, by: x.by, at: x.at })) });
+  // cash: every chit of the day closed (independently verified); evening closing present with the ERP photo
+  const chits = await listJSON(s, `cash/${date}/`); const ev = chits.filter((c: any) => c.shift === 'Evening'); const unclosed = chits.filter((c: any) => c.state !== 'closed');
+  const photoReq = settings.cashPhotoReq !== false; const noPhoto = ev.filter((c: any) => c.state === 'closed' && photoReq && !c.erpPhoto);
+  add('cash', 'Cash closed and verified', ev.some((c: any) => c.state === 'closed') && !unclosed.length, !chits.length ? 'no cash count today' : unclosed.length ? `${unclosed.length} chit${unclosed.length > 1 ? 's' : ''} not verified` : `${ev.filter((c: any) => c.state === 'closed').length} evening closing verified`, { list: unclosed.map((c: any) => ({ id: c.id, name: `${c.counter} · ${c.shift}`, state: c.state })) });
+  add('erpphoto', 'ERP report photo uploaded', !photoReq || (ev.some((c: any) => c.state === 'closed') && !noPhoto.length), noPhoto.length ? `${noPhoto.length} closing without photo` : !photoReq ? 'not required' : ev.some((c: any) => c.state === 'closed') ? 'attached' : 'after the cash closing');
+  const erp = await s.get(`erp/${date}`, { type: 'json' }); const ec = erpCmp(erp, locs, d.day, d.mvs, d.counts, settings);
+  add('erp', 'ERP stock total matches', !ec.entered || ec.matched, !ec.entered ? 'not entered' : ec.matched ? 'matched' : `difference ${ec.total.diff > 0 ? '+' : ''}${ec.total.diff}`);
+  const blocking = items.filter((i) => !i.ok);
+  return { date, ready: blocking.length === 0, items, blocking: blocking.map((i) => i.key) };
+}
 async function closeDay(s: any, date: string, by: string, auto = false) {
   const locs = await getLocs(s); const settings = await getSettings(s);
   const { day, mvs, counts, allCounts } = await loadDay(s, date, 'evening');
@@ -207,6 +232,7 @@ async function closeDay(s: any, date: string, by: string, auto = false) {
   const ec = erpCmp(erp, locs, day, mvs, counts, settings);
   day.summary.erp = { entered: ec.entered, matched: ec.matched, app: ec.total.app, pcs: ec.total.pcs, lbl: ec.total.lbl, diff: ec.total.diff };
   day.status = 'closed'; day.closedAt = now(); day.closedBy = by; day.autoClosed = auto;
+  if (auto) { try { const rp = await dayReadiness(s, date); day.autoCloseNote = rp.items.filter((i: any) => !i.ok).map((i: any) => `${i.label}: ${i.detail}`); } catch {} }   // v1.74 a day closed by the system at midnight keeps a record of what was still open
   await s.setJSON(`day/${date}`, day);
   return day;
 }
@@ -740,37 +766,36 @@ export default async (req: Request) => {
       return J({ key });
     }
 
+    if (path === 'day/readiness' && method === 'GET') { if (!can('close') && !can('accept') && !can('reports')) need('close'); return J(await dayReadiness(s, today)); }
     if (path === 'close' && method === 'POST') {
       need('close');
       if (body.date !== today) return err('Only today can be closed');
-      {
-        const locs = await getLocs(s); const settings = await getSettings(s); const d = await loadDay(s, today);
-        const erp = await s.get(`erp/${today}`, { type: 'json' });
-        const ec = erpCmp(erp, locs, d.day, d.mvs, d.counts, settings);
-        const rd = roundsDone(locs, d.day, d.mvs, d.allCounts.filter((c: any) => (c.round || 'morning') === 'morning'), d.allCounts.filter((c: any) => c.round === 'evening'), settings);
-        const miss = [];   // v1.60 only counting periods that are on, and only their categories
-        if (!rd.morning.off && rd.morning.done < rd.morning.locs) miss.push(`morning count ${rd.morning.done}/${rd.morning.locs}`);
-        if (!rd.evening.off) { if ((d.day.round || 'morning') !== 'evening') miss.push('evening count not started'); else if (rd.evening.done < rd.evening.locs) miss.push(`evening count ${rd.evening.done}/${rd.evening.locs}`); }
-        if (miss.length) {
-          if (me.role !== 'admin') return err(`Required counts are not complete — ${miss.join(', ')}. Only admin can close now.`, 409);
-          if (!String(body.override || '').trim()) return err(`Counts incomplete (${miss.join(', ')}). Give a reason to close.`, 409);
-        }
-        if (ec.entered && !ec.matched) {
-          if (me.role !== 'admin') return err(`ERP total does not match (difference ${ec.total.diff > 0 ? '+' : ''}${ec.total.diff}). Only admin can close with a mismatch.`, 409);
-          if (!String(body.override || '').trim()) return err('Give a reason to close with an ERP mismatch', 409);
-        }
+      if (body.synced === false) return err('Not synchronised with the server — wait for "Synced" and try again.', 409);
+      const rdy = await dayReadiness(s, today);   // v1.74 readiness is decided on the server; employees cannot bypass it
+      if (!rdy.ready) {
+        const why = rdy.items.filter((i: any) => !i.ok).map((i: any) => `${i.label} (${i.detail})`).join('; ');
+        if (me.role !== 'admin') return err(`The day is not ready to close — ${why}.`, 409);
+        if (!String(body.override || '').trim()) return err(`Not ready: ${why}. Admin must give a reason to close anyway.`, 409);
       }
       const day = await closeDay(s, today, me.id);
-      if (body.override) { day.override = { by: me.id, why: String(body.override).slice(0, 200) }; await s.setJSON(`day/${today}`, day); }
+      { const cashNow = await listJSON(s, `cash/${today}/`); const rp = await dayReadiness(s, today);
+        day.report = { at: now(), by: me.id, byName: me.name, readiness: rp.items.map((i: any) => ({ key: i.key, label: i.label, ok: i.ok, detail: i.detail })), movements: { count: (await loadDay(s, today)).mvs.filter((m: any) => !m.void).length, confirm: day.mvConfirm || null },
+          cash: cashNow.map((c: any) => ({ counter: c.counter, shift: c.shift, physical: c.gt, erp: c.acme === '' ? null : c.acme, variance: c.variance ?? null, state: c.state, countedBy: c.countedByName, verifiedBy: c.verifiedByName, photo: !!c.erpPhoto, remarks: c.remarks || '' })) };
+        if (body.override) day.override = { by: me.id, byName: me.name, why: String(body.override).slice(0, 200), failed: rdy.items.filter((i: any) => !i.ok).map((i: any) => i.key) };
+        await s.setJSON(`day/${today}`, day); }
       const sm = day.summary;
       await addAlert(s, { type: 'close', title: `Day closed · ${today}`, body: `Closed by ${me.name}. Closing stock ${sm.closing} pcs (opening ${sm.opening}, in ${sm.in}, out ${sm.out}). Checked ${sm.checked}/${sm.locs}, variances ${sm.variances}. Closing becomes tomorrow's opening.`, by: me.id, ok: !sm.variances });
       return J({ ok: true, day });
     }
     if (path === 'reopen' && method === 'POST') {
       need('close'); if (me.role !== 'admin') return err('Only admin can reopen', 403);
+      if (!String(body.reason || '').trim()) return err('Give a reason to reopen the day');
+      if (!body.pin || hashPin(String(body.pin), me.salt) !== me.pinHash) return err(body.pin ? 'Wrong PIN' : 'Enter your PIN to reopen the day', 403);
       const day = await s.get(`day/${today}`, { type: 'json' });
       if (!day || day.status !== 'closed') return err('Today is not closed');
-      day.status = 'open'; delete day.closing; delete day.summary; day.reopenedBy = me.id; day.reopenedAt = now();
+      day.reopenLog = [...(day.reopenLog || []), { by: me.id, byName: me.name, at: now(), reason: String(body.reason).slice(0, 200), previousReport: day.report || null }];
+      await addAlert(s, { type: 'info', title: `Day reopened · ${today}`, body: `${me.name} reopened the closed day. Reason: ${String(body.reason).slice(0, 120)}`, by: me.id });
+      day.status = 'open'; delete day.closing; delete day.summary; delete day.report; day.reopenedBy = me.id; day.reopenedAt = now();
       await s.setJSON(`day/${today}`, day);
       return J({ ok: true });
     }
