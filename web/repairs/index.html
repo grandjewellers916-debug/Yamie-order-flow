@@ -1354,8 +1354,11 @@ function prevCharges(j) {
 function smithTotal(j) {
   return j.back ? (+j.back.smithCharge || 0) + prevCharges(j) : prevCharges(j);
 }
+function quotedPrice(j) {
+  return +j.estimate > 0 ? +j.estimate : smithTotal(j) + S.margin;
+}
 function finalPrice(j) {
-  return j.back ? j.back.price != null ? j.back.price : smithTotal(j) + S.margin : null;
+  return j.back ? j.back.price != null ? j.back.price : quotedPrice(j) : null;
 }
 function receiptVoucher(j) {
   return `<article class="voucher"><div class="voucherTop"><div class="vlogo"><img class="vMark" src="${LOGO.markW}" alt=""><div><img class="vWord" src="${LOGO.wordW}" alt="YAMIE"><small>FINE JEWELLERY \xB7 REPAIR RECEIPT</small></div></div><div class="vnumber"><b>${esc(j.id)}</b><br>${dt(j.created)}</div></div><div class="voucherBody"><div class="vtitle">CUSTOMER REPAIR RECEIPT</div>${row("Customer", j.name) + row("WhatsApp", j.phone) + row("Ownership", j.source) + row("Jewellery", `${j.item} \xB7 ${j.purity} \xB7 ${j.pieces} pc`) + row("Received gross weight", g3(j.weight)) + row("Condition", j.condition) + row("Condition notes", j.conditionNotes) + row("Repair requested", svcText(j)) + row("Work instructions", j.instructions) + row("Approximate charge", rupee(j.estimate)) + (j.back ? row("Return weight", g3(j.back.newWeight)) + row("Final charge", rupee(finalPrice(j))) : "") + row("Status", STATUS[j.status][0]) + row("Received by", j.createdBy)}<div class="imagepreviews">${Object.values(j.photos || {}).map((s) => `<img src="${imgSrc(s)}" alt="">`).join("")}</div><div class="fineprint">Condition and weight recorded at intake. Charges are approximate and confirmed after workshop assessment. Correspondence by WhatsApp or call only.</div>${j.signature ? `<div class="fineprint">Customer signature<img class="sigImg" src="${j.signature}" alt=""></div>` : ""}</div></article>`;
@@ -1589,7 +1592,7 @@ async function retPhoto(e) {
 function rcCalc() {
   const j = J();
   let c = (+$("rcCharge").value || 0) + prevCharges(J()), w = $("rcW").value;
-  $("rcOut").innerHTML = `<div class="price"><span>Smith charges</span><b>${rupee(c)}</b><span>Shop margin</span><b>${rupee(S.margin)}</b><span class="tot">Customer price</span><b class="tot">${rupee(c + S.margin)}</b></div>${w ? wdiffHtml(j.weight, w) : ""}<p class="hint">Approximate charge quoted: ${rupee(j.estimate)}. Customer must be informed within ${S.informDays} day(s).</p>`;
+  $("rcOut").innerHTML = `<div class="price"><span>Smith charges</span><b>${rupee(c)}</b><span>Shop margin</span><b>${rupee((+j.estimate > 0 ? +j.estimate : c + S.margin) - c)}</b><span class="tot">Customer price</span><b class="tot">${rupee(+j.estimate > 0 ? +j.estimate : c + S.margin)}</b></div>${w ? wdiffHtml(j.weight, w) : ""}<p class="hint">Approximate charge quoted: ${rupee(j.estimate)}. Customer must be informed within ${S.informDays} day(s).</p>`;
 }
 function doReceive() {
   const j = J();
@@ -1616,7 +1619,7 @@ function qcSheet() {
   openSheet(`<p class="kicker">${esc(j.id)}</p><h2 class="h1">Quality check</h2><p class="sub">${esc(svcText(j))}</p>${wdiffHtml(j.weight, j.back.newWeight)}
  <div class="card" style="margin-top:12px">${QC.map((q) => `<label class="qc"><input type="checkbox" class="qcx">${q}</label>`).join("")}</div>
  <div class="field"><label>Customer price (\u20B9)</label><input type="number" id="qcPrice" value="${finalPrice(j)}" inputmode="numeric" ${can("price") ? "" : "disabled"}></div>
- <p class="hint" style="margin:-6px 0 14px">Smith charges ${rupee(smithTotal(j))} + \u20B9${S.margin} margin${can("price") ? "" : " \xB7 price change needs manager"}</p>
+ <p class="hint" style="margin:-6px 0 14px">${+j.estimate > 0 ? `Quoted to customer ${rupee(+j.estimate)} \xB7 smith charges ${rupee(smithTotal(j))} (shop cost)` : `No quote at intake: smith charges ${rupee(smithTotal(j))} + \u20B9${S.margin} margin`}${can("price") ? "" : " \xB7 price change needs manager"}</p>
  <button class="btn green full" onclick="doQC(true)">\u2713 QC passed \u2014 ready for pickup</button>
  <div class="field" style="margin-top:16px"><label>If failed: reason</label><input id="qcReason" placeholder="What needs re-work"></div>
  <button class="btn danger full" onclick="doQC(false)">\u2717 QC failed \u2014 return to smith</button>`);
