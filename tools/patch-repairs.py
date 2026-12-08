@@ -101,6 +101,33 @@ rep('if (EMB) $("secSw").hidden = false;', 'if (EMB) $("secSw").hidden = false;\
 import re as _re
 s, _n = _re.subn(r'<link rel="icon" href="data:[^"]*"><link rel="apple-touch-icon" href="data:[^"]*">', '<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">', s)
 assert _n == 1, _n
+
+# --- 8 Dec: edit final charges at pickup (Deliver & close) ---
+rep("""<p class="sub">Show the customer the return weight and work done.</p>${wdiffHtml(j.weight, j.back.newWeight)}
+ <div class="two" style="margin-top:12px"><div class="field"><label>Amount paid (\\u20B9)</label><input type="number" id="clPaid" value="${finalPrice(j)}" inputmode="numeric"></div>""",
+"""<p class="sub">Show the customer the return weight and work done.</p>${wdiffHtml(j.weight, j.back.newWeight)}
+ <div class="price" style="margin-top:12px"><span>Smith charges</span><b>${rupee(smithTotal(j))}</b><span>Shop margin</span><b>${rupee(finalPrice(j) - smithTotal(j))}</b><span class="tot">Customer price</span><b class="tot">${rupee(finalPrice(j))}</b></div>
+ <div class="two" style="margin-top:12px"><div class="field"><label>Final charges (\\u20B9)</label><input type="number" id="clFinal" value="${finalPrice(j)}" min="0" inputmode="numeric" oninput="clFinalChg()"></div><div class="field" id="clWhyF" style="display:none"><label>Reason for change</label><input id="clWhy" placeholder="e.g. discount, regular customer"></div></div>
+ <div class="two"><div class="field"><label>Amount paid (\\u20B9)</label><input type="number" id="clPaid" value="${finalPrice(j)}" inputmode="numeric" oninput="this.dataset.touched=1"></div>""")
+rep("""function doClose() {
+  const j = J();
+  markInformed(j, "In person");""",
+"""function clFinalChg() {
+  const j = J(), v = $("clFinal").value, p = $("clPaid");
+  $("clWhyF").style.display = v !== "" && +v !== finalPrice(j) ? "" : "none";
+  if (!p.dataset.touched) p.value = v;
+}
+function doClose() {
+  const j = J();
+  const fv = $("clFinal") ? $("clFinal").value : "";
+  if (fv !== "" && +fv >= 0 && +fv !== finalPrice(j)) {
+    const why = $("clWhy").value.trim();
+    if (!why) return toast("Enter the reason for changing the final charges");
+    const was = finalPrice(j);
+    j.back.price = +fv;
+    j.history.push({ s: j.status, t: new Date().toISOString(), n: `Final charges ${rupee(was)} \\u2192 ${rupee(+fv)} at pickup \\xB7 ${why}`, by: me.name });
+  }
+  markInformed(j, "In person");""")
 # --- Tablet edition v1 (7 Dec): touch workspace CSS block, kept in tools/repairs-tablet.css ---
 import os as _os
 _tab = open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'repairs-tablet.css')).read()
