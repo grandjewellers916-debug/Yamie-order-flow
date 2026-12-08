@@ -1390,7 +1390,7 @@ function renderDetail(fresh) {
   let calls = logs.length ? `<div class="card"><h3>Contact log</h3>${logs.map((c) => `<div class="callLog"><b>${esc(c.h)}</b>${c.n ? " \u2014 " + esc(c.n) : ""}<small>${dtt(c.t)} \xB7 ${esc(c.by)}</small></div>`).join("")}</div>` : "";
   $("detail").innerHTML = `<button class="backLink" onclick="go('vJobs')">${DESK() ? "\u2715 Close" : "\u2190 Jobs"}</button>${fresh ? `<div class="success"><div class="check">\u2713</div><strong>Repair received</strong><p>Voucher ${esc(j.id)} created. Send it to the customer on WhatsApp.</p></div>` : ""}
  <div class="dhead"><div><p class="kicker">${esc(j.id)}</p><h1 class="h1" style="margin:0">${esc(j.name)}</h1><p class="hint" style="margin-top:3px">${esc(j.phone)} \xB7 ${esc(j.item)} ${esc(j.purity)}</p></div>${pill(j.status)}</div>
- <div class="card noprint"><h3>Next action</h3>${act}<div class="actions" style="margin-top:9px"><button class="btn secondary" onclick="printEl(receiptVoucher(J()))">\u2399 Receipt</button>${can("inform") && j.status !== "ready" && j.status !== "closed" ? `<button class="btn secondary" onclick="msgSheet('${j.status === "received" ? "received" : j.status === "workshop" ? "workshop" : "status"}')">\u2197 WhatsApp</button>` : "<span></span>"}</div>${j.status !== "ready" && can("inform") ? `<a class="hint" style="display:block;text-align:center;margin-top:10px;color:var(--wine);font-weight:700;text-decoration:none" href="${tel}" onclick="setTimeout(callSheet,700)">\u260E Call ${esc(j.phone)}</a>` : ""}</div>
+ <div class="card noprint"><h3>Next action</h3>${act}<div class="actions" style="margin-top:9px"><button class="btn secondary" onclick="printEl(receiptVoucher(J()))">\u2399 Receipt</button>${can("inform") && j.status !== "ready" && j.status !== "closed" ? `<button class="btn secondary" onclick="msgSheet('${j.status === "received" ? "received" : j.status === "workshop" ? "workshop" : "status"}')">\u2197 WhatsApp</button>` : "<span></span>"}</div>${canEditJob(j) ? `<button class="btn secondary full" style="margin-top:9px" onclick="editJobSheet()">\u270E Edit repair details</button>` : ""}${j.status !== "ready" && can("inform") ? `<a class="hint" style="display:block;text-align:center;margin-top:10px;color:var(--wine);font-weight:700;text-decoration:none" href="${tel}" onclick="setTimeout(callSheet,700)">\u260E Call ${esc(j.phone)}</a>` : ""}</div>
  ${price}${calls}
  <div class="card"><h3>Progress</h3>${timeline(j)}${j.qcFails && j.qcFails.length ? `<div class="notice" style="margin:6px 0 0">QC failed ${j.qcFails.length}\xD7: ${j.qcFails.map((f) => esc(f.reason)).join("; ")}</div>` : ""}</div>
  ${receiptVoucher(j)}${j.issue ? smithVoucher(j) : ""}
@@ -1454,6 +1454,61 @@ function doResetJob() {
   closeSheet();
   renderDetail();
   toast("Job reset to " + STATUS[to][0]);
+}
+function canEditJob(j) {
+  return j.status === "closed" ? can("price") : can("intake");
+}
+function editJobSheet() {
+  const j = J();
+  if (!j || !canEditJob(j)) return toast("No permission to edit this repair");
+  const opt = (id, v) => { const src = $(id); let h = src ? src.innerHTML : ""; const box = document.createElement("select"); box.innerHTML = h; if (v && ![...box.options].some((o) => (o.value || o.text) === v)) box.insertAdjacentHTML("beforeend", `<option>${esc(v)}</option>`); [...box.options].forEach((o) => { if ((o.value || o.text) === v) o.setAttribute("selected", ""); else o.removeAttribute("selected"); }); return box.innerHTML; };
+  const have = {}; (j.services || []).forEach((s) => { const i = SVC().findIndex((x) => x.name === svcName(s)); if (i > -1) have[i] = s.q || 1; });
+  const extraSvc = (j.services || []).filter((s) => SVC().findIndex((x) => x.name === svcName(s)) < 0);
+  const svcRows = SVC().map((s, i) => (s.active === false && have[i] == null) ? "" : `<label class="service"><input type="checkbox" data-esvc="${i}" onchange="edCalc()" ${have[i] != null ? "checked" : ""}><div class="serviceText"><strong>${esc(s.name)}</strong><small>${esc([s.note, s.unit === "piece" ? "per piece" : ""].filter(Boolean).join(" \xB7 "))}</small></div>${s.unit === "piece" || (have[i] || 1) > 1 ? `<input class="qty" type="number" min="1" value="${have[i] || 1}" id="eq${i}" oninput="edCalc()" title="Pieces">` : ""}<span class="amt">${s.min ? rupee(s.min) + (s.unit === "piece" ? "/pc" : "") : "By estimate"}</span></label>`).join("")
+    + extraSvc.map((s, k) => `<label class="service"><input type="checkbox" data-exsvc="${k}" onchange="edCalc()" checked><div class="serviceText"><strong>${esc(svcName(s))}</strong><small>no longer in the repair list${(s.q || 1) > 1 ? " \xB7 \xD7" + s.q : ""}</small></div><span class="amt">${rupee(+s.min || 0)}</span></label>`).join("");
+  openSheet(`<p class="kicker">${esc(j.id)} \xB7 ${esc((STATUS[j.status] || [j.status])[0])}</p><h2 class="h1">Edit repair details</h2>
+ <div class="two"><div class="field"><label>Customer name</label><input id="edName" value="${esc(j.name)}"></div><div class="field"><label>WhatsApp number</label><input id="edPhone" inputmode="tel" value="${esc(j.phone)}"></div></div>
+ <div class="two"><div class="field"><label>Alternate number</label><input id="edAlt" inputmode="tel" value="${esc(j.alternate || "")}"></div><div class="field"><label>Ownership</label><select id="edSource">${["Yamie jewellery", "Other jeweller"].concat(j.source && !["Yamie jewellery", "Other jeweller"].includes(j.source) ? [j.source] : []).map((x) => `<option ${x === j.source ? "selected" : ""} value="${esc(x)}">${x === "Yamie jewellery" ? "Our jewellery" : esc(x)}</option>`).join("")}</select></div></div>
+ <div class="two"><div class="field"><label>Item</label><select id="edItem">${opt("item", j.item)}</select></div><div class="field"><label>Purity</label><select id="edPurity">${opt("purity", j.purity)}</select></div></div>
+ <div class="two"><div class="field"><label>Gross weight (g)</label><input id="edWeight" type="number" step="0.001" min="0" inputmode="decimal" value="${j.weight}"></div><div class="field"><label>No. of pieces</label><input id="edPieces" type="number" min="1" inputmode="numeric" value="${j.pieces || 1}"></div></div>
+ <div class="field"><label>Condition</label><select id="edCond">${opt("condition", j.condition)}</select></div>
+ <div class="field"><label>Condition notes</label><input id="edNotes" value="${esc(j.conditionNotes || "")}"></div>
+ <p class="kicker" style="margin:16px 0 0">Repairs</p><div style="margin-bottom:12px">${svcRows}</div>
+ <div class="two"><div class="field"><label>Additional estimate (\u20B9)</label><input id="edExtra" type="number" min="0" inputmode="numeric" value="${+j.extra || 0}" oninput="edCalc()"></div><div class="field"><label>Approximate charge</label><div class="h1" style="font-size:22px;margin:6px 0 0" id="edEst">${rupee(j.estimate)}</div></div></div>
+ <div class="field"><label>Work instructions</label><textarea id="edInstr" rows="2">${esc(j.instructions || "")}</textarea></div>
+ <div class="field"><label>Reason for edit <i class="required">*</i></label><input id="edWhy" placeholder="e.g. wrong number, added stone fixing"></div>
+ <button class="btn primary full" onclick="saveJobEdit()">\u2713 Save changes</button>`);
+  edCalc();
+}
+function edServices() {
+  const j = J(), ex = (j.services || []).filter((s) => SVC().findIndex((x) => x.name === svcName(s)) < 0);
+  return [...document.querySelectorAll("[data-esvc]:checked")].map((e) => { const i = +e.dataset.esvc, sv = SVC()[i] || {}; return { i, q: $("eq" + i) ? Math.max(1, +$("eq" + i).value || 1) : 1, name: sv.name, min: +sv.min || 0 }; })
+    .concat([...document.querySelectorAll("[data-exsvc]:checked")].map((e) => ex[+e.dataset.exsvc]));
+}
+function edCalc() {
+  const e = $("edEst"); if (e) e.textContent = rupee(calc({ services: edServices(), extra: $("edExtra").value }));
+}
+function saveJobEdit() {
+  const j = J();
+  if (!j || !canEditJob(j)) return;
+  const n = { name: $("edName").value.trim(), phone: $("edPhone").value.trim(), alternate: $("edAlt").value.trim(), source: $("edSource").value, item: $("edItem").value, purity: $("edPurity").value, weight: +$("edWeight").value, pieces: +$("edPieces").value || 1, condition: $("edCond").value, conditionNotes: $("edNotes").value.trim(), extra: +$("edExtra").value || 0, instructions: $("edInstr").value.trim(), services: edServices() };
+  if (!n.name) return toast("Enter customer name");
+  if (cleanPhone(n.phone).length < 10) return toast("Enter a valid WhatsApp number");
+  if (!(n.weight > 0)) return toast("Enter gross weight");
+  if (!n.services.length) return toast("Choose at least one repair");
+  n.estimate = calc(n);
+  const L = { name: "Name", phone: "WhatsApp", alternate: "Alternate", source: "Ownership", item: "Item", purity: "Purity", weight: "Gross weight", pieces: "Pieces", condition: "Condition", conditionNotes: "Notes", extra: "Additional estimate", instructions: "Instructions", estimate: "Approx. charge" };
+  const ch = Object.keys(L).filter((k) => String(j[k] == null ? "" : j[k]) !== String(n[k] == null ? "" : n[k])).map((k) => `${L[k]}: ${k === "estimate" || k === "extra" ? rupee(j[k] || 0) : k === "weight" ? g3(j[k]) : j[k] || "\u2014"} \u2192 ${k === "estimate" || k === "extra" ? rupee(n[k]) : k === "weight" ? g3(n[k]) : n[k] || "\u2014"}`);
+  if (svcText(j) !== svcText(n)) ch.push(`Repairs: ${svcText(j)} \u2192 ${svcText(n)}`);
+  if (!ch.length) return toast("No changes");
+  const why = $("edWhy").value.trim();
+  if (!why) return toast("Enter the reason for the edit");
+  Object.assign(j, n);
+  j.history.push({ s: j.status, t: new Date().toISOString(), n: `Edited \xB7 ${why} \xB7 ${ch.join("; ")}`, by: me.name });
+  persist();
+  closeSheet();
+  renderDetail();
+  toast("Repair updated");
 }
 async function deleteJob() {
   if (!can("delete")) return;
