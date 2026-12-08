@@ -1345,7 +1345,7 @@ function countFlow(id, ctx) {
   const blind = hideExp(); const box = l.sec === 'box'; const types = S.D.settings.itemTypes; const tol = +S.D.settings.wtTol;
   const mode = box ? boxMode(l) : 'count';
   const slotMode = l.sec === 'tray' && +l.insert > 0 && Object.keys(e.lines).length <= 1;
-  const steps = slotMode ? [['slots', 'Tray count details'], ['review', 'Review'], ['submit', 'Submit']] : [...(mode !== 'weight' ? [['verify', 'Verify items']] : []), ...(mode !== 'count' ? [['weight', 'Verify box weight']] : []), ['review', 'Review'], ['submit', 'Submit']];
+  const steps = slotMode ? [['slots', 'Tray count details'], ['review', 'Review'], ['submit', 'Submit']] : (box && mode === 'weight') ? [['weight', 'Verify box weight']] :   /* v1.72 weight-only box: one screen */ [...(mode !== 'weight' ? [['verify', 'Verify items']] : []), ...(mode !== 'count' ? [['weight', 'Verify box weight']] : []), ['review', 'Review'], ['submit', 'Submit']];
   const K = ctx.k || (ctx.k = { step: steps[0][0], v: {}, rows: null, wt: null, note: '' });
   if (!K.rows) { K.rows = [...new Set([...Object.keys(e.lines), ...(l.itemType && !Object.keys(e.lines).length ? [l.itemType] : [])])].sort((a, b) => (types.indexOf(itemOf(a)) - types.indexOf(itemOf(b))) || (LINE_JTYPES.indexOf(jtOfLine(l, a)) - LINE_JTYPES.indexOf(jtOfLine(l, b)))); if (!K.rows.length) K.rows.push(l.itemType || types[0]); }
   const rows = K.rows; const v = K.v;
@@ -1417,6 +1417,7 @@ function countFlow(id, ctx) {
         <div class="wc"><div class="sm b">Actual closing <span style="color:var(--bad)">*</span></div><div class="step"><button data-ws="-0.01">−</button><input type="number" inputmode="decimal" step="0.001" id="wtIn" value="${K.wt ?? ''}" placeholder="0.000" style="width:86px"><button data-ws="0.01">+</button></div></div>
         <div class="wc"><div class="sm b">Difference</div>${wtDiff == null || blind ? '<div class="wv mut">—</div>' : `<span class="dbadge ${wtOk ? 'okb' : 'neg'}">${wtDiff > 0 ? '+' : ''}${g3(wtDiff)} g</span>`}</div></div>
       ${!(wtExp > 0) ? '<div class="banner" style="margin:10px 0 0">No weight on record for this box yet — the weight you enter becomes its baseline and carries forward as tomorrow\'s opening weight.</div>' : ''}
+      ${steps.length === 1 && wtDiff != null && !wtOk && !blind ? `<label class="f">✎ Reason for weight difference <span style="color:var(--bad)">*</span></label><input type="text" id="cNote" value="${esc(K.note)}" placeholder="e.g. polishing loss, piece sent for repair">` : ''}
       <div class="row sp" style="margin-top:8px"><span class="mut sm">Tolerance ±${g3(tol)} g</span>${wtDiff == null || blind ? '' : wtOk ? '<span class="st ok">✓ Within tolerance</span>' : '<span class="st var">Outside tolerance</span>'}</div></div>`;
   } else {
     body = `<h3 style="margin-bottom:8px">Review before submitting</h3>
@@ -1431,11 +1432,11 @@ function countFlow(id, ctx) {
   const footL = K.step === 'slots' ? `<div class="grow"><div class="b" style="color:${blind ? 'inherit' : slotTot === (e.lines[sT] || 0) ? 'var(--ok)' : 'var(--bad)'}">${fmt(slotTrays)} trays · ${fmt(slotTot)} pcs</div><div class="sm mut">${blind ? '' : slotTot === (e.lines[sT] || 0) ? 'Matches expected' : `Difference ${sgn(slotTot - (e.lines[sT] || 0))}`}</div></div>` : K.step === 'verify' ? `<div class="grow"><div class="b">${verified} of ${rows.length} items verified</div><div class="bar" style="margin:6px 0 0"><span style="width:${verified / rows.length * 100}%;background:var(--ok)"></span></div></div>`
     : K.step === 'weight' ? `<div class="grow"><div class="b" style="color:${wtDiff == null ? 'inherit' : wtOk ? 'var(--ok)' : 'var(--bad)'}">${wtDiff == null ? 'Enter actual weight' : wtOk ? '✓ Weight matches' : 'Weight differs'}</div><div class="sm mut">${mode === 'both' ? `Count: ${fmt(cntT)} / ${blind ? '?' : fmt(expT)} pcs` : ''}</div></div>`
     : `<div class="grow"><div class="b" style="color:${anyMis ? 'var(--bad)' : 'var(--ok)'}">${anyMis ? 'Discrepancy found' : '✓ All items verified'}</div><div class="sm mut">${mode !== 'weight' ? `Count ${fmt(cntT)} / ${blind ? '?' : fmt(expT)} pcs` : ''}${mode !== 'count' && wtAct != null ? ` · ${g3(wtAct)} g` : ''}</div></div>`;
-  const nextLbl = K.step === 'review' ? `Verify ${box ? 'box' : 'tray'}${ctx.sess ? ' & next' : ''}` : `Next: ${steps[sIdx + 1][1]}`;
+  const nextLbl = steps.length === 1 ? `✓ Verify box${ctx.sess ? ' & next' : ''}` : K.step === 'review' ? `Verify ${box ? 'box' : 'tray'}${ctx.sess ? ' & next' : ''}` : `Next: ${steps[sIdx + 1][1]}`;
   const html = `${sessStrip(id)}
     <div class="ctiles">${photosRow(l).replace('<div class="photos">', '<div class="photos mini">')}<div class="kpis tiles">${tiles}</div></div>
     <div class="row wrap" style="margin:10px 0">${[l.boxNo ? `Box ${l.boxNo}` : '', l.purity, jtNames(l), l.cat && !['Gold', 'Diamond', 'Platinum'].includes(l.cat) ? l.cat : '', l.itemType, l.insert ? `${l.insert} × ${l.qty || 1}${+l.empty ? ` · ${l.empty} empty` : ''}` : ''].filter(Boolean).map((x, i) => `<span class="chip ${i === 0 && l.boxNo ? 'mm' : 'm'}">${esc(x)}</span>`).join('')}</div>
-    <div class="steps">${steps.map(([k, t], i) => `<button data-step="${k}" class="${k === K.step ? 'on' : ''} ${i < sIdx ? 'past' : ''}" ${k === 'submit' || i > sIdx ? 'disabled' : ''}><i>${i < sIdx ? '✓' : i + 1}</i>${t}</button>`).join('')}</div>
+    ${steps.length === 1 ? '' : `<div class="steps">${steps.map(([k, t], i) => `<button data-step="${k}" class="${k === K.step ? 'on' : ''} ${i < sIdx ? 'past' : ''}" ${k === 'submit' || i > sIdx ? 'disabled' : ''}><i>${i < sIdx ? '✓' : i + 1}</i>${t}</button>`).join('')}</div>`}
     ${body}
     <div class="foot">${footL}<span class="who hs2">${svg('user', 18)} <span><span class="mut sm">Counted by</span><br><b>${esc(S.me.name)}</b></span></span><button class="btn sec" id="rst">↺ Reset</button>${S.sess && ctx.sess ? '<button class="btn sec hs2" id="vsum">☰ View summary</button>' : ''}<button class="btn" id="nx">${nextLbl} ›</button></div>`;
   const rerender = () => { const sc = $('#ov .md')?.scrollTop || 0; countFlow(id, ctx); const m = $('#ov .md'); if (m) m.scrollTop = sc; };
@@ -1492,7 +1493,7 @@ function countFlow(id, ctx) {
         if (verified < rows.length) { const miss = rows.filter((t) => !v[t] || v[t].ok == null || (v[t].ok === false && (v[t].n === '' || v[t].n == null))); if (miss.length) return toast(`Verify every item — ${miss.map((t) => keyText(l, t)).join(', ')} pending`); return toast('Choose a reason for each difference'); }
       }
       if (K.step === 'weight' && K.wt == null) return toast('Enter the actual closing weight');
-      if (K.step !== 'review') { K.step = steps[sIdx + 1][0]; return rerender(); }
+      if (K.step !== 'review' && sIdx < steps.length - 1) { K.step = steps[sIdx + 1][0]; return rerender(); }
       if (anyMis && !blind && !K.note.trim() && !slotMode) { toast('Add a note — required when count or weight differs'); return $('#cNote').focus(); }
       const lines = {}; const reasons = {};
       if (mode !== 'weight') rows.forEach((t) => { const a = actual(t) ?? 0; if (a > 0) lines[t] = a; if (v[t]?.ok === false && v[t].reason && a !== (e.lines[t] || 0)) reasons[t] = v[t].reason; });
