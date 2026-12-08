@@ -1320,7 +1320,7 @@ function claimLoc(id, force) {
   claimT = setInterval(() => { if (!$('#ov') || S.claiming !== id) { clearInterval(claimT); if (S.claiming === id) { rel(id); S.claiming = null; } return; } ping(); }, 45000);
 }
 function head(l, extra) {
-  return `<div class="row" style="gap:12px;align-items:flex-start"><div class="hico">${svg(l.sec, 26)}</div><div class="grow" style="min-width:0"><h2>${esc(l.name)}</h2><div class="mut sm">${secLabel(l.sec)} · ${esc(l.group)}${l.sec === 'box' ? ` · ${{ both: 'Count + weight', weight: 'Weight', count: 'Count' }[l.mode || 'both']}` : ''}</div></div>${extra || ''}</div>`;
+  return `<div class="row" style="gap:12px;align-items:flex-start"><div class="hico">${svg(l.sec, 26)}</div><div class="grow" style="min-width:0"><h2>${esc(l.name)}</h2><div class="mut sm">${secLabel(l.sec)} · ${esc(l.group)}${l.sec === 'box' ? ` · ${{ both: boxFullDay() ? 'Count + weight' : 'Weight only today', weight: 'Weight', count: 'Count' }[l.mode || 'both']}` : ''}</div></div>${extra || ''}</div>`;
 }
 function photosRow(l) {
   return `<div class="photos">${(l.images || []).map((p, i) => `<div class="ph"><img src="${img(p.key)}" data-big="${i}"><span class="lbl">${esc(p.label || 'Photo')}</span>${can('setup') ? `<button class="del" data-delimg="${i}">×</button>` : ''}</div>`).join('')}
