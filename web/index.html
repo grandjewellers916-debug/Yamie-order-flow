@@ -10052,7 +10052,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.79',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.80',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -12435,6 +12435,13 @@ $('tbSrchOn').onchange=e=>{store.set('tbSrch',e.target.checked);tbSrch();toast(e
   tbGridInit()}catch(e){appErr(e,'tbSrch')}return r}}
 function tbGridInit(){if(TAB.matches&&!store.get('tbGridInit',false)){store.set('tbGridInit',1);stGrid=true;store.set('stGrid',true)}}
 tbSrch();tbGridInit();
+
+// ===================== V1.9.80 the Cart never stays on a closed sale =====================
+// Opening a closed sale (Checkout, Daily audit) to view / print it is fine; tapping Cart afterwards, or reopening the app, starts a fresh cart.
+function billDone(){return !!(bill&&(bill.sales==='closed'||bill.status==='closed'||bill.status==='cancelled'||bill.void))}
+function cartLeaveDone(){try{if(!isCart()||!billDone())return false;startNewQuote('New cart. Scan the first label.');return true}catch(e){appErr(e,'cartLeaveDone');return false}}
+$('tabQuote').onclick=()=>{cartLeaveDone();setView('quote')};
+setTimeout(()=>{if(cartLeaveDone())try{renderBill()}catch(e){}},1700);
 })();
 </script>
 </body>
