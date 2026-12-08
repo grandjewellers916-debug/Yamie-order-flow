@@ -3,7 +3,7 @@
 // Runs inside the Orders & Repairs shell (web/index.html) as an iframe: EMB is the shell's YOR object;
 // login, lock, reminders and the phone bridge go through it.
 // ======================================================================
-const APP_VERSION = '3.2';
+const APP_VERSION = '3.3';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s != null ? s : '').replace(/[&<>"']/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[x]);
 const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/[,₹\s]/g, '')); return isFinite(n) ? n : 0; };

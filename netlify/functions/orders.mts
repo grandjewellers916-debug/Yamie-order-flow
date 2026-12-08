@@ -21,7 +21,7 @@ export const config = { path: '/api/o/*' };
 
 /** Lowest APK that can run the current web page; raise it only when the Android (Kotlin) part changes. */
 const APK_MIN = '';   // the Orders & Repairs APK loads the live site, so it never needs a new APK for web changes
-const SERVER_VERSION = '3.2';
+const SERVER_VERSION = '3.3';
 const PERM_KEYS = ['enquiry', 'estimate', 'approve', 'advance', 'verify', 'discount', 'confirm', 'noadvance', 'vendor', 'production', 'receive', 'qc',
   'finalprice', 'approvefinal', 'ready', 'close', 'cancel', 'rates', 'vendors', 'vendorcontact', 'review', 'viewcost', 'reports', 'delete', 'settings', 'grand', 'grandCreate', 'grandSend', 'grandRecv', 'grandQc', 'grandLabel', 'grandMark', 'grandPack', 'grandDispatch', 'grandAcct', 'grandcfg', 'newStock', 'newStockAll', 'nsAcct'];
 const DEF_ROLE_PERMS: Record<string, string[]> = {

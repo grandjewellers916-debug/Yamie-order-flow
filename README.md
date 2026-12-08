@@ -66,3 +66,4 @@ Moved here from Yamie Core at Praveen's request. Orders list → **New stock** (
 - Math shared: `netlify/lib/newstock.mjs` (server import; `build.mjs` includes it in the Orders page). Client `src/orders/js/17-newstock.js`. API `/api/o/np`, `np/save`, `np/del`, `np/acct` (GET/POST), `np/acct/del`; store keys `np/<YYYY-MM>`, `np/suppliers`, `np/parties`, `np/led/<k>`.
 - Permissions (Orders → Permissions): `newStock` (enter, own bills), `newStockAll` (all bills, edit any, delete), `nsAcct` (accounts). Admin has all; managers get newStock by default; newStockAll and nsAcct only when ticked.
 - Tests: `node test/newstock.mjs` 11/11 (fresh server), `python3 test/newstock_ui.py`.
+- v3.3: **📦 Packing list** on each New stock bill — A4 portrait, weights only (item, purity, pcs, gross, tag, stone, net, note, totals, Packed / Checked / Received by). No making, fine weight or amounts. `nsPack()`.

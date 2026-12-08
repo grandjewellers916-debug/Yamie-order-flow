@@ -377,7 +377,7 @@ const { NS_PUR, nsLine, nsBill, nsIssue, nsRtgs, nsBullion, nsDelta, NS_ETYPE } 
   return { NS_PUR: NS_PUR2, nsLine: nsLine2, nsBill: nsBill2, nsIssue: nsIssue2, nsRtgs: nsRtgs2, nsBullion: nsBullion2, nsDelta: nsDelta2, NS_ETYPE: NS_ETYPE2 };
 }();
 ;
-const APP_VERSION = "3.2";
+const APP_VERSION = "3.3";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[x]);
 const num = (v) => {
@@ -6090,7 +6090,7 @@ function nsBillCard(b) {
       <tr class="nsTot"><td>Total</td><td class="r">${t.pcs}</td><td class="r">${nsg3(t.gross)}</td><td class="r">${nsg3(t.tag)}</td><td class="r">${nsg3(t.stone)}</td><td class="r">${nsg3(t.net)}</td><td></td><td class="r">${nsg3(t.fine)}</td>${smith ? `<td class="r">${rupee2(t.mkCash)}</td>` : ""}<td class="r">${rupee2(t.stoneChg)}</td><td class="r">${rupee2(t.hm)}</td></tr></table></div>
       <div class="nsCash">${smith ? `<span>Making ${t.mkWt} g × ${rupee2(b.rate)}/g <b>${rupee2(t.mkCash)}</b></span>${t.polish ? `<span>Polishing <b>${rupee2(t.polish)}</b></span>` : ""}` : ""}<span>Stone <b>${rupee2(t.stoneChg)}</b></span><span>Hallmarking <b>${rupee2(t.hm)}</b></span><span>Delivery <b>${rupee2(t.delivery)}</b></span><span class="big">Cash payable <b>${rupee2(t.cash)}</b></span><span class="big">${smith ? "To smith account" : "Fine gold"} <b>${nsg3(t.fine)} g</b></span></div>
       ${b.note ? `<p class="hint">${esc(b.note)}</p>` : ""}<p class="hint" style="margin:4px 0 8px">Entered by ${esc(b.by)}${b.edBy ? " · edited by " + esc(b.edBy) : ""}</p>
-      <div class="actions">${mine ? `<button class="btn small soft" onclick="nsEdit('${b.id}')">✎ Edit</button>` : ""}${can("newStockAll") || me.role === "admin" ? `<button class="btn small secondary" onclick="nsDel('${b.id}')">Delete</button>` : ""}</div></div>` : ""}</div>`;
+      <div class="actions"><button class="btn small" onclick="nsPack('${b.id}')">📦 Packing list</button>${mine ? `<button class="btn small soft" onclick="nsEdit('${b.id}')">✎ Edit</button>` : ""}${can("newStockAll") || me.role === "admin" ? `<button class="btn small secondary" onclick="nsDel('${b.id}')">Delete</button>` : ""}</div></div>` : ""}</div>`;
 }
 function nsNew() {
   NS.edit = { date: today(), brand: NS.brand === "grand" ? "grand" : "yamie", kind: "supplier", supplier: "", billNo: "", rate: "", hmRate: localStorage.yod_nsHm || "", polish: "", delivery: "", note: "", lines: [nsBlank()] };
@@ -6425,6 +6425,25 @@ function nsPrintLedger() {
   const P = NS.party, rows = nsLedRows();
   nsPrint(`<h1>${esc(P.name)} — ${P.kind === "smith" ? "smith" : "supplier"} account (${nsBrandLbl(P.brand)})</h1><p>${P.kind === "smith" ? "Weights at calculation point " + (P.calc || 91.8) + "%" : "Fine gold (100%)"} · Closing balance <b>${nsg3(Math.abs(P.bal))} g ${P.bal > 0 ? "payable" : P.bal < 0 ? "receivable" : ""}</b></p>
     <table><tr><th>Date</th><th>Entry</th><th>Doc</th><th>Details</th><th class="r">In g</th><th class="r">Out g</th><th class="r">Balance g</th></tr>${rows.map(({ e, d, run, det }) => `<tr><td>${e.date}</td><td>${NS_ETYPE[e.type]}</td><td>${esc(e.doc || "")}</td><td>${det}</td><td class="r">${d > 0 ? nsg3(d) : ""}</td><td class="r">${d < 0 ? nsg3(-d) : ""}</td><td class="r">${run < 0 ? "−" : ""}${nsg3(Math.abs(run))}</td></tr>`).join("")}</table>`, P.name + " account");
+}
+function nsPack(id) {
+  const b = NS.bills.find((x) => x.id === id);
+  if (!b) return;
+  const { L, t } = nsBill(b), shop = b.brand === "grand" ? "Grand Jewellers" : "Yamie Fine Jewellery";
+  const h = `<style>@page{size:A4 portrait;margin:12mm}.nsPk{font:12px Arial,sans-serif;color:#222}.nsPk h1{font:700 20px Georgia,serif;margin:0;color:#78213f}.nsPk .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #78213f;padding-bottom:8px;margin-bottom:10px}
+    .nsPk table{width:100%;border-collapse:collapse;margin:8px 0}.nsPk th,.nsPk td{border:1px solid #bbb;padding:6px 7px;text-align:left}.nsPk th{background:#f3ecee;font-size:11px;text-transform:uppercase;letter-spacing:.04em}.nsPk .r{text-align:right}.nsPk tfoot td{font-weight:700;background:#faf6f7}
+    .nsPk .meta td{border:0;padding:2px 0}.nsPk .sig{display:flex;gap:24px;margin-top:48px}.nsPk .sig div{flex:1;border-top:1px solid #555;padding-top:4px;font-size:11px;color:#555}</style>
+    <div class="nsPk"><div class="hd"><div><h1>${shop}</h1><div style="font-size:11px;color:#555">New stock</div></div><div style="text-align:right"><b style="font-size:16px;letter-spacing:.08em">PACKING LIST</b><br>${dt(b.date)}</div></div>
+    <table class="meta"><tr><td><b>${b.kind === "smith" ? "Smith" : "Supplier"}:</b> ${esc(b.supplier)}</td><td class="r"><b>Bill / voucher no.:</b> ${esc(b.billNo || "—")}</td></tr></table>
+    <table><thead><tr><th style="width:28px">#</th><th>Item</th><th>Purity</th><th class="r">Pcs</th><th class="r">Gross wt (g)</th><th class="r">Tag wt (g)</th><th class="r">Stone wt (g)</th><th class="r">Net wt (g)</th><th>Note</th></tr></thead>
+      <tbody>${b.lines.map((l, i) => {
+    const x = L[i];
+    return `<tr><td>${i + 1}</td><td>${esc(l.item)}</td><td>${l.purity}</td><td class="r">${x.pcs}</td><td class="r">${nsg3(x.gross)}</td><td class="r">${x.tag ? nsg3(x.tag) : "—"}</td><td class="r">${x.stone ? nsg3(x.stone) : "—"}</td><td class="r"><b>${nsg3(x.net)}</b></td><td>${esc(l.note || "")}</td></tr>`;
+  }).join("")}</tbody>
+      <tfoot><tr><td colspan="3">Total · ${b.lines.length} item${b.lines.length === 1 ? "" : "s"}</td><td class="r">${t.pcs}</td><td class="r">${nsg3(t.gross)}</td><td class="r">${nsg3(t.tag)}</td><td class="r">${nsg3(t.stone)}</td><td class="r">${nsg3(t.net)}</td><td></td></tr></tfoot></table>
+    ${b.note ? `<p><b>Note:</b> ${esc(b.note)}</p>` : ""}
+    <div class="sig"><div>Packed by</div><div>Checked by</div><div>Received by</div></div></div>`;
+  nsPrint(h, "Packing list " + (b.billNo || b.supplier));
 }
 ;
 document.querySelectorAll("[data-logo]").forEach((i) => {
