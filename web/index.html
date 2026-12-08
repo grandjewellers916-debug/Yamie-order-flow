@@ -491,6 +491,9 @@ input:not([type]),input[type=date],input[type=text],input[type=number],input[typ
   html.navw .navver{text-align:left;padding:8px 14px 14px;display:flex;align-items:center;gap:8px}html.navw .navver .nvt{display:inline}html.navw .navtog{width:44px}
   html.navw main{margin-left:200px}
 }
+
+.rpt{overflow-x:auto}.rt{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 10px}.rt th,.rt td{border-bottom:1px solid var(--ln);padding:5px 6px;text-align:left;vertical-align:top}.rt th{color:var(--mut);font-weight:600;font-size:12px}
+@media print{body>*:not(#ov){display:none!important}#ov{position:static!important;background:none!important;display:block!important}#ov .md{box-shadow:none!important;max-height:none!important;overflow:visible!important;width:100%!important;max-width:none!important}#ov .mh{display:none!important}.noprint{display:none!important}.rpt{font-size:12px}}
 </style>
 </head>
 <body>
@@ -836,6 +839,22 @@ function bindBanner() {
 // ---------------- day flow: morning count → entries → evening count → close ----------------
 // v1.74 the next permitted task for this employee (shared by Stock and Today)
 // v1.74 quick stock-movement actions + confirmation before the evening count
+// v1.74 phase 11 — printable daily report
+async function dayReportView() {
+  let R; try { R = await api('day/report?date=' + (S.D.date || '')); } catch (e) { return fail(e); }
+  const f = (t) => new Date(t).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }); const S0 = R.summary || {};
+  const kindL = { in: 'Stock in', out: 'Stock out', move: 'Transfer', set: 'Count set', accept: 'Count approved' };
+  const html = `<div class="rpt"><div class="row sp noprint"><button class="btn" id="rpPrint">🖨 Print</button><button class="btn sec" id="rpX">Close</button></div>
+  <h2 style="margin-top:10px">${esc(R.shop || 'Yamie')} · Daily report</h2><div class="mut">${esc(R.date)} · ${R.status === 'closed' ? '🔒 Closed' + (R.closed ? ' by ' + esc(R.closed.by) + ' at ' + f(R.closed.at) : '') : 'Open (live)'} · printed by ${esc(R.generatedBy)} ${f(R.generatedAt)}</div>
+  <h3>Stock</h3><table class="rt"><tr><th>Opening</th><th>In</th><th>Out</th><th>Closing</th><th>Checked</th><th>Differences</th></tr><tr><td>${S0.opening ?? '—'}</td><td>${S0.in ?? 0}</td><td>${S0.out ?? 0}</td><td>${S0.closing ?? '—'}</td><td>${S0.checked ?? 0}/${S0.locs ?? 0}</td><td>${R.openVariances}</td></tr></table>
+  <h3>Day-closure checklist</h3><table class="rt">${R.readiness.map((i) => `<tr><td>${i.ok ? '✓' : '✕'}</td><td>${esc(i.label)}</td><td>${esc(i.detail)}</td></tr>`).join('')}</table>
+  <h3>Cash</h3>${R.cash.length ? `<table class="rt"><tr><th>Counter</th><th>Shift</th><th>Counted</th><th>ERP</th><th>Diff</th><th>Counted by</th><th>Verified by</th></tr>${R.cash.map((c) => `<tr><td>${esc(c.counter)}</td><td>${esc(c.shift)}</td><td>${inr(c.physical || 0)}</td><td>${c.erp == null ? '—' : inr(c.erp)}</td><td>${c.variance ? inr(c.variance) : '—'}</td><td>${esc(c.countedBy || '')}</td><td>${esc(c.verifiedBy || (c.state === 'closed' ? '' : 'not verified'))}</td></tr>${c.remarks ? `<tr><td colspan="7" class="mut sm">“${esc(c.remarks)}”</td></tr>` : ''}`).join('')}</table>` : '<div class="mut">No cash count today.</div>'}
+  <h3>Stock movements (${R.movements.filter((m) => !m.void).length})${R.mvConfirm ? ` · confirmed by ${esc(R.mvConfirm.by)}${R.mvConfirm.none ? ' (none today)' : ''}` : ' · not confirmed'}</h3>${R.movements.length ? `<table class="rt"><tr><th>Time</th><th>Type</th><th>Where</th><th>Pcs</th><th>By</th><th>Note</th></tr>${R.movements.map((m) => `<tr${m.void ? ' style="text-decoration:line-through;opacity:.6"' : ''}><td>${f(m.at)}</td><td>${esc(kindL[m.kind] || m.kind)}${m.reason ? ' · ' + esc(m.reason) : ''}</td><td>${m.legs.map((g) => esc(g.loc)).join(' → ')}</td><td>${m.legs.map((g) => g.pcs).join(' / ')}</td><td>${esc(m.by)}</td><td>${m.void ? 'Reversed: ' + esc(m.void.why) : m.recv ? (m.recv.state === 'received' ? 'Received by ' + esc(m.recv.by) : m.recv.state === 'disputed' ? '⚠ Not as stated: ' + esc(m.recv.why) : 'Not yet received') : ''}</td></tr>`).join('')}</table>` : '<div class="mut">None.</div>'}
+  ${R.spots.length ? `<h3>Random recount checks</h3><table class="rt">${R.spots.map((x) => `<tr><td>${esc(x.loc)}</td><td>${esc(x.first)} / ${esc(x.recount)}</td><td>${x.match ? '✓ matched' : '⚠ MISMATCH'}</td></tr>`).join('')}</table>` : ''}
+  ${R.override ? `<h3>Closed with override</h3><div>${esc(R.override.byName)}: ${esc(R.override.why)}</div>` : ''}${R.reopenLog.length ? `<h3>Reopened</h3>${R.reopenLog.map((x) => `<div class="sm">${f(x.at)} ${esc(x.byName || x.by || '')}: ${esc(x.reason || '')}</div>`).join('')}` : ''}
+  <div class="row" style="margin-top:28px;gap:40px"><div style="flex:1;border-top:1px solid #000;padding-top:4px" class="sm">Manager signature</div><div style="flex:1;border-top:1px solid #000;padding-top:4px" class="sm">Owner signature</div></div></div>`;
+  modal('<h3 class="noprint">Daily report</h3>', '', html, () => { $('#rpPrint').onclick = () => window.print(); $('#rpX').onclick = closeModal; });
+}
 // v1.74 phase 10 — the receiving side confirms every transfer (stock already moved; this records that someone checked what arrived)
 const rcvList = () => (S.D?.mvs || []).filter((m) => m.kind === 'move' && !m.void && m.recv && m.recv.state === 'pending' && can('move') && (m.by !== S.me.id || can('accept')));
 function rcvModal() {
@@ -2729,6 +2748,7 @@ function todayBlock() {
     ${quickActions()}
     <div class="card list" style="padding:0;margin-top:10px">${tasks}</div>
     ${can('accept') || can('close') ? '<button class="btn sec" style="width:100%;margin-top:8px" data-go="mgmt">📋 Manage today\'s exceptions ›</button>' : ''}
+    ${can('close') || can('accept') || can('reports') ? '<button class="btn sec" style="width:100%;margin-top:8px" data-rpt="1">🖨 Daily report (print)</button>' : ''}
     <div class="sm ${syncing ? '' : 'mut'}" style="margin:8px 2px;color:${syncing ? 'var(--bad)' : ''}">${pend ? `📴 ${pend} entr${pend === 1 ? 'y is' : 'ies are'} saved on this phone only — not yet confirmed by the server. They send automatically when the connection returns.` : syncing ? '⚠ Not synced — check the connection. Entries are saved only after the server confirms.' : `● Synced${ago != null ? ` · ${ago < 60 ? 'just now' : Math.round(ago / 60) + ' min ago'}` : ''}`}</div></div>`;
 }
 function vHub() {
@@ -2757,6 +2777,7 @@ function vHub() {
   $('#main').querySelectorAll('[data-flow]').forEach((b) => b.onclick = () => { const f = b.dataset.flow; if (f === 'eod') go('eod'); else if (f === 'eve') editable() && startEvening(); else if (f === 'close') can('close') && editable() && closeDayFlow(); });
   $('#main').querySelectorAll('[data-rc]').forEach((b) => b.onclick = () => locSheet(b.dataset.rc, { recount: true }));
   $('#main').querySelectorAll('[data-recv]').forEach((b) => b.onclick = rcvModal);
+  $('#main').querySelectorAll('[data-rpt]').forEach((b) => b.onclick = dayReportView);
   $('#hubRv') && ($('#hubRv').onclick = () => reviewAsk());
   $('#hubGde') && ($('#hubGde').onclick = () => { S.sxBox = 'gbul'; go('sx'); if (!(S.me.role === 'admin' || can('grandBul'))) return; const t = setInterval(() => { if ($('#deBtn')) { clearInterval(t); $('#deBtn').click(); } }, 150); setTimeout(() => clearInterval(t), 6000); });
   $('#hubLoc') && ($('#hubLoc').onclick = () => pickShareLoc(S.D.shopLocs));

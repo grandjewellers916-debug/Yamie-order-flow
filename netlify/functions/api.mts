@@ -843,6 +843,24 @@ const handle = async (req: Request) => {
 
     if (path === 'audit' && method === 'GET') { if (me.role !== 'admin') return err('Admin only', 403); const dte = (url.searchParams.get('date') || today).replace(/[^0-9-]/g, ''); return J({ date: dte, list: (await listJSON(s, `aud/${dte}/`)).sort((a: any, b: any) => b.at - a.at).slice(0, 400) }); }
     if (path === 'day/readiness' && method === 'GET') { if (!can('close') && !can('accept') && !can('reports')) need('close'); return J(await dayReadiness(s, today)); }
+    // v1.74 phase 11 — one consolidated, printable daily report (any date; live for an open day, final for a closed one)
+    if (path === 'day/report' && method === 'GET') {
+      if (!can('close') && !can('accept') && !can('reports')) need('close');
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('date') || '') ? url.searchParams.get('date')! : today;
+      const locs = await getLocs(s); const settings = await getSettings(s); const users = await getUsers(s);
+      const nm = (id: string) => users.find((u: any) => u.id === id)?.name || id || '';
+      const ln = (id: string) => locs.find((l: any) => l.id === id)?.name || id;
+      const dd = await loadDay(s, date, 'evening'); const rdy = await dayReadiness(s, date);
+      const cash = await listJSON(s, `cash/${date}/`);
+      const summary = daySummaryLine(locs, dd.day, dd.mvs, dd.counts, settings);
+      const movements = dd.mvs.slice().sort((a: any, b: any) => a.at - b.at).map((m: any) => ({ at: m.at, kind: m.kind, reason: m.reason, by: nm(m.by), void: m.void ? { by: m.void.byName, why: m.void.why } : null, recv: m.recv ? { state: m.recv.state, by: m.recv.byName || '', why: m.recv.why || '' } : null,
+        legs: (m.legs || []).map((g: any) => ({ loc: ln(g.locId), pcs: Object.values(g.lines || {}).reduce((a: number, n: any) => a + n, 0), wt: g.wt })) }));
+      const spots = dd.allCounts.filter((c: any) => c.spotOf).map((c: any) => ({ loc: ln(c.locId), first: nm(c.spotBy), recount: nm(c.by), match: !!c.spotMatch }));
+      const variances = locs.filter((l: any) => l.active !== false && ['var', 'stale'].includes(summarize(locs, dd.day.opening, dd.mvs, dd.counts, settings).status[l.id]?.state)).length;
+      return J({ date, status: dd.day.status, round: dd.day.round || 'morning', shop: settings.shopName, summary, readiness: rdy.items.map((i: any) => ({ label: i.label, ok: i.ok, detail: i.detail })), movements, mvConfirm: dd.day.mvConfirm ? { by: nm(dd.day.mvConfirm.by), none: !!dd.day.mvConfirm.none, count: dd.day.mvConfirm.count } : null,
+        cash: cash.map((c: any) => ({ counter: c.counter, shift: c.shift, physical: c.gt, erp: c.acme === '' ? null : c.acme, variance: c.variance ?? null, state: c.state, countedBy: c.countedByName, verifiedBy: c.verifiedByName, remarks: c.remarks || '' })),
+        spots, openVariances: variances, closed: dd.day.report ? { at: dd.day.report.at, by: dd.day.report.byName } : null, override: dd.day.override || null, reopenLog: dd.day.reopenLog || [], generatedBy: me.name, generatedAt: now() });
+    }
     if (path === 'close' && method === 'POST') {
       need('close');
       if (body.date !== today) return err('Only today can be closed');
