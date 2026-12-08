@@ -12,6 +12,9 @@ export const DEFAULT_SETTINGS = {
   boxFullEvery: 2,     // v1.71 boxes: weight check every day, full piece count every N days (1 = daily, 0 = never)
   boxFullAnchor: '2026-12-09',   // a full-count day; every N days from here
   boxFullForce: '',    // a date on which a manager asked for a full box count
+  cashBundle: { def: 100, per: {} },   // v1.74 notes per bundle (default 100; per-denomination override)
+  cashPhotoReq: true,   // v1.74 evening closing needs a photo of the ERP report
+  cashVerifyPin: true,  // v1.74 verifier re-enters their PIN
   wtTol: 0.010,        // grams allowed either way on box weight checks
   blind: false,
   reqPhotos: false,    // require one photo per piece for each item before submit
@@ -71,6 +74,9 @@ export const PERMS = {
 export const CASH_DENOMS = [500, 200, 100, 50, 20, 10];
 export const CASH_COUNTERS = ['Cash / Billing', 'Counter 1', 'Counter 2', 'Counter 3', 'Other'];
 // v1.18: two cash counts a day — Morning (checked against the previous evening closing, carried forward) and Evening (closing, checked against ACME)
+/** v1.74 bundle size per denomination from settings.cashBundle {def, per:{500:100,...}} (default 100 notes). A chit stores the sizes it was counted with (rec.bs) so history never changes. */
+export const cashBS = (st) => Object.fromEntries(CASH_DENOMS.map((d) => [d, Math.max(1, Math.floor(+(st?.cashBundle?.per?.[d]) || +(st?.cashBundle?.def) || 100))]));
+const bsOf = (r, d) => Math.max(1, Math.floor(+(r?.bs?.[d]) || 100));
 export const CASH_SHIFTS = ['Morning', 'Evening'];
 export const isMorning = (r) => r?.shift === 'Morning';
 /** Totals of a cash count: A = bundles of 100 notes, B = loose notes + coins.
@@ -78,7 +84,7 @@ export const isMorning = (r) => r?.shift === 'Morning';
  *  variance = counted − expected (null when there is nothing to compare). */
 export function cashCalc(r) {
   let a = 0, b = 0;
-  for (const d of CASH_DENOMS) { const x = (r.denoms || []).find((y) => +y.note === d) || {}; a += Math.max(0, Math.floor(+x.bundles || 0)) * 100 * d; b += Math.max(0, Math.floor(+x.loose || 0)) * d; }
+  for (const d of CASH_DENOMS) { const x = (r.denoms || []).find((y) => +y.note === d) || {}; a += Math.max(0, Math.floor(+x.bundles || 0)) * bsOf(r, d) * d; b += Math.max(0, Math.floor(+x.loose || 0)) * d; }
   b += Math.max(0, Math.round((+r.coins || 0) * 100) / 100);
   const gt = Math.round((a + b) * 100) / 100;
   let expected = null;
@@ -89,7 +95,7 @@ export function cashCalc(r) {
   return { a, b, gt, expected, variance, result };
 }
 /** Notes per denomination (bundles × 100 + loose) — to compare a morning count with the carried-forward closing. */
-export const cashNotes = (r, d) => { const x = (r?.denoms || []).find((y) => +y.note === d) || {}; return Math.floor(+x.bundles || 0) * 100 + Math.floor(+x.loose || 0); };
+export const cashNotes = (r, d) => { const x = (r?.denoms || []).find((y) => +y.note === d) || {}; return Math.floor(+x.bundles || 0) * bsOf(r, d) + Math.floor(+x.loose || 0); };
 // v1.19 Business documents (credentials vault)
 // v1.20 motor vehicle documents (grouped by vehicle number)
 export const VEHICLE_DOC_TYPES = ['Vehicle RC', 'Vehicle Insurance', 'Vehicle PUC', 'Vehicle Road Tax', 'Vehicle Permit / Fitness', 'Driving Licence'];

@@ -315,6 +315,7 @@ td.pos{color:var(--ok);font-weight:600}td.neg{color:var(--bad);font-weight:600}
 .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
 .fs{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:10px;font-size:13px;cursor:default}
 .today .tkr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:14px;background:none;border:0;border-bottom:1px solid var(--bd,#E9DDD3);min-height:48px;cursor:pointer;color:inherit}.today .tkr:last-child{border-bottom:0}.tk{width:22px;text-align:center;color:var(--mut,#795B4D)}.tk.ok{color:var(--ok)}.tk.cur{color:var(--m)}
+.cwsteps{display:flex;gap:6px;margin:8px 0}.cwsteps span{flex:1;display:flex;align-items:center;gap:6px;font-size:13px;padding:8px;border-radius:10px;background:var(--cr,#F2E4DB);color:var(--mut,#795B4D)}.cwsteps span.on{background:var(--m);color:#fff}.cwsteps span.past{color:var(--ok)}.cwsteps i{font-style:normal;font-weight:700}.cw .card.dim{opacity:.55}.cw .cday{display:flex;gap:8px;flex-wrap:wrap}.cw .cday select{flex:1;min-width:140px}
 .nsxw{margin:10px 0}.nsx{width:100%;font-size:17px;padding:14px}
 .fs[data-flow]{cursor:pointer}.fs i{font-style:normal;font-size:20px;width:36px;height:36px;border-radius:10px;background:var(--cr);display:grid;place-items:center;flex:none}
 .fs b{display:block;font-size:14px}.fs span{color:var(--mut)}
@@ -469,7 +470,7 @@ html.embed .top{padding-left:16px}
 <body>
 <div id="app"></div>
 <script type="module">
-import { DEFAULT_SETTINGS, SA_TASKS, SA_TONES, saOf, ccOf, periodCats, ccValidate, CC_CATS, CC_LABEL, teamCovers, teamsForLoc, teamsOfUser, CLAIM_MS, itemLbl, DOC_TYPES, VEHICLE_DOC_TYPES, isVehicleDoc, docDaysLeft, docWatch, DOC_REMIND_DEFAULT, CASH_DENOMS, CASH_COUNTERS, CASH_SHIFTS, cashCalc, cashNotes, isMorning, SECTIONS, PERMS, ROLE_PERMS, REASONS, TXN_TYPES, metalOf, erpMetal, JTYPES, LINE_JTYPES, JT_SHORT, JT_LABEL, JT_CLS, JT_METAL, JT_CODE, JT_FREE_CODES, applyJewelleryTypes, holidayOf, mainLocsOf, placesFor, defaultPlace, LOC_KINDS, METALS, jtMetal, locJts, normJts, itemOf, jtOfLine, purOfLine, defaultPur, lineKey, keyText, defaultJt, roundOf, roundCounts, summarize, sumLines, r3, locStatus, istDate, erpCompare, erpKey } from './core.mjs';
+import { DEFAULT_SETTINGS, SA_TASKS, SA_TONES, saOf, ccOf, periodCats, ccValidate, CC_CATS, CC_LABEL, teamCovers, teamsForLoc, teamsOfUser, CLAIM_MS, itemLbl, DOC_TYPES, VEHICLE_DOC_TYPES, isVehicleDoc, docDaysLeft, docWatch, DOC_REMIND_DEFAULT, CASH_DENOMS, CASH_COUNTERS, CASH_SHIFTS, cashCalc, cashBS, cashNotes, isMorning, SECTIONS, PERMS, ROLE_PERMS, REASONS, TXN_TYPES, metalOf, erpMetal, JTYPES, LINE_JTYPES, JT_SHORT, JT_LABEL, JT_CLS, JT_METAL, JT_CODE, JT_FREE_CODES, applyJewelleryTypes, holidayOf, mainLocsOf, placesFor, defaultPlace, LOC_KINDS, METALS, jtMetal, locJts, normJts, itemOf, jtOfLine, purOfLine, defaultPur, lineKey, keyText, defaultJt, roundOf, roundCounts, summarize, sumLines, r3, locStatus, istDate, erpCompare, erpKey } from './core.mjs';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2667,7 +2668,78 @@ function drawCash() {
   <div class="tabs noprint" style="margin-top:${S.ctab === 'closing' ? 6 : 12}px">${tabs.map(([k, t]) => `<button data-ct="${k}" class="${S.ctab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
   <div id="cashBody"></div>`;
   $('#main').querySelectorAll('[data-ct]').forEach((b) => b.onclick = () => { S.ctab = b.dataset.ct; drawCash(); });
-  ({ closing: cashForm, history: cashHistory, reports: cashReports })[S.ctab]();
+  ({ closing: cashWizard, history: cashHistory, reports: cashReports })[S.ctab]();
+}
+// v1.74 Cash in three simple steps: 1 count the cash (locked) → 2 match with the ERP balance + photo → 3 independent verification
+function cashWizard() {
+  const c = S.cash; const ro = c.state === 'closed'; const mor = isMorning(c); const st = S.D.settings;
+  const bs = c.bs || cashBS(st); const counters = [...new Set([...CASH_COUNTERS, ...(c.counter ? [c.counter] : [])])];
+  const dayRec = (sh) => S.cashData.records.find((r) => r.date === c.date && r.counter === c.counter && sessOf(r) === sh);
+  const step = ro ? 4 : !c.physLocked ? 1 : !c.submitted ? 2 : 3;
+  const k = cashCalc({ ...c, bs });
+  const stepsBar = mor ? [['1', 'Count cash'], ['3', 'Check opening']] : [['1', 'Count cash'], ['2', 'Match ERP'], ['3', 'Verify']];
+  const cur = step === 4 ? 9 : step; const dis = (n) => (ro || step !== n) ? 'disabled' : '';
+  const photoUrl = c.erpPhoto?.key ? img(c.erpPhoto.key) : '';
+  const diffTxt = k.variance == null ? '—' : (k.variance > 0 ? '+' : '') + inr(k.variance);
+  const canVerify = can('cashVerify') && c.countedBy !== S.me.id;
+  $('#cashBody').innerHTML = `<div class="cw">
+  <div class="cday noprint">${['Morning', 'Evening'].map((sh) => `<button data-sess="${sh}" class="${sessOf(c) === sh ? 'on' : ''}"><div class="b">${sh === 'Morning' ? '☀ Opening count' : '🌙 Closing count'}</div></button>`).join('')}
+    <select id="cCounter" ${ro || c.physLocked ? 'disabled' : ''}>${counters.map((x) => `<option ${c.counter === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
+  <div class="cwsteps">${stepsBar.map(([n, l]) => `<span class="${+n === cur ? 'on' : (+n < cur ? 'past' : '')}"><i>${+n < cur ? '✓' : n}</i>${l}</span>`).join('')}</div>
+  ${c.recount?.open ? `<div class="banner" style="margin:8px 0">↺ <b>Recount requested</b> by ${esc(c.recount.byName)}: ${esc(c.recount.reason)}</div>` : ''}
+  ${ro ? `<div class="banner ok">✓ ${c.autoMatched ? 'Matched the carried-forward opening' : 'Verified and closed'} by ${esc(c.verifiedByName)} · ${new Date(c.closedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>` : ''}
+  <div class="card"><div class="ctitle">1 · Physical cash ${c.physLocked ? '<span class="tagc">🔒 Locked</span>' : ''}</div>
+    <div class="dhead"><span>NOTE</span><span>BUNDLES</span><span>LOOSE</span><span>AMOUNT</span></div>
+    ${CASH_DENOMS.map((d) => { const x = c.denoms.find((y) => +y.note === d) || {}; return `<div class="drow"><div class="dnote">₹${d}<small class="mut"> ×${bs[d]}</small></div>
+      <div class="dent"><input type="number" inputmode="numeric" min="0" step="1" data-b="${d}" value="${esc(x.bundles || '')}" placeholder="0" ${dis(1)}></div>
+      <div class="dent"><input type="number" inputmode="numeric" min="0" step="1" data-l="${d}" value="${esc(x.loose || '')}" placeholder="0" ${dis(1)}></div><div class="dra z" data-ra="${d}">—</div></div>`; }).join('')}
+    <div class="drow"><div class="dnote" style="font-size:12px">Coins ₹</div><div class="dent" style="grid-column:2/4"><input type="number" inputmode="decimal" min="0" id="cCoins" value="${esc(c.coins || '')}" placeholder="total value of coins" ${dis(1)}></div><div class="dra z" id="cCoA">—</div></div>
+    <div class="row sp" style="margin-top:8px"><span class="mut sm">Incomplete bundles count as loose notes</span><b style="font-size:20px" id="cGT">₹0</b></div>
+    ${step === 1 ? `<button class="btn" style="width:100%;margin-top:10px" id="cLock">${mor ? 'Confirm count' : 'Confirm count & continue'} ›</button>` : ''}</div>
+  ${mor ? `<div class="card"><div class="ctitle">Opening check</div>${c.opening ? `<div class="mut sm">Carried forward from ${dt(c.opening.date)}: <b>${inr(c.opening.gt)}</b></div>` : '<div class="banner">No earlier closing — this count becomes the opening.</div>'}
+      ${c.physLocked ? `<div class="row sp" style="margin-top:6px"><span>Difference</span><b style="color:${k.variance ? 'var(--bad)' : 'var(--ok)'}">${diffTxt}</b></div>` : ''}</div>` : `
+  <div class="card ${step < 2 ? 'dim' : ''}"><div class="ctitle">2 · ERP closing balance ${c.submitted ? '<span class="tagc">🔒 Submitted</span>' : ''}</div>
+    ${step < 2 ? '<div class="mut sm">Available after the physical count is confirmed.</div>' : `
+    <label class="f">ERP closing cash balance (₹) *</label><input type="number" inputmode="decimal" min="0" step="0.01" id="cAcme" value="${esc(c.acme)}" ${dis(2)}>
+    <label class="f">Photo of the ERP report on the monitor *</label>
+    <div class="row wrap" style="gap:8px">${photoUrl ? `<img src="${photoUrl}" id="cPh" style="height:92px;border-radius:10px;cursor:zoom-in">` : '<span class="mut sm">Report date, cash account and closing balance must be readable.</span>'}
+      ${step === 2 ? `<label class="btn sec sm">📷 ${photoUrl ? 'Retake' : 'Take photo'}<input type="file" accept="image/*" capture="environment" id="cPhIn" hidden></label>` : ''}</div>
+    <div class="cdiff" style="margin-top:10px"><div><div class="mut sm">Difference · physical − ERP</div><strong style="color:${k.variance ? 'var(--bad)' : k.variance === 0 ? 'var(--ok)' : ''}">${diffTxt}</strong></div><span class="cst ${k.variance ? 'bad' : 'pend'}">${k.variance == null ? 'ENTER ERP' : k.variance === 0 ? 'MATCHED' : k.variance > 0 ? 'EXCESS' : 'SHORT'}</span></div>
+    ${k.variance ? `<label class="f">Reason for the difference *</label><textarea id="cRem" rows="2" ${dis(2)}>${esc(c.remarks)}</textarea>` : ''}
+    ${step === 2 ? `<button class="btn" style="width:100%;margin-top:10px" id="cSubmit">Submit for verification ›</button>` : ''}`}</div>`}
+  ${(step === 3 || step === 4) ? `<div class="card"><div class="ctitle">3 · ${mor ? 'Approval' : 'Independent verification'}</div>
+    <div class="mut sm">Counted by <b>${esc(c.countedByName || '—')}</b> · physical ${inr(k.gt)}${mor ? '' : ` · ERP ${inr(c.acme)}`} · difference <b>${diffTxt}</b></div>
+    ${c.remarks ? `<div class="sm" style="margin-top:4px"><i>“${esc(c.remarks)}”</i></div>` : ''}
+    ${step === 3 ? (canVerify ? `${k.variance && !can('accept') ? '<div class="banner" style="margin:8px 0">A manager must approve a difference.</div>' : ''}
+      <div class="mut sm" style="margin:8px 0">Count the cash yourself, check the photo matches the ERP balance entered, then confirm with your PIN.</div>
+      <div class="row wrap" style="gap:8px"><button class="btn grow" id="cVerify">✓ Verify & close</button><button class="btn sec grow" id="cRecount">↺ Request recount</button></div>`
+      : `<div class="banner" style="margin-top:8px">${c.countedBy === S.me.id ? 'Waiting for a different authorised employee to verify.' : 'You do not have permission to verify cash.'}</div>`) : ''}</div>` : ''}
+  <div class="cact c2a noprint">${ro ? `<button class="btn sec" id="cNew">＋ New count</button>${S.me.role === 'admin' ? '<button class="btn ghost" id="cReopen">Reopen (admin)</button>' : ''}` : ''}<button class="btn ghost sm" id="cPrint">${svg('print', 16)} Print</button></div></div>`;
+  const read = () => { if (step !== 1) { if (step === 2) { const a = $('#cAcme'); if (a) c.acme = a.value; const r = $('#cRem'); if (r) c.remarks = r.value; } return; }
+    c.denoms = CASH_DENOMS.map((d) => ({ note: d, bundles: $(`[data-b="${d}"]`).value, loose: $(`[data-l="${d}"]`).value })); c.coins = $('#cCoins').value; };
+  const calc = () => { read(); const kk = cashCalc({ ...c, bs });
+    for (const d of CASH_DENOMS) { const x = c.denoms.find((y) => +y.note === d) || {}; const ra = (Math.floor(+x.bundles || 0) * bs[d] + Math.floor(+x.loose || 0)) * d; const re = $(`[data-ra="${d}"]`); re.textContent = ra ? inr(ra) : '—'; re.classList.toggle('z', !ra); }
+    const co = +c.coins || 0; $('#cCoA').textContent = co ? inr(co) : '—'; $('#cGT').textContent = inr(kk.gt); };
+  $('#cashBody').querySelectorAll('input[data-b],input[data-l],#cCoins').forEach((el) => el.addEventListener('input', () => { S.cashDirty = true; calc(); })); calc();
+  $('#cCounter').onchange = () => { S.cashPicked = true; S.cashDirty = false; const ex = S.cashData.records.find((r) => r.date === c.date && r.counter === $('#cCounter').value && sessOf(r) === sessOf(c)); S.cash = ex ? JSON.parse(JSON.stringify(ex)) : { ...blankCash(c.date, c.shift), counter: $('#cCounter').value }; cashLoadOpening().then(drawCash); };
+  $('#cashBody').querySelectorAll('[data-sess]').forEach((b) => b.onclick = () => { const ex = dayRec(b.dataset.sess); S.cashDirty = false; S.cash = ex ? JSON.parse(JSON.stringify(ex)) : { ...blankCash(c.date, b.dataset.sess), counter: c.counter }; cashLoadOpening().then(drawCash); });
+  const put = async (extra, pin) => { read(); const r = await api('cash/save', { rec: { ...c, ...extra }, final: !!pin, pin }); S.cashDirty = false; S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; else S.cashData.records.unshift(r.rec); return r.rec; };
+  $('#cLock') && ($('#cLock').onclick = async () => { read(); if (!c.counter) return toast('Select the counter'); if (!(cashCalc({ ...c, bs }).gt > 0) && !confirm('Total is ₹0. Confirm?')) return;
+    if (!confirm(`Confirm the physical count ${inr(cashCalc({ ...c, bs }).gt)}?\n\nIt is locked after this${mor ? '' : ' — before the ERP balance is entered'}.`)) return;
+    try { const r = await put({ physLocked: true, submitted: mor, countedBy: c.countedBy || S.me.id }); toast(r.state === 'closed' ? '✓ Opening matches — done' : mor ? 'Difference — a manager must approve' : 'Count locked — now the ERP balance'); drawCash(); } catch (e) { fail(e); } });
+  $('#cPhIn') && ($('#cPhIn').onchange = async (ev) => { const f = ev.target.files[0]; if (!f) return; try { toast('Uploading photo…', 1500); const { key } = await api('img', { dataUrl: await shrink(f, 1600), cash: true }); c.erpPhoto = { key, byName: S.me.name, at: Date.now() }; read(); S.cashDirty = true; drawCash(); } catch (e) { fail(e); } });
+  $('#cPh') && ($('#cPh').onclick = () => lightbox($('#cPh').src));
+  $('#cAcme') && $('#cAcme').addEventListener('input', () => { S.cashDirty = true; read(); const kk = cashCalc({ ...c, bs }); document.querySelector('.cdiff strong').textContent = kk.variance == null ? '—' : (kk.variance > 0 ? '+' : '') + inr(kk.variance); });
+  $('#cAcme') && $('#cAcme').addEventListener('change', () => drawCash());
+  $('#cSubmit') && ($('#cSubmit').onclick = async () => { read(); if (c.acme === '' || c.acme == null) return toast('Enter the ERP closing balance'); if (st.cashPhotoReq !== false && !c.erpPhoto) return toast('Take a photo of the ERP report');
+    const kk = cashCalc({ ...c, bs }); if (kk.variance && !String(c.remarks || '').trim()) return toast('Give a reason for the difference');
+    try { await put({ submitted: true, erpPhoto: c.erpPhoto }); toast('✓ Submitted — a different employee verifies next'); drawCash(); } catch (e) { fail(e); } });
+  $('#cVerify') && ($('#cVerify').onclick = async () => { const pin = st.cashVerifyPin !== false ? prompt('Enter your PIN to verify this cash count') : 'x'; if (!pin) return;
+    try { const r = await put({}, pin); toast(r.variance ? `⚠ Closed with ${r.result} ${inr(Math.abs(r.variance))}` : '✓ Verified and closed'); drawCash(); } catch (e) { fail(e); } });
+  $('#cRecount') && ($('#cRecount').onclick = async () => { const reason = prompt('What should be rechecked?'); if (!reason) return; try { const r = await api('cash/recount', { date: c.date, id: c.id, reason }); S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; toast('Recount requested'); drawCash(); } catch (e) { fail(e); } });
+  $('#cNew') && ($('#cNew').onclick = () => { S.cashDirty = false; S.cashHist = false; S.cash = blankCash(); drawCash(); });
+  $('#cReopen') && ($('#cReopen').onclick = async () => { const reason = prompt('Reason to reopen this closed chit'); if (!reason) return; try { const r = await api('cash/reopen', { date: c.date, id: c.id, reason }); S.cashDirty = false; S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; drawCash(); } catch (e) { fail(e); } });
+  $('#cPrint').onclick = () => { read(); printChit({ ...c, bs }); };
 }
 function cashForm() {
   const c = S.cash; const ro = c.state === 'closed'; const dis = ro ? 'disabled' : '';
@@ -4364,6 +4436,10 @@ function admSettings() {
     <label class="f">Admin WhatsApp number for reports (with country code, e.g. 9187141 22750)</label><input type="tel" id="sW" value="${esc(st.waNumber)}" placeholder="91XXXXXXXXXX">
     <label class="f">Box weight tolerance (± grams)</label><input type="number" step="0.001" id="sT" value="${st.wtTol}">
     <label class="f">Box piece count — full count every N days (weight is checked every time; 1 = daily, 0 = never)</label><input type="number" min="0" max="60" id="sBE" value="${st.boxFullEvery ?? 2}">
+    <label class="f">Cash: notes per bundle (default / per denomination, blank = default)</label>
+    <div class="row wrap" style="gap:6px"><input type="number" min="1" id="sCB" value="${st.cashBundle?.def || 100}" style="width:80px" title="default">${CASH_DENOMS.map((d) => `<label class="sm mut">₹${d} <input type="number" min="1" data-cbd="${d}" value="${st.cashBundle?.per?.[d] || ''}" style="width:64px"></label>`).join('')}</div>
+    <label class="chk"><input type="checkbox" id="sCPh" ${st.cashPhotoReq !== false ? 'checked' : ''}> Cash closing needs a photo of the ERP report</label>
+    <label class="chk"><input type="checkbox" id="sCPin" ${st.cashVerifyPin !== false ? 'checked' : ''}> Cash verifier re-enters their PIN</label>
     <label class="f">Full-count day starts from</label><input type="date" id="sBA" value="${esc(st.boxFullAnchor || S.D.date)}">
     <div class="row wrap" style="margin-top:6px;gap:8px"><span class="mut sm grow">${boxFullDay() ? '✓ Today is a full box count day' : 'Today: weight check only'}</span><button class="btn sm sec" id="sBF">${st.boxFullForce === S.D.date ? 'Cancel full count today' : 'Full box count today'}</button></div>
     <label class="chk" style="margin-top:10px"><input type="checkbox" id="sPh" ${st.reqPhotos ? 'checked' : ''}> Require item photos — one photo per piece before a tray can be submitted</label>
@@ -4384,7 +4460,7 @@ function admSettings() {
   const list = (v) => v.split(',').map((x) => x.trim()).filter(Boolean);
   const kv = (v) => Object.fromEntries(v.split('\n').map((x) => x.split('=').map((y) => y.trim())).filter((x) => x[0] && x.length > 1));
   $('#sBF').onclick = async () => { try { await api('settings', { settings: { boxFullForce: S.D.settings.boxFullForce === S.D.date ? '' : S.D.date } }); toast('Saved'); await load(true); admSettings(); } catch (e) { fail(e); } };
-  $('#sS').onclick = async () => { try { await api('settings', { settings: { shopName: $('#sN').value, waNumber: $('#sW').value, wtTol: +$('#sT').value, boxFullEvery: +$('#sBE').value, boxFullAnchor: $('#sBA').value, blind: $('#sB').checked, reqPhotos: $('#sPh').checked, erpBasis: $('#sE').value, erpPlatinum: $('#sPt').value, erpTanih: $('#sTn').value, erpSilver: $('#sAg').value, erpItemMap: kv($('#sM').value), erpCatMap: kv($('#sCM').value), erpOrder: $('#sOrd').value.split('\n').map((x) => x.trim()).filter(Boolean), reasons: list($('#sR').value), purities: list($('#sP').value), categories: list($('#sC').value) } }); toast('Settings saved'); load(true); } catch (e) { fail(e); } };
+  $('#sS').onclick = async () => { try { await api('settings', { settings: { shopName: $('#sN').value, waNumber: $('#sW').value, wtTol: +$('#sT').value, boxFullEvery: +$('#sBE').value, cashBundle: { def: +$('#sCB').value || 100, per: Object.fromEntries([...document.querySelectorAll('[data-cbd]')].filter((x) => x.value).map((x) => [x.dataset.cbd, +x.value])) }, cashPhotoReq: $('#sCPh').checked, cashVerifyPin: $('#sCPin').checked, boxFullAnchor: $('#sBA').value, blind: $('#sB').checked, reqPhotos: $('#sPh').checked, erpBasis: $('#sE').value, erpPlatinum: $('#sPt').value, erpTanih: $('#sTn').value, erpSilver: $('#sAg').value, erpItemMap: kv($('#sM').value), erpCatMap: kv($('#sCM').value), erpOrder: $('#sOrd').value.split('\n').map((x) => x.trim()).filter(Boolean), reasons: list($('#sR').value), purities: list($('#sP').value), categories: list($('#sC').value) } }); toast('Settings saved'); load(true); } catch (e) { fail(e); } };
 }
 
 // ---------------- boot ----------------

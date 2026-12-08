@@ -4,7 +4,7 @@ import { buildSeed } from '../lib/seed.mjs';
 import { runDocReminders } from '../lib/reminders.mjs';
 import {
   DEFAULT_SETTINGS, ROLE_PERMS, PERMS, SECTIONS, TXN_TYPES, deriveLocMeta, JTYPES, normJts, applyJewelleryTypes, mainLocsOf, placeLoc29, defaultPlace, keyText, lineKey, itemOf, jtOfLine, purOfLine, summarize, closingVerified, computeExpected, erpCompare,
-  latestCounts, locStatus, sumLines, istDate, r3, CASH_DENOMS, cashCalc, isMorning,
+  latestCounts, locStatus, sumLines, istDate, r3, CASH_DENOMS, cashCalc, cashBS, isMorning,
   teamsForLoc, CLAIM_MS, saOf, ccOf, periodCats, ccValidate, CC_LABEL,
 } from '../../web/core.mjs';
 
@@ -312,6 +312,7 @@ export default async (req: Request) => {
       const e = await s.getWithMetadata(`img/${key}`, { type: 'arrayBuffer' });
       if (e === null) return new Response('Not found', { status: 404 });
       if ((e.metadata as any)?.doc && !can('docs') && !can('docsEdit')) return new Response('No permission', { status: 403 });
+      if ((e.metadata as any)?.cash && !can('cash') && !can('cashVerify') && !can('reports')) return new Response('No permission', { status: 403 });
       return new Response(e.data as ArrayBuffer, { headers: { 'content-type': (e.metadata as any)?.type || 'image/jpeg', 'cache-control': 'private, max-age=31536000, immutable' } });
     }
 
@@ -711,13 +712,14 @@ export default async (req: Request) => {
     }
 
     if (path === 'img' && method === 'POST') {
+      const isCash = !!body.cash; if (isCash) { if (!can('cash') && !can('cashVerify')) need('cash'); }   // v1.74 ERP report evidence
       const isDoc = !!body.doc;   // v1.19 business documents: images or PDF, readable only with the docs permission
-      if (isDoc) need('docsEdit'); else if (!can('setup') && !can('count')) need('setup');
+      if (isDoc) need('docsEdit'); else if (!isCash && !can('setup') && !can('count')) need('setup');
       const m = (isDoc ? /^data:(image\/(?:jpeg|png|webp)|application\/pdf);base64,(.+)$/ : /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/).exec(body.dataUrl || '');
       if (!m) return err(isDoc ? 'Upload a photo (JPG / PNG) or a PDF' : 'Bad image');
       const buf = Buffer.from(m[2], 'base64'); if (buf.length > (isDoc ? 4_000_000 : 1_500_000)) return err(isDoc ? 'File too large (max 4 MB)' : 'Image too large');
       const key = crypto.randomUUID();
-      await s.set(`img/${key}`, buf, { metadata: { type: m[1], by: me.id, at: now(), ...(isDoc ? { doc: true } : {}) } });
+      await s.set(`img/${key}`, buf, { metadata: { type: m[1], by: me.id, at: now(), ...(isDoc ? { doc: true } : {}), ...(isCash ? { cash: true } : {}) } });
       return J({ key });
     }
 
@@ -902,6 +904,9 @@ export default async (req: Request) => {
       for (const k of ['erpItemMap', 'erpCatMap']) if (b[k] && typeof b[k] === 'object') next[k] = Object.fromEntries(Object.entries(b[k]).slice(0, 60).map(([a, v]: any) => [String(a).trim().slice(0, 30), String(v).trim().slice(0, 60)]).filter(([a]) => a));
       if (Array.isArray(b.erpOrder)) next.erpOrder = b.erpOrder.map((x: any) => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 80);
       for (const k of ['itemTypes', 'purities', 'categories', 'reasons']) if (Array.isArray(b[k])) next[k] = b[k].map((x: any) => String(x).trim().slice(0, 30)).filter(Boolean);
+      if (b.cashBundle && typeof b.cashBundle === 'object') { const per: any = {}; for (const d of CASH_DENOMS) { const v = Math.floor(+b.cashBundle.per?.[d] || 0); if (v >= 1 && v <= 1000) per[d] = v; } next.cashBundle = { def: Math.max(1, Math.min(1000, Math.floor(+b.cashBundle.def) || 100)), per }; }
+      if (b.cashPhotoReq != null) next.cashPhotoReq = !!b.cashPhotoReq;
+      if (b.cashVerifyPin != null) next.cashVerifyPin = !!b.cashVerifyPin;
       if (b.boxFullEvery != null) next.boxFullEvery = Math.max(0, Math.min(60, Math.round(+b.boxFullEvery || 0)));
       if (typeof b.boxFullAnchor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.boxFullAnchor)) next.boxFullAnchor = b.boxFullAnchor;
       if (typeof b.boxFullForce === 'string' && (b.boxFullForce === '' || /^\d{4}-\d{2}-\d{2}$/.test(b.boxFullForce))) next.boxFullForce = b.boxFullForce;
@@ -1034,8 +1039,31 @@ export default async (req: Request) => {
       // the counter is whoever entered it first; a different staff member can be named as counter
       if (R.countedBy && users.find((u) => u.id === R.countedBy)) { rec.countedBy = R.countedBy; rec.countedByName = users.find((u) => u.id === R.countedBy).name; }
       if (shift === 'Morning') { rec.acme = ''; rec.opening = await cashOpening(s, date, counter); }   // carried forward from the previous evening closing
+      // v1.74 locked physical count + ERP evidence cannot be silently changed; a recount keeps the earlier count in history
+      const stg = await getSettings(s); const photoReq = stg.cashPhotoReq !== false; const reopenRc = !!old?.recount?.open;
+      rec.bs = old?.bs || cashBS(stg); rec.history = old?.history || []; if (old?.recount) rec.recount = old.recount;
+      if (old?.physLocked && !reopenRc) { rec.denoms = old.denoms; rec.coins = old.coins; Object.assign(rec, { physLocked: true, physLockedAt: old.physLockedAt, physLockedBy: old.physLockedBy }); }
+      else if (R.physLocked) { Object.assign(rec, { physLocked: true, physLockedAt: now(), physLockedBy: me.id }); if (reopenRc) rec.recount = { ...old.recount, open: false, doneAt: now() }; }
+      if (old?.submitted && !reopenRc) { rec.acme = old.acme; rec.erpPhoto = old.erpPhoto; rec.submitted = true; rec.submittedAt = old.submittedAt; }
+      else {
+        if (shift === 'Evening' && rec.acme !== '' && !rec.physLocked) return err('Confirm the physical cash count before entering the ERP balance');
+        if (/^[a-z0-9-]{8,60}$/i.test(String(R.erpPhoto?.key || R.erpPhoto || ''))) rec.erpPhoto = { key: String(R.erpPhoto?.key || R.erpPhoto), by: me.id, byName: me.name, at: now(), cash: id };
+        else if (old?.erpPhoto) rec.erpPhoto = old.erpPhoto;
+        if (R.submitted) {
+          if (!rec.physLocked) return err('Confirm the physical cash count first');
+          if (shift === 'Evening' && rec.acme === '') return err('Enter the ERP closing balance');
+          if (shift === 'Evening' && photoReq && !rec.erpPhoto) return err('Take a photo of the ERP report showing the date, cash account and closing balance');
+          rec.submitted = true; rec.submittedAt = now();
+        }
+      }
       Object.assign(rec, cashCalc(rec));
+      if (rec.submitted && rec.variance && !rec.remarks) return err('Give a reason for the cash difference');
+      // routine morning opening that matches the carried-forward cash completes without a verifier; differences wait for a manager
+      if (!final && shift === 'Morning' && rec.submitted && rec.variance === 0 && !rec.opening?.disputed) Object.assign(rec, { state: 'closed', verifiedBy: me.id, verifiedByName: `${me.name} (matched opening)`, closedAt: now(), autoMatched: true });
       if (final) {
+        if (stg.cashVerifyPin !== false && (!body.pin || hashPin(String(body.pin), me.salt) !== me.pinHash)) return err(body.pin ? 'Wrong PIN — not verified' : 'Enter your PIN to verify', 403);
+        if (!rec.submitted && !(old?.state === 'closed')) return err('The counter has not submitted this count yet', 409);
+        if (rec.variance && !can('accept')) return err('A manager must approve a cash difference', 403);
         if (!can('cashVerify')) return err('Only a manager or admin can verify and close cash', 403);
         if (shift === 'Evening' && rec.acme === '') return err('Enter the ACME closing balance');
         if (rec.countedBy === me.id) return err('The verifier must be a different person from the one who counted the cash', 409);
@@ -1047,6 +1075,17 @@ export default async (req: Request) => {
       await s.setJSON(key, rec);
       if (final && date === today) await tellSop({ type: shift === 'Morning' ? 'cash-morning' : 'cash-evening', date, by: me.name, note: `${counter}: ₹${(rec.gt || 0).toLocaleString('en-IN')} counted${rec.variance ? `, variance ₹${rec.variance}` : ''}` });
       return J({ ok: true, rec });
+    }
+    // v1.74 verifier asks the counter to count again; the earlier count stays in the chit history
+    if (path === 'cash/recount' && method === 'POST') {
+      if (!can('cashVerify')) return err('Only a verifier can ask for a recount', 403);
+      const date = String(body.date || ''); const id = String(body.id || ''); const key = `cash/${date}/${id.split('_').slice(1).join('_')}`; const rec: any = await s.get(key, { type: 'json' });
+      if (!rec) return err('Not found', 404); if (rec.state === 'closed') return err('Already closed', 409);
+      if (!String(body.reason || '').trim()) return err('Say what to recheck');
+      rec.history = [...(rec.history || []), { at: now(), by: me.id, byName: me.name, reason: String(body.reason).slice(0, 200), denoms: rec.denoms, coins: rec.coins, acme: rec.acme, erpPhoto: rec.erpPhoto || null, gt: rec.gt }];
+      rec.recount = { open: true, by: me.id, byName: me.name, reason: String(body.reason).slice(0, 200), at: now() }; rec.physLocked = false; rec.submitted = false; rec.state = 'draft';
+      rec.log = [...(rec.log || []), { at: now(), by: me.id, name: me.name, act: 'recount-request', reason: String(body.reason).slice(0, 200) }];
+      await s.setJSON(key, rec); return J({ ok: true, rec });
     }
     if (path === 'cash/reopen' && method === 'POST') {
       if (me.role !== 'admin') return err('Only admin can reopen a closed cash chit', 403);
