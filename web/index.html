@@ -494,6 +494,11 @@ input:not([type]),input[type=date],input[type=text],input[type=number],input[typ
 
 .rpt{overflow-x:auto}.rt{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 10px}.rt th,.rt td{border-bottom:1px solid var(--ln);padding:5px 6px;text-align:left;vertical-align:top}.rt th{color:var(--mut);font-weight:600;font-size:12px}
 @media print{body>*:not(#ov){display:none!important}#ov{position:static!important;background:none!important;display:block!important}#ov .md{box-shadow:none!important;max-height:none!important;overflow:visible!important;width:100%!important;max-width:none!important}#ov .mh{display:none!important}.noprint{display:none!important}.rpt{font-size:12px}}
+
+.rbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:6px 14px;background:var(--m3);color:var(--ink);font-size:13px;border-bottom:1px solid var(--ln)}.rbar b{font-variant-numeric:tabular-nums;color:var(--m)}
+@media(min-width:900px){.rbar{margin-left:76px}html.navw .rbar{margin-left:200px}}
+.thm{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.thb{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border:2px solid var(--ln);border-radius:12px;background:#fff;font-size:12px;min-height:64px}.thb.on{border-color:var(--m);background:var(--m3)}.thb i{display:block;width:100%;height:22px;border-radius:8px}
+@media print{.rbar{display:none!important}}
 </style>
 </head>
 <body>
@@ -519,10 +524,53 @@ const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 
   const apply = () => { document.documentElement.style.zoom = z === 1 ? '' : z; el.style.zoom = 1 / z; el.querySelector('.zv').textContent = Math.round(z * 100) + '%'; window.dispatchEvent(new Event('resize')); try { localStorage.setItem(K, z); } catch {} };
   const step = (d) => { const i = STEPS.indexOf(z); z = STEPS[Math.min(STEPS.length - 1, Math.max(0, i + d))]; apply(); el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 1500); };
   const [mi, pl] = el.querySelectorAll('button'); mi.onclick = () => step(-1); pl.onclick = () => step(1); el.querySelector('.zv').onclick = () => { z = 1; apply(); };
+  window.addEventListener('ysc-zoom', (e) => { z = STEPS.includes(e.detail) ? e.detail : 1; apply(); });
   apply();
 })();
+
+// v1.75 — per-device appearance: colour theme, text size, gold-rate strip
+const THEMES = {
+  burgundy: ['Yamie Burgundy', '#702438', '#491525', '#F2E4DB', '#A65369'],
+  rosegold: ['Rose Gold', '#A5584A', '#6F342B', '#F7E7E1', '#D69A89'],
+  emerald: ['Emerald', '#1F5B45', '#123C2C', '#E3F0E9', '#4E9A7A'],
+  navy: ['Royal Navy', '#1F3A5F', '#102340', '#E4ECF6', '#5A82B4'],
+  gold: ['Antique Gold', '#8A6516', '#5A400A', '#F6EBCB', '#C9A04A'],
+  charcoal: ['Charcoal', '#3B3B40', '#1F1F23', '#ECECEE', '#7A7A85'],
+};
+const TEXT_SIZES = [[0.9, 'Small'], [1, 'Normal'], [1.1, 'Large'], [1.2, 'Larger'], [1.3, 'Largest']];
+const uiGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } };
+const uiSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+function applyTheme(name) {
+  const t = THEMES[name] || THEMES.burgundy; const r = document.documentElement.style;
+  if (!THEMES[name] || name === 'burgundy') ['--m', '--m2', '--m3', '--cr', '--grad'].forEach((k) => r.removeProperty(k));
+  else { r.setProperty('--m', t[1]); r.setProperty('--m2', t[2]); r.setProperty('--m3', t[3]); r.setProperty('--cr', t[3]); r.setProperty('--grad', `linear-gradient(135deg,${t[2]},${t[1]} 55%,${t[4]})`); }
+  const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = t[1];
+}
+function applyTextSize(z) { z = TEXT_SIZES.some((x) => x[0] === +z) ? +z : 1; document.documentElement.style.zoom = z === 1 ? '' : z; window.dispatchEvent(new CustomEvent('ysc-zoom', { detail: z })); window.dispatchEvent(new Event('resize')); }
+applyTheme(uiGet('ysc_theme', 'burgundy'));
+if (window.YamieStock) applyTextSize(+uiGet('ysc_uiz', 1));   // the on-screen − / + pill only exists in the browser; the app uses Settings › Appearance
+const RATE = { j: (() => { try { return JSON.parse(uiGet('ysc_rate', 'null')); } catch { return null; } })(), at: 0 };
+async function rateBar(force) {
+  const el = $('#rbar'); if (!el) return;
+  if (uiGet('ysc_rates', '1') === '0') { el.classList.add('hidden'); return; }
+  if (force || !RATE.at || Date.now() - RATE.at > 5 * 60e3) { try { const j = await (await fetch(COIN_RATES, { cache: 'no-store' })).json(); if (j && j.r22 > 0) { RATE.j = { r22: j.r22, r24: j.r24 > 0 ? j.r24 : null, r18: j.r18 > 0 ? j.r18 : null, at: j.updated_at || '', got: Date.now() }; uiSet('ysc_rate', JSON.stringify(RATE.j)); } } catch {} RATE.at = Date.now(); }
+  const j = RATE.j; if (!j) { el.classList.add('hidden'); return; }
+  const old = Date.now() - (j.got || 0) > 30 * 60e3; const when = j.at ? new Date(j.at) : null;
+  el.classList.remove('hidden'); el.innerHTML = `<span>🪙 Gold</span><b>22K ₹${fmt(Math.round(j.r22))}/g</b>${j.r24 ? `<b>24K ₹${fmt(Math.round(j.r24))}</b>` : ''}${j.r18 ? `<b>18K ₹${fmt(Math.round(j.r18))}</b>` : ''}<span class="mut sm">${when && !isNaN(when) ? 'as of ' + tm(when) : ''}${old ? ' · old (offline)' : ''}</span>`;
+}
+setInterval(() => { if (S.me) rateBar(); }, 60e3);
+function appearanceModal() {
+  const th = uiGet('ysc_theme', 'burgundy'), zs = +uiGet('ysc_uiz', 1), on = uiGet('ysc_rates', '1') !== '0';
+  modal('Appearance', 'Only on this phone / computer', `<div class="b" style="margin:6px 0">Colour theme</div><div class="thm">${Object.entries(THEMES).map(([k, t]) => `<button class="thb ${k === th ? 'on' : ''}" data-th="${k}"><i style="background:linear-gradient(135deg,${t[2]},${t[1]} 55%,${t[4]})"></i><span>${t[0]}</span></button>`).join('')}</div>
+    <div class="b" style="margin:16px 0 6px">Text size</div><div class="thm">${TEXT_SIZES.map(([z, l]) => `<button class="thb ${z === zs ? 'on' : ''}" data-ts="${z}"><span style="font-size:${10 + z * 6}px;font-weight:600">Aa</span><span>${l}</span></button>`).join('')}</div>
+    <div class="row sp" style="margin-top:16px;padding:12px 0;border-top:1px solid var(--ln)"><div><div class="b">Show gold rates</div><div class="mut sm">Rate strip under the header</div></div><button class="tgl ${on ? 'on' : ''}" id="rtTog" aria-label="Show gold rates"><i></i></button></div>`, (ov) => {
+    ov.querySelectorAll('[data-th]').forEach((b) => b.onclick = () => { uiSet('ysc_theme', b.dataset.th); applyTheme(b.dataset.th); ov.querySelectorAll('[data-th]').forEach((x) => x.classList.toggle('on', x === b)); });
+    ov.querySelectorAll('[data-ts]').forEach((b) => b.onclick = () => { uiSet('ysc_uiz', b.dataset.ts); applyTextSize(+b.dataset.ts); ov.querySelectorAll('[data-ts]').forEach((x) => x.classList.toggle('on', x === b)); });
+    $('#rtTog').onclick = () => { const n = uiGet('ysc_rates', '1') === '0'; uiSet('ysc_rates', n ? '1' : '0'); $('#rtTog').classList.toggle('on', n); rateBar(true); };
+  });
+}
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.74-dev';
+const VERSION = '1.75';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -803,7 +851,7 @@ function render() {
   if (!S.me) return showLogin();
   document.title = `Yamie Core · ${S.D.date}`;
   const navOn = (k) => S.view === k || (k === 'more' && (MORE_VIEWS.includes(S.view) || (innerWidth < 900 && ['docs', 'coins', 'sx', 'reports'].includes(S.view)))) || (k === 'box' && S.view === 'boxwt') || (k === 'stock' && ['counter', 'tray', 'box', 'boxwt', 'total'].includes(S.view));
-  $('#app').innerHTML = `<header class="top" id="top"></header><main id="main"></main><nav class="nav">${NAV.map(([k, l, i, dk]) => `<button data-nav="${k}" class="${dk ? 'dk' : ''} ${navOn(k) ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('')}<div class="navver"><button class="navtog" id="navTog" aria-label="Expand or collapse the menu" title="Expand / collapse menu">«</button><span class="nvt">${esc(verText())}</span></div></nav>`;
+  $('#app').innerHTML = `<header class="top" id="top"></header><div id="rbar" class="rbar hidden"></div><main id="main"></main><nav class="nav">${NAV.map(([k, l, i, dk]) => `<button data-nav="${k}" class="${dk ? 'dk' : ''} ${navOn(k) ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('')}<div class="navver"><button class="navtog" id="navTog" aria-label="Expand or collapse the menu" title="Expand / collapse menu">«</button><span class="nvt">${esc(verText())}</span></div></nav>`;
   { const tg = $('#navTog'); const ap = () => { let w = false; try { w = localStorage.ysc_navw === '1'; } catch {} document.documentElement.classList.toggle('navw', w); tg.textContent = w ? '«' : '»'; }; ap(); tg.onclick = () => { try { localStorage.ysc_navw = localStorage.ysc_navw === '1' ? '0' : '1'; } catch {} ap(); window.dispatchEvent(new Event('resize')); }; }
   $('#app').querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => go(b.dataset.nav));
   renderTop();
@@ -821,6 +869,7 @@ function renderTop() {
     <button class="date" id="dateBtn">${isToday() ? 'Today' : '📅'} ${new Date(d.date + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · ${holidayOf(d.settings, d.date) ? '🗓 ' + esc(holidayOf(d.settings, d.date)) : d.day.status === 'closed' ? 'Closed' : 'Open'}</button>
     ${can('alerts') ? `<button class="bell" id="bellBtn" title="Alerts">${svg('bell')}${d.alerts.unread ? `<i>${d.alerts.unread}</i>` : ''}</button>` : ''}
     <button class="bell phmore" id="moreBtn" title="Settings">${svg('gear')}</button>`;
+  rateBar();
   $('#logoBtn').onclick = () => go('home');
   $('#moreBtn').onclick = () => go('more');
   $('#dateBtn').onclick = () => can('reports') ? go('history') : null;
@@ -3982,6 +4031,7 @@ function vMore() {
   <div class="card stme"><div class="stav">${esc(ini)}</div><div class="grow"><div class="b" style="font-size:17px">${esc(S.me.name)}</div><div class="mut sm">${esc(S.me.role)}${S.me.user ? ` · @${esc(S.me.user)}` : ''}</div></div><div class="stver">App v${VERSION}${window.YamieStock?.version ? `<br>APK ${esc(window.YamieStock.version())}` : ''}</div></div>
   ${G.map(([g, it]) => { curG = g; return `<section class="sts"><div class="stg">${g}</div><div class="sttg">${it.map(([k, ic, t, d]) => tile(k, ic, t, d)).join('')}</div></section>`; }).join('')}
   ${(curG = 'This device', '')}<section class="sts"><div class="stg">This device</div><div class="sttg">
+    ${tile('', 'gear', 'Appearance', 'Colour theme · text size · gold rates', 'apBtn')}
     ${tile('', 'lock', 'Change my PIN', 'Your login PIN', 'pinBtn')}
     ${tile('', 'bell', 'Notifications', lk ? '🔒 Always on — set by admin' : noti ? 'On — alerts while open' : 'Off', 'notiBtn', `<span class="tgl ${noti ? 'on' : ''}"><i></i></span>`)}
     ${tile('', 'bell', 'Sound alerts on this device', lk ? '🔒 Always on — set by admin' : sndDev() ? 'On — rings for pending tasks' : 'Off on this device', 'sndBtn', `<span class="tgl ${sndDev() ? 'on' : ''}"><i></i></span>`)}
@@ -3995,6 +4045,7 @@ function vMore() {
   $('#stQ').onkeydown = (e) => { if (e.key === 'Enter') { const v = [...$('#main').querySelectorAll('.stt')].filter((t) => t.style.display !== 'none'); if (v.length === 1) v[0].click(); } else if (e.key === 'Escape') { $('#stQ').value = ''; stFilter(); } };
   $('#main').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => { const g = b.dataset.go; if (g.startsWith('adm:')) { const [, tab, f] = g.split(':'); S.tab = tab; S.lfocus = f || null; go('admin'); } else go(g); });
   $('#outBtn').onclick = logout;
+  $('#apBtn').onclick = appearanceModal;
   $('#sndBtn').onclick = () => { if (saLocked()) return toast('🔒 Sound alerts are kept on by the admin'); if (sndDev()) localStorage.ysc_snd = 'off'; else { localStorage.ysc_snd = 'on'; const A = saOf(S.D.settings); playTone(A.tone, A.vol); } render(); };
   $('#rldBtn').onclick = () => { if (window.YamieStock?.reload) window.YamieStock.reload(); else location.reload(); };
   $('#notiBtn').onclick = async () => { if (saLocked()) { if ('Notification' in window && Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') toast('Notifications blocked in browser settings — in-app alerts still work'); } else toast('🔒 Notifications are kept on by the admin'); return; } if (localStorage.ysc_notify === '1') localStorage.ysc_notify = '0'; else { if ('Notification' in window) { const p = await Notification.requestPermission(); if (p !== 'granted') toast('Notifications blocked in browser settings — in-app alerts still work'); } localStorage.ysc_notify = '1'; } vMore(); };
