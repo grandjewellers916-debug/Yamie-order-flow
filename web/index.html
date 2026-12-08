@@ -314,6 +314,7 @@ td.pos{color:var(--ok);font-weight:600}td.neg{color:var(--bad);font-weight:600}
 .step.sm2 button{width:34px}.step.sm2 input{width:44px}
 .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
 .fs{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:10px;font-size:13px;cursor:default}
+.nsxw{margin:10px 0}.nsx{width:100%;font-size:17px;padding:14px}
 .fs[data-flow]{cursor:pointer}.fs i{font-style:normal;font-size:20px;width:36px;height:36px;border-radius:10px;background:var(--cr);display:grid;place-items:center;flex:none}
 .fs b{display:block;font-size:14px}.fs span{color:var(--mut)}
 .fs.done{border-color:#B8DDC6;background:var(--okb)}.fs.done i{background:#fff}
@@ -763,7 +764,17 @@ function dayFlow() {
   const R = S.rounds; const ev = S.round === 'evening'; const closed = S.D.day.status === 'closed';
   const st = (done, cur) => done ? 'done' : cur ? 'cur' : '';
   const mDone = R.morning.off || R.morning.done >= R.morning.locs, eDone = ev && (R.evening.off || R.evening.done >= R.evening.locs);
-  return `<div class="flow">
+  // v1.72 one "next step" button for the whole day
+  const cnt = (k) => { const cats = S.cc ? periodCats(S.cc, k).filter((c) => R[k].cats?.[c] && R[k].cats[c].done < R[k].cats[c].locs) : []; return cats; };
+  let nx = '';
+  if (!closed && editable()) {
+    const mc = !R.morning.off && !ev ? cnt('morning') : []; const ec = ev && !R.evening.off ? cnt('evening') : [];
+    if (mc.length && can('count')) nx = `<button class="btn nsx" data-nsc="${mc.join(',')}">☀ ${R.morning.done ? 'Continue' : 'Start'} morning count ›</button>`;
+    else if (!ev && can('move')) nx = `<button class="btn nsx" data-flow="eod">🧾 Next: end-of-day entries ›</button>`;
+    else if (ec.length && can('count')) nx = `<button class="btn nsx" data-nsc="${ec.join(',')}">🌙 ${R.evening.done ? 'Continue' : 'Start'} evening count ›</button>`;
+    else if (ev && !ec.length && can('close')) nx = `<button class="btn nsx" data-flow="close">🔒 Next: close the day ›</button>`;
+  }
+  return `${nx ? `<div class="nsxw">${nx}</div>` : ''}<div class="flow">
     ${R.morning.off ? '' : `<div class="fs ${st(mDone, !ev)}"><i>☀</i><div><b>Morning count</b><span>${R.morning.done}/${R.morning.locs} verified</span></div></div>`}
     <div class="fs ${st(ev, mDone && !ev)}" data-flow="eod"><i>🧾</i><div><b>End-of-day entries</b><span>${S.eodCount} entr${S.eodCount === 1 ? 'y' : 'ies'}${ev ? ' · done' : ''}</span></div></div>
     ${R.evening.off ? '' : `<div class="fs ${st(eDone, ev && !eDone)}" ${!ev && !closed && can('move') ? 'data-flow="eve" title="Start the evening count"' : ''}><i>🌙</i><div><b>Evening count</b><span>${ev ? `${R.evening.done}/${R.evening.locs} verified` : can('move') && !closed ? 'tap to start' : 'after entries'}</span></div></div>`}
@@ -885,6 +896,7 @@ function vHome() {
   $('#main').querySelectorAll('[data-mv]').forEach((b) => b.onclick = () => moveForm(b.dataset.mv));
   $('#closeBtn') && ($('#closeBtn').onclick = closeDayFlow);
   $('#eodBtn') && ($('#eodBtn').onclick = () => go('eod'));
+  $('#main').querySelectorAll('[data-nsc]').forEach((b) => b.onclick = () => startCats(b.dataset.nsc.split(',')));
   $('#main').querySelectorAll('[data-flow]').forEach((b) => b.onclick = () => { const f = b.dataset.flow; if (f === 'eod') go('eod'); else if (f === 'eve') editable() && startEvening(); else if (f === 'close') can('close') && editable() && closeDayFlow(); });
   bindLocCards(); bindStart(); bindBoard();
 }
@@ -946,13 +958,14 @@ function bindBoard() {
   $('#main').querySelectorAll('[data-ccm]').forEach((b) => b.onclick = () => { const k = b.dataset.ccm; const P = S.cc[k]; const cats = periodCats(S.cc, k);
     const mine = (S.D.sessions || []).find((x) => x.status === 'active' && (x.round || 'morning') === k && !x.ids && (x.staff || [x.by]).includes(S.me.id));
     if (mine) return startCats(mine.cats || cats);
-    if (P.select === 'admin' || cats.length === 1) return startCats(cats);
+    if (P.select === 'admin' || cats.length === 1 || true) return startCats(cats.filter((c) => R0(k).cats[c].done < R0(k).cats[c].locs).length ? cats.filter((c) => R0(k).cats[c].done < R0(k).cats[c].locs) : cats);   // v1.72 no picker: just start what is left
     const R = S.rounds[k];
     modal('Start count', `${k === 'morning' ? 'Morning' : 'Evening'} · pick the categories to count now`, `<div class="mut sm" style="margin-bottom:8px">Categories you leave out stay pending — they still have to be counted ${k === 'morning' ? 'this morning' : 'this evening'}.</div>
       ${cats.map((c) => { const X = R.cats[c]; const d = X.done >= X.locs; return `<label class="tmck b"><input type="checkbox" data-pc="${c}" ${d ? 'disabled' : 'checked'}> <span class="grow">${esc(CC_LABEL[c])}</span><span class="mut sm">${X.done}/${X.locs}${d ? ' ✓' : ''}</span></label>`; }).join('')}
       <button class="btn" style="width:100%;margin-top:12px" id="pcGo">Start ›</button>`, (ov) => { $('#pcGo').onclick = () => { const sel = [...ov.querySelectorAll('[data-pc]:checked')].map((x) => x.dataset.pc); if (!sel.length) return toast('Pick at least one category'); closeModal(); startCats(sel); }; });
   });
 }
+const R0 = (k) => S.rounds[k];
 async function startCats(cats) {
   try {
     const r = await api('session/start', { date: S.D.date, cats, scope: cats.length === 1 ? cats[0] : 'all' });
@@ -1206,7 +1219,7 @@ function openNext(fromId) {
   let next = o.slice(i + 1).find(pend) || o.slice(0, Math.max(0, i)).find(pend);
   if (!next) return sessionSummary();
   const nl = S.locById[next]; const fl = fromId && S.locById[fromId];
-  if (!fl || groupKey(fl) !== groupKey(nl)) return counterIntro(groupKey(nl), fl && groupKey(fl));
+  if (nl.sec === 'counter' && (!fl || groupKey(fl) !== groupKey(nl))) return counterIntro(groupKey(nl), fl && groupKey(fl));
   locSheet(next, { sess: true });
 }
 function sessStrip(id) {
