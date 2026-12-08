@@ -1198,7 +1198,8 @@ export default async (req: Request) => {
         apprOn: s?.apprOn !== false,
         // V1.9.41 which quote system the shop uses: the cart (default) or the original step-by-step quote
         qMode: s?.qMode === "steps" ? "steps" : "cart",
-        linkAuto: s?.linkAuto !== false,   // V1.9.72 re-price customer links when the day's rates change
+        linkAuto: s?.linkAuto !== false,
+        auditOn: s?.auditOn !== false,   // V1.9.81 Daily audit on / off (admin)   // V1.9.72 re-price customer links when the day's rates change
         // V1.9.45 cart: confirm without a customer number; default customer name
         cartNoPh: s?.cartNoPh === true, cartDefName: cleanStr(s?.cartDefName ?? "Gold Sales", 40).trim() || "Gold Sales",
         // V1.9.35 customer web link page look, per shop
@@ -1243,6 +1244,7 @@ export default async (req: Request) => {
       const prev: any = (await st.get("settings", { type: "json" })) || {}
       const keep = (perm: string, keys: string[]) => { if (!roleHas(role, perm)) keys.forEach((k) => { if (k in prev) (out as any)[k] = prev[k] }) }
       keep("charges", ["gst", "huid"]); keep("mkHelper", ["mkTable", "mkConv", "chkOn", "mkView"]); keep("suppliers", ["suppliers"]); keep("itemCodes", ["cats"]); keep("ratesShown", ["showRates"]); keep("imgShow", ["showImg", "mkEdit"]); keep("theme", ["ui", "accent", "shCard", "rpCard"]); keep("webLinks", ["webLinks", "linkAuto"]); keep("pdRows", ["pdHide"]); keep("footer", ["tabHide", "footHide"]); keep("apprSet", ["apprOn"]); keep("promos", ["promos"]); keep("rules", ["priceRules"])
+      if (role !== "admin") { if ("auditOn" in prev) (out as any).auditOn = prev.auditOn; else delete (out as any).auditOn }
       await st.setJSON("settings", out)
       meta.settings = Date.now(); await saveMeta()
       return json(req, { v: meta.settings })

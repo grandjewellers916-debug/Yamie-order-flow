@@ -3609,6 +3609,11 @@ body.tbl:not(.tb-has) .tb-low{grid-template-columns:1.5fr 1fr 1.05fr}
       <h3 style="margin-top:14px">Colours</h3>
       <div class="sw-pick" id="accentPick"></div>
   </details>
+  <details class="card datacard setcard" id="setAudit" data-pane="settings" data-perm="users">
+    <summary><span class="dc-t">Daily audit</span><span class="dc-s" id="setAuditMini">On</span><span class="dc-chev" aria-hidden="true">▾</span></summary>
+      <p class="note" style="margin-block:4px 10px">Every closed sale is checked the same day in Reports › Daily audit (verified, discrepancy or deferred). Applies to all phones. Turning it off hides the audit; audits already done are kept.</p>
+      <label class="tbs-tg"><input type="checkbox" id="auditOnT"><span><b>Daily audit on</b><small>Off: no Daily audit tab in Reports and no audit status on closed sales.</small></span></label>
+  </details>
   <details class="card datacard setcard" id="setAppr" data-pane="settings" data-perm="apprSet">
     <summary><span class="dc-t">Quote approval</span><span class="dc-s" id="setApprMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>
       <p class="note" style="margin-block:4px 0">When on, staff save a quote and send it to a manager or admin, who sets the discount and approves it (it then gets its QT number). Staff can share it only after approval.</p>
@@ -4154,14 +4159,14 @@ function applyRemoteSettings(rs){
   if(rs.mkEdit)settings.mkEdit=rs.mkEdit;if(Array.isArray(rs.pdHide))settings.pdHide=rs.pdHide;if(rs.tabHide&&typeof rs.tabHide==='object')settings.tabHide=rs.tabHide;if(rs.footHide&&typeof rs.footHide==='object')settings.footHide=rs.footHide;if(typeof rs.apprOn==='boolean')settings.apprOn=rs.apprOn;if(Array.isArray(rs.promos))settings.promos=rs.promos;if(Array.isArray(rs.priceRules))settings.priceRules=rs.priceRules;if(Array.isArray(rs.mkConv))settings.mkConv=rs.mkConv;if(Array.isArray(rs.suppliers)){settings.suppliers=rs.suppliers;try{paintSupMini();if($('setSup').open)paintSup()}catch(e){}}if(typeof rs.chkOn==='boolean')settings.chkOn=rs.chkOn;try{paintConv()}catch(e){}try{paintPromoBar()}catch(e){}try{paintApprSet();renderBill(true)}catch(e){}try{applyTabs()}catch(e){}if(rs.ui)settings.ui=rs.ui;if(rs.accent)settings.accent=rs.accent;if(rs.shCard&&typeof rs.shCard==='object')settings.shCard=rs.shCard;if(Array.isArray(rs.webLinks)){settings.webLinks=rs.webLinks;try{paintWl()}catch(e){}}try{applyTheme()}catch(e){}if('showImg' in rs)settings.showImg=rs.showImg!==false;
   if(typeof rs.cartNoPh==='boolean')settings.cartNoPh=rs.cartNoPh;if(typeof rs.cartDefName==='string')settings.cartDefName=rs.cartDefName;   // V1.9.45
   if(rs.qMode==='cart'||rs.qMode==='steps'){const ch=(settings.qMode||'cart')!==rs.qMode;settings.qMode=rs.qMode;if(ch)setTimeout(()=>{try{applyCartMode()}catch(e){}},0)}   // V1.9.41
-  if(typeof rs.linkAuto==='boolean')settings.linkAuto=rs.linkAuto;  if(rs.look&&typeof rs.look==='object')settings.look=rs.look;if(rs.cpage&&typeof rs.cpage==='object')settings.cpage=rs.cpage;   // V1.9.35
+  if(typeof rs.linkAuto==='boolean')settings.linkAuto=rs.linkAuto;if(typeof rs.auditOn==='boolean')settings.auditOn=rs.auditOn;  if(rs.look&&typeof rs.look==='object')settings.look=rs.look;if(rs.cpage&&typeof rs.cpage==='object')settings.cpage=rs.cpage;   // V1.9.35
   store.set('settings2',settings);try{paintAdminExtras()}catch(e){}
   try{renderTable('cz');renderTable('dia');$('setGst').value=settings.gst;$('setHuid').value=settings.huid;renderEditor();renderBill(true)}catch(e){}
 }
 let settingsTimer=null;
 function saveSettings(){store.set('settings2',settings);if(!sync.key)return;sync.dirtySettings=true;saveSyncState();clearTimeout(settingsTimer);settingsTimer=setTimeout(()=>{if(adminCreds)pushSettingsNow().catch(e=>syncMsg('err',syncErrText(e)))},1500)}
 async function pushSettingsNow(){
-  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,mkView:settings.mkView||null,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},footHide:settings.footHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},linkAuto:settings.linkAuto!==false,cpage:settings.cpage||{},priceRules:settings.priceRules||[],mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
+  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,mkView:settings.mkView||null,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},footHide:settings.footHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},linkAuto:settings.linkAuto!==false,auditOn:settings.auditOn!==false,cpage:settings.cpage||{},priceRules:settings.priceRules||[],mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
   sync.v.settings=r.v;sync.dirtySettings=false;saveSyncState();syncMsg('ok','Settings saved to the shared database.');
 }
 // V1.8.7: day's rates need a user with "Set day's rates" on the server too (their PIN goes with the request)
@@ -10052,7 +10057,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.80',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.81',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -11249,7 +11254,7 @@ function paintCart(){
       <div class="row"><button type="button" class="btn sm" id="ctPrint">Print</button><button type="button" class="btn sm" id="ctPdf">Download PDF</button><button type="button" class="btn sm" id="ctShare">Share</button>${can('reopen')||isAdmin()?'<button type="button" class="btn sm" id="ctReopen">Reopen</button>':''}</div>
       <div class="row"><input id="ctInv" placeholder="${esc(BRAND.erp||'ACME')} invoice no." autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(bill.invoice||'')}" aria-label="${esc(BRAND.erp||'ACME')} invoice number"><button type="button" class="btn primary" id="ctClose">Close sale</button></div>`;
   }else if(st==='closed'){lk.classList.add('closed');
-    lk.innerHTML=`<b>Sale closed</b> · quotation ${esc(bill.no||'')} · ${esc(BRAND.erp||'ACME')} invoice <b>${esc(bill.invoice||'—')}</b> · ${esc(bill.closedBy||'')} ${bill.closedAt?new Date(bill.closedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}<br><small>Audit: ${esc(({pending:'Verification pending',verified:'Verified',discrepancy:'Discrepancy found',deferred:'Deferred'})[(bill.audit||{}).state||'pending'])}</small>
+    lk.innerHTML=`<b>Sale closed</b> · quotation ${esc(bill.no||'')} · ${esc(BRAND.erp||'ACME')} invoice <b>${esc(bill.invoice||'—')}</b> · ${esc(bill.closedBy||'')} ${bill.closedAt?new Date(bill.closedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}${auditOn()?`<br><small>Audit: ${esc(({pending:'Verification pending',verified:'Verified',discrepancy:'Discrepancy found',deferred:'Deferred'})[(bill.audit||{}).state||'pending'])}</small>`:''}
       <div class="row"><button type="button" class="btn sm" id="ctPrint">Print</button><button type="button" class="btn sm" id="ctPdf">Download PDF</button><button type="button" class="btn sm" id="ctShare">Share</button><button type="button" class="btn sm primary" id="ctNext">New cart</button></div>`;
   }else if(st==='notclosed'){lk.classList.add('nc');
     lk.innerHTML=`<b>Sale not closed</b> · ${esc(bill.cancelReason||'')}<div class="row">${can('reopen')||isAdmin()?'<button type="button" class="btn sm" id="ctReopen">Reopen cart</button>':''}<button type="button" class="btn sm primary" id="ctNext">New cart</button></div>`;
@@ -11558,7 +11563,7 @@ paintShd();
 let rpMode=store.get('rpMode','sales');
 const AUD_ST={pending:['Verification pending','#8A5A12'],verified:['Verified','#1C5E36'],discrepancy:['Discrepancy found','#A02B2B'],deferred:['Deferred','#4B2A6B']};
 function rpModePaint(){
-  const can_a=can('audit');if(rpMode==='audit'&&!can_a)rpMode='sales';
+  const can_a=can('audit')&&auditOn();if(rpMode==='audit'&&!can_a)rpMode='sales';
   if(rpMode==='incent'&&!isAdmin())rpMode='staff';
   $('rpModes').innerHTML=[['sales','Sales'],['cart','Cart'],['staff','Staff sales'],...(isAdmin()?[['incent','Incentives']]:[]),...(can_a?[['audit','Daily audit']]:[])].map(([k,l])=>`<button type="button" data-rm="${k}" aria-pressed="${rpMode===k}">${l}</button>`).join('');
   $('rpModes').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{rpMode=b.dataset.rm;store.set('rpMode',rpMode);rpModePaint()});
@@ -11598,7 +11603,7 @@ function buildCartReport(){
       <div class="hl"><small>Closed sales</small><b>${inr(sum(closed,'fair'))}</b><small>${closed.length} sale${closed.length===1?'':'s'}</small></div>
       <div><small>Sale not closed</small><b>${nc.length}</b><small>${reasons.filter(r=>r[1]).map(r=>`${r[0]} ${r[1]}`).join(' · ')||'—'}</small></div>
       <div><small>Walk-in conversion</small><b>${conv}%</b><small>closed of decided carts</small></div>
-      <div><small>Audit</small><b>${aud('pending')} pending</b><small>verified ${aud('verified')} · discrepancy ${aud('discrepancy')} · deferred ${aud('deferred')}</small></div></div>
+      ${auditOn()?`<div><small>Audit</small><b>${aud('pending')} pending</b><small>verified ${aud('verified')} · discrepancy ${aud('discrepancy')} · deferred ${aud('deferred')}</small></div>`:''}</div>
     <div class="rp-k" style="--rpn:3"><div><small>Label value (closed)</small><b>${inr(sum(closed,'label'))}</b></div><div><small>Fair value (closed)</small><b>${inr(sum(closed,'fair'))}</b></div><div><small>Savings given (closed)</small><b>${inr(sum(closed,'save'))}</b></div></div>
     ${T('Active &amp; held carts',['Cart','Status','Staff','Started','Items','Value'],active.map(q=>`<tr><td>${esc(q.cart||'')}</td><td>${q.sales==='held'?'Held':'Active'}</td><td>${esc(q.cartBy||q.by||'')}</td><td>${D(q.cartAt||q.started)}</td><td>${q.items.length}</td><td>${inr(mv(q,'fair'))}</td></tr>`))}
     ${T('Quotations awaiting ACME invoice',['Quotation','Cart','Customer','Confirmed','By','Amount to pay'],awaiting.map(q=>`<tr><td>${esc(q.no||'…')}</td><td>${esc(q.cart||'')}</td><td>${nm(q)}</td><td>${D(q.confirmedAt)}</td><td>${esc(q.confirmedBy||'')}</td><td>${inr(mv(q,'pay'))}</td></tr>`))}
@@ -12442,6 +12447,15 @@ function billDone(){return !!(bill&&(bill.sales==='closed'||bill.status==='close
 function cartLeaveDone(){try{if(!isCart()||!billDone())return false;startNewQuote('New cart. Scan the first label.');return true}catch(e){appErr(e,'cartLeaveDone');return false}}
 $('tabQuote').onclick=()=>{cartLeaveDone();setView('quote')};
 setTimeout(()=>{if(cartLeaveDone())try{renderBill()}catch(e){}},1700);
+
+// ===================== V1.9.81 Daily audit on / off (Settings › Daily audit, admin, all phones) =====================
+function auditOn(){return settings.auditOn!==false}
+function paintAuditSet(){const t=$('auditOnT');if(t){t.checked=auditOn();t.disabled=!isAdmin()}const m=$('setAuditMini');if(m)m.textContent=auditOn()?'On':'Off'}
+$('auditOnT').onchange=e=>{if(!isAdmin()){e.target.checked=auditOn();toast('Only an admin can change this',null,true);return}
+  settings.auditOn=e.target.checked;saveSettings();paintAuditSet();try{rpModePaint()}catch(x){}try{renderBill()}catch(x){}
+  toast(settings.auditOn?'Daily audit on':'Daily audit off · hidden on all phones')};
+{const _sa=saveSettings;saveSettings=function(){const r=_sa.apply(this,arguments);try{paintAuditSet()}catch(e){}return r}}
+setInterval(paintAuditSet,4000);setTimeout(paintAuditSet,600);
 })();
 </script>
 </body>
