@@ -218,6 +218,8 @@ async function dayReadiness(s: any, date: string) {
   const sm = summarize(locs, d.day.opening, d.mvs, per === 'evening' ? d.counts : d.allCounts.filter((c: any) => (c.round || 'morning') === 'morning'), settings);
   const open = locs.filter((l: any) => cats.includes(l.sec) && ['var', 'stale'].includes(sm.status[l.id]?.state) && l.active !== false).map((l: any) => ({ id: l.id, name: l.name, state: sm.status[l.id].state }));
   add('diffs', 'Stock differences resolved', open.length === 0, open.length ? `${open.length} waiting for approval / recount` : 'none', { list: open.slice(0, 40) });
+  { const tr = d.mvs.filter((m: any) => m.kind === 'move' && !m.void && m.recv && m.recv.state === 'pending'); const dp = d.mvs.filter((m: any) => m.recv && m.recv.state === 'disputed' && !m.recv.settled);
+    add('transfers', 'Transfers received', tr.length === 0, tr.length ? `${tr.length} waiting for the receiving side` : dp.length ? `none waiting (${dp.length} reported as different)` : 'none waiting'); }
   const ses = (await listJSON(s, `ss/${date}/`)).filter((x: any) => x.status === 'active');
   add('sessions', 'No count session left open', ses.length === 0, ses.length ? `${ses.length} open (${ses.map((x: any) => x.no).join(', ')})` : 'none', { list: ses.map((x: any) => ({ id: x.id, no: x.no, by: x.by, at: x.at })) });
   // cash: every chit of the day closed (independently verified); evening closing present with the ERP photo
@@ -275,7 +277,7 @@ async function addAlert(s: any, a: any) {
 
 // ---------- handler ----------
 // v1.74 a double tap or a retried request with identical content within a few seconds returns the first result instead of saving twice
-const DEDUPE = new Set(['move', 'txns', 'count', 'cash/save', 'session/start', 'moves/confirm', 'cash/recount', 'move/void']);
+const DEDUPE = new Set(['move', 'txns', 'count', 'cash/save', 'session/start', 'moves/confirm', 'cash/recount', 'move/void', 'move/receive']);
 export default async (req: Request) => {
   if (req.method === 'POST') {
     const path = new URL(req.url).pathname.replace(/^\/api\//, '');
@@ -751,6 +753,7 @@ const handle = async (req: Request) => {
       } else return err('Unknown movement');
       if (!legs.some((l) => Object.keys(l.lines).length || l.wt)) return err('Enter a quantity or weight');
       const mv = { id: `${now()}-${rid()}`, date: today, kind: body.kind, txn: TXN_TYPES.find((t: any) => t.label === body.reason)?.k, wtTotal: r3(body.wtTotal ?? body.wt), reason: String(body.reason || '').slice(0, 60), ref: String(body.ref || '').slice(0, 60), note: String(body.note || '').slice(0, 300), legs, by: me.id, at: now(), ...(body.kind === 'accept' ? { countId: body.countId } : {}) };
+      if (body.kind === 'move') (mv as any).recv = { state: 'pending' };   // v1.74 phase 10: the receiving side confirms the transfer
       await s.setJSON(`mv/${today}/${mv.id}`, mv);
       if (body.kind === 'set' || body.kind === 'accept') await audit(s, me, body.kind === 'accept' ? 'count-approved' : 'stock-set', { locId: body.locId });
       { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }   // v1.74 a new movement needs re-confirming
@@ -758,6 +761,22 @@ const handle = async (req: Request) => {
         const loc = byId[body.locId];
         await addAlert(s, { type: 'info', title: `${body.kind === 'accept' ? 'Count accepted' : 'Count set'} · ${loc.name}`, body: `${me.name} changed stock by ${Object.entries(legs[0].lines).map(([t, n]: any) => `${t} ${n > 0 ? '+' : ''}${n}`).join(', ') || '0 pcs'}${legs[0].wt ? `, ${legs[0].wt > 0 ? '+' : ''}${legs[0].wt} g` : ''}. ${mv.note}`, locId: loc.id, by: me.id });
       }
+      return J({ ok: true, mv });
+    }
+
+    // v1.74 phase 10 — transfer acceptance: stock moves at once (so counts stay right) but the receiving side must confirm what arrived
+    if (path === 'move/receive' && method === 'POST') {
+      need('move'); await openDay(body.date);
+      const key = `mv/${today}/${String(body.id).replace(/[^a-z0-9-]/gi, '')}`;
+      const mv: any = await s.get(key, { type: 'json' }); if (!mv || mv.kind !== 'move' || mv.void) return err('Transfer not found');
+      if (mv.recv && mv.recv.state !== 'pending' && !can('accept')) return err('Already ' + mv.recv.state, 409);
+      if (mv.by === me.id && !can('accept')) return err('The person who sent the transfer cannot confirm it — ask the receiving side.', 403);
+      const ok = body.ok !== false; const why = String(body.why || '').trim().slice(0, 140);
+      if (!ok && !why) return err('Say what is different (what arrived)');
+      mv.recv = { state: ok ? 'received' : 'disputed', by: me.id, byName: me.name, at: now(), why };
+      await s.setJSON(key, mv);
+      await audit(s, me, ok ? 'transfer-received' : 'transfer-disputed', { movement: mv.id, why });
+      if (!ok) { const locs = await getLocs(s); const to = locs.find((l: any) => mv.legs?.[1]?.locId === l.id); await addAlert(s, { type: 'variance', title: `Transfer not as stated${to ? ' · ' + to.name : ''}`, body: `${me.name}: ${why}`, by: me.id }); }
       return J({ ok: true, mv });
     }
 

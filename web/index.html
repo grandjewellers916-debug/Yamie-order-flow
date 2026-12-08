@@ -836,6 +836,15 @@ function bindBanner() {
 // ---------------- day flow: morning count → entries → evening count → close ----------------
 // v1.74 the next permitted task for this employee (shared by Stock and Today)
 // v1.74 quick stock-movement actions + confirmation before the evening count
+// v1.74 phase 10 — the receiving side confirms every transfer (stock already moved; this records that someone checked what arrived)
+const rcvList = () => (S.D?.mvs || []).filter((m) => m.kind === 'move' && !m.void && m.recv && m.recv.state === 'pending' && can('move') && (m.by !== S.me.id || can('accept')));
+function rcvModal() {
+  const L = rcvList(); const row = (m) => { const a = S.locById[m.legs[0].locId], b = S.locById[m.legs[1].locId]; const what = Object.entries(m.legs[1].lines || {}).map(([t, n]) => `${esc(kT(t, b))} ${n}`).join(' · ') || '—'; const w = m.legs[1].wt ? ` · ${g3(m.legs[1].wt)} g` : '';
+    return `<div class="card" style="margin-bottom:8px"><b>${esc(a?.name || '?')} → ${esc(b?.name || '?')}</b><div class="mut sm">${what}${w} · sent by ${esc(S.D.userNames?.[m.by] || m.by)}</div><div class="row" style="gap:8px;margin-top:8px"><button class="btn" style="flex:1" data-rok="${m.id}">✓ Received</button><button class="btn sec" style="flex:1" data-rno="${m.id}">✕ Not as stated</button></div></div>`; };
+  modal('Transfers to confirm', 'Count what actually arrived, then confirm.', L.length ? L.map(row).join('') : '<div class="mut">Nothing to confirm.</div>', () => {
+    const send = async (id, ok) => { let why = ''; if (!ok) { why = prompt('What arrived instead? (pieces / weight)') || ''; if (!why.trim()) return; } try { await api('move/receive', { date: S.D.date, id, ok, why }); toast(ok ? '✓ Transfer confirmed' : 'Reported to a manager'); closeModal(); await load(true); render(); } catch (e) { fail(e); } };
+    $('#mb') && 0; document.querySelectorAll('[data-rok]').forEach((b) => b.onclick = () => send(b.dataset.rok, true)); document.querySelectorAll('[data-rno]').forEach((b) => b.onclick = () => send(b.dataset.rno, false)); });
+}
 const QUICK = [['🧾', 'Sale', 'out', 'Sales'], ['↩', 'Return', 'in', 'Sales returns'], ['⚒', 'To smith', 'out', 'Smith issues'], ['⚒', 'From smith', 'in', 'Smith receipts'], ['⇄', 'Transfer', 'move', 'Counter refill'], ['＋', 'Other', 'in', 'New stock in']];
 function quickActions() {
   if (!can('move') || !editable() || S.D.day.status === 'closed') return '';
@@ -2716,6 +2725,7 @@ function todayBlock() {
   return `<div class="today">
     ${closed ? '<div class="done-b">✓ The day is closed</div>' : nx ? `<div class="nsxw">${nx}</div>` : '<div class="card mut">Nothing pending for you right now.</div>'}
     ${mine.length ? `<div class="banner" style="margin:10px 0"><b>${mineSpot ? '🎲 Random check' : '↺'} · ${mine.length} recount${mine.length > 1 ? 's' : ''}${mineSpot ? ' (count blind — do not look at the first count)' : ' requested'}</b>${mine.slice(0, 6).map((id) => `<button class="lnk" style="display:block;margin-top:4px" data-rc="${esc(id)}">${esc(S.locById[id].name)} ›</button>`).join('')}</div>` : ''}
+    ${rcvList().length ? `<div class="banner" style="margin:10px 0"><b>⇄ ${rcvList().length} transfer${rcvList().length > 1 ? 's' : ''} to confirm</b><button class="lnk" data-recv="1">Check what arrived ›</button></div>` : ''}
     ${quickActions()}
     <div class="card list" style="padding:0;margin-top:10px">${tasks}</div>
     ${can('accept') || can('close') ? '<button class="btn sec" style="width:100%;margin-top:8px" data-go="mgmt">📋 Manage today\'s exceptions ›</button>' : ''}
@@ -2746,6 +2756,7 @@ function vHub() {
   bindQuick($('#main'));
   $('#main').querySelectorAll('[data-flow]').forEach((b) => b.onclick = () => { const f = b.dataset.flow; if (f === 'eod') go('eod'); else if (f === 'eve') editable() && startEvening(); else if (f === 'close') can('close') && editable() && closeDayFlow(); });
   $('#main').querySelectorAll('[data-rc]').forEach((b) => b.onclick = () => locSheet(b.dataset.rc, { recount: true }));
+  $('#main').querySelectorAll('[data-recv]').forEach((b) => b.onclick = rcvModal);
   $('#hubRv') && ($('#hubRv').onclick = () => reviewAsk());
   $('#hubGde') && ($('#hubGde').onclick = () => { S.sxBox = 'gbul'; go('sx'); if (!(S.me.role === 'admin' || can('grandBul'))) return; const t = setInterval(() => { if ($('#deBtn')) { clearInterval(t); $('#deBtn').click(); } }, 150); setTimeout(() => clearInterval(t), 6000); });
   $('#hubLoc') && ($('#hubLoc').onclick = () => pickShareLoc(S.D.shopLocs));
