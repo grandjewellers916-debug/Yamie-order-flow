@@ -709,7 +709,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.83';
+const VERSION = '1.84';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -2299,7 +2299,7 @@ function reportsBlock(L, jfName) {
   ${t.rows.map((r) => `<tr class="${r.cls || ''}" ${r.id ? `data-loc="${r.id}" style="cursor:pointer"` : ''}>${r.cells.map((v, i) => i === 0 ? `<td class="${r.cls === 'sub' ? 'ind' : 'b'}" style="text-align:left">${esc(String(v).trim())}</td>` : td(v, i)).join('')}</tr>`).join('') || `<tr><td colspan="${t.cols.length}" class="mut">No stock</td></tr>`}</table></div>
   <div class="mut sm" style="margin-top:6px">${S.rep === 'pur' ? 'Each purity with its items underneath; pieces split by jewellery type.' : S.rep === 'item' ? 'Each item with expected pieces split by purity.' : 'Grouped by main location; tap a row to open it.'} Counted and variance cover checked locations only.</div>`;
 }
-const repTabsHtml = () => `<div class="tabs noprint" data-fbar="cons-rep" style="margin-bottom:10px">${[...REP_TABS, ...repsGet().map((r, i) => ['c' + i, '★ ' + r.name])].map(([k, n]) => `<button class="tab ${S.rep === k ? 'on' : ''}" data-rep="${k}" data-fk="${esc(k.startsWith('c') ? 'c:' + n : k)}">${esc(n)}</button>`).join('')}<button class="tab ${S.rep === 'cnew' ? 'on' : ''}" data-rep="cnew" data-fk="cnew">＋ Custom report</button></div>`;
+const repTabsHtml = () => `<div class="tabs noprint" data-fbar="cons-rep" style="margin-bottom:10px">${[...REP_TABS, ].map(([k, n]) => `<button class="tab ${S.rep === k ? 'on' : ''}" data-rep="${k}" data-fk="${esc(k)}">${esc(n)}</button>`).join('')}<button class="tab ${/^c\d/.test(S.rep) ? 'on' : ''}" id="repSaved" data-fk="saved">★ ${/^c\d/.test(S.rep) && repsGet()[+S.rep.slice(1)] ? esc(repsGet()[+S.rep.slice(1)].name) : `Saved (${repsGet().length})`} ▾</button><button class="tab ${S.rep === 'cnew' ? 'on' : ''}" data-rep="cnew" data-fk="cnew">＋ Custom report</button></div>`;
 function customBlock(L, saved) {
   const cur = S.rep === 'cnew' ? (S.crep ||= { name: '', r: 'item', r2: '', c: 'place', m: 'exp' }) : saved[+S.rep.slice(1)];
   const t = customTable(L, cur);
@@ -2317,6 +2317,7 @@ function customBlock(L, saved) {
 }
 function bindReports(L, jfName) {
   $('#main').querySelectorAll('[data-rep]').forEach((b) => b.onclick = () => { S.rep = b.dataset.rep; vTotal(); });
+  $('#repSaved') && ($('#repSaved').onclick = () => savedPicker((i) => { S.rep = 'c' + i; vTotal(); }));
   if (S.rep === 'cnew' || S.rep.startsWith('c')) {
     const saved = repsGet(); const idx = +S.rep.slice(1); const cur = S.rep === 'cnew' ? S.crep : saved[idx];
     const upd = () => { Object.assign(cur, { r: $('#crR').value, r2: $('#crR2').value, c: $('#crC').value, m: $('#crM').value }); if (cur.r2 === cur.r) cur.r2 = ''; if (cur.c === cur.r || cur.c === cur.r2) cur.c = ''; if (S.rep !== 'cnew') repsSet(saved); vTotal(); };
@@ -2523,7 +2524,7 @@ function vReports() {
   const saved = repsGet();
   $('#main').innerHTML = `${viewBanner()}<div class="row sp wrap" style="margin-bottom:10px"><div><h1>Reports</h1><div class="mut">${dt(S.D.date)} · ${S.D.day.status === 'closed' ? 'Closed' : 'Live'} · export to Excel or PDF</div></div>
     <div class="row noprint" style="gap:6px"><button class="btn ok" id="rpA">📲 <span class="lg">Send to </span>admin</button>${can('share') ? '<button class="btn" id="rpS">📤 Share</button><button class="btn sec" id="rpX">⬇ Excel</button><button class="btn sec" id="rpP">⬇ PDF</button><button class="btn ghost" id="rpC">CSV</button>' : '<span class="mut sm">🔒 Sharing and downloads need the “Share &amp; download reports” permission — ask the admin</span>'}</div></div>
-  <div class="rptypes noprint" data-fbar="rp-types">${RP_TYPES.filter(([k]) => tileOn('rpt:' + k)).map(([k, t, d]) => `<button data-rpt="${k}" data-fk="${k}" class="${P.type === k ? 'on' : ''}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>
+  <div class="rptypes noprint" data-fbar="rp-types">${RP_TYPES.filter(([k]) => tileOn('rpt:' + k)).map(([k, t, d]) => `<button data-rpt="${k}" data-fk="${k}" class="${P.type === k ? 'on' : ''}"><b>${t}</b><span>${d}</span></button>`).join('')}${tileOn('rpt:custom') ? `<button id="rpSv" data-fk="savedbtn" class="${P.type === 'custom' && P.saved !== '' ? 'on' : ''}"><b>★ Saved reports · ${saved.length}</b><span>${P.type === 'custom' && P.saved !== '' && saved[+P.saved] ? esc(saved[+P.saved].name) : 'Your saved custom reports'}</span></button>` : ''}</div>
   ${CT_TYPES.includes(P.type) ? (() => { const C = P.ct; const us = Object.entries(S.D.userNames).filter(([id]) => id !== 'system');
     const sel = (id, lbl, v, o) => `<div class="grow"><label class="f" style="margin-top:0">${lbl}</label><select id="${id}">${o.map(([a, b]) => `<option value="${esc(a)}" ${v === a ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></div>`;
     const sts = P.type === 'cday' ? ['Completed', 'Mismatch', 'In progress', 'Pending', 'Not started', 'Missed', 'Missed (partial)'] : ['Completed', 'Mismatch', 'Partial', 'In progress', 'Abandoned'];
@@ -2551,6 +2552,7 @@ function vReports() {
   bindBanner();
   const re = () => vReports();
   $('#main').querySelectorAll('[data-rpt]').forEach((b) => b.onclick = () => { P.type = b.dataset.rpt; re(); });
+  $('#rpSv') && ($('#rpSv').onclick = () => savedPicker((i) => { P.type = 'custom'; P.saved = String(i); re(); }));
   const ctSet = (k, v, refetch) => { P.ct[k] = v; if (refetch) S.ccRep = null; re(); };
   $('#ctF') && ($('#ctF').onchange = (e) => ctSet('from', e.target.value, 1)); $('#ctT') && ($('#ctT').onchange = (e) => ctSet('to', e.target.value, 1));
   $('#ctP') && ($('#ctP').onchange = (e) => ctSet('per', e.target.value)); $('#ctC') && ($('#ctC').onchange = (e) => ctSet('cat', e.target.value));
@@ -2767,6 +2769,12 @@ const RMEAS = { exp: 'Expected pcs', op: 'Opening pcs', in: 'In pcs', out: 'Out 
 const rdVal = (r, d) => { const l = S.locById[r.locId]; return d === 'purity' ? r.purity || 'Not set' : d === 'jt' ? JF_LBL[r.jt] || r.jt : d === 'place' ? placeOf(l) : d === 'sec' ? secLabel(r.sec) : d === 'area' ? l.area || 'Not set' : d === 'group' ? l.group || '—' : d === 'spot' ? l.spot || '—' : d === 'loc' ? `${l.group ? l.group + ' · ' : ''}${l.name}` : r[d]; };
 const rdOrder = (d, vals) => { const by = (arr) => [...arr.filter((v) => vals.includes(v)), ...vals.filter((v) => !arr.includes(v)).sort()];
   return d === 'item' ? by(S.D.settings.itemTypes) : d === 'purity' ? [...vals].sort((a, b) => PUR_ORDER(a) - PUR_ORDER(b) || a.localeCompare(b)) : d === 'jt' ? by(LINE_JTYPES.map((j) => JF_LBL[j])) : d === 'metal' ? by(METALS) : d === 'place' ? by(placeList()) : d === 'sec' ? by(SECTIONS.map((x) => x.label)) : d === 'area' ? by(mainLocsOf(S.D.settings).map((m) => m.name)) : vals.slice().sort((a, b) => a.localeCompare(b, undefined, { numeric: true })); };
+// v1.84 saved custom reports sit under one button; tap to pick
+function savedPicker(onPick) {
+  const a = repsGet();
+  modal('★ Saved reports', a.length ? 'Tap a report to open it' : '', a.length ? a.map((r, i) => `<button class="btn ghost" data-sv="${i}" style="display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;margin-bottom:8px;gap:10px"><b>★ ${esc(r.name)}</b><span class="mut sm">${esc([RDIM[r.r], r.r2 && RDIM[r.r2], r.c && '× ' + RDIM[r.c]].filter(Boolean).join(' · '))}</span></button>`).join('') : '<div class="mut">No saved reports yet. Build one under Custom (or ＋ in Stock › Reports) and press Save.</div>',
+    () => document.querySelectorAll('[data-sv]').forEach((b) => b.onclick = () => { closeModal(); onPick(+b.dataset.sv); }));
+}
 const repsGet = () => { try { return JSON.parse(localStorage.getItem('ysc_reports') || '[]'); } catch { return []; } };
 const repsSet = (a) => { try { localStorage.setItem('ysc_reports', JSON.stringify(a)); } catch {} };
 function customTable(L, R) {
