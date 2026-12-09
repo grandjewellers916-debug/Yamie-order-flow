@@ -13,6 +13,7 @@ const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta n
 ${r('src/orders/style.css')}</style></head><body>
 ${r('src/orders/body.html').split('%ICON%').join(icon)}
 <script src="ybk.js"></script>
+<script src="parser.js"></script>
 <script>
 ${out}</script>
 </body></html>

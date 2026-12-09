@@ -21,10 +21,23 @@ with sync_playwright() as p:
       o.pays=[{kind:'advance',amt:5000,ok:true},{kind:'balance',amt:1000,ok:false}];
       o.items=[it];if(!lastOf(o.ests)||!lastOf(o.ests).lines)o.ests=[Object.assign(priceOrder(o.items,S.rates,0),{items:o.items,v:1})];openOrder(o.id);return o.id})()""")
     pg.wait_for_timeout(500)
+    pg.evaluate("(id)=>{const o=orders.find(x=>x.id===id);o.items[0].other=7000}", oid)
     pg.evaluate("shFinal()")
-    pg.wait_for_timeout(400)
+    pg.wait_for_timeout(600)
+    assert pg.locator('#tagPop').count() == 1, 'tag pop-up missing'
+    print('pop-up:', pg.inner_text('#tagPop .tagBox').replace('\n', ' | ')[:200])
+    pg.screenshot(path='/tmp/tagpop.png')
+    assert pg.evaluate("fnCalcNow(getO()).lines[0].other") == 0, 'other charges not cleared'
+    pg.click('button:has-text("Skip")')
+    pg.evaluate("(id)=>tagApply(id, parseTag('STD1234 18KT G.WT 1.850 N.WT 1.650 DIA WT 0.55 CTS DIA VALUE 7700 MC 18% HUID AB12C3 XY45Z6'))", pg.evaluate("getO().items[0].id"))
+    pg.wait_for_timeout(300)
+    tg = pg.evaluate("(()=>{const b=fnCalcNow(getO());const e=FN.items[getO().items[0].id];return {stone:b.lines[0].stone,huid:e.huid,ct:e.stones[0].ct,sum:document.querySelector('#fnItems').innerText}})()")
+    print('from tag:', tg['stone'], tg['huid'], tg['ct'])
+    assert tg['stone'] == 7700 and tg['huid'] == '2' and tg['ct'] == 0.55 and 'differs from the weight received' in tg['sum']
+    pg.locator('#fnItems .stone').first.screenshot(path='/tmp/tagitem.png')
     st = pg.locator('#fnItems .stone').first
     st.locator('.fnStone input').nth(0).fill('0.6')
+    st.locator('.fnStone input').nth(1).fill('14000')
     st.locator('input[placeholder="same"]').first.fill('20')
     st.locator('input[placeholder="0 if no HUID"]').fill('1')
     pg.evaluate("fnLive()")

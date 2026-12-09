@@ -400,7 +400,7 @@ function doRework() {
   step(cur.id, (o) => { o.status = 'rework'; o.vendor.dispAt = null; if (e) o.vendor.etd = e; }, 'Sent for rework · ' + f('rwNote'), 'Sent for rework').then((r) => r && closeSheet());
 }
 // ---------------- final price: actual weights + editable stones, making before/after, HUID, other; advance; balance ----------------
-const FIN_EDIT = ['stones', 'mkMode', 'mk', 'mkPg', 'mkD', 'mkPgD', 'huid', 'other'];
+const FIN_EDIT = ['stones', 'mkMode', 'mk', 'mkPg', 'mkD', 'mkPgD', 'huid', 'other', 'tag', 'tagPh'];
 function finalCalc(o, extra, disc, ship, ov) {
   const lock = o.lock === 'full', rates = lock ? o.lockRates : S.rates;
   const rc = lastOf(o.recv) || {}, wts = rc.wts || {}, purs = rc.purs || {};
@@ -429,6 +429,7 @@ function shFinal() {
   const o = getO(), last = lastOf(o.finals), base = finalCalc(o, 0);
   FN = { items: {}, roundTo: base.roundTo, roundMode: base.roundMode };
   base.items.forEach((it) => { FN.items[it.id] = {}; FIN_EDIT.forEach((k) => { FN.items[it.id][k] = clone(it[k] === undefined ? (k === 'stones' ? [] : '') : it[k]); }); });
+  if (!last) base.items.forEach((it) => { FN.items[it.id].other = ''; });   // estimate's other charges are cleared for the final price
   openSheet(`<h2>Final price</h2><p class="sub">${esc(base.basis)} · actual weights${(lastOf(o.recv) || {}).purs ? ' and purity' : ''} from the receipt.</p>
     <div id="fnItems"></div>
     <div class="two"><div class="field"><label>Additional approved charges ₹</label><input id="fnEx" inputmode="decimal" value="${last ? last.extra || '' : ''}" oninput="fnLive()"></div>
@@ -440,6 +441,7 @@ function shFinal() {
     <div class="actions"><button class="btn secondary" onclick="doFinal(false)">Save final price</button><button class="btn" onclick="doFinal(true)">${can('approvefinal') ? 'Save, approve &amp; send to customer' : 'Save &amp; send for approval'}</button></div>`);
   if (!$('fnRound').value) $('fnRound').value = '50:up';
   fnItems(); fnLive();
+  if (!o.items.some((it) => FN.items[it.id].tag)) setTimeout(() => tagAsk(o.items[0].id), 250);
 }
 const fnStoneRow = (id, k, s) => `<div class="fnStone"><label><span>Stone</span><select onchange="fnSet('${id}',${k},'type',this.value)">${opt(STONES, s.type || 'labgrown')}</select></label>
   <label><span>Qty</span><input inputmode="decimal" value="${esc(String((s.unit || 'ct') === 'ct' ? s.ct || '' : (s.unit === 'pc' ? s.pcs : s.wtg) || ''))}" oninput="fnSet('${id}',${k},'q',this.value)"></label>
@@ -457,6 +459,8 @@ function fnItems() {
     return `<div class="stone"><b>Item ${i + 1}: ${esc([it.cat, it.product].filter(Boolean).join(' · '))}</b> <span class="hint" id="fnLine_${it.id}"></span>
       <div class="field" style="margin-top:8px"><label>Making · ${esc((MK_MODES.find((m) => m[0] === md) || [0, md])[1])}</label>
         <div class="two"><div><span class="hint">Before (quoted)</span>${before}</div><div><span class="hint">After discount</span>${after}</div></div></div>
+      <div class="choiceRow" style="margin:8px 0"><button class="chip" onclick="scanTagFor('${it.id}')">📷 Scan product tag</button><button class="chip" onclick="scanTagFor('${it.id}',true)">🖼 Tag photo</button></div>
+      ${tagSummary(it.id)}
       <div class="field"><label>Stones</label>${(e.stones || []).map((s, k) => fnStoneRow(it.id, k, s)).join('') || '<p class="hint">No stones.</p>'}
         <button class="btn small soft" onclick="FN.items['${it.id}'].stones.push({type:'labgrown',unit:'ct',ct:'',rate:''});fnItems();fnLive()">+ Add stone</button></div>
       <div class="two"><div class="field"><label>HUID pieces (₹${num(S.huidRate != null ? S.huidRate : 80)} each)</label><input inputmode="numeric" value="${esc(String(e.huid || ''))}" placeholder="0 if no HUID" oninput="FN.items['${it.id}'].huid=this.value;fnLive()"></div>
