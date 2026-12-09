@@ -278,6 +278,8 @@ body.desk.emb .toast{left:50%}
 .nsLedHead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.nsBal{text-align:right;background:#faf3ef;border-radius:14px;padding:10px 14px}.nsBal small{display:block;color:var(--mute);font-size:12px}.nsBal b{font-size:24px}
 .nsBal.pay b,.nsAccRow b.pay{color:#78213f}.nsBal.rec b,.nsAccRow b.rec{color:#1f6e3a}.gLine input:disabled{background:#f5f1ee;font-weight:700;color:#222}
 .nsEntryBtn{background:linear-gradient(110deg,#5a1a2e,#a0405a)}.nsEIc{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:24px;font-weight:800;flex:none}
+.fnStone{display:grid;grid-template-columns:1.4fr .8fr .7fr .9fr 1fr 34px;gap:6px;margin-bottom:8px;align-items:end;padding-bottom:8px;border-bottom:1px dashed #eadfe3}.fnStone label{display:flex;flex-direction:column;gap:2px;min-width:0}.fnStone label span{font-size:10.5px;color:#8a7a7c;font-weight:600}.fnStone input,.fnStone select{min-width:0;padding:8px 6px;font-size:13px}.fnStone button{border:0;background:#f3e6ea;border-radius:8px;color:#8f1d2c;height:36px}
+@media(max-width:480px){.fnStone{grid-template-columns:1fr 1fr 1fr}}
 </style></head><body>
 <div class="lock" id="lock">
   <img class="appIcon" src="/icon-192.png" alt="Yamie Orders &amp; Repairs">
@@ -2448,35 +2450,60 @@ function doRework() {
     if (e) o.vendor.etd = e;
   }, "Sent for rework · " + f("rwNote"), "Sent for rework").then((r) => r && closeSheet());
 }
-function finalCalc(o, extra, disc, ship) {
+const FIN_EDIT = ["stones", "mkMode", "mk", "mkPg", "mkD", "mkPgD", "huid", "other"];
+function finalCalc(o, extra, disc, ship, ov) {
   const lock = o.lock === "full", rates = lock ? o.lockRates : S.rates;
   const rc = lastOf(o.recv) || {}, wts = rc.wts || {}, purs = rc.purs || {};
-  const items = o.items.map((it) => Object.assign({}, it, { wt: wts[it.id] || it.wt, gwt: (rc.gwts || {})[it.id] || it.gwt, purity: purs[it.id] || it.purity }));
+  const prev = lastOf(o.finals), pit = (id) => (prev && prev.items || []).find((x) => x.id === id);
+  const items = o.items.map((it) => {
+    const x = Object.assign({}, it, { wt: wts[it.id] || it.wt, gwt: (rc.gwts || {})[it.id] || it.gwt, purity: purs[it.id] || it.purity });
+    const src = ov && ov.items && ov.items[it.id] || pit(it.id);
+    if (src) FIN_EDIT.forEach((k) => {
+      if (src[k] !== void 0) x[k] = clone(src[k]);
+    });
+    return x;
+  });
   const dsc = disc == null ? num(o.disc) : num(disc);
-  const sh = ship === void 0 ? (lastOf(o.finals) || {}).shipInfo || null : ship;
-  const b = priceOrder(items, rates, dsc, extra, null, num(S.finalRoundTo) || 100, sh ? sh.rate : 0, S.finalRoundMode || "up");
+  const sh = ship === void 0 ? (prev || {}).shipInfo || null : ship;
+  const pr = prev && prev.rSel ? prev : null;
+  const rTo = ov && ov.roundTo != null ? num(ov.roundTo) : pr ? pr.roundTo : 50;
+  const rMode = ov && ov.roundMode || pr && pr.roundMode || "up";
+  const b = priceOrder(items, rates, dsc, extra, null, rTo, sh ? sh.rate : 0, rMode);
   if (sh) {
     b.shipInfo = sh;
     b.shipBy = sh.by;
   }
-  const est = lastOf(o.ests), v = b.total - num(est.total), pct = est.total ? Math.round(v * 1e4 / est.total) / 100 : 0;
-  const discPct = b.sub ? b.disc * 100 / b.sub : 0;
+  const est = lastOf(o.ests) || {}, v = b.total - num(est.total), pct = est.total ? Math.round(v * 1e4 / est.total) / 100 : 0;
   const dv = b.disc + b.mkSave, dPct = b.sub + b.mkSave ? dv * 100 / (b.sub + b.mkSave) : 0;
+  const paid = verified(o), unver = (o.pays || []).filter((p) => !p.ok && p.kind !== "refund").reduce((t, p) => t + num(p.amt), 0);
   return Object.assign(b, {
     rates: clone(rates),
     items,
     discIn: dsc,
     discNeedsOk: dv > 0 && dPct > num(S.discLimit),
     basis: lock ? "Gold rate locked at confirmation" : "Today's rate · " + dtt(S.rates.at),
-    estTotal: est.total,
+    estTotal: num(est.total),
     var: v,
     varPct: pct,
-    needCust: Math.abs(pct) > num(S.tol)
+    needCust: Math.abs(pct) > num(S.tol),
+    save: saveOfB(b),
+    paid,
+    unverified: unver,
+    balance: Math.max(0, b.total - paid)
   });
 }
+let FN = null;
 function shFinal() {
-  const o = getO(), last = lastOf(o.finals);
-  openSheet(`<h2>Final price</h2><p class="sub">${esc(finalCalc(o, 0).basis)} · actual weights${(lastOf(o.recv) || {}).purs ? " and purity" : ""} from the receipt · ${roundTxt(S.finalRoundTo || 100, S.finalRoundMode)}.</p>
+  const o = getO(), last = lastOf(o.finals), base = finalCalc(o, 0);
+  FN = { items: {}, roundTo: base.roundTo, roundMode: base.roundMode };
+  base.items.forEach((it) => {
+    FN.items[it.id] = {};
+    FIN_EDIT.forEach((k) => {
+      FN.items[it.id][k] = clone(it[k] === void 0 ? k === "stones" ? [] : "" : it[k]);
+    });
+  });
+  openSheet(`<h2>Final price</h2><p class="sub">${esc(base.basis)} · actual weights${(lastOf(o.recv) || {}).purs ? " and purity" : ""} from the receipt.</p>
+    <div id="fnItems"></div>
     <div class="two"><div class="field"><label>Additional approved charges ₹</label><input id="fnEx" inputmode="decimal" value="${last ? last.extra || "" : ""}" oninput="fnLive()"></div>
  <div class="field"><label>Extra discount ₹</label><input id="fnDisc" inputmode="decimal" value="${last ? last.discIn || "" : num(o.disc) || ""}" oninput="fnLive()"></div></div>
     <label class="check"><input type="checkbox" id="fnShip" ${last && last.shipInfo || o.ship ? "checked" : ""} onchange="$('fnShipBox').hidden=!this.checked;fnLive()"> Customer wants the item shipped (delivery charges added)</label>
@@ -2484,36 +2511,95 @@ function shFinal() {
       <div class="two"><div class="field"><label>Delivery by</label><select id="fnShipBy" onchange="const r=(S.shipRates||[]).find(x=>x.name===this.value);if(r)$('fnShipRate').value=r.rate;fnLive()">${opt((S.shipRates || []).map((r) => [r.name, r.name + " · ₹" + r.rate]), (last && last.shipInfo || {}).by || ((S.shipRates || [])[0] || {}).name)}</select></div>
         <div class="field"><label>Delivery charges ₹</label><input id="fnShipRate" inputmode="decimal" value="${(last && last.shipInfo || {}).rate != null ? last.shipInfo.rate : ((S.shipRates || [])[0] || {}).rate || 0}" oninput="fnLive()"></div></div>
       <div class="field"><label>Delivery address</label><textarea id="fnShipAddr" placeholder="Full address with PIN code">${esc((last && last.shipInfo || {}).addr || (o.cust || {}).addr || "")}</textarea></div></div>
-    <div class="field"><label>Making charge on the customer card</label><select id="fnMk"><option value="">Default (${esc((MK_SHOW.find((m) => m[0] === (S.mkShow || "type")) || [])[1] || "")})</option>${opt(MK_SHOW, o.mkShow || "")}</select></div>
+    <div class="two"><div class="field"><label>Round off</label><select id="fnRound" onchange="const v=this.value.split(':');FN.roundTo=num(v[0]);FN.roundMode=v[1];fnLive()">${opt([["50:up", "Up to next ₹50"], ["100:up", "Up to next ₹100"], ["10:up", "Up to next ₹10"], ["50:nearest", "Nearest ₹50"], ["1:up", "No rounding"]], FN.roundTo + ":" + FN.roundMode)}</select></div>
+      <div class="field"><label>Making charge on the customer card</label><select id="fnMk"><option value="">Default (${esc((MK_SHOW.find((m) => m[0] === (S.mkShow || "type")) || [])[1] || "")})</option>${opt(MK_SHOW, o.mkShow || "")}</select></div></div>
     <div id="fnBox"></div>
-    <button class="btn block" onclick="doFinal()">Save final price</button>`);
+    <div class="actions"><button class="btn secondary" onclick="doFinal(false)">Save final price</button><button class="btn" onclick="doFinal(true)">${can("approvefinal") ? "Save, approve &amp; send to customer" : "Save &amp; send for approval"}</button></div>`);
+  if (!$("fnRound").value) $("fnRound").value = "50:up";
+  fnItems();
+  fnLive();
+}
+const fnStoneRow = (id, k, s) => `<div class="fnStone"><label><span>Stone</span><select onchange="fnSet('${id}',${k},'type',this.value)">${opt(STONES, s.type || "labgrown")}</select></label>
+  <label><span>Qty</span><input inputmode="decimal" value="${esc(String((s.unit || "ct") === "ct" ? s.ct || "" : (s.unit === "pc" ? s.pcs : s.wtg) || ""))}" oninput="fnSet('${id}',${k},'q',this.value)"></label>
+  <label><span>Unit</span><select onchange="fnSet('${id}',${k},'unit',this.value)">${opt([["ct", "ct"], ["pc", "pcs"], ["g", "g"]], s.unit || "ct")}</select></label>
+  <label><span>Rate ₹</span><input inputmode="decimal" value="${s.rate === "" || s.rate == null ? "" : esc(String(s.rate))}" oninput="fnSet('${id}',${k},'rate',this.value)"></label>
+  <label><span>Amount ₹</span><input inputmode="decimal" id="fnSA_${id}_${k}" value="${stoneCharge(s) || ""}" oninput="fnSet('${id}',${k},'amt',this.value)"></label>
+  <button onclick="FN.items['${id}'].stones.splice(${k},1);fnItems();fnLive()" title="Remove stone">✕</button></div>`;
+function fnItems() {
+  const o = getO();
+  $("fnItems").innerHTML = o.items.map((it, i) => {
+    const e = FN.items[it.id], md = e.mkMode || "pct";
+    const mkIn = (key, ph) => `<input inputmode="decimal" placeholder="${ph}" value="${esc(String(e[key] == null ? "" : e[key]))}" oninput="FN.items['${it.id}'].${key}=this.value;fnLive()">`;
+    const before = md === "pct" ? mkIn("mk", "%") : md === "pg" ? mkIn("mkPg", "₹/g") : md === "flat" ? mkIn("mk", "₹/pc") : `<div class="wtRow" style="margin:0">${mkIn("mkPg", "₹/g")}${mkIn("mk", "%")}</div>`;
+    const after = md === "pct" ? mkIn("mkD", "same") : md === "pg" ? mkIn("mkPgD", "same") : md === "flat" ? mkIn("mkD", "same") : `<div class="wtRow" style="margin:0">${mkIn("mkPgD", "₹/g")}${mkIn("mkD", "%")}</div>`;
+    return `<div class="stone"><b>Item ${i + 1}: ${esc([it.cat, it.product].filter(Boolean).join(" · "))}</b> <span class="hint" id="fnLine_${it.id}"></span>
+      <div class="field" style="margin-top:8px"><label>Making · ${esc((MK_MODES.find((m) => m[0] === md) || [0, md])[1])}</label>
+        <div class="two"><div><span class="hint">Before (quoted)</span>${before}</div><div><span class="hint">After discount</span>${after}</div></div></div>
+      <div class="field"><label>Stones</label>${(e.stones || []).map((s, k) => fnStoneRow(it.id, k, s)).join("") || '<p class="hint">No stones.</p>'}
+        <button class="btn small soft" onclick="FN.items['${it.id}'].stones.push({type:'labgrown',unit:'ct',ct:'',rate:''});fnItems();fnLive()">+ Add stone</button></div>
+      <div class="two"><div class="field"><label>HUID pieces (₹${num(S.huidRate != null ? S.huidRate : 80)} each)</label><input inputmode="numeric" value="${esc(String(e.huid || ""))}" placeholder="0 if no HUID" oninput="FN.items['${it.id}'].huid=this.value;fnLive()"></div>
+        <div class="field"><label>Other charges ₹</label><input inputmode="decimal" value="${esc(String(e.other || ""))}" oninput="FN.items['${it.id}'].other=this.value;fnLive()"></div></div></div>`;
+  }).join("");
+}
+function fnSet(id, k, key, v) {
+  const s = FN.items[id].stones[k];
+  if (key === "type" || key === "unit") {
+    if (key === "unit") {
+      const q = (s.unit || "ct") === "ct" ? s.ct : s.unit === "pc" ? s.pcs : s.wtg;
+      s.unit = v;
+      s.ct = v === "ct" ? q : "";
+      s.pcs = v === "pc" ? q : "";
+      s.wtg = v === "g" ? q : "";
+    } else s.type = v;
+  } else if (key === "q") {
+    const u = s.unit || "ct";
+    if (u === "ct") s.ct = v;
+    else if (u === "pc") s.pcs = v;
+    else s.wtg = v;
+  } else if (key === "rate") s.rate = v;
+  else if (key === "amt") {
+    s.rate = "";
+    s.charge = num(v);
+  }
+  if (key !== "amt") {
+    const a = $(`fnSA_${id}_${k}`);
+    if (a) a.value = stoneCharge(s) || "";
+  }
   fnLive();
 }
 const fnShipVal = () => $("fnShip") && $("fnShip").checked ? { by: $("fnShipBy").value, rate: num($("fnShipRate").value), addr: f("fnShipAddr") } : null;
+const fnCalcNow = (o) => finalCalc(o, num(f("fnEx")), f("fnDisc"), fnShipVal(), FN);
 function fnLive() {
-  const b = finalCalc(getO(), num(f("fnEx")), f("fnDisc"), fnShipVal());
-  $("fnBox").innerHTML = breakdownHtml(b, b.items, { label: "Final price" }) + `<div class="kv"><span>Estimate</span><span>${rupee(b.estTotal)}</span></div>
+  const b = fnCalcNow(getO());
+  b.lines.forEach((l, i) => {
+    const e = $("fnLine_" + b.items[i].id);
+    if (e) e.textContent = `${purShort(b.items[i].purity)} · N ${g3(l.wt)} · ${rupee(l.sub)}`;
+  });
+  $("fnBox").innerHTML = breakdownHtml(b, b.items, { label: "Final price" }) + `<div class="kv"><span>Advance paid${b.unverified ? " (verified)" : ""}</span><span>−${rupee(b.paid)}</span></div>` + (b.unverified ? `<div class="kv"><span class="hint">Unverified payments not deducted</span><span class="hint">${rupee(b.unverified)}</span></div>` : "") + `<div class="kv tot"><span>Balance payable</span><span>${rupee(b.balance)}</span></div>
+    <div class="kv"><span>Estimate</span><span>${rupee(b.estTotal)}</span></div>
     <div class="kv"><span>Difference</span><span class="${b.needCust ? "overdue" : ""}">${b.var >= 0 ? "+" : ""}${rupee(b.var)} (${b.varPct}%)</span></div>
-    ${b.discNeedsOk ? `<div class="warnBox">Discount is above the ${S.discLimit}% sales limit — the manager approves it with the final price.</div>` : ""}
-    <div class="okBox">Next: a manager approves the final price, then the "order ready" card with the final price goes to the customer.</div>`;
+    ${b.discNeedsOk ? `<div class="warnBox">Discount is above the ${S.discLimit}% sales limit — the manager approves it with the final price.</div>` : ""}`;
 }
-function doFinal() {
+function doFinal(send) {
   const sh = fnShipVal();
   if (sh && !sh.addr) return toast("Enter the delivery address");
-  step(
-    cur.id,
-    (o) => {
-      const b = finalCalc(o, num(f("fnEx")), f("fnDisc"), sh);
-      o.ship = sh;
-      b.v = (o.finals || []).length + 1;
-      b.at = Date.now();
-      o.finals = (o.finals || []).concat([b]);
-      o.status = "final";
-      o.mkShow = $("fnMk").value;
-    },
-    "Final price calculated" + (sh ? " · delivery " + sh.by + " ₹" + sh.rate : ""),
-    "Final price saved"
-  ).then((r) => r && closeSheet());
+  const approve = send && can("approvefinal");
+  step(cur.id, (o) => {
+    const b = fnCalcNow(o);
+    o.ship = sh;
+    b.v = (o.finals || []).length + 1;
+    b.at = Date.now();
+    b.by = me.name;
+    b.rSel = 1;
+    o.finals = (o.finals || []).concat([b]);
+    o.status = approve ? "final_ok" : "final";
+    o.mkShow = $("fnMk").value;
+  }, "Final price calculated" + (sh ? " · delivery " + sh.by + " ₹" + sh.rate : "") + (approve ? " · approved" : ""), approve ? "Final price saved & approved" : "Final price saved").then((r) => {
+    if (!r) return;
+    closeSheet();
+    if (approve) setTimeout(() => sendReady(cur.id), 300);
+    else if (send) toast("Saved — a manager approves it, then the card goes to the customer");
+  });
 }
 function shApproveFinal() {
   const o = getO(), fin = lastOf(o.finals);
