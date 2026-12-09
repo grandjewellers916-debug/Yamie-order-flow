@@ -602,6 +602,7 @@ body{background:var(--iv)}
 .tw table th:first-child{background:var(--cr);z-index:3}.tw table tr.tot td:first-child{background:var(--m3)}.tw table.rep tr.rgrp td:first-child{background:var(--iv)}.tw tr.ivar td:first-child{background:var(--badb)}
 @media(max-width:700px){.tw table td:first-child,.tw table th:first-child{max-width:42vw;overflow:hidden;text-overflow:ellipsis}.tw table td:first-child{white-space:nowrap}}
 @media(max-width:600px){#rpA .lg{display:none}.row.noprint>.btn{padding:8px 11px;min-height:40px;font-size:13px;white-space:nowrap}}
+@media(max-width:1100px){.tnav{gap:2px}.tnav button{padding:0 14px}}
 </style>
 </head>
 <body>
@@ -709,7 +710,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.85';
+const VERSION = '1.86';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -995,7 +996,7 @@ function render() {
   document.title = `Yamie Core · ${S.D.date}`;
   const navOn = (k) => S.view === k || (k === 'more' && (MORE_VIEWS.includes(S.view) || (innerWidth < 900 && ['docs', 'coins', 'sx', 'reports'].includes(S.view)))) || (k === 'box' && S.view === 'boxwt') || (k === 'stock' && ['counter', 'tray', 'box', 'boxwt', 'total'].includes(S.view));
   const mod = modOf(S.view); const SD = sideItems(mod); document.body.classList.toggle('hasside', !!SD.length);
-  $('#app').innerHTML = `<header class="top" id="top"></header><div id="tbar" class="tbar hidden">🧪 TEST COUNT MODE — counts you submit are checked but NOT saved <button class="btn sm" id="tbOff">Turn off</button></div><div id="rbar" class="rbar hidden"></div><aside class="side" id="side">${SD.length ? `<div class="sidh">${mod === 'stock' ? 'Stock' : mod === 'cash' ? 'Cash' : 'More'}</div>` + SD.map(([k, l, i]) => `<button data-nav="${k}" class="${S.view === k ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('') : ''}</aside><main id="main"></main><nav class="nav">${['home', 'stock', 'items', 'cash', 'more'].filter((k) => k !== 'items' || can('reports') || can('accept') || can('count')).map((k) => NAV.find((x) => x[0] === k)).map(([k, l, i]) => `<button data-nav="${k}" class="${k === 'items' ? (S.view === 'items' ? 'on' : '') : (mod === (k === 'home' ? 'today' : k) && S.view !== 'items' ? 'on' : '')}">${svg(i)}<span>${l}</span></button>`).join('')}</nav>`;
+  $('#app').innerHTML = `<header class="top" id="top"></header><div id="tbar" class="tbar hidden">🧪 TEST COUNT MODE — counts you submit are checked but NOT saved <button class="btn sm" id="tbOff">Turn off</button></div><div id="rbar" class="rbar hidden"></div><aside class="side" id="side">${SD.length ? `<div class="sidh">${mod === 'stock' ? 'Stock' : mod === 'cash' ? 'Cash' : 'More'}</div>` + SD.map(([k, l, i]) => `<button data-nav="${k}" class="${S.view === k ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('') : ''}</aside><main id="main"></main><nav class="nav">${['home', 'stock', 'items', 'cash', 'reports', 'more'].filter((k) => (k !== 'items' || can('reports') || can('accept') || can('count')) && (k !== 'reports' || (can('reports') && tileOn('reports')))).map((k) => NAV.find((x) => x[0] === k)).map(([k, l, i]) => `<button data-nav="${k}" class="${navLit(k, mod) ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('')}</nav>`;
   $('#app').querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => go(b.dataset.nav));
   renderTop(); setTestMode(S.testMode);
   S.cardF = null;   // section filters only shape the cards on their own page
@@ -1007,6 +1008,8 @@ const apkVer = () => { try { return window.YamieStock?.version?.() || ''; } catc
 const verText = () => `App v${VERSION}${apkVer() ? ` · APK ${apkVer()}` : ''}`;
 
 // v1.76 Penn Red shell: the section a screen belongs to, and the sidebar that lists ONLY that section's screens (none on Today)
+// v1.86 which top / bottom nav item is lit (Items and Reports are their own items)
+const navLit = (k, mod) => k === 'items' ? S.view === 'items' : k === 'reports' ? S.view === 'reports' : (mod === (k === 'home' ? 'today' : k) && !['items', 'reports'].includes(S.view));
 const modOf = (v) => v === 'home' ? 'today' : ['stock', 'counter', 'tray', 'box', 'boxwt', 'total', 'items', 'eod'].includes(v) ? 'stock' : v === 'cash' ? 'cash' : 'more';
 function sideItems(mod) {
   if (mod === 'stock') return [['stock', 'Overview', 'stock'], ['counter', 'Counters', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['boxwt', 'Box weights', 'box'], ['items', 'By item', 'total'], ['total', 'Consolidated', 'total'], ['eod', 'Movements', 'clip']].filter(([k]) => k === 'eod' ? can('move') : k === 'total' ? can('reports') : k === 'items' ? (can('reports') || can('accept') || can('count')) : true);
@@ -1028,7 +1031,7 @@ function renderTop() {
   const t = $('#top'); if (!t) return;
   const d = S.D; const mod = modOf(S.view); const ini = String(S.me.name || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   t.innerHTML = `<button class="logo" id="logoBtn" aria-label="Yamie Core — Today"><img src="brand/yamie/logo-core.png" alt="Yamie" height="44"><span class="lt"><b>CORE</b><small class="vtag" title="${esc(verText())}">v${VERSION} · ${esc(S.me.name)}</small></span></button>
-    <nav class="tnav" aria-label="Main">${[['home', 'Today'], ['stock', 'Stock'], ['cash', 'Cash'], ['more', 'More']].map(([k, l]) => `<button data-tn="${k}" class="${mod === (k === 'home' ? 'today' : k) ? 'on' : ''}">${l}</button>`).join('')}</nav>
+    <nav class="tnav" aria-label="Main">${[['home', 'Today'], ['stock', 'Stock'], ['items', 'Items'], ['cash', 'Cash'], ['reports', 'Reports'], ['more', 'More']].filter(([k]) => (k !== 'items' || can('reports') || can('accept') || can('count')) && (k !== 'reports' || (can('reports') && tileOn('reports')))).map(([k, l]) => `<button data-tn="${k}" class="${navLit(k, mod) ? 'on' : ''}">${l}</button>`).join('')}</nav>
     <div class="tright"><button class="date" id="dateBtn">${isToday() ? 'Today' : '📅'} ${new Date(d.date + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · ${holidayOf(d.settings, d.date) ? '🗓 ' + esc(holidayOf(d.settings, d.date)) : d.day.status === 'closed' ? 'Closed' : 'Open'}</button>
     <span class="sync" id="syncChip"></span>
     ${can('alerts') ? `<button class="bell" id="bellBtn" title="Alerts" aria-label="Alerts">${svg('bell')}${d.alerts.unread ? `<i>${d.alerts.unread}</i>` : ''}</button>` : ''}
