@@ -1000,7 +1000,7 @@ const verText = () => `App v${VERSION}${apkVer() ? ` · APK ${apkVer()}` : ''}`;
 const modOf = (v) => v === 'home' ? 'today' : ['stock', 'counter', 'tray', 'box', 'boxwt', 'total', 'items', 'eod'].includes(v) ? 'stock' : v === 'cash' ? 'cash' : 'more';
 function sideItems(mod) {
   if (mod === 'stock') return [['stock', 'Overview', 'stock'], ['counter', 'Counters', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['boxwt', 'Box weights', 'box'], ['items', 'By item', 'total'], ['total', 'Consolidated', 'total'], ['eod', 'Movements', 'clip']].filter(([k]) => k === 'eod' ? can('move') : k === 'total' ? can('reports') : k === 'items' ? (can('reports') || can('accept') || can('count')) : true);
-  if (mod === 'more') return [['more', 'Settings', 'gear'], ['alerts', 'Alerts', 'bell'], ['log', 'Day log', 'list'], ['mgmt', 'Manage exceptions', 'rep', can('accept') || can('close')], ['reports', 'Reports', 'rep', can('reports')], ['docs', 'Documents', 'doc', can('docs') || can('docsEdit')], ['coins', 'Gold coin prices', 'coin', can('coins') || can('coinSet')], ['sx', 'Bullion & Grand', 'gold', can('special') || can('grandBul')], ['admin', 'Administration', 'gear', can('setup') || can('users')]].filter((x) => x[3] === undefined || x[3]).map((x) => x.slice(0, 3));
+  if (mod === 'more') return [['more', 'Settings', 'gear'], ['alerts', 'Alerts', 'bell'], ['log', 'Day log', 'list'], ['mgmt', 'Manage exceptions', 'rep', can('accept') || can('close')], ['reports', 'Reports', 'rep', can('reports')], ['docs', 'Documents', 'doc', can('docs') || can('docsEdit')], ['coins', 'Gold coin prices', 'coin', can('coins') || can('coinSet')], ['sx', 'Bullion & Grand', 'gold', can('special') || can('grandBul')], ['admin', 'Administration', 'gear', can('setup') || can('users')]].filter((x) => x[3] === undefined || x[3]).filter((x) => !['alerts', 'log', 'reports', 'docs', 'coins', 'sx'].includes(x[0]) || tileOn(x[0])).filter((x) => x[0] !== 'admin' || ADM_TABS().length).map((x) => x.slice(0, 3));
   return [];
 }
 // the five save states the employee sees (never says "server" until the server answered)
@@ -1034,7 +1034,7 @@ function renderTop() {
   $('#dateBtn').onclick = () => can('reports') ? go('history') : null;
   $('#bellBtn') && ($('#bellBtn').onclick = () => go('alerts'));
 }
-function go(v) { S.view = v; S.filter = 'all'; S.q = ''; if (v === 'total') S.tab = ''; document.body.dataset.enter = '1'; setTimeout(() => { delete document.body.dataset.enter; }, 700); render(); popNums(); scrollTo(0, 0); $('#main')?.scrollTo(0, 0); }
+function go(v) { if (['alerts', 'log', 'reports', 'docs', 'coins', 'sx'].includes(v) && !tileOn(v)) { toast('Not available for your login — ask the admin'); return; } S.view = v; S.filter = 'all'; S.q = ''; if (v === 'total') S.tab = ''; document.body.dataset.enter = '1'; setTimeout(() => { delete document.body.dataset.enter; }, 700); render(); popNums(); scrollTo(0, 0); $('#main')?.scrollTo(0, 0); }
 function viewBanner() {
   if (isToday()) return S.D.day.status === 'closed' ? `<div class="banner">Today is closed — stock is locked. ${S.me.role === 'admin' ? '<button class="btn sm sec" id="reopenBtn">Reopen today</button>' : ''}</div>` : '';
   return `<div class="banner">Viewing ${dt(S.D.date)} (${S.D.day.status}) — read only <button class="btn sm sec" id="backToday">Back to today</button></div>`;
@@ -3105,7 +3105,7 @@ function vHub() {
   const mineSpot = mine.filter((id) => S.sum.last[id].recountAllowed.spot).length;
   const rc = rcvList();
   const stT = { ok: 'Completed', av: 'Available', ip: 'In progress', pv: 'Pending verification', ar: 'Action required', up: 'Upcoming' };
-  const ess = [['🔍', 'Find stock', 'data-find="1"', true], ['⇄', 'Record movement', 'data-qmo="1"', can('move') && editable()], ['🔄', 'Refill counter', 'data-refill="1"', can('move') && editable()], ['🪙', 'Gold coin prices', 'data-go="coins"', can('coins') || can('coinSet')], ['📄', 'Documents', 'data-go="docs"', can('docs') || can('docsEdit')], ['▣', 'Bullion boxes', 'data-go="sx"', can('special') || can('grandBul')], ['📊', 'Reports', 'data-go="reports"', can('reports')], ['🖨', 'Daily report', 'data-rpt="1"', can('close') || can('accept') || can('reports')], ['⭐', 'Google review', 'id="hubRv"', (S.D.shopLocs || []).some((d) => d.place?.reviewUrl)], ['📍', 'Share location', 'id="hubLoc"', (S.D.shopLocs || []).length]].filter((x) => x[3]);
+  const ess = [['🔍', 'Find stock', 'data-find="1"', true], ['⇄', 'Record movement', 'data-qmo="1"', can('move') && editable()], ['🔄', 'Refill counter', 'data-refill="1"', can('move') && editable()], ['🪙', 'Gold coin prices', 'data-go="coins"', (can('coins') || can('coinSet')) && tileOn('coins')], ['📄', 'Documents', 'data-go="docs"', (can('docs') || can('docsEdit')) && tileOn('docs')], ['▣', 'Bullion boxes', 'data-go="sx"', (can('special') || can('grandBul')) && tileOn('sx')], ['📊', 'Reports', 'data-go="reports"', (can('reports')) && tileOn('reports')], ['🖨', 'Daily report', 'data-rpt="1"', can('close') || can('accept') || can('reports')], ['⭐', 'Google review', 'id="hubRv"', (S.D.shopLocs || []).some((d) => d.place?.reviewUrl)], ['📍', 'Share location', 'id="hubLoc"', (S.D.shopLocs || []).length]].filter((x) => x[3]);
   $('#main').innerHTML = `<div class="today2">
     <div class="greet"><div><h1>Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, ${esc(String(S.me.name).split(' ')[0])}</h1><div class="mut">${dt(S.D.date)}</div></div></div>
     <section class="ntc ${nt.done ? 'calm' : ''}" id="ntCard"><div class="ntk"><span class="nic">${nt.ic}</span><div class="grow"><div class="nt1">${esc(nt.title)}</div><div class="nt2">${esc(nt.desc)}</div>${nt.pct != null ? `<div class="nbar"><i style="width:${nt.pct}%"></i></div>` : ''}</div></div>${nt.done || !nt.label ? '' : `<button class="nbtn" ${nt.nsc ? `data-nsc="${nt.nsc}"` : nt.mvc ? 'data-mvc' : nt.flow ? `data-flow="${nt.flow}"` : `data-go="${nt.go}"`}>${nt.label} ›</button>`}</section>
@@ -4103,6 +4103,40 @@ function boxLedger(l) {
   const close = +expOf(l.id).wt || 0; const cover = +l.cover || 0;
   return { op, inw, outw, adj, close, cover, net: close ? Math.round((close - cover) * 1000) / 1000 : 0, pcs: sumLines(expOf(l.id).lines), rows };
 }
+
+// v1.80 ── merge duplicate locations into one (admin) ──────────────────────────────────────────
+function dupGroups(sec) {
+  const m = {}; for (const l of activeLocs(sec)) (m[`${l.sec}|${String(l.name).trim().toLowerCase()}`] ||= []).push(l);
+  return Object.values(m).filter((a) => a.length > 1);
+}
+function mergeForm(pre) {
+  if (S.me.role !== 'admin') return toast('Only the admin can merge locations');
+  const all = activeLocs(); const T0 = pre && pre[0] ? pre[0] : null; const st = { t: T0 ? T0.id : '', src: new Set((pre || []).slice(1).map((l) => l.id)) };
+  const draw = () => {
+    const T = S.locById[st.t]; const peers = T ? all.filter((l) => l.sec === T.sec && l.id !== T.id).sort((x, y) => (+st.src.has(y.id) - +st.src.has(x.id)) || ((String(y.name).toLowerCase() === String(T.name).toLowerCase()) - (String(x.name).toLowerCase() === String(T.name).toLowerCase()))) : [];
+    const lines = {}; if (T) for (const id of [st.t, ...st.src]) { const l = S.locById[id]; for (const [k, n] of Object.entries(expOf(id).lines)) if (n) { const k2 = id === st.t ? k : lineKey(T, itemOf(k), jtOfLine(l, k), purOfLine(l, k) || defaultPur(T)); lines[k2] = (lines[k2] || 0) + n; } }
+    const body = `<div class="mut sm" style="margin-bottom:8px">Combines several locations into ONE: today's stock of the others moves into the one you keep, as separate item lines. The others are switched off (their history is kept).</div>
+      <label class="f">Keep this location</label><select id="mgT"><option value="">Choose…</option>${SECTIONS.map((x) => `<optgroup label="${esc(x.label)}">${activeLocs(x.key).map((l) => `<option value="${l.id}" ${l.id === st.t ? 'selected' : ''}>${esc(l.name)} · ${esc(l.group)} (${fmt(sumLines(expOf(l.id).lines))} pcs)</option>`).join('')}</optgroup>`).join('')}</select>
+      ${T ? `<label class="f">Merge these into it</label><div style="max-height:200px;overflow:auto;border:1px solid var(--ln);border-radius:12px;padding:8px">${peers.map((l) => `<label class="chk"><input type="checkbox" data-ms="${l.id}" ${st.src.has(l.id) ? 'checked' : ''}> ${esc(l.name)} · ${esc(l.group)} <span class="mut">(${fmt(sumLines(expOf(l.id).lines))} pcs)</span></label>`).join('') || '<div class="mut">No other locations of this kind.</div>'}</div>
+      <div class="card" style="margin-top:10px"><b>After merging: ${esc(T.name)}</b> · ${fmt(Object.values(lines).reduce((a, n) => a + n, 0))} pcs<div class="mut sm" style="margin-top:4px">${Object.entries(lines).map(([k, n]) => `${esc(keyText(T, k))} ${n}`).join(' · ') || 'no stock'}</div></div>
+      ${T.sec === 'box' ? `<label class="f">Weight of the merged box (g) *</label><input type="number" inputmode="decimal" step="0.001" id="mgW" placeholder="${esc(g3(expOf(T.id).wt || 0))}" value="${esc(expOf(T.id).wt || '')}"><div class="mut sm">The old boxes each had their own weight; enter the real weight of this one box.</div>` : ''}
+      <label class="f">Your PIN *</label><input type="password" inputmode="numeric" id="mgP" autocomplete="off">
+      <button class="btn" style="width:100%;margin-top:12px" id="mgGo">Merge ${st.src.size} into ${esc(T.name)}</button>` : ''}`;
+    modal('Merge locations', 'Admin', body, (ov) => {
+      $('#mgT').onchange = () => { st.t = $('#mgT').value; st.src = new Set(); draw(); };
+      ov.querySelectorAll('[data-ms]').forEach((c) => c.onchange = () => { c.checked ? st.src.add(c.dataset.ms) : st.src.delete(c.dataset.ms); draw(); });
+      $('#mgGo') && ($('#mgGo').onclick = async () => {
+        if (!st.src.size) return toast('Tick the locations to merge'); if (!$('#mgP').value) return toast('Enter your PIN');
+        if (T.sec === 'box' && ($('#mgW').value === '' || !(+$('#mgW').value >= 0))) return toast('Enter the box weight');
+        $('#mgGo').disabled = true;
+        try { const r = await api('loc/merge', { date: S.D.date, targetId: st.t, sourceIds: [...st.src], wt: T.sec === 'box' ? +$('#mgW').value : undefined, pin: $('#mgP').value }); closeModal(); toast(`✓ Merged — ${r.moved} pcs now in ${T.name}`, 3500); await load(true); if (S.view === 'boxwt') vBoxWt(); else if (S.view === 'admin' && S.tab === 'locs') admLocs(); } catch (e) { $('#mgGo').disabled = false; fail(e); }
+      });
+    });
+  };
+  draw();
+}
+const mergeHint = (sec) => { if (S.me.role !== 'admin' || !editable()) return ''; const d = dupGroups(sec); return d.length ? `<div class="card" style="border-color:var(--warn);background:var(--warnb);margin-top:10px"><b>⚠ Same name used more than once</b><div class="sm" style="margin:4px 0 8px">${d.map((a) => `${esc(a[0].name)} ×${a.length}`).join(' · ')} — if each is really one place, merge them into one with a line per item.</div>${d.map((a, i) => `<button class="btn sm sec" data-mgd="${i}">Merge “${esc(a[0].name)}” (${a.length}) ›</button>`).join(' ')}</div>` : ''; };
+const bindMergeHint = (sec) => $('#main').querySelectorAll('[data-mgd]').forEach((b) => b.onclick = () => mergeForm(dupGroups(sec)[+b.dataset.mgd]));
 function vBoxWt() {
   const boxes = activeLocs('box'); const ok = can('move') && editable(); const okSet = can('setup') && editable();
   const L = boxes.map((l) => [l, boxLedger(l)]); const T = L.reduce((a, [, x]) => { for (const k of ['op', 'inw', 'outw', 'adj', 'close', 'cover', 'net', 'pcs']) a[k] += x[k]; return a; }, { op: 0, inw: 0, outw: 0, adj: 0, close: 0, cover: 0, net: 0, pcs: 0 });
@@ -4112,7 +4146,7 @@ function vBoxWt() {
     <div class="kpi"><div class="l">Item count</div><div class="v">${fmt(T.pcs)}</div><div class="mut sm">${boxes.length} boxes</div></div>
     <div class="kpi"><div class="l">Cover / packaging</div><div class="v" style="font-size:22px">${g(T.cover)}</div><div class="mut sm">net ${g(T.net)}</div></div>
     <div class="kpi"><div class="l">Inward / Outward</div><div class="v" style="font-size:20px"><span style="color:var(--ok)">+${g3(T.inw)}</span> <span style="color:var(--bad)">−${g3(T.outw)}</span></div><div class="mut sm">today${T.adj ? ` · adj ${T.adj > 0 ? '+' : ''}${g3(T.adj)}` : ''}</div></div></div>
-  <div class="tw" style="margin-top:12px"><table class="bwt"><tr><th style="text-align:left">Box</th><th>Items</th><th>Opening g</th><th>Inward g</th><th>Outward g</th><th>Adj. g</th><th>Closing g</th><th>Cover g</th><th>Net g</th><th></th></tr>
+  ${mergeHint('box')}<div class="tw" style="margin-top:12px"><table class="bwt"><tr><th style="text-align:left">Box</th><th>Items</th><th>Opening g</th><th>Inward g</th><th>Outward g</th><th>Adj. g</th><th>Closing g</th><th>Cover g</th><th>Net g</th><th></th></tr>
   ${L.map(([l, x]) => `<tr><td style="text-align:left"><button class="lnk b" data-bwl="${l.id}">${esc(l.name)}</button>${l.boxNo && !l.name.includes(l.boxNo) ? ` <span class="chip m">${esc(l.boxNo)}</span>` : ''}</td><td>${fmt(x.pcs)}</td><td>${g(x.op)}</td>
     <td class="pos">${x.inw ? '+' + g3(x.inw) : '—'}</td><td class="neg">${x.outw ? '−' + g3(x.outw) : '—'}</td><td>${x.adj ? (x.adj > 0 ? '+' : '') + g3(x.adj) : '—'}</td><td class="b">${x.close ? g3(x.close) : '<span class="mut">not set</span>'}</td>
     <td>${g(x.cover)}${okSet ? ` <button class="lnk" data-bwc="${l.id}">${x.cover ? 'edit' : 'set'}</button>` : ''}</td><td class="b">${g(x.net)}</td>
@@ -4120,7 +4154,7 @@ function vBoxWt() {
   <tr class="tot"><td style="text-align:left">Total · ${boxes.length}</td><td>${fmt(T.pcs)}</td><td>${g3(T.op)}</td><td>+${g3(T.inw)}</td><td>−${g3(T.outw)}</td><td>${T.adj ? (T.adj > 0 ? '+' : '') + g3(T.adj) : '—'}</td><td>${g3(T.close)}</td><td>${g3(T.cover)}</td><td>${g3(T.net)}</td><td></td></tr></table></div>
   <div class="mut sm" style="margin-top:8px">Closing = opening + inward − outward ± adjustments (weight set / count accepted). Net = closing − cover. Closing carries forward as tomorrow's opening. Tap a box for its entries.</div>`;
   $('#bwBack').onclick = () => go('box');
-  bindBanner();
+  bindBanner(); bindMergeHint('box');
   $('#main').querySelectorAll('[data-bwi]').forEach((b) => b.onclick = () => bwEntry(S.locById[b.dataset.bwi], 'in'));
   $('#main').querySelectorAll('[data-bwo]').forEach((b) => b.onclick = () => bwEntry(S.locById[b.dataset.bwo], 'out'));
   $('#main').querySelectorAll('[data-bws]').forEach((b) => b.onclick = () => weightAction(S.locById[b.dataset.bws], 'edit', () => vBoxWt()));
@@ -4318,16 +4352,22 @@ async function admCoins() {
   };
 }
 // v1.54 Settings — categorised tiles; stock setup (main / sub locations, classifications, products, purities) opens the matching editor
-function vMore() {
+// v1.80 the Settings catalogue (also used by Admin › Users to limit which tiles a person sees)
+const DEV_TILES = [['dev:appearance', 'Appearance'], ['dev:pin', 'Change my PIN'], ['dev:noti', 'Notifications'], ['dev:snd', 'Sound alerts on this device']];
+const tileOn = (k) => !S.me || S.me.role === 'admin' || !(S.me.settingsOff || []).includes(k);
+function moreGroups() {
   const adm = (tab, focus) => `adm:${tab}:${focus || ''}`;
-  const G = [
+  return [
     ['Daily work', [['eod', 'clip', 'End-of-day entries', 'Sales, returns, smith, samples', can('move')], ['log', 'list', 'Day log', 'Movements and checks today', true], ['alerts', 'warn', 'Alerts', 'Variances and reports', can('alerts')], ['history', 'clock', 'History', 'Past days, closing stock', can('reports')]]],
     ['Stock & reports', [['total', 'total', 'Consolidated', 'Item count by location', can('reports')], ['reports', 'rep', 'Reports', 'Excel · PDF · WhatsApp', can('reports')], ['boxwt', 'box', 'Box weights', 'Box weight tracker', true]]],
     ['Gold & bullion', [['coins', 'coin', 'Gold coins', 'Our price vs Bhima, rate card', can('coins') || can('coinSet')], ['sx', 'gold', 'Bullion & Grand', 'Bullion boxes, Grand stock', can('special') || can('grandBul')]]],
     ['Business', [['docs', 'doc', 'Documents', 'Licences, GST, bank, UPI, vehicles', can('docs') || can('docsEdit')]]],
     ['Stock setup', [[adm('lists', 'ml'), 'pin', 'Locations', 'Main & sub locations', can('setup')], [adm('lists', 'jt'), 'gem', 'Classifications', 'Gold, Diamond, Lab-grown…', can('setup')], [adm('lists', 'item'), 'ring', 'Products', 'Ring, Stud, Pendant…', can('setup')], [adm('lists', 'pur'), 'scale', 'Purities', '22K, 18K, 14K, PT950…', can('setup')], [adm('locs'), 'tray', 'Counters, trays & boxes', 'Add, edit, move', can('setup')], [adm('lists', 'lc'), 'tag', 'Label codes', 'ERP barcode prefixes', can('setup')], [adm('cc'), 'clock', 'Counting configuration', 'Morning / evening, categories, rules', S.me.role === 'admin']]],
     ['Administration', [[adm('users'), 'user', 'Users', 'Logins & permissions', can('users')], [adm('settings'), 'gear', 'App & ERP settings', 'Tolerances, ERP mapping', can('setup')], [adm('teams'), 'user', 'Counting teams', 'Teams, locations, phones', can('users') || can('setup')], [adm('share'), 'share', 'Holidays & sharing', 'Report recipients, holidays', can('setup')], [adm('coins'), 'coin', 'Gold coin margin', 'Margin, rounding, disclaimers', can('coinSet')], [adm('snd'), 'bell', 'Sound alerts', 'Pending-task alarms, tone, times', S.me.role === 'admin'], [adm('backup'), 'dl', 'Backup', 'Download / restore data', S.me.role === 'admin']]],
-  ].map(([g, it]) => [g, it.filter((x) => x[4])]).filter(([, it]) => it.length);
+  ];
+}
+function vMore() {
+  const G = moreGroups().map(([g, it]) => [g, it.filter((x) => x[4] && tileOn(x[0]))]).filter(([, it]) => it.length);
   // v1.57 search: every tile carries its words (title, description, group, extra keywords)
   const KW = { 'adm:snd:': 'sound alarm alert ring tone beep reminder pending task snooze mute volume', 'adm:cc:': 'stock taking morning evening session category mode sequence reminder deadline partial resume pin recount',  eod: 'sales return smith sample entries', 'adm:lists:ml': 'main location sub location counter shelf floating tray box grand', 'adm:lists:jt': 'gold diamond lab grown platinum silver jewellery type', 'adm:lists:item': 'ring stud pendant set bracelet necklace bangle chain nosepin coin item', 'adm:lists:pur': '22k 18k 14k 9k pt950 925 purity karat', 'adm:locs:': 'add edit move tray counter box location', 'adm:users:': 'staff login pin permission role', 'adm:teams:': 'team counting phone assign', 'adm:share:': 'whatsapp email report holiday sunday', 'adm:coins:': 'margin rounding disclaimer', 'adm:backup:': 'restore download', 'adm:settings:': 'erp tolerance weight blind', coins: 'bhima rate card', sx: 'bullion 999 995 grand stock', docs: 'gst licence bank upi vehicle insurance location review', total: 'consolidated item count print', reports: 'excel pdf share' };
   let curG = '';
@@ -4339,10 +4379,10 @@ function vMore() {
   ${G.map(([g, it]) => { curG = g; return `<section class="sts"><div class="stg">${g}</div><div class="sttg">${it.map(([k, ic, t, d]) => tile(k, ic, t, d)).join('')}</div></section>`; }).join('')}
   ${S.me.role === 'admin' ? `${(curG = 'Admin stock tools', '')}<section class="sts"><div class="stg">Admin stock tools</div><div class="sttg">${tile('', 'sync', 'Reset count', 'Void a location\'s count (or the whole round) so it can be counted again', 'rstBtn')}${tile('', 'gear', 'Test count mode', S.testMode ? 'ON — counts are checked but not saved' : 'Off — try the count screen without saving', 'tstBtn', `<span class="tgl ${S.testMode ? 'on' : ''}"><i></i></span>`)}</div></section>` : ''}
   ${(curG = 'This device', '')}<section class="sts"><div class="stg">This device</div><div class="sttg">
-    ${tile('', 'gear', 'Appearance', 'Colour theme · text size · gold rates', 'apBtn')}
-    ${tile('', 'lock', 'Change my PIN', 'Your login PIN', 'pinBtn')}
-    ${tile('', 'bell', 'Notifications', lk ? '🔒 Always on — set by admin' : noti ? 'On — alerts while open' : 'Off', 'notiBtn', `<span class="tgl ${noti ? 'on' : ''}"><i></i></span>`)}
-    ${tile('', 'bell', 'Sound alerts on this device', lk ? '🔒 Always on — set by admin' : sndDev() ? 'On — rings for pending tasks' : 'Off on this device', 'sndBtn', `<span class="tgl ${sndDev() ? 'on' : ''}"><i></i></span>`)}
+    ${tileOn('dev:appearance') ? tile('', 'gear', 'Appearance', 'Colour theme · text size · gold rates', 'apBtn') : ''}
+    ${tileOn('dev:pin') ? tile('', 'lock', 'Change my PIN', 'Your login PIN', 'pinBtn') : ''}
+    ${tileOn('dev:noti') ? tile('', 'bell', 'Notifications', lk ? '🔒 Always on — set by admin' : noti ? 'On — alerts while open' : 'Off', 'notiBtn', `<span class="tgl ${noti ? 'on' : ''}"><i></i></span>`) : ''}
+    ${tileOn('dev:snd') ? tile('', 'bell', 'Sound alerts on this device', lk ? '🔒 Always on — set by admin' : sndDev() ? 'On — rings for pending tasks' : 'Off on this device', 'sndBtn', `<span class="tgl ${sndDev() ? 'on' : ''}"><i></i></span>`) : ''}
     ${tile('', 'sync', 'Reload app', 'Get the latest version', 'rldBtn')}
     ${tile('', 'out', 'Log out', esc(S.me.name), 'outBtn')}
   </div></section><div class="card mut" id="stNone" style="display:none;margin-top:16px">No setting matches that search.</div></div>`;
@@ -4353,13 +4393,13 @@ function vMore() {
   $('#stQ').onkeydown = (e) => { if (e.key === 'Enter') { const v = [...$('#main').querySelectorAll('.stt')].filter((t) => t.style.display !== 'none'); if (v.length === 1) v[0].click(); } else if (e.key === 'Escape') { $('#stQ').value = ''; stFilter(); } };
   $('#main').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => { const g = b.dataset.go; if (g.startsWith('adm:')) { const [, tab, f] = g.split(':'); S.tab = tab; S.lfocus = f || null; go('admin'); } else go(g); });
   $('#outBtn').onclick = logout;
-  $('#apBtn').onclick = appearanceModal;
+  $('#apBtn') && ($('#apBtn').onclick = appearanceModal);
   $('#rstBtn') && ($('#rstBtn').onclick = resetCountForm);
   $('#tstBtn') && ($('#tstBtn').onclick = () => { setTestMode(!S.testMode); vMore(); });
-  $('#sndBtn').onclick = () => { if (saLocked()) return toast('🔒 Sound alerts are kept on by the admin'); if (sndDev()) localStorage.ysc_snd = 'off'; else { localStorage.ysc_snd = 'on'; const A = saOf(S.D.settings); playTone(A.tone, A.vol); } render(); };
+  $('#sndBtn') && ($('#sndBtn').onclick = () => { if (saLocked()) return toast('🔒 Sound alerts are kept on by the admin'); if (sndDev()) localStorage.ysc_snd = 'off'; else { localStorage.ysc_snd = 'on'; const A = saOf(S.D.settings); playTone(A.tone, A.vol); } render(); });
   $('#rldBtn').onclick = () => { if (window.YamieStock?.reload) window.YamieStock.reload(); else location.reload(); };
-  $('#notiBtn').onclick = async () => { if (saLocked()) { if ('Notification' in window && Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') toast('Notifications blocked in browser settings — in-app alerts still work'); } else toast('🔒 Notifications are kept on by the admin'); return; } if (localStorage.ysc_notify === '1') localStorage.ysc_notify = '0'; else { if ('Notification' in window) { const p = await Notification.requestPermission(); if (p !== 'granted') toast('Notifications blocked in browser settings — in-app alerts still work'); } localStorage.ysc_notify = '1'; } vMore(); };
-  $('#pinBtn').onclick = () => modal('Change my PIN', '', `<label class="f">Current PIN</label><input type="password" inputmode="numeric" id="p0"><label class="f">New PIN (4–6 digits)</label><input type="password" inputmode="numeric" id="p1"><button class="btn" style="width:100%;margin-top:14px" id="pS">Save</button>`, () => { $('#pS').onclick = async () => { try { const r = await api('me/pin', { old: $('#p0').value, pin: $('#p1').value }); if (r.token) { S.token = r.token; localStorage.ysc_token = r.token; } toast('PIN changed'); closeModal(); } catch (e) { fail(e); } }; });
+  $('#notiBtn') && ($('#notiBtn').onclick = async () => { if (saLocked()) { if ('Notification' in window && Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') toast('Notifications blocked in browser settings — in-app alerts still work'); } else toast('🔒 Notifications are kept on by the admin'); return; } if (localStorage.ysc_notify === '1') localStorage.ysc_notify = '0'; else { if ('Notification' in window) { const p = await Notification.requestPermission(); if (p !== 'granted') toast('Notifications blocked in browser settings — in-app alerts still work'); } localStorage.ysc_notify = '1'; } vMore(); });
+  $('#pinBtn') && ($('#pinBtn').onclick = () => modal('Change my PIN', '', `<label class="f">Current PIN</label><input type="password" inputmode="numeric" id="p0"><label class="f">New PIN (4–6 digits)</label><input type="password" inputmode="numeric" id="p1"><button class="btn" style="width:100%;margin-top:14px" id="pS">Save</button>`, () => { $('#pS').onclick = async () => { try { const r = await api('me/pin', { old: $('#p0').value, pin: $('#p1').value }); if (r.token) { S.token = r.token; localStorage.ysc_token = r.token; } toast('PIN changed'); closeModal(); } catch (e) { fail(e); } }; }));
 }
 async function vAlerts() {
   $('#main').innerHTML = '<h1>Alerts</h1><div class="mut" style="margin-top:8px">Loading…</div>';
@@ -4392,8 +4432,12 @@ async function vHistory() {
     $('#main').querySelectorAll('[data-day]').forEach((b) => b.onclick = async () => { S.date = b.dataset.day === S.D.today ? null : b.dataset.day; S.view = 'total'; await load(); });
   } catch (e) { fail(e); }
 }
+// v1.80 Admin tabs, limited by the per-user Settings list
+const admTabOn = (t) => { const keys = moreGroups().flatMap(([, it]) => it.map((x) => x[0])).filter((k) => k.startsWith(`adm:${t}:`)); return !keys.length || keys.some(tileOn); };
+const ADM_TABS = () => admTabsAll().filter((x) => x[2] && admTabOn(x[0]));
+function admTabsAll() { return [['users', 'Users', can('users')], ['locs', 'Locations', can('setup')], ['settings', 'Settings', can('setup')], ['lists', 'Lists', can('setup')], ['share', 'Holidays & sharing', can('setup')], ['cc', 'Counting configuration', S.me.role === 'admin'], ['snd', 'Sound alerts', S.me.role === 'admin'], ['teams', 'Counting teams', can('users') || can('setup')], ['coins', 'Gold coins', can('coinSet')], ['backup', 'Backup', S.me.role === 'admin']]; }
 async function vAdmin() {
-  const tabs = [['users', 'Users', can('users')], ['locs', 'Locations', can('setup')], ['settings', 'Settings', can('setup')], ['lists', 'Lists', can('setup')], ['share', 'Holidays & sharing', can('setup')], ['cc', 'Counting configuration', S.me.role === 'admin'], ['snd', 'Sound alerts', S.me.role === 'admin'], ['teams', 'Counting teams', can('users') || can('setup')], ['coins', 'Gold coins', can('coinSet')], ['backup', 'Backup', S.me.role === 'admin']].filter((x) => x[2]);
+  const tabs = ADM_TABS(); const _unused = [['users', 'Users', can('users')], ['locs', 'Locations', can('setup')], ['settings', 'Settings', can('setup')], ['lists', 'Lists', can('setup')], ['share', 'Holidays & sharing', can('setup')], ['cc', 'Counting configuration', S.me.role === 'admin'], ['snd', 'Sound alerts', S.me.role === 'admin'], ['teams', 'Counting teams', can('users') || can('setup')], ['coins', 'Gold coins', can('coinSet')], ['backup', 'Backup', S.me.role === 'admin']];
   if (!tabs.find((t) => t[0] === S.tab)) S.tab = tabs[0]?.[0];
   $('#main').innerHTML = `<h1 style="margin-bottom:12px">Admin</h1><div class="tabs">${tabs.map(([k, t]) => `<button data-t="${k}" class="${S.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div><div id="adm"></div>`;
   $('#main').querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { S.tab = b.dataset.t; vAdmin(); });
@@ -4663,11 +4707,13 @@ async function admUsers() {
   const edit = (u) => modal(u.id ? 'Edit user' : 'Add user', '', `<label class="f">Name</label><input type="text" id="uN" value="${esc(u.name || '')}">
     <label class="f">Role</label><select id="uR">${Object.keys(ROLE_PERMS).map((r) => `<option ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
     <label class="f">Permissions</label><div id="uP">${Object.entries(PERMS).map(([k, t]) => `<label class="chk"><input type="checkbox" value="${k}" ${(u.perms || ROLE_PERMS[u.role || 'staff']).includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}</div>
+    ${u.role === 'admin' ? '' : `<label class="f">Settings this person can see</label><div class="mut sm" style="margin-bottom:4px">Untick anything that should not appear in this person's Settings. Permissions above still decide what they can do.</div>
+    <div id="uSet" style="max-height:220px;overflow:auto;border:1px solid var(--ln);border-radius:12px;padding:8px">${[...moreGroups().map(([g, it]) => [g, it.map((x) => [x[0], x[2]])]), ['This device', DEV_TILES]].map(([g, it]) => `<div class="mut sm" style="margin:6px 0 2px;letter-spacing:1px">${esc(String(g).toUpperCase())}</div>${it.map(([k, t]) => `<label class="chk"><input type="checkbox" value="${esc(k)}" ${(u.settingsOff || []).includes(k) ? '' : 'checked'}> ${esc(t)}</label>`).join('')}`).join('')}</div>`}
     <label class="f">${u.id ? 'New PIN (leave blank to keep)' : 'PIN (4–6 digits)'}</label><input type="password" inputmode="numeric" id="uPin">
     ${u.id ? `<label class="chk"><input type="checkbox" id="uA" ${u.active !== false ? 'checked' : ''}> Active</label>` : ''}
     <button class="btn" style="width:100%;margin-top:14px" id="uS">Save</button>`, (ov) => {
     $('#uR').onchange = () => { const p = ROLE_PERMS[$('#uR').value]; ov.querySelectorAll('#uP input').forEach((c) => c.checked = p.includes(c.value)); };
-    $('#uS').onclick = async () => { try { await api('users/save', { user: { id: u.id, name: $('#uN').value.trim(), role: $('#uR').value, perms: [...ov.querySelectorAll('#uP input:checked')].map((c) => c.value), active: $('#uA') ? $('#uA').checked : true }, pin: $('#uPin').value }); toast('Saved'); closeModal(); admUsers(); load(true); } catch (e) { fail(e); } };
+    $('#uS').onclick = async () => { try { await api('users/save', { user: { id: u.id, name: $('#uN').value.trim(), role: $('#uR').value, perms: [...ov.querySelectorAll('#uP input:checked')].map((c) => c.value), settingsOff: [...ov.querySelectorAll('#uSet input:not(:checked)')].map((c) => c.value), active: $('#uA') ? $('#uA').checked : true }, pin: $('#uPin').value }); toast('Saved'); closeModal(); admUsers(); load(true); } catch (e) { fail(e); } };
   });
   $('#uAdd').onclick = () => edit({ role: 'staff' });
   $('#adm').querySelectorAll('[data-u]').forEach((b) => b.onclick = () => edit(j.users.find((u) => u.id === b.dataset.u)));
@@ -4792,6 +4838,7 @@ function placeOpts(sec, area, sub) {
 function addLoc(sec) { const st = S.D.settings; locEdit({ sec, group: sec === 'counter' && SEL_LAST.counter ? SEL_LAST.counter : '', name: '', cat: '', ...defaultPlace(st, sec), jtype: JTYPES[0], images: [], mode: 'both' }); }
 const SEL_LAST = {};
 function admLocs() {
+  queueMicrotask(() => { $('#mgOpen') && ($('#mgOpen').onclick = () => mergeForm(null)); bindMergeHint('box'); });
   const st = S.D.settings; S.af ||= { sec: 'all', area: '', sub: '', group: '', jt: '', item: '', pur: '', q: '' }; const F = S.af;
   const pool = activeLocs().filter((l) => F.sec === 'all' || l.sec === F.sec);
   // item / purity / jewellery type must match the same item line (e.g. Ring + 22K = 22K rings); an empty location uses its own settings
@@ -4825,7 +4872,7 @@ function admLocs() {
     <div class="row sp" style="margin-top:8px;gap:8px;flex-wrap:wrap"><span class="mut sm">Showing <b>${shown.length}</b> of ${activeLocs().length} · ${lineF ? `<b>${fmt(shown.reduce((a, l) => a + matchPcs(l), 0))}</b> matching pcs (${fmt(shown.reduce((a, l) => a + sumLines(expOf(l.id).lines), 0))} in these locations)` : `${fmt(shown.reduce((a, l) => a + sumLines(expOf(l.id).lines), 0))} pcs`}</span><span class="row" style="gap:6px">${active ? '<button class="btn sm ghost" id="afClr">✕ Clear filters</button>' : ''}<button class="btn sm ghost" id="colBtn">⚙ Columns</button><button class="btn sm ghost" id="icBtn" title="Items as one column per item type">${itemColsOn() ? '▦ Items: columns' : '☰ Items: one column'}</button>${can('reports') ? '<button class="btn sm" id="rpBtn">📊 Report · Excel / PDF</button>' : ''}</span></div></div>`;
   const filtered = active > 0;
   const addBar = can('setup') && editable() ? `<div class="addbar"><button class="btn" data-addn="counter">＋ Counter tray</button><button class="btn" data-addn="tray">＋ Buffer tray</button><button class="btn" data-addn="box">＋ Box</button></div>` : '';
-  $('#adm').innerHTML = `<div class="mut sm" style="margin-bottom:10px">Add, edit or delete counters, trays and boxes. Tap a name to open it (photos, stock). ${editable() ? '' : '<b>Day is closed — reopen today’s day to add or change locations.</b>'}</div>` + addBar + bar + SECTIONS.filter((s) => F.sec === 'all' || F.sec === s.key).filter((s) => !filtered || shown.some((l) => l.sec === s.key) || F.sec === s.key).map((s) => `<div class="grp"><span>${s.label} (${filtered ? `${shown.filter((l) => l.sec === s.key).length} of ` : ''}${activeLocs(s.key).length})</span>${editable() ? `<button class="btn sm sec" data-add="${s.key}">＋ Add ${s.key === 'counter' ? 'counter tray' : s.key === 'tray' ? 'tray' : 'box'}</button>` : ''}</div>
+  $('#adm').innerHTML = `${S.me.role === 'admin' ? '<div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="btn sm sec" id="mgOpen">⇲ Merge locations</button></div>' : ''}${mergeHint('box')}<div class="mut sm" style="margin-bottom:10px">Add, edit or delete counters, trays and boxes. Tap a name to open it (photos, stock). ${editable() ? '' : '<b>Day is closed — reopen today’s day to add or change locations.</b>'}</div>` + addBar + bar + SECTIONS.filter((s) => F.sec === 'all' || F.sec === s.key).filter((s) => !filtered || shown.some((l) => l.sec === s.key) || F.sec === s.key).map((s) => `<div class="grp"><span>${s.label} (${filtered ? `${shown.filter((l) => l.sec === s.key).length} of ` : ''}${activeLocs(s.key).length})</span>${editable() ? `<button class="btn sm sec" data-add="${s.key}">＋ Add ${s.key === 'counter' ? 'counter tray' : s.key === 'tray' ? 'tray' : 'box'}</button>` : ''}</div>
     ${locTable(s.key, shown.filter((l) => l.sec === s.key), lineF ? (l, k) => (!F.item || itemOf(k) === F.item) && (!F.pur || (purOfLine(l, k) || 'Not set') === F.pur) && (!F.jt || jtOfLine(l, k) === F.jt) : null, matchPcs)}`).join('');
   $('#colBtn').onclick = colPicker;
   $('#icBtn') && ($('#icBtn').onclick = () => { try { localStorage.setItem('ysc_itemcols', itemColsOn() ? '0' : '1'); } catch {} admLocs(); });

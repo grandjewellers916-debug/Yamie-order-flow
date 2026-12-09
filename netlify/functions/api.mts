@@ -102,7 +102,7 @@ const sha = (x: string) => crypto.createHash('sha256').update(x).digest('hex').s
 async function audit(s: any, who: any, act: string, detail: any = {}) {
   try { const at = now(); await s.setJSON(`aud/${istDate()}/${at}-${rid().slice(0, 5)}`, { at, by: who?.id || 'system', byName: who?.name || 'system', act, ...detail }); } catch {}
 }
-const pubUser = (u: any) => ({ id: u.id, name: u.name, role: u.role, perms: u.perms, active: u.active !== false, phone: u.phone || '' });
+const pubUser = (u: any) => ({ id: u.id, name: u.name, role: u.role, perms: u.perms, active: u.active !== false, phone: u.phone || '', settingsOff: Array.isArray(u.settingsOff) ? u.settingsOff : [] });
 async function getSettings(s: any) {
   const st: any = { ...DEFAULT_SETTINGS, ...((await s.get('cfg/settings', { type: 'json' })) || {}) };
   applyJewelleryTypes(st); st.jtypes = [...JTYPES];   // v1.28 admin-managed jewellery types
@@ -277,7 +277,7 @@ async function addAlert(s: any, a: any) {
 
 // ---------- handler ----------
 // v1.74 a double tap or a retried request with identical content within a few seconds returns the first result instead of saving twice
-const DEDUPE = new Set(['move', 'txns', 'count', 'cash/save', 'session/start', 'moves/confirm', 'cash/recount', 'move/void', 'move/receive', 'count/reset']);
+const DEDUPE = new Set(['move', 'txns', 'count', 'cash/save', 'session/start', 'moves/confirm', 'cash/recount', 'move/void', 'move/receive', 'count/reset', 'loc/merge']);
 export default async (req: Request) => {
   if (req.method === 'POST') {
     const path = new URL(req.url).pathname.replace(/^\/api\//, '');
@@ -822,6 +822,43 @@ const handle = async (req: Request) => {
       return J({ ok: true });
     }
 
+
+    // v1.80 admin: merge duplicate locations (e.g. one box that was set up as several "HUID Buffer" boxes, one per item) into ONE location.
+    // Today's opening stock of the others moves into the target as separate item lines; the old locations are switched off (history kept).
+    if (path === 'loc/merge' && method === 'POST') {
+      if (me.role !== 'admin') return err('Only the admin can merge locations', 403);
+      if (!body.pin || hashPin(String(body.pin), me.salt) !== me.pinHash) return err(body.pin ? 'Wrong PIN' : 'Enter your PIN to merge locations', 403);
+      await openDay(body.date);
+      const dayRec: any = await ensureToday(s); if (dayRec.status === 'closed') return err('The day is closed — reopen it before merging locations', 409);
+      const data = await s.get('cfg/locs', { type: 'json' });
+      const T = data.locs.find((l: any) => l.id === body.targetId); if (!T) return err('Choose the location to keep');
+      const ids: string[] = [...new Set<string>((Array.isArray(body.sourceIds) ? body.sourceIds : []).map(String))].filter((i) => i !== T.id);
+      if (!ids.length) return err('Choose at least one more location to merge into it');
+      const src = ids.map((i) => data.locs.find((l: any) => l.id === i)); if (src.some((l: any) => !l)) return err('Unknown location');
+      if (src.some((l: any) => l.sec !== T.sec)) return err('Only locations of the same kind can be merged (box with box, tray with tray…)');
+      const { mvs, counts } = await loadDay(s, today);
+      const live = mvs.filter((m: any) => !m.void && m.legs.some((g: any) => ids.includes(g.locId)));
+      if (live.some((m: any) => m.legs.some((g: any) => ids.includes(g.locId) && g.wt))) return err('Some of these locations have weight entries today. Void them (Day log) before merging.', 409);
+      const expBefore = computeExpected(dayRec.opening || {}, mvs); const movedPcs = ids.reduce((a, i) => a + sumLines((expBefore[i] || { lines: {} }).lines), 0);
+      const op = dayRec.opening || (dayRec.opening = {});
+      const to = (op[T.id] ||= { lines: {}, wt: 0 }); let moved = 0;
+      const conv = (from: any, k: string) => lineKey(T, itemOf(k), jtOfLine(from, k), purOfLine(from, k) || defaultPur(T));
+      for (const L of src) {
+        const o = op[L.id]; if (o) { for (const [k, n] of Object.entries(o.lines || {})) { const k2 = conv(L, k); to.lines[k2] = (to.lines[k2] || 0) + (n as number); moved += n as number; } op[L.id] = { lines: {}, wt: 0 }; }
+      }
+      if (T.sec === 'box') { if (body.wt == null || body.wt === '' || !(+body.wt >= 0)) return err('Enter the weight of the merged box (g)'); to.wt = r3(body.wt); }
+      await s.setJSON(`day/${today}`, dayRec);
+      // today's piece entries on the old locations follow the stock to the target
+      for (const m of live) { for (const g of m.legs) if (ids.includes(g.locId)) { const from = data.locs.find((l: any) => l.id === g.locId); const nl: any = {}; for (const [k, n] of Object.entries(g.lines || {})) { const k2 = conv(from, k); nl[k2] = (nl[k2] || 0) + (n as number); } g.locId = T.id; g.lines = nl; } await s.setJSON(`mv/${today}/${m.id}`, m); }
+      // counts already taken on the old locations no longer describe anything: voided, kept in history
+      for (const c of counts.filter((c: any) => !c.void && ids.includes(c.locId))) { c.void = { by: me.id, byName: me.name, at: now(), reason: `Merged into ${T.name}` }; await s.setJSON(`ct/${today}/${c.locId}/${c.id}`, c); }
+      for (const L of src) { L.active = false; L.mergedInto = T.id; }
+      await s.setJSON('cfg/locs', data);
+      moved = movedPcs; await audit(s, me, 'locations-merged', { into: T.id, name: T.name, from: ids, pcs: moved });
+      await addAlert(s, { type: 'info', title: `Locations merged · ${T.name}`, body: `${me.name} merged ${ids.length} location${ids.length === 1 ? '' : 's'} into ${T.name} (${moved} pcs).`, by: me.id });
+      return J({ ok: true, moved });
+    }
+
     if (path === 'loc' && method === 'POST') {
       need('setup');
       const data = await s.get('cfg/locs', { type: 'json' });
@@ -1349,6 +1386,7 @@ const handle = async (req: Request) => {
       if (U.role && ROLE_PERMS[U.role as keyof typeof ROLE_PERMS]) u.role = U.role;
       if (Array.isArray(U.perms)) u.perms = U.perms.filter((x: string) => x in PERMS);
       else if (!u.perms) u.perms = ROLE_PERMS[u.role as keyof typeof ROLE_PERMS];
+      if (Array.isArray(U.settingsOff)) u.settingsOff = U.settingsOff.map((x: any) => String(x)).filter((x: string) => /^[a-z0-9:_-]{1,40}$/i.test(x)).slice(0, 80);   // v1.80 admin limits which Settings tiles this user sees
       if (U.active != null) u.active = !!U.active;
       if (typeof U.phone === 'string') u.phone = U.phone.replace(/[^0-9]/g, '').slice(0, 15);
       if (body.pin) { if (!/^\d{4,6}$/.test(String(body.pin))) return err('PIN must be 4–6 digits'); if (TRIVIAL(String(body.pin))) return err('Choose a PIN that is not a repeated or sequential number, and not the factory PIN.'); u.salt = rid(); u.pinHash = hashPin(body.pin, u.salt); u.tv = (u.tv || 0) + 1; }
