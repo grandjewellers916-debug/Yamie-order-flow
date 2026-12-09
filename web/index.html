@@ -709,7 +709,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.82';
+const VERSION = '1.83';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -4434,7 +4434,7 @@ async function vRptAccess() {
   const cur = Object.fromEntries(us.map((u) => [u.id, new Set(off0[u.id])])); const types = RP_TYPES.map(([k, t, d]) => [k, t, d]);
   const dirty = () => us.filter((u) => [...cur[u.id]].sort().join() !== [...off0[u.id]].sort().join());
   const draw = () => {
-    $('#main').innerHTML = `<div class="stwrap"><div class="row sp wrap" style="gap:10px;margin-bottom:6px"><div><div class="mut sm" style="letter-spacing:2px">SETTINGS · REPORTS</div><h1 style="margin:0">Report access</h1></div><button class="btn" id="raSave" ${dirty().length ? '' : 'disabled'}>Save${dirty().length ? ` ${dirty().length} change${dirty().length === 1 ? '' : 's'}` : ''}</button></div>
+    $('#main').innerHTML = `<div class="stwrap"><div class="row sp wrap" style="gap:10px;margin-bottom:6px"><div><div class="mut sm" style="letter-spacing:2px"><a href="#" id="raBack" style="color:inherit">‹ ADMIN</a> · REPORTS</div><h1 style="margin:0">Report access</h1></div><button class="btn" id="raSave" ${dirty().length ? '' : 'disabled'}>Save${dirty().length ? ` ${dirty().length} change${dirty().length === 1 ? '' : 's'}` : ''}</button></div>
       <div class="mut" style="margin-bottom:10px">Tick the reports each person can open. People also need the “Consolidated &amp; history” permission to see Reports at all. Admins always see everything.</div>
       ${us.length ? `<div class="tw"><table class="rep"><tr><th style="text-align:left;min-width:150px">Person</th>${types.map(([k, t]) => `<th style="white-space:normal;min-width:86px;text-align:center;font-size:11px"><label style="cursor:pointer">${esc(t)}<br><input type="checkbox" data-col="${k}" ${us.every((u) => !cur[u.id].has('rpt:' + k)) ? 'checked' : ''}></label></th>`).join('')}<th style="text-align:center">All</th></tr>
       ${us.map((u) => `<tr><td style="text-align:left"><b>${esc(u.name)}</b> <span class="chip m">${esc(u.role)}</span>${(u.perms || []).includes('reports') ? '' : '<div class="sm" style="color:var(--warn)">No “Consolidated &amp; history” permission — cannot open Reports yet</div>'}</td>
@@ -4442,6 +4442,7 @@ async function vRptAccess() {
     $('#main').querySelectorAll('[data-u]').forEach((c) => c.onchange = () => { const s0 = cur[c.dataset.u]; c.checked ? s0.delete('rpt:' + c.dataset.k) : s0.add('rpt:' + c.dataset.k); draw(); });
     $('#main').querySelectorAll('[data-col]').forEach((c) => c.onchange = () => { us.forEach((u) => c.checked ? cur[u.id].delete('rpt:' + c.dataset.col) : cur[u.id].add('rpt:' + c.dataset.col)); draw(); });
     $('#main').querySelectorAll('[data-all]').forEach((b) => b.onclick = () => { const u = b.dataset.all; if (cur[u].size) cur[u].clear(); else types.forEach(([k]) => cur[u].add('rpt:' + k)); draw(); });
+    $('#raBack') && ($('#raBack').onclick = (e) => { e.preventDefault(); S.view = 'admin'; S.tab = 'users'; render(); });
     $('#raSave').onclick = async () => { const ch = dirty(); $('#raSave').disabled = true;
       try { for (const u of ch) { const rest = (u.settingsOff || []).filter((k) => !k.startsWith('rpt:')); await api('users/save', { user: { id: u.id, settingsOff: [...rest, ...cur[u.id]] }, pin: '' }); u.settingsOff = [...rest, ...cur[u.id]]; off0[u.id] = new Set(cur[u.id]); } toast(`✓ Saved for ${ch.length} ${ch.length === 1 ? 'person' : 'people'}`); draw(); } catch (e) { $('#raSave').disabled = false; fail(e); } };
   };
@@ -4516,12 +4517,12 @@ async function vHistory() {
 // v1.80 Admin tabs, limited by the per-user Settings list
 const admTabOn = (t) => { const keys = moreGroups().flatMap(([, it]) => it.map((x) => x[0])).filter((k) => k.startsWith(`adm:${t}:`)); return !keys.length || keys.some(tileOn); };
 const ADM_TABS = () => admTabsAll().filter((x) => x[2] && admTabOn(x[0]));
-function admTabsAll() { return [['users', 'Users', can('users')], ['locs', 'Locations', can('setup')], ['settings', 'Settings', can('setup')], ['lists', 'Lists', can('setup')], ['share', 'Holidays & sharing', can('setup')], ['cc', 'Counting configuration', S.me.role === 'admin'], ['snd', 'Sound alerts', S.me.role === 'admin'], ['teams', 'Counting teams', can('users') || can('setup')], ['coins', 'Gold coins', can('coinSet')], ['backup', 'Backup', S.me.role === 'admin']]; }
+function admTabsAll() { return [['users', 'Users', can('users')], ['locs', 'Locations', can('setup')], ['settings', 'Settings', can('setup')], ['lists', 'Lists', can('setup')], ['share', 'Holidays & sharing', can('setup')], ['cc', 'Counting configuration', S.me.role === 'admin'], ['snd', 'Sound alerts', S.me.role === 'admin'], ['teams', 'Counting teams', can('users') || can('setup')], ['coins', 'Gold coins', can('coinSet')], ['backup', 'Backup', S.me.role === 'admin'], ['rpt', 'Reports', S.me.role === 'admin']]; }
 async function vAdmin() {
   const tabs = ADM_TABS(); const _unused = [['users', 'Users', can('users')], ['locs', 'Locations', can('setup')], ['settings', 'Settings', can('setup')], ['lists', 'Lists', can('setup')], ['share', 'Holidays & sharing', can('setup')], ['cc', 'Counting configuration', S.me.role === 'admin'], ['snd', 'Sound alerts', S.me.role === 'admin'], ['teams', 'Counting teams', can('users') || can('setup')], ['coins', 'Gold coins', can('coinSet')], ['backup', 'Backup', S.me.role === 'admin']];
   if (!tabs.find((t) => t[0] === S.tab)) S.tab = tabs[0]?.[0];
   $('#main').innerHTML = `<h1 style="margin-bottom:12px">Admin</h1><div class="tabs">${tabs.map(([k, t]) => `<button data-t="${k}" class="${S.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div><div id="adm"></div>`;
-  $('#main').querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { S.tab = b.dataset.t; vAdmin(); });
+  $('#main').querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { S.tab = b.dataset.t; if (S.tab === 'rpt') { S.tab = 'users'; S.view = 'rptacc'; return render(); } vAdmin(); });
   if (S.tab === 'users') admUsers(); else if (S.tab === 'locs') admLocs(); else if (S.tab === 'backup') admBackup(); else if (S.tab === 'lists') admLists(); else if (S.tab === 'share') admShare(); else if (S.tab === 'coins') admCoins(); else if (S.tab === 'teams') admTeams(); else if (S.tab === 'cc') admCC(); else if (S.tab === 'snd') admSnd(); else admSettings();
 }
 // ---------- v1.56 Admin › Counting teams: who counts which main / sub location, counter or tray group; live progress from all phones ----------
