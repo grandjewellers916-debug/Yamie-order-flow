@@ -2091,6 +2091,7 @@ function tabOverview(o) {
   const est = lastOf(o.ests), fin = lastOf(o.finals);
   let h = reviewCard(o);
   if (fin) h += `<div class="card"><h3>Final price v${fin.v} <span class="badge">${fin.ok ? "approved" : "to approve"}${fin.valid ? " · valid till " + dshort(fin.valid) : ""}</span>${canValid() && fin.ok && ["final_ok", "ready"].includes(o.status) ? ` <button class="btn small soft" onclick="shValid('finals')">Change validity</button>` : ""}</h3>${breakdownHtml(fin, fin.items || o.items, { label: "Final price" })}
+    ${payRows(o, fin.total)}
     <div class="kv"><span>Basis</span><span>${esc(fin.basis)}</span></div>
     <div class="kv"><span>Difference from estimate</span><span class="${fin.needCust ? "overdue" : ""}">${fin.var >= 0 ? "+" : ""}${rupee(fin.var)} (${fin.varPct}%)</span></div></div>`;
   if (est) h += `<div class="card"><h3>Estimate ${esc(est.no || "")}${est.v > 1 ? " v" + est.v : ""} <span class="badge">${dshort(est.at)}${est.valid ? " · valid till " + dshort(est.valid) : ""}</span>${canValid() && ["estimate", "approved"].includes(o.status) ? ` <button class="btn small soft" onclick="shValid('ests')">Change validity</button>` : ""}</h3>${breakdownHtml(est, est.items)}
@@ -2727,11 +2728,15 @@ ${S.shopAddr || ""} — ${S.shop}`;
     openWa(x.cust.phone, t);
   });
 }
+function payRows(o, total) {
+  const paid = verified(o), unv = (o.pays || []).filter((p) => !p.ok && p.kind !== "refund").reduce((t, p) => t + num(p.amt), 0);
+  return `<div class="kv"><span>Advance paid${unv ? " (verified)" : ""}</span><span>−${rupee(paid)}</span></div>` + (unv ? `<div class="kv"><span class="hint">Unverified payments — verify to deduct</span><span class="hint">${rupee(unv)}</span></div>` : "") + `<div class="kv tot"><span>Balance payable</span><span>${rupee(Math.max(0, num(total) - paid))}</span></div>`;
+}
 function shApproveFinal() {
   const o = getO(), fin = lastOf(o.finals);
   openSheet(`<h2>Approve final price</h2>${breakdownHtml(fin, fin.items, { label: "Final price" })}
     <div class="kv"><span>Estimate · difference</span><span>${rupee(fin.estTotal)} · ${fin.var >= 0 ? "+" : ""}${fin.varPct}%</span></div>
-    <div class="kv"><span>Verified paid · balance</span><span>${rupee(verified(o))} · ${rupee(Math.max(0, fin.total - verified(o)))}</span></div>
+    ${payRows(o, fin.total)}
     ${fin.discNeedsOk ? `<div class="warnBox">Includes a discount of ${rupee(fin.disc)} above the ${S.discLimit}% sales limit — approving also approves the discount.</div>` : ""}
     ${fin.shipInfo ? `<div class="kv"><span>Ship to</span><span style="text-align:right">${esc(fin.shipInfo.addr)}</span></div>` : ""}
     <button class="btn block" onclick="doApproveFinal()">Approve final price</button>`);
