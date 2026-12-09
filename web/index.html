@@ -710,7 +710,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.87';
+const VERSION = '1.88';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1054,7 +1054,7 @@ function viewBanner() {
 }
 function bindBanner() {
   $('#backToday') && ($('#backToday').onclick = () => { S.date = null; load(); });
-  $('#reopenBtn') && ($('#reopenBtn').onclick = async () => { const reason = prompt('Reason to reopen today (required):'); if (!reason) return; const pin = prompt('Enter your admin PIN:'); if (!pin) return; try { await api('reopen', { reason, pin }); toast('Day reopened'); load(); } catch (e) { fail(e); } });
+  $('#reopenBtn') && ($('#reopenBtn').onclick = async () => { const reason = await askText('Reopen today', 'Reason to reopen today (required)', { ok: 'Next' }); if (!reason) return; const pin = await askText('Reopen today', 'Enter your admin PIN', { pin: true, ok: 'Reopen' }); if (!pin) return; try { await api('reopen', { reason, pin }); toast('Day reopened'); load(); } catch (e) { fail(e); } });
 }
 
 // ---------------- day flow: morning count → entries → evening count → close ----------------
@@ -1074,7 +1074,7 @@ async function dayReportView() {
   ${R.spots.length ? `<h3>Random recount checks</h3><table class="rt">${R.spots.map((x) => `<tr><td>${esc(x.loc)}</td><td>${esc(x.first)} / ${esc(x.recount)}</td><td>${x.match ? '✓ matched' : '⚠ MISMATCH'}</td></tr>`).join('')}</table>` : ''}
   ${R.override ? `<h3>Closed with override</h3><div>${esc(R.override.byName)}: ${esc(R.override.why)}</div>` : ''}${R.reopenLog.length ? `<h3>Reopened</h3>${R.reopenLog.map((x) => `<div class="sm">${f(x.at)} ${esc(x.byName || x.by || '')}: ${esc(x.reason || '')}</div>`).join('')}` : ''}
   <div class="row" style="margin-top:28px;gap:40px"><div style="flex:1;border-top:1px solid #000;padding-top:4px" class="sm">Manager signature</div><div style="flex:1;border-top:1px solid #000;padding-top:4px" class="sm">Owner signature</div></div></div>`;
-  modal('<h3 class="noprint">Daily report</h3>', '', html, () => { $('#rpPrint').onclick = () => window.print(); $('#rpX').onclick = closeModal; });
+  modal('<h3 class="noprint">Daily report</h3>', '', html, () => { $('#rpPrint').onclick = () => appPrint(); $('#rpX').onclick = closeModal; });
 }
 // v1.74 phase 10 — the receiving side confirms every transfer (stock already moved; this records that someone checked what arrived)
 const rcvList = () => (S.D?.mvs || []).filter((m) => m.kind === 'move' && !m.void && m.recv && m.recv.state === 'pending' && can('move') && (m.by !== S.me.id || can('accept')));
@@ -1612,6 +1612,26 @@ function modal(title, sub, html, onBind) {
   return ov;
 }
 function closeModal() { $('#ov')?.remove(); S.modal = false; }
+// v1.88 printing and typed answers that also work inside the Android app (its WebView has no print() and may not show prompt())
+function appPrint(after) {
+  const Y = window.YamieStock;
+  if (Y && Y.print) { window.__printDone = () => { window.__printDone = null; after && after(); }; try { Y.print(document.title || 'Yamie Core'); } catch (e) { window.__printDone = null; toast('Printing failed: ' + e.message); after && after(); } setTimeout(() => window.__printDone && window.__printDone(), 120000); return; }
+  if (Y) { toast('Update the Yamie Core app to print from the phone — or print from the website on a computer.', 5000); after && after(); return; }
+  print(); after && after();
+}
+function printNow(delay) { document.body.classList.add('printing'); setTimeout(() => appPrint(() => setTimeout(() => document.body.classList.remove('printing'), 500)), delay || 50); }
+function askText(title, sub, opt = {}) {   // in-app replacement for prompt(); resolves the text or null
+  return new Promise((done) => { let out = null;
+    modal(title, sub, `<input id="akIn" ${opt.pin ? 'type="password" inputmode="numeric" autocomplete="off" maxlength="6"' : 'type="text"'} placeholder="${esc(opt.ph || '')}" style="width:100%;font-size:${opt.pin ? '22px;letter-spacing:6px;text-align:center' : '16px'}">
+      <div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost grow" id="akNo">Cancel</button><button class="btn grow" id="akOk">${esc(opt.ok || 'OK')}</button></div>`, (ov) => {
+      const i = ov.querySelector('#akIn'); setTimeout(() => i.focus(), 60);
+      const fin = (v) => { out = v; closeModal(); done(out); };
+      ov.querySelector('#akOk').onclick = () => { const v = i.value.trim(); if (!v) return i.focus(); fin(v); };
+      ov.querySelector('#akNo').onclick = () => fin(null);
+      i.onkeydown = (e) => { if (e.key === 'Enter') ov.querySelector('#akOk').click(); };
+      ov.onclick = (e) => { if (e.target === ov) fin(null); }; ov.querySelector('#xBtn').onclick = () => fin(null);
+    }); });
+}
 function lightbox(src) { const d = document.createElement('div'); d.className = 'lb'; d.innerHTML = `<img src="${src}">`; d.onclick = () => d.remove(); document.body.appendChild(d); }
 
 // ---------------- item icons ----------------
@@ -1727,7 +1747,7 @@ function sessionSummary() {
     $('#ct') && ($('#ct').onclick = () => openNext(null));
     $('#fin').onclick = async () => {
       try {
-        let pin; if (S.sess.cfg?.auth) { pin = prompt('Enter your PIN to submit this count'); if (!pin) return; }   // v1.60 authentication on submit
+        let pin; if (S.sess.cfg?.auth) { pin = await askText('Submit count', 'Enter your PIN to submit this count', { pin: true, ok: 'Submit' }); if (!pin) return; }   // v1.60 authentication on submit
         const r = await api('session/finish', { id: S.sess.id, pin }); S.sess = null; await load(true);
         const wa = S.D.settings.waNumber;
         modal('Count saved', 'Sent to admin', `<div class="card">${esc(r.text)}</div>
@@ -2958,7 +2978,7 @@ function vTotal() {
   $('#main').querySelectorAll('[data-pexp]').forEach((r) => r.onclick = () => { const t = r.dataset.pexp; S.pexp[t] = !S.pexp[t]; vTotal(); });
   $('#main').querySelectorAll('[data-split]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); pickMixed(); });
   bindReports(L, jfName);
-  $('#prt') && ($('#prt').onclick = () => { $('#main').querySelectorAll('details.cz').forEach((d) => { d.open = true; }); print(); });
+  $('#prt') && ($('#prt').onclick = () => { $('#main').querySelectorAll('details.cz').forEach((d) => { d.open = true; }); appPrint(); });
   $('#wa') && ($('#wa').onclick = () => open(`https://wa.me/${S.D.settings.waNumber}?text=${encodeURIComponent(summaryText())}`, '_blank'));
 }
 async function loadPdfjs() {
@@ -3334,11 +3354,11 @@ function cashWizard() {
   $('#cSubmit') && ($('#cSubmit').onclick = async () => { read(); if (c.acme === '' || c.acme == null) return toast('Enter the ERP closing balance'); if (st.cashPhotoReq !== false && !c.erpPhoto) return toast('Take a photo of the ERP report');
     const kk = cashCalc({ ...c, bs }); if (kk.variance && !String(c.remarks || '').trim()) return toast('Give a reason for the difference');
     try { await put({ submitted: true, erpPhoto: c.erpPhoto }); toast('✓ Submitted — a different employee verifies next'); drawCash(); } catch (e) { fail(e); } });
-  $('#cVerify') && ($('#cVerify').onclick = async () => { const pin = st.cashVerifyPin !== false ? prompt('Enter your PIN to verify this cash count') : 'x'; if (!pin) return;
+  $('#cVerify') && ($('#cVerify').onclick = async () => { const pin = st.cashVerifyPin !== false ? await askText('Verify & close', 'Enter your PIN to verify this cash count', { pin: true, ok: 'Verify & close' }) : 'x'; if (!pin) return;
     try { const r = await put({}, pin); toast(r.variance ? `⚠ Closed with ${r.result} ${inr(Math.abs(r.variance))}` : '✓ Verified and closed'); drawCash(); } catch (e) { fail(e); } });
-  $('#cRecount') && ($('#cRecount').onclick = async () => { const reason = prompt('What should be rechecked?'); if (!reason) return; try { const r = await api('cash/recount', { date: c.date, id: c.id, reason }); S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; toast('Recount requested'); drawCash(); } catch (e) { fail(e); } });
+  $('#cRecount') && ($('#cRecount').onclick = async () => { const reason = await askText('Request recount', 'What should be rechecked?', { ok: 'Request recount' }); if (!reason) return; try { const r = await api('cash/recount', { date: c.date, id: c.id, reason }); S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; toast('Recount requested'); drawCash(); } catch (e) { fail(e); } });
   $('#cNew') && ($('#cNew').onclick = () => { S.cashDirty = false; S.cashHist = false; S.cash = blankCash(); drawCash(); });
-  $('#cReopen') && ($('#cReopen').onclick = async () => { const reason = prompt('Reason to reopen this closed chit'); if (!reason) return; try { const r = await api('cash/reopen', { date: c.date, id: c.id, reason }); S.cashDirty = false; S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; drawCash(); } catch (e) { fail(e); } });
+  $('#cReopen') && ($('#cReopen').onclick = async () => { const reason = await askText('Reopen chit', 'Reason to reopen this closed chit', { ok: 'Reopen' }); if (!reason) return; try { const r = await api('cash/reopen', { date: c.date, id: c.id, reason }); S.cashDirty = false; S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; drawCash(); } catch (e) { fail(e); } });
   $('#cPrint').onclick = () => { read(); printChit({ ...c, bs }); };
 }
 function cashForm() {
@@ -3417,7 +3437,7 @@ function cashForm() {
   $('#cSave') && ($('#cSave').onclick = () => save(false));
   $('#cClose') && ($('#cClose').onclick = () => save(true));
   $('#cNew') && ($('#cNew').onclick = () => { S.cashDirty = false; S.cashHist = false; S.cash = blankCash(); drawCash(); });
-  $('#cReopen') && ($('#cReopen').onclick = async () => { const reason = prompt('Reason to reopen this closed chit'); if (!reason) return; try { const r = await api('cash/reopen', { date: c.date, id: c.id, reason }); S.cashDirty = false; S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; toast('Reopened'); drawCash(); } catch (e) { fail(e); } });
+  $('#cReopen') && ($('#cReopen').onclick = async () => { const reason = await askText('Reopen chit', 'Reason to reopen this closed chit', { ok: 'Reopen' }); if (!reason) return; try { const r = await api('cash/reopen', { date: c.date, id: c.id, reason }); S.cashDirty = false; S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; toast('Reopened'); drawCash(); } catch (e) { fail(e); } });
   $('#cPrint').onclick = () => { read(); printChit(c); };
   $('#cCsv').onclick = () => { read(); cashCSV([c]); };
 }
@@ -3469,7 +3489,7 @@ function printChit(c) {
   ${c.remarks ? `<p><b>Remarks:</b> ${esc(c.remarks)}</p>` : ''}
   <div class="psig"><div>Counted by<br><b>${esc(by)}</b></div><div>Verified by<br><b>${esc(c.verifiedByName || '')}</b></div></div>
   <div class="pf">${c.state === 'closed' ? `Closed ${new Date(c.closedAt).toLocaleString('en-IN')}` : 'DRAFT — not closed'} · Yamie Core v${VERSION}</div></div>`;
-  document.body.classList.add('printing'); setTimeout(() => { print(); setTimeout(() => document.body.classList.remove('printing'), 500); }, 50);
+  printNow(50);
 }
 // ---------------- v1.19 Business documents (credentials vault) ----------------
 const DOC_IC = { 'Shop Location': '📍', 'Vehicle RC': '🚗', 'Vehicle Insurance': '🛡️', 'Vehicle PUC': '🌫️', 'Vehicle Road Tax': '🧾', 'Vehicle Permit / Fitness': '📋', 'Driving Licence': '🪪', 'GST Certificate': '🧾', 'Trade Licence': '📜', 'Shop & Establishment': '🏪', 'BIS Hallmarking': '🔖', 'PAN Card': '🪪', 'Udyam / MSME': '🏭', Insurance: '🛡️', 'Bank Account': '🏦', 'UPI QR Code': '📱', Other: '📄' };
@@ -3610,10 +3630,10 @@ function viewerPrint(d, it) {
   if (it.kind === 'pdf') { const pages = [...document.querySelectorAll('.dv .dvpage')]; if (!pages.length) return toast('Wait for the PDF to load');
     let pa = $('#printArea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printArea'; document.body.appendChild(pa); }
     pa.innerHTML = `<div class="pchit pdoc">${pages.map((c, i) => `<img src="${c.toDataURL('image/jpeg', 0.92)}" class="pimg" style="${i ? '' : 'page-break-before:auto'}">`).join('')}</div>`;
-    document.body.classList.add('printing'); setTimeout(() => { print(); setTimeout(() => document.body.classList.remove('printing'), 500); }, 80); return; }
+    printNow(80); return; }
   let pa = $('#printArea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printArea'; document.body.appendChild(pa); }
   pa.innerHTML = `<div class="pchit pdoc"><div class="ph"><div><div class="pl">YAMIE</div><div class="ps">${esc(d.type.toUpperCase())}</div></div><div style="text-align:right"><b>${esc(d.title)}</b></div></div><img src="${it.src}" class="pimg" style="page-break-before:auto"></div>`;
-  const im = pa.querySelector('img'); const go2 = () => { document.body.classList.add('printing'); setTimeout(() => { print(); setTimeout(() => document.body.classList.remove('printing'), 500); }, 50); };
+  const im = pa.querySelector('img'); const go2 = () => { printNow(50); };
   im.complete ? go2() : (im.onload = im.onerror = go2);
 }
 function docText(d) {
@@ -4039,7 +4059,7 @@ async function reviewAsk(docId) {
     $('#rvPrint').onclick = async () => { const { p } = cur(); const card = await reviewCard(p, '', 'print'); const u = URL.createObjectURL(new Blob([card], { type: 'image/png' }));
       let pa = $('#printArea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printArea'; document.body.appendChild(pa); }
       if (window.YamieStock?.shareData) return window.YamieStock.shareData('Yamie-review-counter-card.png', 'image/png', b64of(card), true);
-      pa.innerHTML = `<img src="${u}" style="width:100%;max-width:120mm;display:block;margin:0 auto">`; const im = pa.querySelector('img'); im.onload = () => { document.body.classList.add('printing'); setTimeout(() => { print(); setTimeout(() => document.body.classList.remove('printing'), 500); }, 50); }; };
+      pa.innerHTML = `<img src="${u}" style="width:100%;max-width:120mm;display:block;margin:0 auto">`; const im = pa.querySelector('img'); im.onload = () => { printNow(50); }; };
     redraw(); setTimeout(() => $('#rvN')?.focus(), 50);
   });
 }
@@ -4087,7 +4107,7 @@ function docPrint(d, qr) {
     ${qr ? `<div style="text-align:center;margin:10px 0"><img src="${qr}" style="width:260px">${d.type === 'Shop Location' ? `<div><b>${esc(d.place?.name || d.title)}</b></div><div style="font-size:11px">Scan to open in Google Maps</div>` : `<div><b>${esc(d.upi.name || d.title)}</b> · ${esc(d.upi.id)}</div><div style="font-size:11px">Scan with any UPI app</div>`}</div>` : ''}
     ${imgs.map((f) => `<img src="${docFile(f.key)}" class="pimg">`).join('')}
     ${(d.files || []).some((f) => f.mime === 'application/pdf') ? '<div class="pf">PDF attachments are printed from the PDF itself (Open → Print).</div>' : ''}</div>`;
-  const ims = [...pa.querySelectorAll('img')]; Promise.all(ims.map((im) => im.complete ? 1 : new Promise((ok) => { im.onload = im.onerror = ok; }))).then(() => { document.body.classList.add('printing'); setTimeout(() => { print(); setTimeout(() => document.body.classList.remove('printing'), 500); }, 50); });
+  const ims = [...pa.querySelectorAll('img')]; Promise.all(ims.map((im) => im.complete ? 1 : new Promise((ok) => { im.onload = im.onerror = ok; }))).then(() => { printNow(50); });
 }
 function docEdit(d) {
   const isNew = !d.id; d.files ||= []; d.bank ||= null; d.upi ||= null;
