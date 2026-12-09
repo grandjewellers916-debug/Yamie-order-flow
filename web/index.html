@@ -709,7 +709,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.84';
+const VERSION = '1.85';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -4793,7 +4793,9 @@ async function runRestore(j) {
 async function admUsers() {
   const j = await api('users');
   $('#adm').innerHTML = `<div class="row sp" style="margin-bottom:10px"><div class="mut">Staff log in with name + PIN</div><button class="btn sm" id="uAdd">＋ Add user</button></div>
+    ${S.me.role === 'admin' ? `<div class="card" style="margin-bottom:10px"><div class="b">🧪 Test count access</div><div class="mut sm" style="margin:2px 0 6px">Tick the people who may use Test count (practice counts — checked, never saved). They switch it on from Settings.</div>${j.users.filter((x) => x.role !== 'admin' && x.active !== false).map((x) => `<label class="chk"><input type="checkbox" data-tc="${esc(x.id)}" ${(x.perms || []).includes('testCount') ? 'checked' : ''}> ${esc(x.name)} <span class="chip m">${esc(x.role)}</span></label>`).join('') || '<div class="mut sm">No staff logins yet</div>'}</div>` : ''}
     <div class="card list" style="padding:0">${j.users.map((u) => `<button class="li" style="width:100%;text-align:left;${u.active ? '' : 'opacity:.5'}" data-u="${u.id}"><div class="grow"><div class="b">${esc(u.name)} <span class="chip m">${esc(u.role)}</span>${u.active ? '' : ' <span class="chip">disabled</span>'}</div><div class="mut sm">${(u.role === 'admin' ? Object.keys(PERMS) : u.perms).map((p) => PERMS[p]).join(' · ')}</div></div><span class="mut">›</span></button>`).join('')}</div>`;
+  $('#adm').querySelectorAll('[data-tc]').forEach((c) => c.onchange = async () => { const u = j.users.find((x) => x.id === c.dataset.tc); const perms = (u.perms || []).filter((x) => x !== 'testCount'); if (c.checked) perms.push('testCount'); try { await api('users/save', { user: { id: u.id, perms }, pin: '' }); u.perms = perms; toast(c.checked ? `✓ ${u.name} can use Test count` : `${u.name}: Test count removed`); } catch (e) { c.checked = !c.checked; fail(e); } });
   const edit = (u) => modal(u.id ? 'Edit user' : 'Add user', '', `<label class="f">Name</label><input type="text" id="uN" value="${esc(u.name || '')}">
     <label class="f">Role</label><select id="uR">${Object.keys(ROLE_PERMS).map((r) => `<option ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
     <label class="f">Permissions</label><div id="uP">${Object.entries(PERMS).map(([k, t]) => `<label class="chk"><input type="checkbox" value="${k}" ${(u.perms || ROLE_PERMS[u.role || 'staff']).includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}</div>
