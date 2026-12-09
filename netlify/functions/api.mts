@@ -25,6 +25,21 @@ async function tellSop(ev: any) {
     await fetch(SOP_URL() + '/api/link-event', { method: 'POST', headers: { 'content-type': 'application/json', 'x-link-secret': LINK() }, body: JSON.stringify(ev), signal: c.signal }).finally(() => clearTimeout(t));
   } catch {}
 }
+// Catch up: today's cash counts and finished stock counts SOP may have missed (sent again at most every 5 minutes; SOP ignores repeats).
+let sopSyncAt = 0;
+async function syncSopToday(s: any, today: string) {
+  if (!LINK() || Date.now() - sopSyncAt < 5 * 60e3) return; sopSyncAt = Date.now();
+  try {
+    for (const b of (await s.list({ prefix: `cash/${today}/` })).blobs) {
+      const r: any = await s.get(b.key, { type: 'json' }); if (!r || !(r.gt > 0)) continue;
+      await tellSop({ type: r.shift === 'Morning' ? 'cash-morning' : 'cash-evening', stage: r.state === 'closed' ? 'verified' : 'counted', date: today, by: r.state === 'closed' ? r.verifiedByName : r.countedByName, note: `${r.counter}: ₹${(r.gt || 0).toLocaleString('en-IN')} counted by ${r.countedByName}${r.state === 'closed' ? '' : ' (not verified yet)'}` });
+    }
+    for (const b of (await s.list({ prefix: `ss/${today}/` })).blobs) {
+      const x: any = await s.get(b.key, { type: 'json' }); if (!x || x.status !== 'done') continue;
+      await tellSop({ type: x.round === 'evening' ? 'count-evening' : 'count-morning', date: today, by: x.finishedByName || 'Yamie Core', note: `${x.summary?.done ?? ''}/${x.summary?.locs ?? ''} verified, ${x.summary?.pending ?? 0} pending discrepancies` });
+    }
+  } catch {}
+}
 
 // ---------- auth ----------
 async function secret(s: any) {
@@ -383,7 +398,8 @@ const handle = async (req: Request) => {
     }
 
     if (path === 'state') {
-      try { await runDocReminders(s); } catch {}   // v1.20 fallback if the scheduled run did not happen today
+      try { await runDocReminders(s); } catch {}
+      await syncSopToday(s, today);   // v1.20 fallback if the scheduled run did not happen today
       const date = url.searchParams.get('date') || today;
       if (date > today) return err('That date has not started yet');
       if (date === today) await ensureToday(s);
@@ -623,7 +639,7 @@ const handle = async (req: Request) => {
       if (!complete && cfg.partial === false) return err(`Partial submission is turned off — ${inScope.length - done} location(s) still to count.`, 409);
       for (const k of Object.keys(per)) per[k].status = per[k].done >= per[k].locs ? (per[k].var ? 'mismatch' : 'done') : per[k].done ? 'partial' : 'not started';
       ses.summary = { locs: inScope.length, done, expected: exp, actual: act, short, excess, pending: pend, wtVar };
-      ses.per = per; ses.status = complete ? 'done' : 'partial'; ses.finishedAt = now(); ses.finishedBy = me.id;
+      ses.per = per; ses.status = complete ? 'done' : 'partial'; ses.finishedAt = now(); ses.finishedBy = me.id; ses.finishedByName = me.name;
       ses.staff = [...new Set([...(ses.staff || [ses.by]), ...Object.values(per).flatMap((x: any) => x.staff)])];
       await s.setJSON(key, ses);
       const label = (ses.round === 'evening' ? 'Evening · ' : 'Morning · ') + (ses.label || (cats.length === 3 ? 'Full stock count' : cats.map((k: string) => CC_LABEL[k]).join(' + ')));
@@ -1281,7 +1297,8 @@ const handle = async (req: Request) => {
         else await addAlert(s, { type: 'report', ok: true, title: `Cash ${rec.result === 'nobase' ? 'opening recorded' : 'tallied'} · ${counter} · ${shift}`, body: `${date} ${shift}: ₹${rec.gt.toLocaleString('en-IN')} counted by ${rec.countedByName}, verified by ${me.name}.`, by: me.id });
       }
       await s.setJSON(key, rec);
-      if (final && date === today) await tellSop({ type: shift === 'Morning' ? 'cash-morning' : 'cash-evening', date, by: me.name, note: `${counter}: ₹${(rec.gt || 0).toLocaleString('en-IN')} counted${rec.variance ? `, variance ₹${rec.variance}` : ''}` });
+      // 9-Dec-2026: a completed count ticks the SOP step; Verify & close adds the verification to it.
+      if (date === today && (final || rec.gt > 0)) await tellSop({ type: shift === 'Morning' ? 'cash-morning' : 'cash-evening', stage: final ? 'verified' : 'counted', date, by: final ? me.name : rec.countedByName, note: `${counter}: ₹${(rec.gt || 0).toLocaleString('en-IN')} counted by ${rec.countedByName}${final ? (rec.variance ? `, variance ₹${rec.variance}` : '') : ' (not verified yet)'}` });
       return J({ ok: true, rec });
     }
     // v1.74 verifier asks the counter to count again; the earlier count stays in the chit history
