@@ -592,6 +592,16 @@ body{background:var(--iv)}
 .mgg .card{break-inside:avoid}@media(min-width:1000px){.mgg{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.mgg .card{margin-bottom:0!important}}
 .tbar{position:fixed;top:60px;left:0;right:0;z-index:55;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:#B42318;color:#fff;font-weight:700;font-size:13px;padding:7px 12px;letter-spacing:.3px}.tbar.hidden{display:none}.tbar .btn{background:#fff;color:#B42318;min-height:30px;padding:2px 12px}body.testmode .top{box-shadow:0 2px 0 #B42318}body.testmode main{padding-top:44px}@media(min-width:900px){.tbar{top:64px}}
 .itr{display:grid;grid-template-columns:1fr 84px 84px 70px 70px;gap:8px;align-items:center;padding:12px 14px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ln);font:inherit;color:inherit}.itr .r{text-align:right}.ith{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--mut);background:var(--m3);padding:9px 14px}.itm{cursor:pointer;min-height:52px}.itm:hover{background:var(--m3)}.itg.open>.itm{background:var(--m3)}.itb{padding:0 8px 10px;background:var(--iv)}.itb table{width:100%}.itb tr.ivar td{background:var(--badb)}@media(max-width:600px){.itr{grid-template-columns:1fr 54px 54px 44px 44px;gap:3px;padding:10px 8px;font-size:13px}.ith{font-size:9px;letter-spacing:0}.itb{padding:0 2px 8px}.itb table{font-size:12px}.itb th,.itb td{padding:6px 3px}.itb .cby,.itb td .mut.sm:not(.cby){display:none}.itb .btn{padding:2px 8px;min-height:30px}.itb .st{font-size:10px;padding:2px 6px}}
+
+/* v1.82 web layout + frozen first column */
+@media(min-width:900px){body:not(.hasside) main{margin-left:auto!important;margin-right:auto!important}
+  body.hasside main{padding-left:max(28px,calc((100vw - 208px - 1500px)/2))!important;padding-right:max(28px,calc((100vw - 208px - 1500px)/2))!important}
+  .stwrap{max-width:1500px;margin:0 auto}}
+.selbar select,.selbar details.msel>summary{min-height:48px;box-sizing:border-box}.selbar label.ck{flex:none;white-space:nowrap;padding:0 6px 0 14px;align-items:center;min-height:48px}.selbar label.f{white-space:nowrap}
+.tw table th:first-child,.tw table td:first-child{position:sticky;left:0;z-index:2;background:#fff;box-shadow:1px 0 0 var(--ln)}
+.tw table th:first-child{background:var(--cr);z-index:3}.tw table tr.tot td:first-child{background:var(--m3)}.tw table.rep tr.rgrp td:first-child{background:var(--iv)}.tw tr.ivar td:first-child{background:var(--badb)}
+@media(max-width:700px){.tw table td:first-child,.tw table th:first-child{max-width:42vw;overflow:hidden;text-overflow:ellipsis}.tw table td:first-child{white-space:nowrap}}
+@media(max-width:600px){#rpA .lg{display:none}.row.noprint>.btn{padding:8px 11px;min-height:40px;font-size:13px;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -699,7 +709,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.81';
+const VERSION = '1.82';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -978,18 +988,18 @@ const diffTxt = (d, loc) => Object.entries(d || {}).map(([t, n]) => `${kT(t, loc
 
 // ---------------- shell ----------------
 // v1.17 Yamie Core: phone bottom bar = Home · Cash · Counter · Trays · Box; the computer sidebar also has Stock, Consolidated and More
-const NAV = [['home', 'Today', 'home'], ['stock', 'Stock', 'stock'], ['cash', 'Cash', 'cash'], ['counter', 'Counter', 'counter', 1], ['tray', 'Trays', 'tray', 1], ['box', 'Box', 'box', 1], ['total', 'Consolidated', 'total', 1], ['mgmt', 'Manage', 'rep', 1], ['reports', 'Reports', 'rep', 1], ['sx', 'Bullion & Grand', 'gold', 1], ['coins', 'Gold coins', 'coin', 1], ['docs', 'Documents', 'doc', 1], ['more', 'More', 'gear']];
+const NAV = [['home', 'Today', 'home'], ['stock', 'Stock', 'stock'], ['items', 'Items', 'total'], ['cash', 'Cash', 'cash'], ['counter', 'Counter', 'counter', 1], ['tray', 'Trays', 'tray', 1], ['box', 'Box', 'box', 1], ['total', 'Consolidated', 'total', 1], ['mgmt', 'Manage', 'rep', 1], ['reports', 'Reports', 'rep', 1], ['sx', 'Bullion & Grand', 'gold', 1], ['coins', 'Gold coins', 'coin', 1], ['docs', 'Documents', 'doc', 1], ['more', 'More', 'gear']];
 const MORE_VIEWS = ['more', 'alerts', 'log', 'admin', 'history', 'eod'];
 function render() {
   if (!S.me) return showLogin();
   document.title = `Yamie Core · ${S.D.date}`;
   const navOn = (k) => S.view === k || (k === 'more' && (MORE_VIEWS.includes(S.view) || (innerWidth < 900 && ['docs', 'coins', 'sx', 'reports'].includes(S.view)))) || (k === 'box' && S.view === 'boxwt') || (k === 'stock' && ['counter', 'tray', 'box', 'boxwt', 'total'].includes(S.view));
   const mod = modOf(S.view); const SD = sideItems(mod); document.body.classList.toggle('hasside', !!SD.length);
-  $('#app').innerHTML = `<header class="top" id="top"></header><div id="tbar" class="tbar hidden">🧪 TEST COUNT MODE — counts you submit are checked but NOT saved <button class="btn sm" id="tbOff">Turn off</button></div><div id="rbar" class="rbar hidden"></div><aside class="side" id="side">${SD.length ? `<div class="sidh">${mod === 'stock' ? 'Stock' : mod === 'cash' ? 'Cash' : 'More'}</div>` + SD.map(([k, l, i]) => `<button data-nav="${k}" class="${S.view === k ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('') : ''}</aside><main id="main"></main><nav class="nav">${['home', 'stock', 'cash', 'more'].map((k) => NAV.find((x) => x[0] === k)).map(([k, l, i]) => `<button data-nav="${k}" class="${mod === (k === 'home' ? 'today' : k) ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('')}</nav>`;
+  $('#app').innerHTML = `<header class="top" id="top"></header><div id="tbar" class="tbar hidden">🧪 TEST COUNT MODE — counts you submit are checked but NOT saved <button class="btn sm" id="tbOff">Turn off</button></div><div id="rbar" class="rbar hidden"></div><aside class="side" id="side">${SD.length ? `<div class="sidh">${mod === 'stock' ? 'Stock' : mod === 'cash' ? 'Cash' : 'More'}</div>` + SD.map(([k, l, i]) => `<button data-nav="${k}" class="${S.view === k ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('') : ''}</aside><main id="main"></main><nav class="nav">${['home', 'stock', 'items', 'cash', 'more'].filter((k) => k !== 'items' || can('reports') || can('accept') || can('count')).map((k) => NAV.find((x) => x[0] === k)).map(([k, l, i]) => `<button data-nav="${k}" class="${k === 'items' ? (S.view === 'items' ? 'on' : '') : (mod === (k === 'home' ? 'today' : k) && S.view !== 'items' ? 'on' : '')}">${svg(i)}<span>${l}</span></button>`).join('')}</nav>`;
   $('#app').querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => go(b.dataset.nav));
   renderTop(); setTestMode(S.testMode);
   S.cardF = null;   // section filters only shape the cards on their own page
-  const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, items: vItems, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt }[S.view] || vHome;
+  const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, items: vItems, rptacc: vRptAccess, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt }[S.view] || vHome;
   v();
 }
 // v1.16: version on screen — web app version, plus the APK version inside the Android app
@@ -2512,7 +2522,7 @@ function vReports() {
     return `<details class="msel" data-ms="cols" style="min-width:200px"><summary>Columns · ${keys.filter((k) => all.some((c) => c.k === k)).length}</summary><div class="mslist">${[...keys.filter((k) => all.some((c) => c.k === k)), ...all.map((c) => c.k).filter((k) => !keys.includes(k))].map((k) => { const c = all.find((x) => x.k === k); return `<label><input type="checkbox" data-mv2="${k}" ${keys.includes(k) ? 'checked' : ''} ${c.lock ? 'disabled' : ''}> ${esc(c.t)}</label>`; }).join('')}<div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn sm ghost" data-msall>All</button><button type="button" class="btn sm ghost" data-msnone>None</button><button type="button" class="btn sm" data-msok>Done</button></div></div></details>`; })() : '';
   const saved = repsGet();
   $('#main').innerHTML = `${viewBanner()}<div class="row sp wrap" style="margin-bottom:10px"><div><h1>Reports</h1><div class="mut">${dt(S.D.date)} · ${S.D.day.status === 'closed' ? 'Closed' : 'Live'} · export to Excel or PDF</div></div>
-    <div class="row noprint" style="gap:6px"><button class="btn ok" id="rpA">📲 Send to admin</button>${can('share') ? '<button class="btn" id="rpS">📤 Share</button><button class="btn sec" id="rpX">⬇ Excel</button><button class="btn sec" id="rpP">⬇ PDF</button><button class="btn ghost" id="rpC">CSV</button>' : '<span class="mut sm">🔒 Sharing and downloads need the “Share &amp; download reports” permission — ask the admin</span>'}</div></div>
+    <div class="row noprint" style="gap:6px"><button class="btn ok" id="rpA">📲 <span class="lg">Send to </span>admin</button>${can('share') ? '<button class="btn" id="rpS">📤 Share</button><button class="btn sec" id="rpX">⬇ Excel</button><button class="btn sec" id="rpP">⬇ PDF</button><button class="btn ghost" id="rpC">CSV</button>' : '<span class="mut sm">🔒 Sharing and downloads need the “Share &amp; download reports” permission — ask the admin</span>'}</div></div>
   <div class="rptypes noprint" data-fbar="rp-types">${RP_TYPES.filter(([k]) => tileOn('rpt:' + k)).map(([k, t, d]) => `<button data-rpt="${k}" data-fk="${k}" class="${P.type === k ? 'on' : ''}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>
   ${CT_TYPES.includes(P.type) ? (() => { const C = P.ct; const us = Object.entries(S.D.userNames).filter(([id]) => id !== 'system');
     const sel = (id, lbl, v, o) => `<div class="grow"><label class="f" style="margin-top:0">${lbl}</label><select id="${id}">${o.map(([a, b]) => `<option value="${esc(a)}" ${v === a ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></div>`;
@@ -4408,10 +4418,34 @@ function moreGroups() {
     ['Daily work', [['eod', 'clip', 'End-of-day entries', 'Sales, returns, smith, samples', can('move')], ['log', 'list', 'Day log', 'Movements and checks today', true], ['alerts', 'warn', 'Alerts', 'Variances and reports', can('alerts')], ['history', 'clock', 'History', 'Past days, closing stock', can('reports')]]],
     ['Stock & reports', [['total', 'total', 'Consolidated', 'Item count by location', can('reports')], ['reports', 'rep', 'Reports', 'Excel · PDF · WhatsApp', can('reports')], ['boxwt', 'box', 'Box weights', 'Box weight tracker', true]]],
     ['Gold & bullion', [['coins', 'coin', 'Gold coins', 'Our price vs Bhima, rate card', can('coins') || can('coinSet')], ['sx', 'gold', 'Bullion & Grand', 'Bullion boxes, Grand stock', can('special') || can('grandBul')]]],
+    ['Reports', [['rptacc', 'rep', 'Report access', 'Choose which reports each person can open', S.me.role === 'admin']]],
     ['Business', [['docs', 'doc', 'Documents', 'Licences, GST, bank, UPI, vehicles', can('docs') || can('docsEdit')]]],
     ['Stock setup', [[adm('lists', 'ml'), 'pin', 'Locations', 'Main & sub locations', can('setup')], [adm('lists', 'jt'), 'gem', 'Classifications', 'Gold, Diamond, Lab-grown…', can('setup')], [adm('lists', 'item'), 'ring', 'Products', 'Ring, Stud, Pendant…', can('setup')], [adm('lists', 'pur'), 'scale', 'Purities', '22K, 18K, 14K, PT950…', can('setup')], [adm('locs'), 'tray', 'Counters, trays & boxes', 'Add, edit, move', can('setup')], [adm('lists', 'lc'), 'tag', 'Label codes', 'ERP barcode prefixes', can('setup')], [adm('cc'), 'clock', 'Counting configuration', 'Morning / evening, categories, rules', S.me.role === 'admin']]],
     ['Administration', [[adm('users'), 'user', 'Users', 'Logins & permissions', can('users')], [adm('settings'), 'gear', 'App & ERP settings', 'Tolerances, ERP mapping', can('setup')], [adm('teams'), 'user', 'Counting teams', 'Teams, locations, phones', can('users') || can('setup')], [adm('share'), 'share', 'Holidays & sharing', 'Report recipients, holidays', can('setup')], [adm('coins'), 'coin', 'Gold coin margin', 'Margin, rounding, disclaimers', can('coinSet')], [adm('snd'), 'bell', 'Sound alerts', 'Pending-task alarms, tone, times', S.me.role === 'admin'], [adm('backup'), 'dl', 'Backup', 'Download / restore data', S.me.role === 'admin']]],
   ];
+}
+
+// v1.82 ── Settings › Report access: assign which reports each person can open (matrix; saved per person) ──
+async function vRptAccess() {
+  if (S.me.role !== 'admin') return $('#main').innerHTML = '<div class="card">Only the admin can assign reports</div>';
+  $('#main').innerHTML = '<h1>Report access</h1><div class="mut" style="margin-top:8px">Loading…</div>';
+  let j; try { j = await api('users'); } catch (e) { return fail(e); }
+  const us = j.users.filter((u) => u.role !== 'admin' && u.active !== false); const off0 = Object.fromEntries(us.map((u) => [u.id, new Set((u.settingsOff || []).filter((k) => k.startsWith('rpt:')))]));
+  const cur = Object.fromEntries(us.map((u) => [u.id, new Set(off0[u.id])])); const types = RP_TYPES.map(([k, t, d]) => [k, t, d]);
+  const dirty = () => us.filter((u) => [...cur[u.id]].sort().join() !== [...off0[u.id]].sort().join());
+  const draw = () => {
+    $('#main').innerHTML = `<div class="stwrap"><div class="row sp wrap" style="gap:10px;margin-bottom:6px"><div><div class="mut sm" style="letter-spacing:2px">SETTINGS · REPORTS</div><h1 style="margin:0">Report access</h1></div><button class="btn" id="raSave" ${dirty().length ? '' : 'disabled'}>Save${dirty().length ? ` ${dirty().length} change${dirty().length === 1 ? '' : 's'}` : ''}</button></div>
+      <div class="mut" style="margin-bottom:10px">Tick the reports each person can open. People also need the “Consolidated &amp; history” permission to see Reports at all. Admins always see everything.</div>
+      ${us.length ? `<div class="tw"><table class="rep"><tr><th style="text-align:left;min-width:150px">Person</th>${types.map(([k, t]) => `<th style="white-space:normal;min-width:86px;text-align:center;font-size:11px"><label style="cursor:pointer">${esc(t)}<br><input type="checkbox" data-col="${k}" ${us.every((u) => !cur[u.id].has('rpt:' + k)) ? 'checked' : ''}></label></th>`).join('')}<th style="text-align:center">All</th></tr>
+      ${us.map((u) => `<tr><td style="text-align:left"><b>${esc(u.name)}</b> <span class="chip m">${esc(u.role)}</span>${(u.perms || []).includes('reports') ? '' : '<div class="sm" style="color:var(--warn)">No “Consolidated &amp; history” permission — cannot open Reports yet</div>'}</td>
+        ${types.map(([k]) => `<td style="text-align:center"><input type="checkbox" data-u="${esc(u.id)}" data-k="${k}" ${cur[u.id].has('rpt:' + k) ? '' : 'checked'}></td>`).join('')}<td style="text-align:center"><button class="btn sm ghost" data-all="${esc(u.id)}">${cur[u.id].size ? 'All on' : 'All off'}</button></td></tr>`).join('')}</table></div>` : '<div class="card mut">No staff logins yet — add them in Administration › Users.</div>'}</div>`;
+    $('#main').querySelectorAll('[data-u]').forEach((c) => c.onchange = () => { const s0 = cur[c.dataset.u]; c.checked ? s0.delete('rpt:' + c.dataset.k) : s0.add('rpt:' + c.dataset.k); draw(); });
+    $('#main').querySelectorAll('[data-col]').forEach((c) => c.onchange = () => { us.forEach((u) => c.checked ? cur[u.id].delete('rpt:' + c.dataset.col) : cur[u.id].add('rpt:' + c.dataset.col)); draw(); });
+    $('#main').querySelectorAll('[data-all]').forEach((b) => b.onclick = () => { const u = b.dataset.all; if (cur[u].size) cur[u].clear(); else types.forEach(([k]) => cur[u].add('rpt:' + k)); draw(); });
+    $('#raSave').onclick = async () => { const ch = dirty(); $('#raSave').disabled = true;
+      try { for (const u of ch) { const rest = (u.settingsOff || []).filter((k) => !k.startsWith('rpt:')); await api('users/save', { user: { id: u.id, settingsOff: [...rest, ...cur[u.id]] }, pin: '' }); u.settingsOff = [...rest, ...cur[u.id]]; off0[u.id] = new Set(cur[u.id]); } toast(`✓ Saved for ${ch.length} ${ch.length === 1 ? 'person' : 'people'}`); draw(); } catch (e) { $('#raSave').disabled = false; fail(e); } };
+  };
+  draw();
 }
 function vMore() {
   const G = moreGroups().map(([g, it]) => [g, it.filter((x) => x[4] && tileOn(x[0]))]).filter(([, it]) => it.length);
@@ -4755,7 +4789,7 @@ async function admUsers() {
     <label class="f">Role</label><select id="uR">${Object.keys(ROLE_PERMS).map((r) => `<option ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
     <label class="f">Permissions</label><div id="uP">${Object.entries(PERMS).map(([k, t]) => `<label class="chk"><input type="checkbox" value="${k}" ${(u.perms || ROLE_PERMS[u.role || 'staff']).includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}</div>
     ${u.role === 'admin' ? '' : `<label class="f">Settings &amp; reports this person can see</label><div class="mut sm" style="margin-bottom:4px">Untick anything that should not appear in this person's Settings, and any report they should not open. Permissions above still decide what they can do.</div>
-    <div id="uSet" style="max-height:220px;overflow:auto;border:1px solid var(--ln);border-radius:12px;padding:8px">${[...moreGroups().map(([g, it]) => [g, it.map((x) => [x[0], x[2]])]), ['Reports', RP_TYPES.map(([k, t]) => ['rpt:' + k, t])], ['This device', DEV_TILES]].map(([g, it]) => `<div class="mut sm" style="margin:6px 0 2px;letter-spacing:1px">${esc(String(g).toUpperCase())}</div>${it.map(([k, t]) => `<label class="chk"><input type="checkbox" value="${esc(k)}" ${(u.settingsOff || []).includes(k) ? '' : 'checked'}> ${esc(t)}</label>`).join('')}`).join('')}</div>`}
+    <div id="uSet" style="max-height:220px;overflow:auto;border:1px solid var(--ln);border-radius:12px;padding:8px">${[...moreGroups().map(([g, it]) => [g, it.filter((x) => x[0] !== 'rptacc').map((x) => [x[0], x[2]])]).filter(([, it]) => it.length), ['Reports', RP_TYPES.map(([k, t]) => ['rpt:' + k, t])], ['This device', DEV_TILES]].map(([g, it]) => `<div class="mut sm" style="margin:6px 0 2px;letter-spacing:1px">${esc(String(g).toUpperCase())}</div>${it.map(([k, t]) => `<label class="chk"><input type="checkbox" value="${esc(k)}" ${(u.settingsOff || []).includes(k) ? '' : 'checked'}> ${esc(t)}</label>`).join('')}`).join('')}</div>`}
     <label class="f">${u.id ? 'New PIN (leave blank to keep)' : 'PIN (4–6 digits)'}</label><input type="password" inputmode="numeric" id="uPin">
     ${u.id ? `<label class="chk"><input type="checkbox" id="uA" ${u.active !== false ? 'checked' : ''}> Active</label>` : ''}
     <button class="btn" style="width:100%;margin-top:14px" id="uS">Save</button>`, (ov) => {
