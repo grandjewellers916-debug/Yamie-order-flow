@@ -591,6 +591,7 @@ body{background:var(--iv)}
 @media(min-width:1100px){.mvs2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:16px;align-items:start}.mvr{margin-top:0;position:sticky;top:76px;max-height:calc(100vh - 110px);overflow:auto}}
 .mgg .card{break-inside:avoid}@media(min-width:1000px){.mgg{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.mgg .card{margin-bottom:0!important}}
 .tbar{position:fixed;top:60px;left:0;right:0;z-index:55;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:#B42318;color:#fff;font-weight:700;font-size:13px;padding:7px 12px;letter-spacing:.3px}.tbar.hidden{display:none}.tbar .btn{background:#fff;color:#B42318;min-height:30px;padding:2px 12px}body.testmode .top{box-shadow:0 2px 0 #B42318}body.testmode main{padding-top:44px}@media(min-width:900px){.tbar{top:64px}}
+.itr{display:grid;grid-template-columns:1fr 84px 84px 70px 70px;gap:8px;align-items:center;padding:12px 14px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ln);font:inherit;color:inherit}.itr .r{text-align:right}.ith{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--mut);background:var(--m3);padding:9px 14px}.itm{cursor:pointer;min-height:52px}.itm:hover{background:var(--m3)}.itg.open>.itm{background:var(--m3)}.itb{padding:0 8px 10px;background:var(--iv)}.itb table{width:100%}.itb tr.ivar td{background:var(--badb)}@media(max-width:600px){.itr{grid-template-columns:1fr 54px 54px 44px 44px;gap:3px;padding:10px 8px;font-size:13px}.ith{font-size:9px;letter-spacing:0}.itb{padding:0 2px 8px}.itb table{font-size:12px}.itb th,.itb td{padding:6px 3px}.itb .cby,.itb td .mut.sm:not(.cby){display:none}.itb .btn{padding:2px 8px;min-height:30px}.itb .st{font-size:10px;padding:2px 6px}}
 </style>
 </head>
 <body>
@@ -698,7 +699,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.77';
+const VERSION = '1.78';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -988,7 +989,7 @@ function render() {
   $('#app').querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => go(b.dataset.nav));
   renderTop(); setTestMode(S.testMode);
   S.cardF = null;   // section filters only shape the cards on their own page
-  const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt }[S.view] || vHome;
+  const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, items: vItems, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt }[S.view] || vHome;
   v();
 }
 // v1.16: version on screen — web app version, plus the APK version inside the Android app
@@ -996,9 +997,9 @@ const apkVer = () => { try { return window.YamieStock?.version?.() || ''; } catc
 const verText = () => `App v${VERSION}${apkVer() ? ` · APK ${apkVer()}` : ''}`;
 
 // v1.76 Penn Red shell: the section a screen belongs to, and the sidebar that lists ONLY that section's screens (none on Today)
-const modOf = (v) => v === 'home' ? 'today' : ['stock', 'counter', 'tray', 'box', 'boxwt', 'total', 'eod'].includes(v) ? 'stock' : v === 'cash' ? 'cash' : 'more';
+const modOf = (v) => v === 'home' ? 'today' : ['stock', 'counter', 'tray', 'box', 'boxwt', 'total', 'items', 'eod'].includes(v) ? 'stock' : v === 'cash' ? 'cash' : 'more';
 function sideItems(mod) {
-  if (mod === 'stock') return [['stock', 'Overview', 'stock'], ['counter', 'Counters', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['boxwt', 'Box weights', 'box'], ['total', 'Consolidated', 'total'], ['eod', 'Movements', 'clip']].filter(([k]) => k === 'eod' ? can('move') : k === 'total' ? can('reports') : true);
+  if (mod === 'stock') return [['stock', 'Overview', 'stock'], ['counter', 'Counters', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['boxwt', 'Box weights', 'box'], ['items', 'By item', 'total'], ['total', 'Consolidated', 'total'], ['eod', 'Movements', 'clip']].filter(([k]) => k === 'eod' ? can('move') : k === 'total' ? can('reports') : k === 'items' ? (can('reports') || can('accept') || can('count')) : true);
   if (mod === 'more') return [['more', 'Settings', 'gear'], ['alerts', 'Alerts', 'bell'], ['log', 'Day log', 'list'], ['mgmt', 'Manage exceptions', 'rep', can('accept') || can('close')], ['reports', 'Reports', 'rep', can('reports')], ['docs', 'Documents', 'doc', can('docs') || can('docsEdit')], ['coins', 'Gold coin prices', 'coin', can('coins') || can('coinSet')], ['sx', 'Bullion & Grand', 'gold', can('special') || can('grandBul')], ['admin', 'Administration', 'gear', can('setup') || can('users')]].filter((x) => x[3] === undefined || x[3]).map((x) => x.slice(0, 3));
   return [];
 }
@@ -2721,6 +2722,49 @@ function customTable(L, R) {
     if (R.r2) for (const v2 of rdOrder(R.r2, [...new Set(rs.map((r) => rdVal(r, R.r2)))])) rows.push(line('   ' + v2, rs.filter((r) => rdVal(r, R.r2) === v2), 'sub')); }
   rows.push(line('Total', live, 'tot'));
   return { cols, rows, isVar: R.m === 'var' };
+}
+
+// v1.78 ── By item: one collapsed row per item (total count), location-wise counts nested, for the manager to verify ──
+function vItems() {
+  const sm = S.sum; const blind = hideExp(); const IT = (S.itm ||= { q: '', f: 'all', open: {} });
+  const rows = sm.lines.filter((r) => S.locById[r.locId] && (r.exp || r.cnt || r.op || r.in || r.out));
+  const items = {};
+  for (const r of rows) {
+    const I = (items[r.item] ||= { item: r.item, exp: 0, cnt: 0, chk: 0, locs: {} });
+    const L = (I.locs[r.locId] ||= { id: r.locId, exp: 0, cnt: 0, chk: 0, tags: new Set() });
+    I.exp += r.exp; L.exp += r.exp; I.cnt += r.cnt; L.cnt += r.cnt; I.chk += r.chkExp; L.chk += r.chkExp; L.tags.add(`${JT_SHORT[r.jt]}${r.purity ? ' ' + r.purity : ''}`);
+  }
+  const stOf = (id) => sm.status[id]?.state || 'pending';
+  const order = rdOrder('item', Object.keys(items)).filter((t) => items[t]);
+  const q = IT.q.trim().toLowerCase();
+  const needsRv = (L) => stOf(L.id) === 'stale' || (stOf(L.id) === 'var' && L.cnt !== L.chk);   // only the item lines that actually differ, not every line of a location with a difference
+  const isVarI = (I) => Object.values(I.locs).some(needsRv);
+  const isPendI = (I) => Object.keys(I.locs).some((id) => stOf(id) === 'pending' && I.locs[id].exp);
+  const shown = order.filter((t) => (!q || itemLbl(t).toLowerCase().includes(q)) && (IT.f === 'all' || (IT.f === 'var' && isVarI(items[t])) || (IT.f === 'pend' && isPendI(items[t]))));
+  const tot = order.reduce((a, t) => ({ exp: a.exp + items[t].exp, cnt: a.cnt + items[t].cnt, chk: a.chk + items[t].chk }), { exp: 0, cnt: 0, chk: 0 });
+  const dcell = (n) => `<span class="${n > 0 ? 'pos' : n < 0 ? 'neg' : ''}" style="font-weight:700">${n ? sgn(n) : '—'}</span>`;
+  const chip = (st) => `<span class="st ${st}">${STLBL[st]}</span>`;
+  const locRows = (I) => Object.values(I.locs).filter((L) => L.exp || L.cnt).sort((a, b) => (SECTIONS.findIndex((x) => x.key === S.locById[a.id].sec) - SECTIONS.findIndex((x) => x.key === S.locById[b.id].sec)) || (S.locById[a.id].order || 0) - (S.locById[b.id].order || 0)).map((L) => {
+    const l = S.locById[L.id]; const st = stOf(L.id); const c = S.sum.last[L.id]; const counted = c && c.mode !== 'weight';
+    return `<tr class="${needsRv(L) ? 'ivar' : ''}"><td><b>${esc(l.name)}</b><div class="mut sm">${esc(l.group)}${l.area ? ` · ${esc(l.area)}` : ''}${[...L.tags].length > 1 ? ` · ${esc([...L.tags].join(', '))}` : ''}</div></td>
+      ${blind ? '' : `<td>${fmt(L.exp)}</td>`}<td>${counted ? `<b>${fmt(L.cnt)}</b>` : '<span class="mut">—</span>'}</td>${blind ? '' : `<td>${counted ? dcell(L.cnt - L.chk) : ''}</td>`}
+      <td>${chip(st)}${c ? `<div class="mut sm cby">${esc(uname(c.by))} · ${tm(c.at)}</div>` : ''}</td><td><button class="btn sm ghost" data-il="${esc(L.id)}">Open ›</button></td></tr>`;
+  }).join('');
+  $('#main').innerHTML = `<div class="row sp wrap" style="margin-bottom:12px"><div><div class="mut sm" style="letter-spacing:2px">01 · STOCK</div><h1>By item</h1><div class="mut">${dt(S.D.date)} · ${S.round === 'evening' ? 'Evening' : 'Morning'} count · tap an item to see where it is</div></div>
+    <div class="row" style="gap:8px"><button class="btn sm ghost" id="itAll">${Object.keys(IT.open).length ? 'Collapse all' : 'Expand all'}</button></div></div>
+    <div class="card row wrap" style="gap:10px;align-items:center"><input type="search" id="itQ" placeholder="Search item…" value="${esc(IT.q)}" style="flex:1;min-width:160px">
+      <div class="seg" id="itF">${[['all', 'All'], ['var', '⚠ Differences'], ['pend', 'Not checked']].map(([k, t]) => `<button data-f="${k}" class="${IT.f === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+    <div class="kpis" style="margin-top:10px"><div class="kpi"><div class="l">Items</div><div class="v">${order.length}</div></div>${blind ? '' : `<div class="kpi"><div class="l">Expected pcs</div><div class="v">${fmt(tot.exp)}</div></div>`}<div class="kpi"><div class="l">Counted pcs</div><div class="v">${fmt(tot.cnt)}</div></div>${blind ? '' : `<div class="kpi"><div class="l">Difference</div><div class="v">${dcell(tot.cnt - tot.chk)}</div><div class="mut sm">on counted locations</div></div>`}</div>
+    <div class="card itl" style="padding:0;margin-top:10px;overflow:hidden">
+    <div class="itr ith"><span>Item</span>${blind ? '' : '<span class="r">Expected</span>'}<span class="r">Counted</span>${blind ? '' : '<span class="r">Diff</span>'}<span class="r">Checked</span></div>
+    ${shown.map((t) => { const I = items[t]; const ls = Object.values(I.locs).filter((L) => L.exp || L.cnt); const dn = ls.filter((L) => stOf(L.id) !== 'pending').length; const vr = ls.filter(needsRv).length; const op = IT.open[t];
+      return `<div class="itg ${op ? 'open' : ''}"><button class="itr itm" data-it="${esc(t)}"><span><b>${op ? '▾' : '▸'} ${esc(itemLbl(t))}</b>${vr ? ` <span class="st var">${vr} to review</span>` : ''}</span>${blind ? '' : `<span class="r">${fmt(I.exp)}</span>`}<span class="r"><b>${I.chk || I.cnt ? fmt(I.cnt) : '—'}</b></span>${blind ? '' : `<span class="r">${I.chk || I.cnt ? dcell(I.cnt - I.chk) : '—'}</span>`}<span class="r">${dn}/${ls.length}</span></button>
+        ${op ? `<div class="itb tw"><table><tr><th>Location</th>${blind ? '' : '<th>Expected</th>'}<th>Counted</th>${blind ? '' : '<th>Diff</th>'}<th style="text-align:left">Status · counted by</th><th></th></tr>${locRows(I)}</table></div>` : ''}</div>`; }).join('') || '<div class="card mut" style="margin:12px">No items match.</div>'}</div>`;
+  $('#itQ').oninput = () => { IT.q = $('#itQ').value; const pos = $('#itQ').selectionStart; vItems(); const e = $('#itQ'); e.focus(); try { e.setSelectionRange(pos, pos); } catch {} };
+  $('#itF').querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { IT.f = b.dataset.f; vItems(); });
+  $('#main').querySelectorAll('[data-it]').forEach((b) => b.onclick = () => { const t = b.dataset.it; if (IT.open[t]) delete IT.open[t]; else IT.open[t] = 1; const y = window.scrollY; vItems(); window.scrollTo(0, y); });
+  $('#itAll').onclick = () => { if (Object.keys(IT.open).length) IT.open = {}; else shown.forEach((t) => IT.open[t] = 1); vItems(); };
+  $('#main').querySelectorAll('[data-il]').forEach((b) => b.onclick = () => { const id = b.dataset.il; const c = S.sum.last[id]; if (c) resultView(id, {}); else locSheet(id); });
 }
 function vTotal() {
   if (!can('reports') && !can('count')) return $('#main').innerHTML = '<div class="card">No access</div>';
