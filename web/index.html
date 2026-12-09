@@ -699,7 +699,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.78';
+const VERSION = '1.79';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1074,7 +1074,7 @@ function rcvModal() {
 }
 
 // v1.77 ── test count mode (admin) ────────────────────────────────────────────────
-function setTestMode(on) { S.testMode = !!on && S.me?.role === 'admin'; const t = $('#tbar'); if (t) { t.classList.toggle('hidden', !S.testMode); const b = $('#tbOff'); if (b) b.onclick = () => { setTestMode(false); if (S.view === 'more') vMore(); }; } document.body.classList.toggle('testmode', !!S.testMode); }
+function setTestMode(on) { S.testMode = !!on && can('testCount'); const t = $('#tbar'); if (t) { t.classList.toggle('hidden', !S.testMode); const b = $('#tbOff'); if (b) b.onclick = () => { setTestMode(false); if (S.view === 'more') vMore(); }; } document.body.classList.toggle('testmode', !!S.testMode); }
 function testResult(l, r) {
   const c = r.count || {}; const exp = r.expected || { lines: {}, wt: 0 }; const types = [...new Set([...Object.keys(exp.lines || {}), ...Object.keys(c.lines || {})])];
   const ok = c.result === 'ok';
@@ -4337,7 +4337,7 @@ function vMore() {
   $('#main').innerHTML = `<div class="stwrap"><div class="row sp wrap" style="gap:10px;margin-bottom:12px"><h1 style="margin:0">Settings</h1><input type="search" id="stQ" class="stq" placeholder="Search settings — e.g. purity, team, PIN, backup" value="${esc(S.stQ || '')}"></div>
   <div class="card stme"><div class="stav">${esc(ini)}</div><div class="grow"><div class="b" style="font-size:17px">${esc(S.me.name)}</div><div class="mut sm">${esc(S.me.role)}${S.me.user ? ` · @${esc(S.me.user)}` : ''}</div></div><div class="stver">App v${VERSION}${window.YamieStock?.version ? `<br>APK ${esc(window.YamieStock.version())}` : ''}</div></div>
   ${G.map(([g, it]) => { curG = g; return `<section class="sts"><div class="stg">${g}</div><div class="sttg">${it.map(([k, ic, t, d]) => tile(k, ic, t, d)).join('')}</div></section>`; }).join('')}
-  ${S.me.role === 'admin' ? `${(curG = 'Admin stock tools', '')}<section class="sts"><div class="stg">Admin stock tools</div><div class="sttg">${tile('', 'sync', 'Reset count', 'Void a location\'s count (or the whole round) so it can be counted again', 'rstBtn')}${tile('', 'gear', 'Test count mode', S.testMode ? 'ON — counts are checked but not saved' : 'Off — try the count screen without saving', 'tstBtn', `<span class="tgl ${S.testMode ? 'on' : ''}"><i></i></span>`)}</div></section>` : ''}
+  ${can('testCount') ? `${(curG = 'Stock tools', '')}<section class="sts"><div class="stg">${S.me.role === 'admin' ? 'Admin stock tools' : 'Practice'}</div><div class="sttg">${S.me.role === 'admin' ? `${tile('', 'sync', 'Reset count', 'Void a location\'s count (or the whole round) so it can be counted again', 'rstBtn')}` : ''}${tile('', 'gear', 'Test count mode', S.testMode ? 'ON — counts are checked but not saved' : 'Off — try the count screen without saving', 'tstBtn', `<span class="tgl ${S.testMode ? 'on' : ''}"><i></i></span>`)}</div></section>` : ''}
   ${(curG = 'This device', '')}<section class="sts"><div class="stg">This device</div><div class="sttg">
     ${tile('', 'gear', 'Appearance', 'Colour theme · text size · gold rates', 'apBtn')}
     ${tile('', 'lock', 'Change my PIN', 'Your login PIN', 'pinBtn')}
