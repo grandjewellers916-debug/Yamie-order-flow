@@ -590,6 +590,7 @@ body{background:var(--iv)}
 .mvs2{display:block}.mvr{margin-top:14px}
 @media(min-width:1100px){.mvs2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:16px;align-items:start}.mvr{margin-top:0;position:sticky;top:76px;max-height:calc(100vh - 110px);overflow:auto}}
 .mgg .card{break-inside:avoid}@media(min-width:1000px){.mgg{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.mgg .card{margin-bottom:0!important}}
+.tbar{position:fixed;top:60px;left:0;right:0;z-index:55;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:#B42318;color:#fff;font-weight:700;font-size:13px;padding:7px 12px;letter-spacing:.3px}.tbar.hidden{display:none}.tbar .btn{background:#fff;color:#B42318;min-height:30px;padding:2px 12px}body.testmode .top{box-shadow:0 2px 0 #B42318}body.testmode main{padding-top:44px}@media(min-width:900px){.tbar{top:64px}}
 </style>
 </head>
 <body>
@@ -697,7 +698,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.76';
+const VERSION = '1.77';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -761,7 +762,7 @@ async function api(path, body) {
   return api0(path, body);
 }
 async function api0(path, body) {
-  if (body && OUTQ.has(path)) {
+  if (body && OUTQ.has(path) && !body.test) {
     const cid = cidNew(); let r;
     try { r = await rawPost(path, body, cid); }
     catch { const a = obGet(); a.push({ cid, path, body, at: Date.now(), by: S.me?.id || '' }); obSet(a); S.syncErr = true; return { ok: true, queued: true, saved: (body.rows || []).length, count: { result: 'queued' } }; }
@@ -837,7 +838,7 @@ function forcePinChange(oldPin) {
     <input type="password" inputmode="numeric" id="fp1" placeholder="New PIN" maxlength="6" style="width:100%;margin-bottom:8px"><input type="password" inputmode="numeric" id="fp2" placeholder="Repeat new PIN" maxlength="6" style="width:100%"><button class="btn" style="width:100%;margin-top:14px" id="fpGo">Save and continue</button></div></div>`;
   $('#fpGo').onclick = async () => { const a = $('#fp1').value, b = $('#fp2').value; if (a !== b) return toast('The two PINs do not match'); try { const r = await api('me/pin', { old: oldPin, pin: a }); S.token = r.token; localStorage.ysc_token = r.token; toast('✓ PIN changed'); await load(); } catch (e) { fail(e); } };
 }
-function logout() { S.token = ''; localStorage.removeItem('ysc_token'); S.me = null; showLogin(); }
+function logout() { S.testMode = false; document.body.classList.remove('testmode'); S.token = ''; localStorage.removeItem('ysc_token'); S.me = null; showLogin(); }
 
 // ---------------- data ----------------
 // v1.48: the 40 s background refresh no longer rebuilds the page every time (it blinked, jumped to the top and
@@ -983,9 +984,9 @@ function render() {
   document.title = `Yamie Core · ${S.D.date}`;
   const navOn = (k) => S.view === k || (k === 'more' && (MORE_VIEWS.includes(S.view) || (innerWidth < 900 && ['docs', 'coins', 'sx', 'reports'].includes(S.view)))) || (k === 'box' && S.view === 'boxwt') || (k === 'stock' && ['counter', 'tray', 'box', 'boxwt', 'total'].includes(S.view));
   const mod = modOf(S.view); const SD = sideItems(mod); document.body.classList.toggle('hasside', !!SD.length);
-  $('#app').innerHTML = `<header class="top" id="top"></header><div id="rbar" class="rbar hidden"></div><aside class="side" id="side">${SD.length ? `<div class="sidh">${mod === 'stock' ? 'Stock' : mod === 'cash' ? 'Cash' : 'More'}</div>` + SD.map(([k, l, i]) => `<button data-nav="${k}" class="${S.view === k ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('') : ''}</aside><main id="main"></main><nav class="nav">${['home', 'stock', 'cash', 'more'].map((k) => NAV.find((x) => x[0] === k)).map(([k, l, i]) => `<button data-nav="${k}" class="${mod === (k === 'home' ? 'today' : k) ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('')}</nav>`;
+  $('#app').innerHTML = `<header class="top" id="top"></header><div id="tbar" class="tbar hidden">🧪 TEST COUNT MODE — counts you submit are checked but NOT saved <button class="btn sm" id="tbOff">Turn off</button></div><div id="rbar" class="rbar hidden"></div><aside class="side" id="side">${SD.length ? `<div class="sidh">${mod === 'stock' ? 'Stock' : mod === 'cash' ? 'Cash' : 'More'}</div>` + SD.map(([k, l, i]) => `<button data-nav="${k}" class="${S.view === k ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('') : ''}</aside><main id="main"></main><nav class="nav">${['home', 'stock', 'cash', 'more'].map((k) => NAV.find((x) => x[0] === k)).map(([k, l, i]) => `<button data-nav="${k}" class="${mod === (k === 'home' ? 'today' : k) ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('')}</nav>`;
   $('#app').querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => go(b.dataset.nav));
-  renderTop();
+  renderTop(); setTestMode(S.testMode);
   S.cardF = null;   // section filters only shape the cards on their own page
   const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt }[S.view] || vHome;
   v();
@@ -1070,13 +1071,74 @@ function rcvModal() {
     const send = async (id, ok) => { let why = ''; if (!ok) { why = prompt('What arrived instead? (pieces / weight)') || ''; if (!why.trim()) return; } try { await api('move/receive', { date: S.D.date, id, ok, why }); toast(ok ? '✓ Transfer confirmed' : 'Reported to a manager'); closeModal(); await load(true); render(); } catch (e) { fail(e); } };
     $('#mb') && 0; document.querySelectorAll('[data-rok]').forEach((b) => b.onclick = () => send(b.dataset.rok, true)); document.querySelectorAll('[data-rno]').forEach((b) => b.onclick = () => send(b.dataset.rno, false)); });
 }
-const QUICK = [['🧾', 'Sale', 'out', 'Sales'], ['↩', 'Return', 'in', 'Sales returns'], ['⚒', 'To smith', 'out', 'Smith issues'], ['⚒', 'From smith', 'in', 'Smith receipts'], ['⇄', 'Transfer', 'move', 'Counter refill'], ['＋', 'Other', 'in', 'New stock in']];
+
+// v1.77 ── test count mode (admin) ────────────────────────────────────────────────
+function setTestMode(on) { S.testMode = !!on && S.me?.role === 'admin'; const t = $('#tbar'); if (t) { t.classList.toggle('hidden', !S.testMode); const b = $('#tbOff'); if (b) b.onclick = () => { setTestMode(false); if (S.view === 'more') vMore(); }; } document.body.classList.toggle('testmode', !!S.testMode); }
+function testResult(l, r) {
+  const c = r.count || {}; const exp = r.expected || { lines: {}, wt: 0 }; const types = [...new Set([...Object.keys(exp.lines || {}), ...Object.keys(c.lines || {})])];
+  const ok = c.result === 'ok';
+  modal('🧪 Test count — not saved', `${l.name}`, `<div class="card" style="background:${ok ? 'var(--okb)' : 'var(--badb)'};border:0"><b>${ok ? '✓ This count would be verified' : '⚠ This count would be a discrepancy and go for approval'}</b></div>
+    ${c.mode !== 'weight' ? `<div class="tw" style="margin-top:10px"><table><tr><th>Item</th><th>Expected</th><th>Counted</th><th>Diff</th></tr>${types.map((t) => { const a = +(c.lines?.[t] || 0), e = +(exp.lines?.[t] || 0); return `<tr><td>${esc(keyText(l, t))}</td><td>${e}</td><td>${a}</td><td style="color:${a === e ? 'var(--ok)' : 'var(--bad)'}">${a - e > 0 ? '+' : ''}${a - e}</td></tr>`; }).join('') || '<tr><td colspan="4" class="mut">Nothing</td></tr>'}</table></div>` : ''}
+    ${c.wt != null ? `<div class="sm" style="margin-top:8px">Weight ${g3(c.wt)} g · expected ${g3(exp.wt)} g · difference ${c.wtDiff > 0 ? '+' : ''}${g3(c.wtDiff || 0)} g</div>` : ''}
+    <div class="mut sm" style="margin-top:10px">Nothing was saved, no alert was raised and the location is still pending.</div>
+    <button class="btn" style="width:100%;margin-top:12px" id="tcOk">Done</button>`, (ov) => { $('#tcOk').onclick = closeModal; });
+}
+// v1.77 ── reset count (admin) ──────────────────────────────────────────────────
+function resetCountForm() {
+  if (S.me.role !== 'admin') return toast('Only the admin can reset a count');
+  if (S.D.day.status === 'closed') return toast('The day is closed — reopen it first');
+  const cs = S.sum?.last || {}; const done = Object.keys(cs).length;
+  modal('Reset count', `${S.round === 'evening' ? 'Evening' : 'Morning'} count · ${done} location${done === 1 ? '' : 's'} counted`, `
+    <div class="mut sm" style="margin-bottom:8px">Counts are voided, not deleted: they stay in the history and the audit log. The location goes back to “not counted”.</div>
+    <label class="f">What to reset</label>
+    <select id="rsScope"><option value="">Choose…</option><option value="*all">Whole ${S.round === 'evening' ? 'evening' : 'morning'} count (every location)</option>${SECTIONS.map((x) => `<option value="sec:${x.key}">All ${esc(x.label)}</option>`).join('')}<optgroup label="One location">${Object.keys(cs).map((id) => S.locById[id]).filter(Boolean).map((l) => `<option value="${l.id}">${esc(l.group)} · ${esc(l.name)}</option>`).join('')}</optgroup></select>
+    <label class="f">Reason *</label><input type="text" id="rsWhy" placeholder="e.g. counted wrong tray, test entries">
+    <label class="f">Your PIN *</label><input type="password" inputmode="numeric" id="rsPin" autocomplete="off">
+    <button class="btn" style="width:100%;margin-top:14px;background:var(--bad)" id="rsGo">Reset count</button>`, () => {
+    $('#rsGo').onclick = async () => {
+      const v = $('#rsScope').value; if (!v) return toast('Choose what to reset'); if (($('#rsWhy').value || '').trim().length < 3) return toast('Give a reason'); if (!$('#rsPin').value) return toast('Enter your PIN');
+      const body = { date: S.D.date, reason: $('#rsWhy').value, pin: $('#rsPin').value }; if (v === '*all') body.all = true; else if (v.startsWith('sec:')) body.sec = v.slice(4); else body.locId = v;
+      $('#rsGo').disabled = true;
+      try { const r = await api('count/reset', body); closeModal(); toast(`✓ ${r.reset} count${r.reset === 1 ? '' : 's'} reset`, 2500); await load(true); if (S.view === 'more') vMore(); } catch (e) { $('#rsGo').disabled = false; fail(e); }
+    };
+  });
+}
+// v1.77 ── refill / transfer: sale happens at the counter, the counter is topped up from a tray or buffer stock ──
+function refillForm(keep) {
+  const k = keep || { to: '', from: '', q: {}, reason: 'Counter refill', note: '' };
+  const pick = (sel, ex) => SECTIONS.filter((x) => x.key !== 'box').map((x) => `<optgroup label="${esc(x.label)}">${activeLocs(x.key).filter((l) => l.id !== ex).map((l) => `<option value="${l.id}" ${l.id === sel ? 'selected' : ''}>${esc(l.group)} · ${esc(l.name)}${l.area ? ` (${esc(l.area)})` : ''}</option>`).join('')}</optgroup>`).join('');
+  const from = S.locById[k.from], to = S.locById[k.to];
+  const fl = from ? Object.entries(expOf(from.id).lines).filter(([, n]) => n > 0) : [];
+  const html = `<div class="mut sm" style="margin-bottom:8px">Moves pieces from one place to another. Today's expected stock changes at both ends, so the next count still tallies.</div>
+    <label class="f">Refill (goes to) — e.g. a counter</label><select id="rfTo"><option value="">Choose…</option>${pick(k.to, k.from)}</select>
+    <label class="f">Take from — tray / buffer stock</label><select id="rfFrom"><option value="">Choose…</option>${pick(k.from, k.to)}</select>
+    ${from ? `<label class="f">How many pieces</label>${fl.length ? fl.map(([key, n], i) => `<div class="row" style="margin-bottom:6px;align-items:center"><div class="grow"><b>${esc(keyText(from, key))}</b><div class="mut sm">${esc(from.name)} has ${n}${to ? ` · ${esc(to.name)} has ${expOf(to.id).lines[lineKey(to, itemOf(key), jtOfLine(from, key), purOfLine(from, key) || defaultPur(to))] || 0}` : ''}</div></div><input type="number" inputmode="numeric" min="0" max="${n}" style="width:84px" data-rq="${esc(key)}" value="${esc(k.q[key] ?? '')}" placeholder="0"></div>`).join('') : `<div class="card mut">${esc(from.name)} has nothing in expected stock today.</div>`}` : ''}
+    <div class="row"><div class="grow"><label class="f">Reason</label><select id="rfWhy">${['Counter refill', 'Stock rotation', 'Back to buffer', 'Rearrange'].map((r) => `<option ${r === k.reason ? 'selected' : ''}>${r}</option>`).join('')}</select></div><div class="grow"><label class="f">Note</label><input type="text" id="rfNote" value="${esc(k.note)}"></div></div>
+    <div class="mut sm" id="rfSum" style="margin-top:8px"></div>
+    <button class="btn" style="width:100%;margin-top:12px" id="rfGo">Move stock</button>
+    <button class="btn sm ghost" style="width:100%;margin-top:8px" id="rfBox">Boxes or weights involved? Use the full movement form ›</button>`;
+  modal('Refill / Transfer', 'Counter ← tray / buffer', html, (ov) => {
+    const grab = () => ({ to: $('#rfTo').value, from: $('#rfFrom').value, q: Object.fromEntries([...ov.querySelectorAll('[data-rq]')].map((i) => [i.dataset.rq, i.value])), reason: $('#rfWhy').value, note: $('#rfNote').value });
+    $('#rfTo').onchange = () => refillForm({ ...grab(), q: {} }); $('#rfFrom').onchange = () => refillForm({ ...grab(), q: {} });
+    const sum = () => { const g = grab(); const n = Object.values(g.q).reduce((a, v) => a + (+v || 0), 0); $('#rfSum').textContent = n && S.locById[g.to] && S.locById[g.from] ? `${n} piece${n === 1 ? '' : 's'}: ${S.locById[g.from].name} → ${S.locById[g.to].name}` : ''; };
+    ov.querySelectorAll('[data-rq]').forEach((i) => i.oninput = sum); sum();
+    $('#rfBox').onclick = () => { closeModal(); moveForm('move', null, { kind: 'move', locId: k.from || '', toLocId: k.to || '', lines: [{ t: '', n: '' }], wt: '', toWt: '', reason: 'Counter refill', ref: '', note: '' }); };
+    $('#rfGo').onclick = async () => {
+      const g = grab(); if (!g.to) return toast('Choose what to refill'); if (!g.from) return toast('Choose where to take from'); if (g.to === g.from) return toast('Pick two different places');
+      const lines = {}; for (const [key, v] of Object.entries(g.q)) { const n = Math.round(+v || 0); if (n < 0) return toast('Quantities cannot be negative'); if (n > 0) { const have = expOf(g.from).lines[key] || 0; if (n > have) return toast(`${S.locById[g.from].name} only has ${have} ${keyText(S.locById[g.from], key)}`, 3500); lines[key] = n; } }
+      if (!Object.keys(lines).length) return toast('Enter how many pieces to move');
+      $('#rfGo').disabled = true;
+      try { const r = await api('move', { strict: true, kind: 'move', date: S.D.date, locId: g.from, toLocId: g.to, lines, wt: 0, toWt: 0, wtTotal: 0, reason: g.reason, ref: '', note: g.note }); closeModal(); if (r.mv && !r.queued) undoToast('✓ Stock moved', () => api('move/void', { date: S.D.date, id: r.mv.id, why: 'Undone right after saving' })); else toast('Saved'); await load(); } catch (e) { $('#rfGo').disabled = false; fail(e); }
+    };
+  });
+}
+const QUICK = [['🧾', 'Sale', 'out', 'Sales'], ['↩', 'Return', 'in', 'Sales returns'], ['⚒', 'To smith', 'out', 'Smith issues'], ['⚒', 'From smith', 'in', 'Smith receipts'], ['⇄', 'Refill / Transfer', 'refill', 'Counter refill'], ['＋', 'Other', 'in', 'New stock in']];
 function quickActions() {
   if (!can('move') || !editable() || S.D.day.status === 'closed') return '';
   return `<div class="qa">${QUICK.map(([i, l], n) => `<button class="qab" data-qm="${n}"><span>${i}</span>${l}</button>`).join('')}</div>`;
 }
 function bindQuick(root) {
-  root.querySelectorAll('[data-qm]').forEach((b) => b.onclick = () => { const [, , kind, reason] = QUICK[+b.dataset.qm]; moveForm(kind, null, { kind, locId: '', toLocId: '', lines: [{ t: '', n: '' }], wt: '', toWt: '', reason, ref: '', note: '' }); });
+  root.querySelectorAll('[data-qm]').forEach((b) => b.onclick = () => { const [, , kind, reason] = QUICK[+b.dataset.qm]; if (kind === 'refill') return refillForm(); moveForm(kind, null, { kind, locId: '', toLocId: '', lines: [{ t: '', n: '' }], wt: '', toWt: '', reason, ref: '', note: '' }); });
   root.querySelectorAll('[data-mvc]').forEach((b) => b.onclick = mvConfirmModal);
 }
 function mvConfirmModal() {
@@ -1869,7 +1931,8 @@ function countFlow(id, ctx) {
       if (mode !== 'weight') rows.forEach((t) => { const a = actual(t) ?? 0; if (a > 0) lines[t] = a; if (v[t]?.ok === false && v[t].reason && a !== (e.lines[t] || 0)) reasons[t] = v[t].reason; });
       $('#nx').disabled = true;
       try {
-        const r = await api('count', { date: S.D.date, locId: id, lines, wt: mode === 'count' ? null : K.wt, mode, note: K.note, reasons, sessionId: S.sess?.id || '', itemNotes: K.notes, photos: K.ph, verifyAll: !!K.va, slots: slotMode ? K.slots.filter((r) => +r.n > 0).map((r) => ({ f: +r.f, n: +r.n, per: ins })) : null });
+        const r = await api('count', { test: !!S.testMode, date: S.D.date, locId: id, lines, wt: mode === 'count' ? null : K.wt, mode, note: K.note, reasons, sessionId: S.sess?.id || '', itemNotes: K.notes, photos: K.ph, verifyAll: !!K.va, slots: slotMode ? K.slots.filter((r) => +r.n > 0).map((r) => ({ f: +r.f, n: +r.n, per: ins })) : null });
+        if (r.test) { try { clearInterval(K.sv); } catch {} return testResult(l, r); }   // v1.77 test count: show the outcome, save nothing
         try { localStorage.removeItem(K.dk); clearInterval(K.sv); } catch {}
         toast(r.queued ? `📴 ${l.name} saved on this phone — will send when online` : r.count.result === 'ok' ? `✓ ${l.name} verified` : `⚠ ${l.name}: discrepancy sent for approval`, 2200);
         await load(true);
@@ -2998,7 +3061,7 @@ function vHub() {
   const mineSpot = mine.filter((id) => S.sum.last[id].recountAllowed.spot).length;
   const rc = rcvList();
   const stT = { ok: 'Completed', av: 'Available', ip: 'In progress', pv: 'Pending verification', ar: 'Action required', up: 'Upcoming' };
-  const ess = [['🔍', 'Find stock', 'data-find="1"', true], ['⇄', 'Record movement', 'data-qmo="1"', can('move') && editable()], ['🪙', 'Gold coin prices', 'data-go="coins"', can('coins') || can('coinSet')], ['📄', 'Documents', 'data-go="docs"', can('docs') || can('docsEdit')], ['▣', 'Bullion boxes', 'data-go="sx"', can('special') || can('grandBul')], ['📊', 'Reports', 'data-go="reports"', can('reports')], ['🖨', 'Daily report', 'data-rpt="1"', can('close') || can('accept') || can('reports')], ['⭐', 'Google review', 'id="hubRv"', (S.D.shopLocs || []).some((d) => d.place?.reviewUrl)], ['📍', 'Share location', 'id="hubLoc"', (S.D.shopLocs || []).length]].filter((x) => x[3]);
+  const ess = [['🔍', 'Find stock', 'data-find="1"', true], ['⇄', 'Record movement', 'data-qmo="1"', can('move') && editable()], ['🔄', 'Refill counter', 'data-refill="1"', can('move') && editable()], ['🪙', 'Gold coin prices', 'data-go="coins"', can('coins') || can('coinSet')], ['📄', 'Documents', 'data-go="docs"', can('docs') || can('docsEdit')], ['▣', 'Bullion boxes', 'data-go="sx"', can('special') || can('grandBul')], ['📊', 'Reports', 'data-go="reports"', can('reports')], ['🖨', 'Daily report', 'data-rpt="1"', can('close') || can('accept') || can('reports')], ['⭐', 'Google review', 'id="hubRv"', (S.D.shopLocs || []).some((d) => d.place?.reviewUrl)], ['📍', 'Share location', 'id="hubLoc"', (S.D.shopLocs || []).length]].filter((x) => x[3]);
   $('#main').innerHTML = `<div class="today2">
     <div class="greet"><div><h1>Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, ${esc(String(S.me.name).split(' ')[0])}</h1><div class="mut">${dt(S.D.date)}</div></div></div>
     <section class="ntc ${nt.done ? 'calm' : ''}" id="ntCard"><div class="ntk"><span class="nic">${nt.ic}</span><div class="grow"><div class="nt1">${esc(nt.title)}</div><div class="nt2">${esc(nt.desc)}</div>${nt.pct != null ? `<div class="nbar"><i style="width:${nt.pct}%"></i></div>` : ''}</div></div>${nt.done || !nt.label ? '' : `<button class="nbtn" ${nt.nsc ? `data-nsc="${nt.nsc}"` : nt.mvc ? 'data-mvc' : nt.flow ? `data-flow="${nt.flow}"` : `data-go="${nt.go}"`}>${nt.label} ›</button>`}</section>
@@ -3011,6 +3074,7 @@ function vHub() {
     <div id="hubRem"></div>
   </div>`;
   $('#main').querySelectorAll('[data-find]').forEach((b) => b.onclick = () => { $('#tq')?.focus(); $('#tq')?.scrollIntoView({ block: 'center' }); });
+  $('#main').querySelectorAll('[data-refill]').forEach((b) => b.onclick = () => refillForm());
   $('#main').querySelectorAll('[data-qmo]').forEach((b) => b.onclick = () => modal('Record a movement', 'Choose what happened', quickActions(), (ov) => bindQuick(ov)));
   $('#main').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
   $('#main').querySelectorAll('[data-nsc]').forEach((b) => b.onclick = () => startCats(b.dataset.nsc.split(',')));
@@ -4229,6 +4293,7 @@ function vMore() {
   $('#main').innerHTML = `<div class="stwrap"><div class="row sp wrap" style="gap:10px;margin-bottom:12px"><h1 style="margin:0">Settings</h1><input type="search" id="stQ" class="stq" placeholder="Search settings — e.g. purity, team, PIN, backup" value="${esc(S.stQ || '')}"></div>
   <div class="card stme"><div class="stav">${esc(ini)}</div><div class="grow"><div class="b" style="font-size:17px">${esc(S.me.name)}</div><div class="mut sm">${esc(S.me.role)}${S.me.user ? ` · @${esc(S.me.user)}` : ''}</div></div><div class="stver">App v${VERSION}${window.YamieStock?.version ? `<br>APK ${esc(window.YamieStock.version())}` : ''}</div></div>
   ${G.map(([g, it]) => { curG = g; return `<section class="sts"><div class="stg">${g}</div><div class="sttg">${it.map(([k, ic, t, d]) => tile(k, ic, t, d)).join('')}</div></section>`; }).join('')}
+  ${S.me.role === 'admin' ? `${(curG = 'Admin stock tools', '')}<section class="sts"><div class="stg">Admin stock tools</div><div class="sttg">${tile('', 'sync', 'Reset count', 'Void a location\'s count (or the whole round) so it can be counted again', 'rstBtn')}${tile('', 'gear', 'Test count mode', S.testMode ? 'ON — counts are checked but not saved' : 'Off — try the count screen without saving', 'tstBtn', `<span class="tgl ${S.testMode ? 'on' : ''}"><i></i></span>`)}</div></section>` : ''}
   ${(curG = 'This device', '')}<section class="sts"><div class="stg">This device</div><div class="sttg">
     ${tile('', 'gear', 'Appearance', 'Colour theme · text size · gold rates', 'apBtn')}
     ${tile('', 'lock', 'Change my PIN', 'Your login PIN', 'pinBtn')}
@@ -4245,6 +4310,8 @@ function vMore() {
   $('#main').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => { const g = b.dataset.go; if (g.startsWith('adm:')) { const [, tab, f] = g.split(':'); S.tab = tab; S.lfocus = f || null; go('admin'); } else go(g); });
   $('#outBtn').onclick = logout;
   $('#apBtn').onclick = appearanceModal;
+  $('#rstBtn') && ($('#rstBtn').onclick = resetCountForm);
+  $('#tstBtn') && ($('#tstBtn').onclick = () => { setTestMode(!S.testMode); vMore(); });
   $('#sndBtn').onclick = () => { if (saLocked()) return toast('🔒 Sound alerts are kept on by the admin'); if (sndDev()) localStorage.ysc_snd = 'off'; else { localStorage.ysc_snd = 'on'; const A = saOf(S.D.settings); playTone(A.tone, A.vol); } render(); };
   $('#rldBtn').onclick = () => { if (window.YamieStock?.reload) window.YamieStock.reload(); else location.reload(); };
   $('#notiBtn').onclick = async () => { if (saLocked()) { if ('Notification' in window && Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') toast('Notifications blocked in browser settings — in-app alerts still work'); } else toast('🔒 Notifications are kept on by the admin'); return; } if (localStorage.ysc_notify === '1') localStorage.ysc_notify = '0'; else { if ('Notification' in window) { const p = await Notification.requestPermission(); if (p !== 'granted') toast('Notifications blocked in browser settings — in-app alerts still work'); } localStorage.ysc_notify = '1'; } vMore(); };
