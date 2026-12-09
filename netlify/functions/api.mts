@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { buildSeed } from '../lib/seed.mjs';
 import { runDocReminders } from '../lib/reminders.mjs';
 import {
-  DEFAULT_SETTINGS, ROLE_PERMS, PERMS, SECTIONS, TXN_TYPES, deriveLocMeta, JTYPES, normJts, applyJewelleryTypes, mainLocsOf, placeLoc29, defaultPlace, keyText, lineKey, itemOf, jtOfLine, purOfLine, summarize, closingVerified, computeExpected, erpCompare,
+  DEFAULT_SETTINGS, ROLE_PERMS, PERMS, SECTIONS, TXN_TYPES, deriveLocMeta, JTYPES, normJts, applyJewelleryTypes, mainLocsOf, placeLoc29, defaultPlace, keyText, lineKey, itemOf, jtOfLine, purOfLine, defaultPur, summarize, closingVerified, computeExpected, erpCompare,
   latestCounts, locStatus, sumLines, istDate, r3, CASH_DENOMS, cashCalc, cashBS, isMorning,
   teamsForLoc, CLAIM_MS, saOf, ccOf, periodCats, ccValidate, CC_LABEL,
 } from '../../web/core.mjs';
@@ -277,7 +277,7 @@ async function addAlert(s: any, a: any) {
 
 // ---------- handler ----------
 // v1.74 a double tap or a retried request with identical content within a few seconds returns the first result instead of saving twice
-const DEDUPE = new Set(['move', 'txns', 'count', 'cash/save', 'session/start', 'moves/confirm', 'cash/recount', 'move/void', 'move/receive']);
+const DEDUPE = new Set(['move', 'txns', 'count', 'cash/save', 'session/start', 'moves/confirm', 'cash/recount', 'move/void', 'move/receive', 'count/reset']);
 export default async (req: Request) => {
   if (req.method === 'POST') {
     const path = new URL(req.url).pathname.replace(/^\/api\//, '');
@@ -444,19 +444,20 @@ const handle = async (req: Request) => {
       // v1.56 teams: when "only the assigned team" is on, other staff can't count a team's locations (managers can)
       const tf = teamsForLoc(settings, loc);
       if (settings.teamStrict && tf.length && !can('accept') && !tf.some((t: any) => (t.members || []).includes(me.id))) return err(`${loc.name} is assigned to ${tf.map((t: any) => t.name).join(' / ')}. Ask a manager.`, 403);
-      { // v1.60 counting configuration: period on, category part of this period, staff assigned to it
+      const TEST = !!body.test; if (TEST && me.role !== 'admin') return err('Test counts are for the admin only', 403);   // v1.77 test count: computed, never saved
+      if (!TEST) { // v1.60 counting configuration: period on, category part of this period, staff assigned to it
         const cday = await ensureToday(s); const period = cday.round || 'morning'; const cc = ccOf(settings); const P = cc[period]; const pn = period === 'morning' ? 'Morning' : 'Evening';
         if (!P.on) return err(`${pn} count is turned off in the counting configuration.`, 409);
         if (!periodCats(cc, period).includes(loc.sec)) return err(`${CC_LABEL[loc.sec]} are not part of the ${pn.toLowerCase()} count.`, 409);
         if (P.staff.length && !P.staff.includes(me.id) && !can('accept')) return err(`You are not assigned to the ${pn.toLowerCase()} count.`, 403);
       }
       const clm: any = await s.get(`cl/${today}/${loc.id}`, { type: 'json' });
-      if (clm && clm.by !== me.id && now() - clm.at < CLAIM_MS && !can('accept')) return err(`${users.find((u) => u.id === clm.by)?.name || 'Someone'} is counting ${loc.name} on another phone.`, 409);
+      if (!TEST && clm && clm.by !== me.id && now() - clm.at < CLAIM_MS && !can('accept')) return err(`${users.find((u) => u.id === clm.by)?.name || 'Someone'} is counting ${loc.name} on another phone.`, 409);
       const { day, mvs, counts } = await loadDay(s, today);
       const exp = computeExpected(day.opening, mvs)[loc.id] || { lines: {}, wt: 0 };
       const prev = latestCounts(counts)[loc.id];
-      if (prev && prev.recountAllowed?.spot && prev.by === me.id) return err('A random check needs a different person to recount this — ask a colleague.', 409);
-      if (prev && !can('accept') && ccOf(settings).recountAdmin) {
+      if (!TEST && prev && prev.recountAllowed?.spot && prev.by === me.id) return err('A random check needs a different person to recount this — ask a colleague.', 409);
+      if (!TEST && prev && !can('accept') && ccOf(settings).recountAdmin) {
         const pst = locStatus(exp, prev, mvs, loc.id, settings);
         if (pst.state !== 'stale' && !prev.recountAllowed) return err(`Already verified by ${users.find((u) => u.id === prev.by)?.name || prev.by}. Changes need a manager correction.`, 409);
       }
@@ -473,7 +474,7 @@ const handle = async (req: Request) => {
       let nPh = 0;
       for (const [k, arr] of Object.entries(body.photos || {})) { const ks = (Array.isArray(arr) ? arr : []).map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 300 - nPh); nPh += ks.length; if (ks.length) rec.photos[String(k).slice(0, 30)] = ks; }
       // standing item notes on the location (shown at the next count)
-      if (body.itemNotes && typeof body.itemNotes === 'object') {
+      if (!TEST && body.itemNotes && typeof body.itemNotes === 'object') {
         const data = await s.get('cfg/locs', { type: 'json' }); const L = data.locs.find((x: any) => x.id === loc.id);
         const before = JSON.stringify(L.itemNotes || {}); L.itemNotes = { ...(L.itemNotes || {}) };
         for (const k of Object.keys(body.itemNotes)) { const v = rec.itemNotes[String(k).slice(0, 30)]; if (v) L.itemNotes[String(k).slice(0, 30)] = v; else delete L.itemNotes[String(k).slice(0, 30)]; }
@@ -481,6 +482,7 @@ const handle = async (req: Request) => {
       }
       const st = locStatus(exp, rec, [], loc.id, settings);
       rec.result = st.state; rec.diff = st.diff; rec.wtDiff = st.wtDiff;
+      if (TEST) return J({ ok: true, test: true, count: { ...rec, test: true }, expected: exp });   // v1.77 nothing saved, no alerts, no audit noise
       // v1.74 phase 7 — random recount checks: a verified count may be picked for an independent blind recount by a different person
       const wasSpot = !!(prev && prev.recountAllowed && prev.recountAllowed.spot);
       if (wasSpot) {
@@ -513,6 +515,28 @@ const handle = async (req: Request) => {
       const loc = (await getLocs(s)).find((l) => l.id === c.locId);
       await addAlert(s, { type: 'info', title: `Recount requested · ${loc?.name}`, body: `${me.name} asked for ${loc?.name} to be counted again.`, locId: c.locId, by: me.id });
       return J({ ok: true });
+    }
+
+
+    // v1.77 admin: reset count — the counts for one location (or the whole current round) are voided so they can be counted again.
+    // Nothing is deleted: voided counts stay in the day's history and the audit log.
+    if (path === 'count/reset' && method === 'POST') {
+      if (me.role !== 'admin') return err('Only the admin can reset a count', 403);
+      if (!body.pin || hashPin(String(body.pin), me.salt) !== me.pinHash) return err(body.pin ? 'Wrong PIN' : 'Enter your PIN to reset a count', 403);
+      const why = String(body.reason || '').trim().slice(0, 160); if (why.length < 3) return err('Give a reason to reset the count', 400);
+      await openDay(body.date);
+      const dayRec: any = await ensureToday(s); if (dayRec.status === 'closed') return err('The day is closed — reopen it before resetting a count', 409);
+      const { counts, round } = await loadDay(s, today);
+      const locs = await getLocs(s); let scope = counts.filter((c: any) => !c.void);
+      let label = 'all locations';
+      if (body.locId) { const L = locs.find((l: any) => l.id === body.locId); if (!L) return err('Unknown location'); scope = scope.filter((c: any) => c.locId === L.id); label = L.name; }
+      else if (body.sec) { scope = scope.filter((c: any) => c.sec === body.sec); label = String(body.sec); }
+      else if (body.all !== true) return err('Choose a location or the whole round', 400);
+      for (const c of scope) { c.void = { by: me.id, byName: me.name, at: now(), reason: why }; await s.setJSON(`ct/${today}/${c.locId}/${c.id}`, c); }
+      for (const l of new Set(scope.map((c: any) => c.locId))) { try { await s.delete(`cl/${today}/${l}`); } catch {} }
+      await audit(s, me, 'count-reset', { scope: label, round, n: scope.length, reason: why });
+      await addAlert(s, { type: 'info', title: `Count reset · ${label}`, body: `${me.name} reset ${scope.length} count${scope.length === 1 ? '' : 's'} (${round}) — ${why}`, by: me.id });
+      return J({ ok: true, reset: scope.length });
     }
 
     // v1.60 counting sessions follow the counting configuration: period on/off, categories, single / multiple, admin / staff choice,
@@ -733,8 +757,8 @@ const handle = async (req: Request) => {
       else if (body.kind === 'out') { if (!byId[body.locId]) return err('Pick a location'); legs = [{ locId: body.locId, lines: neg(lines), wt: -wt }]; }
       else if (body.kind === 'move') {
         if (!byId[body.locId] || !byId[body.toLocId] || body.locId === body.toLocId) return err('Pick two different locations');
-        // keep each piece's jewellery type when it moves to a location of another type
-        const toLines: any = {}; for (const [k, n] of Object.entries(lines)) { const k2 = lineKey(byId[body.toLocId], itemOf(k), jtOfLine(byId[body.locId], k), purOfLine(byId[body.locId], k)); toLines[k2] = (toLines[k2] || 0) + (n as number); }
+        // keep each piece's jewellery type when it moves to a location of another type; v1.77 a blank source purity takes the destination's, so a refill joins the counter's own line
+        const toLines: any = {}; for (const [k, n] of Object.entries(lines)) { const k2 = lineKey(byId[body.toLocId], itemOf(k), jtOfLine(byId[body.locId], k), purOfLine(byId[body.locId], k) || defaultPur(byId[body.toLocId])); toLines[k2] = (toLines[k2] || 0) + (n as number); }
         legs = [{ locId: body.locId, lines: neg(lines), wt: -wt }, { locId: body.toLocId, lines: toLines, wt: r3(body.toWt ?? wt) }];
       } else if (body.kind === 'set' || body.kind === 'accept') {
         if (body.kind === 'accept') need('accept');
@@ -752,6 +776,10 @@ const handle = async (req: Request) => {
         if (!sumLines(d) && !Object.keys(d).length && !legs[0].wt) return J({ ok: true, nochange: true });
       } else return err('Unknown movement');
       if (!legs.some((l) => Object.keys(l.lines).length || l.wt)) return err('Enter a quantity or weight');
+      if (body.strict && body.kind === 'move') {   // v1.77 refill screen: cannot take more than the source is expected to hold
+        const { day: sd, mvs: sm } = await loadDay(s, today); const have = (computeExpected(sd.opening, sm)[body.locId] || { lines: {} }).lines;
+        for (const [k, n] of Object.entries(lines)) if ((n as number) > (have[k] || 0)) return err(`${byId[body.locId].name} only has ${have[k] || 0} ${keyText(byId[body.locId], k)}`, 409);
+      }
       const mv = { id: `${now()}-${rid()}`, date: today, kind: body.kind, txn: TXN_TYPES.find((t: any) => t.label === body.reason)?.k, wtTotal: r3(body.wtTotal ?? body.wt), reason: String(body.reason || '').slice(0, 60), ref: String(body.ref || '').slice(0, 60), note: String(body.note || '').slice(0, 300), legs, by: me.id, at: now(), ...(body.kind === 'accept' ? { countId: body.countId } : {}) };
       if (body.kind === 'move') (mv as any).recv = { state: 'pending' };   // v1.74 phase 10: the receiving side confirms the transfer
       await s.setJSON(`mv/${today}/${mv.id}`, mv);

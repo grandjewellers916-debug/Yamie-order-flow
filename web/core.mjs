@@ -180,7 +180,7 @@ export function flows(mvs) {
 
 export function latestCounts(counts) {
   const m = {};
-  for (const c of counts || []) if (!m[c.locId] || c.at > m[c.locId].at) m[c.locId] = c;
+  for (const c of counts || []) if (!c.void && (!m[c.locId] || c.at > m[c.locId].at)) m[c.locId] = c;
   return m;
 }
 
