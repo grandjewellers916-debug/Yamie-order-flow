@@ -10057,7 +10057,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.81',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.82',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -12456,6 +12456,12 @@ $('auditOnT').onchange=e=>{if(!isAdmin()){e.target.checked=auditOn();toast('Only
   toast(settings.auditOn?'Daily audit on':'Daily audit off · hidden on all phones')};
 {const _sa=saveSettings;saveSettings=function(){const r=_sa.apply(this,arguments);try{paintAuditSet()}catch(e){}return r}}
 setInterval(paintAuditSet,4000);setTimeout(paintAuditSet,600);
+
+// ===================== V1.9.82 a handheld scanner (e.g. Netum C750) from any page: close sheets, show the label on Price Check =====================
+{const _us=useScannedCode;useScannedCode=function(code){
+  const special=scanTarget==='sold'||(scanTarget==='bulk'&&!$('modal').hidden);
+  if(!special){try{closeSheets()}catch(e){}try{if(document.body.dataset.view!=='home')setView('home')}catch(e){appErr(e,'scanView')}}
+  return _us.apply(this,arguments)}}
 })();
 </script>
 </body>
