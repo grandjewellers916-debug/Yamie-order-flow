@@ -699,7 +699,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.80';
+const VERSION = '1.81';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -2504,14 +2504,16 @@ async function printPlaceTable() {
 const rpFmt = (v, c) => typeof v === 'number' ? (c.g3 ? (v ? g3(v) : '—') : v ? fmt(v) : '—') : esc(String(v ?? ''));
 function vReports() {
   if (!can('reports')) return $('#main').innerHTML = '<div class="card">No access</div>';
+  const okT = RP_TYPES.filter(([k]) => tileOn('rpt:' + k)); if (!okT.length) return $('#main').innerHTML = '<h1>Reports</h1><div class="card mut" style="margin-top:10px">No reports are available for your login — ask the admin.</div>';
+  { const P0 = rpState(); if (!okT.some(([k]) => k === P0.type)) P0.type = okT[0][0]; }
   const P = rpState(); const F = P.f; const R = rpBuild(P); const ALL = S.sum.lines.filter((r) => S.locById[r.locId]); const live = ALL.filter((r) => r.exp || r.op || r.cnt);
   const opts = (fn, order) => order([...new Set(live.map(fn))]).map((v) => [v, v]);
   const colsBox = P.type === 'locs' ? (() => { const all = LCOLS.filter((c) => !c.secs || P.sec === 'all' || c.secs.includes(P.sec)); const keys = P.cols || colCfg().order.filter((k) => !colCfg().hidden.includes(k));
     return `<details class="msel" data-ms="cols" style="min-width:200px"><summary>Columns · ${keys.filter((k) => all.some((c) => c.k === k)).length}</summary><div class="mslist">${[...keys.filter((k) => all.some((c) => c.k === k)), ...all.map((c) => c.k).filter((k) => !keys.includes(k))].map((k) => { const c = all.find((x) => x.k === k); return `<label><input type="checkbox" data-mv2="${k}" ${keys.includes(k) ? 'checked' : ''} ${c.lock ? 'disabled' : ''}> ${esc(c.t)}</label>`; }).join('')}<div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn sm ghost" data-msall>All</button><button type="button" class="btn sm ghost" data-msnone>None</button><button type="button" class="btn sm" data-msok>Done</button></div></div></details>`; })() : '';
   const saved = repsGet();
   $('#main').innerHTML = `${viewBanner()}<div class="row sp wrap" style="margin-bottom:10px"><div><h1>Reports</h1><div class="mut">${dt(S.D.date)} · ${S.D.day.status === 'closed' ? 'Closed' : 'Live'} · export to Excel or PDF</div></div>
-    <div class="row noprint" style="gap:6px">${can('share') ? '<button class="btn" id="rpS">📤 Share</button><button class="btn sec" id="rpX">⬇ Excel</button><button class="btn sec" id="rpP">⬇ PDF</button><button class="btn ghost" id="rpC">CSV</button>' : '<span class="mut sm">🔒 Sharing and downloads need the “Share &amp; download reports” permission — ask the admin</span>'}</div></div>
-  <div class="rptypes noprint" data-fbar="rp-types">${RP_TYPES.map(([k, t, d]) => `<button data-rpt="${k}" data-fk="${k}" class="${P.type === k ? 'on' : ''}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>
+    <div class="row noprint" style="gap:6px"><button class="btn ok" id="rpA">📲 Send to admin</button>${can('share') ? '<button class="btn" id="rpS">📤 Share</button><button class="btn sec" id="rpX">⬇ Excel</button><button class="btn sec" id="rpP">⬇ PDF</button><button class="btn ghost" id="rpC">CSV</button>' : '<span class="mut sm">🔒 Sharing and downloads need the “Share &amp; download reports” permission — ask the admin</span>'}</div></div>
+  <div class="rptypes noprint" data-fbar="rp-types">${RP_TYPES.filter(([k]) => tileOn('rpt:' + k)).map(([k, t, d]) => `<button data-rpt="${k}" data-fk="${k}" class="${P.type === k ? 'on' : ''}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>
   ${CT_TYPES.includes(P.type) ? (() => { const C = P.ct; const us = Object.entries(S.D.userNames).filter(([id]) => id !== 'system');
     const sel = (id, lbl, v, o) => `<div class="grow"><label class="f" style="margin-top:0">${lbl}</label><select id="${id}">${o.map(([a, b]) => `<option value="${esc(a)}" ${v === a ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></div>`;
     const sts = P.type === 'cday' ? ['Completed', 'Mismatch', 'In progress', 'Pending', 'Not started', 'Missed', 'Missed (partial)'] : ['Completed', 'Mismatch', 'Partial', 'In progress', 'Abandoned'];
@@ -2560,6 +2562,7 @@ function vReports() {
   $('#rpDel') && ($('#rpDel').onclick = () => { const a = repsGet(); const r = a[+P.saved]; if (!r || !confirm(`Delete report “${r.name}”?`)) return; a.splice(+P.saved, 1); repsSet(a); P.saved = ''; re(); });
   $('#rpClr').onclick = () => { P.f = { jt: [], a: [], pl: [], i: [], p: [] }; P.sec = 'all'; re(); };
   const fname = (ext) => `yamie-${R.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${S.D.date}.${ext}`;
+  $('#rpA').onclick = () => sendAdminCard(R, P);
   if (!can('share')) return;
   $('#rpS').onclick = () => rpShare(R, P, fname);
   if (S.rpAuto) { S.rpAuto = false; setTimeout(() => rpShare(R, P, fname, true), 50); }
@@ -2581,6 +2584,48 @@ async function shareBin(name, mime, bytes, title) {
   try { const f = new File([bytes], name, { type: mime }); if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   saveBin(name, mime, bytes); toast('Downloaded — attach it in WhatsApp / mail', 4000);
 }
+
+// v1.81 ── send a report to the admin on WhatsApp as a picture card (works for anyone who can open Reports) ──
+function rpCardPng(R, P) {
+  return new Promise((ok) => {
+    const W = 1080, PAD = 56; const val = (v, c) => typeof v === 'number' ? (c.g3 ? g3(v) : fmt(v)) : String(v ?? '').trim();
+    const nc = R.cols.length; const ci = nc <= 5 ? R.cols.map((_, i) => i) : [0, ...R.cols.map((_, i) => i).slice(-4)];   // first column + the last four
+    const tots = R.rows.filter((r) => r.cls === 'tot').slice(-1); const body = R.rows.filter((r) => r.cls !== 'tot' && r.cls !== 'sub');
+    const MAXR = 16; const shown = body.slice(0, MAXR); const more = body.length - shown.length;
+    const rh = 52, hh = 270, th = 56; const H = hh + 150 + th + (shown.length + tots.length) * rh + (more > 0 ? 44 : 0) + 120;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); const F = 'Inter, "Segoe UI", Roboto, Arial, sans-serif';
+    const fit = (t, w) => { t = String(t).replace(/^[▶▼►▾▸]\s*/, ''); if (x.measureText(t).width <= w) return t; while (t.length > 1 && x.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; };
+    const draw = (logo) => {
+      x.fillStyle = '#FAF8F6'; x.fillRect(0, 0, W, H);
+      const g = x.createLinearGradient(0, 0, W, hh); g.addColorStop(0, '#450505'); g.addColorStop(.55, '#990000'); g.addColorStop(1, '#B52B32'); x.fillStyle = g; x.fillRect(0, 0, W, hh);
+      if (logo) { const lh = 92, lw = lh * logo.width / logo.height; x.fillStyle = '#fff'; x.beginPath(); x.roundRect(PAD, 34, lw + 30, lh + 30, 20); x.fill(); x.drawImage(logo, PAD + 15, 49, lw, lh); }
+      x.textAlign = 'right'; x.fillStyle = '#fff'; x.font = `600 26px ${F}`; x.fillText(`${S.D.settings.shopName || 'Yamie'} · CORE`, W - PAD, 80); x.font = `400 24px ${F}`; x.fillStyle = 'rgba(255,255,255,.85)'; x.fillText(dt(S.D.date), W - PAD, 116);
+      x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = `700 46px ${F}`; x.fillText(String(R.title).slice(0, 34), PAD, hh - 54); x.font = `400 24px ${F}`; x.fillStyle = 'rgba(255,255,255,.85)'; x.fillText(`Sent by ${S.me.name} · ${S.D.day.status === 'closed' ? 'day closed' : 'live'} · v${VERSION}`, PAD, hh - 18);
+      let y = hh + 40; x.fillStyle = '#796B67'; x.font = `500 23px ${F}`; x.fillText(`📦 ${rpProd(P)}`.slice(0, 60), PAD, y); x.fillText(`📍 ${rpLocTxt(P)}`.slice(0, 60), PAD + 520, y); y += 30;
+      const cw = (W - PAD * 2 - 300) / Math.max(1, ci.length - 1);
+      x.fillStyle = '#F7E5E2'; x.beginPath(); x.roundRect(PAD, y + 10, W - PAD * 2, th, 14); x.fill(); x.fillStyle = '#760000'; x.font = `700 21px ${F}`;
+      ci.forEach((c, k) => { x.textAlign = k ? 'right' : 'left'; x.fillText(fit(String(R.cols[c].t).toUpperCase(), k ? cw - 22 : 270), k ? PAD + 300 + cw * k - 14 : PAD + 18, y + 10 + 37); }); y += th + 10;
+      const row = (r, i, strong) => { if (strong) { x.fillStyle = '#F3E7E3'; x.fillRect(PAD, y, W - PAD * 2, rh); } else if (i % 2) { x.fillStyle = '#fff'; x.fillRect(PAD, y, W - PAD * 2, rh); }
+        ci.forEach((c, k) => { const t = val(r.cells[c], R.cols[c]); x.textAlign = k ? 'right' : 'left'; x.fillStyle = strong ? '#760000' : '#292321'; x.font = `${strong || !k ? 700 : 500} 25px ${F}`; x.fillText(fit(t, k ? cw - 22 : 270) || '—', k ? PAD + 300 + cw * k - 14 : PAD + 18, y + 34); }); y += rh; };
+      shown.forEach((r, i) => row(r, i, false)); if (more > 0) { x.textAlign = 'left'; x.fillStyle = '#796B67'; x.font = `italic 400 22px ${F}`; x.fillText(`… ${more} more rows — full report in Yamie Core`, PAD + 18, y + 30); y += 44; }
+      tots.forEach((r) => row(r, 0, true));
+      x.textAlign = 'center'; x.fillStyle = '#990000'; x.fillRect(0, H - 80, W, 80); x.fillStyle = '#fff'; x.font = `600 22px ${F}`; x.fillText(`Yamie Fine Jewellery · generated ${new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`, W / 2, H - 38);
+      cv.toBlob((b) => b.arrayBuffer().then((a) => ok(new Uint8Array(a))), 'image/png');
+    };
+    const im = new Image(); im.onload = () => draw(im); im.onerror = () => draw(null); im.src = 'brand/yamie/logo-core.png';
+  });
+}
+async function sendAdminCard(R, P) {
+  const st = S.D.settings; const to = String(st.waNumber || '').replace(/[^0-9]/g, '');
+  if (!to) return toast('The admin WhatsApp number is not set — Admin › App & ERP settings', 4500);
+  const win = !window.YamieStock ? open('', '_blank') : null;   // opened on the tap so the browser allows it
+  try {
+    toast('Making picture…'); const png = await rpCardPng(R, P); const name = `yamie-${String(R.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${S.D.date}.png`;
+    const caption = `*${R.title}*\n${st.shopName || 'Yamie'} · ${dt(S.D.date)}\n📦 ${rpProd(P)} · 📍 ${rpLocTxt(P)}\n— ${S.me.name}`;
+    await sendReport('wa', to, `${R.title} · ${dt(S.D.date)}`, caption, name, 'image/png', png, win);
+    api('rpsent', { title: R.title, via: 'wa-card', to: 'Admin', daily: false }).then((j) => { (S.D.rpSent ||= []).push(j.rec); }).catch(() => {});
+  } catch (e) { try { win && win.close(); } catch {} fail(e); }
+}
 function rpShare(R, P, fname, daily) {
   const st = S.D.settings; const rec = st.rpRecipients || []; S.shFmt ||= 'pdf';
   const subject = `${R.title} · ${st.shopName || 'Yamie'} · ${dt(S.D.date)}`;
@@ -2593,7 +2638,9 @@ function rpShare(R, P, fname, daily) {
       <button class="shb" data-shto="wa:"><b>🟢 WhatsApp</b><span>Pick a chat or group</span></button>
       <button class="shb" data-shto="mail:"><b>✉️ Email</b><span>Pick or type the address</span></button>
       <button class="shb" data-shto="any:"><b>📤 Other apps</b><span>Drive, Telegram, save to phone</span></button>
+      <button class="shb" id="shAdm"><b>📲 Admin · picture</b><span>Picture card on WhatsApp</span></button>
     </div><div class="mut sm" style="margin-top:10px">Only people with the “Share &amp; download reports” permission see this — set it in Admin → Users.</div>`, () => {
+    document.querySelector('#shAdm') && (document.querySelector('#shAdm').onclick = () => { closeModal(); sendAdminCard(R, P); });
     document.querySelectorAll('[data-fmt]').forEach((b) => b.onclick = () => { S.shFmt = b.dataset.fmt; document.querySelectorAll('[data-fmt]').forEach((x) => x.classList.toggle('on', x === b)); });
     document.querySelectorAll('[data-shto]').forEach((b) => b.onclick = async () => {
       const [app, idx] = b.dataset.shto.split(':'); const r = idx !== '' && idx != null ? rec[+idx] : null; const to = r ? (app === 'wa' ? r.wa : r.email) : '';
@@ -4707,8 +4754,8 @@ async function admUsers() {
   const edit = (u) => modal(u.id ? 'Edit user' : 'Add user', '', `<label class="f">Name</label><input type="text" id="uN" value="${esc(u.name || '')}">
     <label class="f">Role</label><select id="uR">${Object.keys(ROLE_PERMS).map((r) => `<option ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
     <label class="f">Permissions</label><div id="uP">${Object.entries(PERMS).map(([k, t]) => `<label class="chk"><input type="checkbox" value="${k}" ${(u.perms || ROLE_PERMS[u.role || 'staff']).includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}</div>
-    ${u.role === 'admin' ? '' : `<label class="f">Settings this person can see</label><div class="mut sm" style="margin-bottom:4px">Untick anything that should not appear in this person's Settings. Permissions above still decide what they can do.</div>
-    <div id="uSet" style="max-height:220px;overflow:auto;border:1px solid var(--ln);border-radius:12px;padding:8px">${[...moreGroups().map(([g, it]) => [g, it.map((x) => [x[0], x[2]])]), ['This device', DEV_TILES]].map(([g, it]) => `<div class="mut sm" style="margin:6px 0 2px;letter-spacing:1px">${esc(String(g).toUpperCase())}</div>${it.map(([k, t]) => `<label class="chk"><input type="checkbox" value="${esc(k)}" ${(u.settingsOff || []).includes(k) ? '' : 'checked'}> ${esc(t)}</label>`).join('')}`).join('')}</div>`}
+    ${u.role === 'admin' ? '' : `<label class="f">Settings &amp; reports this person can see</label><div class="mut sm" style="margin-bottom:4px">Untick anything that should not appear in this person's Settings, and any report they should not open. Permissions above still decide what they can do.</div>
+    <div id="uSet" style="max-height:220px;overflow:auto;border:1px solid var(--ln);border-radius:12px;padding:8px">${[...moreGroups().map(([g, it]) => [g, it.map((x) => [x[0], x[2]])]), ['Reports', RP_TYPES.map(([k, t]) => ['rpt:' + k, t])], ['This device', DEV_TILES]].map(([g, it]) => `<div class="mut sm" style="margin:6px 0 2px;letter-spacing:1px">${esc(String(g).toUpperCase())}</div>${it.map(([k, t]) => `<label class="chk"><input type="checkbox" value="${esc(k)}" ${(u.settingsOff || []).includes(k) ? '' : 'checked'}> ${esc(t)}</label>`).join('')}`).join('')}</div>`}
     <label class="f">${u.id ? 'New PIN (leave blank to keep)' : 'PIN (4–6 digits)'}</label><input type="password" inputmode="numeric" id="uPin">
     ${u.id ? `<label class="chk"><input type="checkbox" id="uA" ${u.active !== false ? 'checked' : ''}> Active</label>` : ''}
     <button class="btn" style="width:100%;margin-top:14px" id="uS">Save</button>`, (ov) => {
