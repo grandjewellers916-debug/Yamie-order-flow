@@ -59,6 +59,7 @@ export const PERMS = {
   alerts: 'Receive alerts & reports',
   erp: 'Enter ERP closing (Pc / Lbl)',
   verifyAll: 'Use “Verify all” (mark every item Yes)',
+  testCount: 'Test count mode (practice counts — checked but not saved)',
   users: 'Manage users',
   cash: 'Cash closing — count & save draft',
   cashVerify: 'Cash closing — verify & close',

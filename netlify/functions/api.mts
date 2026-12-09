@@ -444,7 +444,7 @@ const handle = async (req: Request) => {
       // v1.56 teams: when "only the assigned team" is on, other staff can't count a team's locations (managers can)
       const tf = teamsForLoc(settings, loc);
       if (settings.teamStrict && tf.length && !can('accept') && !tf.some((t: any) => (t.members || []).includes(me.id))) return err(`${loc.name} is assigned to ${tf.map((t: any) => t.name).join(' / ')}. Ask a manager.`, 403);
-      const TEST = !!body.test; if (TEST && me.role !== 'admin') return err('Test counts are for the admin only', 403);   // v1.77 test count: computed, never saved
+      const TEST = !!body.test; if (TEST && !can('testCount')) return err('You do not have permission to use test counts', 403);   // v1.77 test count: computed, never saved
       if (!TEST) { // v1.60 counting configuration: period on, category part of this period, staff assigned to it
         const cday = await ensureToday(s); const period = cday.round || 'morning'; const cc = ccOf(settings); const P = cc[period]; const pn = period === 'morning' ? 'Morning' : 'Evening';
         if (!P.on) return err(`${pn} count is turned off in the counting configuration.`, 409);
