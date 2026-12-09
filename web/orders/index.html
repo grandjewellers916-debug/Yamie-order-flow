@@ -2131,7 +2131,7 @@ function tabPay(o) {
     ${est && o.status === "approved" && verified(o, "advance") < est.minAdv ? `<div class="warnBox">Short by ${rupee(est.minAdv - verified(o, "advance"))} (verified payments only).</div>` : ""}
     ${(o.pays || []).map((p) => `<div class="pay"><div><b>${p.kind === "refund" ? "−" : ""}${rupee2(p.amt)}</b> · ${esc(p.kind)} · ${esc(p.mode)}<small>${esc(p.ref || "")} · ${dtt(p.at)} · ${esc(p.by || "")}</small>
       <small style="color:${p.ok ? "var(--ok)" : "var(--warn)"}">${p.ok ? "✓ verified by " + esc(p.ok.by) : "Not verified yet"}</small></div>
-      ${!p.ok && can("verify") ? `<button class="btn small ok" onclick="verifyPay('${o.id}','${p.id}')">Verify</button>` : ""}</div>`).join("") || '<p class="hint">No payments yet.</p>'}
+      <span>${!p.ok && can("verify") ? `<button class="btn small ok" onclick="verifyPay('${o.id}','${p.id}')">Verify</button>` : ""}${me.role === "admin" ? ` <button class="btn small soft" onclick="shPayEdit('${p.id}')">Edit</button>` : ""}</span></div>${p.edits ? `<small class="hint" style="display:block;margin:-4px 0 8px">✎ ${p.edits.map((e) => esc(e.by + " · " + dtt(e.at) + " · " + e.why)).join("<br>✎ ")}</small>` : ""}`).join("") || '<p class="hint">No payments yet.</p>'}
     <div class="kv"><span>Verified total</span><span>${rupee(verified(o))}</span></div><div class="kv tot"><span>Balance</span><span>${rupee(balance(o))}</span></div>
     ${o.inv ? `<div class="kv"><span>ERP invoice</span><span>${esc(o.inv.no)} · ${rupee2(o.inv.amt)}</span></div>` : ""}
     ${o.handover && o.handover.to ? `<div class="kv"><span>Handed over</span><span>${esc(o.handover.to)} · ${dtt(o.handover.at)}</span></div>` : ""}
@@ -2257,6 +2257,52 @@ function doPay(kind, ok) {
     `Payment recorded · ${kind} ${rupee2(amt)} ${f("pyMode")}${ok ? " · verified" : ""}`,
     "Payment recorded"
   ).then((r) => r && closeSheet());
+}
+const PAY_KINDS = [["advance", "Advance"], ["balance", "Balance"], ["refund", "Refund"]];
+const PAY_MODES = ["UPI", "Cash", "Card", "Bank transfer", "Old gold", "Other"];
+function shPayEdit(pid) {
+  if (me.role !== "admin") return toast("Only an admin can change a recorded payment");
+  const o = getO(), p = (o.pays || []).find((x) => x.id === pid);
+  if (!p) return;
+  openSheet(`<h2>Correct payment</h2><p class="sub">Recorded ${dtt(p.at)} by ${esc(p.by || "")}${p.ok ? " · verified by " + esc(p.ok.by) : ""}. Admin only — the change and the reason go into the order history.</p>
+    <div class="two"><div class="field"><label>Amount ₹</label><input id="peAmt" inputmode="decimal" value="${num(p.amt)}"></div>
+    <div class="field"><label>Type</label><select id="peKind">${opt(PAY_KINDS, p.kind)}</select></div></div>
+    <div class="two"><div class="field"><label>Mode</label><select id="peMode">${opt(PAY_MODES.concat(PAY_MODES.includes(p.mode) || !p.mode ? [] : [p.mode]), p.mode || "UPI")}</select></div>
+    <div class="field"><label>Receipt / UTR no.</label><input id="peRef" value="${esc(p.ref || "")}"></div></div>
+    <label class="check"><input type="checkbox" id="peOk" ${p.ok ? "checked" : ""}> Verified</label>
+    <div class="field"><label>Reason for the correction <i class="req">*</i></label><textarea id="peWhy" placeholder="e.g. typed 50000 instead of 5000"></textarea></div>
+    <div class="actions"><button class="btn danger" onclick="doPayEdit('${pid}',true)">Delete payment</button><button class="btn" onclick="doPayEdit('${pid}',false)">Save correction</button></div>`);
+}
+function doPayEdit(pid, del) {
+  if (me.role !== "admin") return;
+  const why = f("peWhy");
+  if (!why) return toast("Give the reason for the correction");
+  const o = getO(), p = (o.pays || []).find((x) => x.id === pid);
+  if (!p) return;
+  const amt = num(f("peAmt"));
+  if (!del && !(amt > 0)) return toast("Enter the amount");
+  if (del && !confirm(`Delete the ${p.kind} payment of ${rupee2(p.amt)}?`)) return;
+  const nw = { kind: $("peKind").value, amt, mode: $("peMode").value, ref: f("peRef") }, ok = $("peOk").checked;
+  const ch = [];
+  if (!del) {
+    if (num(p.amt) !== amt) ch.push(`amount ${rupee2(p.amt)} → ${rupee2(amt)}`);
+    if (p.kind !== nw.kind) ch.push(`type ${p.kind} → ${nw.kind}`);
+    if ((p.mode || "") !== nw.mode) ch.push(`mode ${p.mode || "—"} → ${nw.mode}`);
+    if ((p.ref || "") !== nw.ref) ch.push(`ref ${p.ref || "—"} → ${nw.ref || "—"}`);
+    if (!!p.ok !== ok) ch.push(ok ? "marked verified" : "marked not verified");
+    if (!ch.length) return toast("No changes");
+  }
+  const note = del ? `Payment deleted (admin) · ${p.kind} ${rupee2(p.amt)} ${p.mode || ""}${p.ref ? " · " + p.ref : ""} · ${why}` : `Payment corrected (admin) · ${ch.join("; ")} · ${why}`;
+  step(cur.id, (x) => {
+    if (del) {
+      x.pays = (x.pays || []).filter((q2) => q2.id !== pid);
+      return;
+    }
+    const q = x.pays.find((y) => y.id === pid);
+    Object.assign(q, nw);
+    q.ok = ok ? q.ok || { by: me.name, at: Date.now() } : null;
+    q.edits = (q.edits || []).concat([{ by: me.name, at: Date.now(), why: ch.join("; ") + " · " + why }]);
+  }, note, del ? "Payment deleted" : "Payment corrected").then((r) => r && closeSheet());
 }
 function shConfirm() {
   const o = getO(), est = lastOf(o.ests), adv = verified(o, "advance");
