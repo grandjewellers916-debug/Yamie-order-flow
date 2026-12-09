@@ -119,6 +119,26 @@ class MainActivity : ComponentActivity() {
         }
 
         web.webChromeClient = object : WebChromeClient() {
+            // v1.88 alert / confirm / prompt as native dialogs (the page uses them for reasons and PINs)
+            override fun onJsAlert(view: WebView, url: String?, message: String?, result: android.webkit.JsResult): Boolean {
+                android.app.AlertDialog.Builder(this@MainActivity).setMessage(message).setPositiveButton("OK") { _, _ -> result.confirm() }
+                    .setOnCancelListener { result.confirm() }.show(); return true
+            }
+            override fun onJsConfirm(view: WebView, url: String?, message: String?, result: android.webkit.JsResult): Boolean {
+                android.app.AlertDialog.Builder(this@MainActivity).setMessage(message).setPositiveButton("OK") { _, _ -> result.confirm() }
+                    .setNegativeButton("Cancel") { _, _ -> result.cancel() }.setOnCancelListener { result.cancel() }.show(); return true
+            }
+            override fun onJsPrompt(view: WebView, url: String?, message: String?, defaultValue: String?, result: android.webkit.JsPromptResult): Boolean {
+                val input = android.widget.EditText(this@MainActivity).apply {
+                    setText(defaultValue ?: "")
+                    if ((message ?: "").contains("PIN", true)) inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+                }
+                val pad = (20 * resources.displayMetrics.density).toInt()
+                val box = FrameLayout(this@MainActivity).apply { setPadding(pad, pad / 2, pad, 0); addView(input) }
+                android.app.AlertDialog.Builder(this@MainActivity).setMessage(message).setView(box)
+                    .setPositiveButton("OK") { _, _ -> result.confirm(input.text.toString()) }
+                    .setNegativeButton("Cancel") { _, _ -> result.cancel() }.setOnCancelListener { result.cancel() }.show(); return true
+            }
             override fun onGeolocationPermissionsShowPrompt(origin: String, callback: android.webkit.GeolocationPermissions.Callback) {
                 val has = androidx.core.content.ContextCompat.checkSelfPermission(this@MainActivity, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
                     androidx.core.content.ContextCompat.checkSelfPermission(this@MainActivity, android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -245,6 +265,20 @@ class MainActivity : ComponentActivity() {
             }
         }
         @JavascriptInterface fun pickContact() { runOnUiThread { try { contactPick.launch(Intent(Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) } catch (e: Exception) { web.evaluateJavascript("window.__yamieContact && window.__yamieContact({name:'',phone:''})", null) } } }
+        /** v1.88 print the page as it is now (print view) — Android print dialog: printer or Save as PDF. Calls window.__printDone when finished. */
+        @JavascriptInterface fun print(title: String) { runOnUiThread {
+            try {
+                val pm = getSystemService(android.content.Context.PRINT_SERVICE) as android.print.PrintManager
+                val base = web.createPrintDocumentAdapter(title.ifBlank { "Yamie Core" })
+                val wrap = object : android.print.PrintDocumentAdapter() {
+                    override fun onStart() = base.onStart()
+                    override fun onLayout(o: android.print.PrintAttributes?, n: android.print.PrintAttributes?, c: android.os.CancellationSignal?, cb: LayoutResultCallback?, e: Bundle?) = base.onLayout(o, n, c, cb, e)
+                    override fun onWrite(p: Array<out android.print.PageRange>?, d: android.os.ParcelFileDescriptor?, c: android.os.CancellationSignal?, cb: WriteResultCallback?) = base.onWrite(p, d, c, cb)
+                    override fun onFinish() { base.onFinish(); web.evaluateJavascript("window.__printDone && window.__printDone()", null) }
+                }
+                pm.print(title.ifBlank { "Yamie Core" }, wrap, android.print.PrintAttributes.Builder().setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4).build())
+            } catch (e: Exception) { web.evaluateJavascript("window.__printDone && window.__printDone()", null) }
+        } }
         @JavascriptInterface fun version(): String = BuildConfig.VERSION_NAME
         @JavascriptInterface fun reload() { runOnUiThread { web.loadUrl(BuildConfig.APP_URL) } }
     }
