@@ -710,7 +710,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.86';
+const VERSION = '1.87';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1120,19 +1120,34 @@ function resetCountForm() {
 // v1.77 ── refill / transfer: sale happens at the counter, the counter is topped up from a tray or buffer stock ──
 function refillForm(keep) {
   const k = keep || { to: '', from: '', q: {}, reason: 'Counter refill', note: '' };
-  const pick = (sel, ex) => SECTIONS.filter((x) => x.key !== 'box').map((x) => `<optgroup label="${esc(x.label)}">${activeLocs(x.key).filter((l) => l.id !== ex).map((l) => `<option value="${l.id}" ${l.id === sel ? 'selected' : ''}>${esc(l.group)} · ${esc(l.name)}${l.area ? ` (${esc(l.area)})` : ''}</option>`).join('')}</optgroup>`).join('');
+  k.f = k.f || { to: { m: '', s: '', b: '' }, from: { m: '', s: '', b: '' } };
+  // v1.87 pick a place step by step: Main location → Counter / Buffer trays / Boxes → Sub location → the place itself
+  const SECN = { counter: 'Counter', tray: 'Buffer trays', box: 'Boxes' };
+  const cand = (side) => { const q = k.f[side]; return activeLocs().filter((l) => l.id !== k[side === 'to' ? 'from' : 'to'] && (!q.m || l.area === q.m) && (!q.s || l.sec === q.s) && (!q.b || (l.sub || '') === q.b)); };
+  const picker = (side, label, hint) => {
+    const q = k.f[side], base = activeLocs().filter((l) => (!q.m || l.area === q.m) && (!q.s || l.sec === q.s));
+    const mains = [...new Set(activeLocs().map((l) => l.area).filter(Boolean))];
+    const subs = [...new Set(base.map((l) => l.sub).filter(Boolean))];
+    const list = cand(side);
+    return `<label class="f">${label}${hint ? ` <span class="mut sm">— ${hint}</span>` : ''}</label>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><select data-fl="${side}:m" style="flex:1;min-width:120px"><option value="">Main location · all</option>${mains.map((m) => `<option ${m === q.m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>
+      <select data-fl="${side}:s" style="flex:1;min-width:120px"><option value="">Counter / Trays / Boxes · all</option>${SECTIONS.map((x) => `<option value="${x.key}" ${x.key === q.s ? 'selected' : ''}>${esc(SECN[x.key] || x.label)}</option>`).join('')}</select>
+      ${subs.length ? `<select data-fl="${side}:b" style="flex:1;min-width:120px"><option value="">Sub location · all</option>${subs.map((b) => `<option ${b === q.b ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>` : ''}</div>
+      <select id="${side === 'to' ? 'rfTo' : 'rfFrom'}" style="margin-top:6px"><option value="">Choose… (${list.length})</option>${list.map((l) => `<option value="${l.id}" ${l.id === k[side] ? 'selected' : ''}>${esc(l.group)} · ${esc(l.name)}${l.area ? ` (${esc(l.area)}${l.sub ? ' › ' + esc(l.sub) : ''})` : ''}</option>`).join('')}</select>`;
+  };
   const from = S.locById[k.from], to = S.locById[k.to];
   const fl = from ? Object.entries(expOf(from.id).lines).filter(([, n]) => n > 0) : [];
   const html = `<div class="mut sm" style="margin-bottom:8px">Moves pieces from one place to another. Today's expected stock changes at both ends, so the next count still tallies.</div>
-    <label class="f">Refill (goes to) — e.g. a counter</label><select id="rfTo"><option value="">Choose…</option>${pick(k.to, k.from)}</select>
-    <label class="f">Take from — tray / buffer stock</label><select id="rfFrom"><option value="">Choose…</option>${pick(k.from, k.to)}</select>
+    ${picker('to', 'Refill (goes to)', 'e.g. a counter')}
+    ${picker('from', 'Take from', 'tray / buffer stock')}
     ${from ? `<label class="f">How many pieces</label>${fl.length ? fl.map(([key, n], i) => `<div class="row" style="margin-bottom:6px;align-items:center"><div class="grow"><b>${esc(keyText(from, key))}</b><div class="mut sm">${esc(from.name)} has ${n}${to ? ` · ${esc(to.name)} has ${expOf(to.id).lines[lineKey(to, itemOf(key), jtOfLine(from, key), purOfLine(from, key) || defaultPur(to))] || 0}` : ''}</div></div><input type="number" inputmode="numeric" min="0" max="${n}" style="width:84px" data-rq="${esc(key)}" value="${esc(k.q[key] ?? '')}" placeholder="0"></div>`).join('') : `<div class="card mut">${esc(from.name)} has nothing in expected stock today.</div>`}` : ''}
     <div class="row"><div class="grow"><label class="f">Reason</label><select id="rfWhy">${['Counter refill', 'Stock rotation', 'Back to buffer', 'Rearrange'].map((r) => `<option ${r === k.reason ? 'selected' : ''}>${r}</option>`).join('')}</select></div><div class="grow"><label class="f">Note</label><input type="text" id="rfNote" value="${esc(k.note)}"></div></div>
     <div class="mut sm" id="rfSum" style="margin-top:8px"></div>
     <button class="btn" style="width:100%;margin-top:12px" id="rfGo">Move stock</button>
     <button class="btn sm ghost" style="width:100%;margin-top:8px" id="rfBox">Boxes or weights involved? Use the full movement form ›</button>`;
   modal('Refill / Transfer', 'Counter ← tray / buffer', html, (ov) => {
-    const grab = () => ({ to: $('#rfTo').value, from: $('#rfFrom').value, q: Object.fromEntries([...ov.querySelectorAll('[data-rq]')].map((i) => [i.dataset.rq, i.value])), reason: $('#rfWhy').value, note: $('#rfNote').value });
+    const grab = () => ({ to: $('#rfTo').value, from: $('#rfFrom').value, q: Object.fromEntries([...ov.querySelectorAll('[data-rq]')].map((i) => [i.dataset.rq, i.value])), reason: $('#rfWhy').value, note: $('#rfNote').value, f: k.f });
+    ov.querySelectorAll('[data-fl]').forEach((e) => e.onchange = () => { const [sd, key] = e.dataset.fl.split(':'); const g = grab(); const q = { ...k.f[sd], [key]: e.value }; if (key === 'm' || key === 's') q.b = ''; g.f = { ...k.f, [sd]: q }; const only = (() => { k.f = g.f; return cand(sd); })(); g.q = {}; if (g[sd] && !only.some((l) => l.id === g[sd])) g[sd] = ''; if (!g[sd] && only.length === 1) g[sd] = only[0].id; refillForm(g); });
     $('#rfTo').onchange = () => refillForm({ ...grab(), q: {} }); $('#rfFrom').onchange = () => refillForm({ ...grab(), q: {} });
     const sum = () => { const g = grab(); const n = Object.values(g.q).reduce((a, v) => a + (+v || 0), 0); $('#rfSum').textContent = n && S.locById[g.to] && S.locById[g.from] ? `${n} piece${n === 1 ? '' : 's'}: ${S.locById[g.from].name} → ${S.locById[g.to].name}` : ''; };
     ov.querySelectorAll('[data-rq]').forEach((i) => i.oninput = sum); sum();
