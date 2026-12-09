@@ -27,7 +27,7 @@ with sync_playwright() as p:
     st.locator('.fnStone input').nth(0).fill('0.6')
     st.locator('input[placeholder="same"]').first.fill('20')
     st.locator('input[placeholder="0 if no HUID"]').fill('1')
-    pg.evaluate("$('fnShip').checked=true;$('fnShipBox').hidden=false;$('fnShipRate').value=250;$('fnShipAddr').value='Kochi 682020';fnLive()")
+    pg.evaluate("fnLive()")
     pg.wait_for_timeout(200)
     r = pg.evaluate("""(()=>{const b=fnCalcNow(getO());return {total:b.total,raw:b.raw,stone:b.lines[0].stone,va:b.lines[0].va,mkFull:b.lines[0].mkFull,
       huid:b.huid,ship:b.ship,save:b.save,paid:b.paid,bal:b.balance,round:b.roundTo,mode:b.roundMode,unv:b.unverified,rate:b.lines[0].rate}})()""")
@@ -35,7 +35,7 @@ with sync_playwright() as p:
     metal = r['rate'] * 1.702
     assert abs(r['stone'] - 0.6 * 14000) < 0.01
     assert abs(r['va'] - metal * 0.2) < 0.05 and abs(r['mkFull'] - metal * 0.35) < 0.05
-    assert r['huid'] == 80 and r['ship'] == 250
+    assert r['huid'] == 80 and r['ship'] == 0
     assert r['total'] % 50 == 0 and r['total'] >= r['raw'] and r['total'] - r['raw'] < 50
     assert r['paid'] == 5000 and r['bal'] == r['total'] - 5000 and r['unv'] == 1000 and r['save'] > 0
     box = pg.inner_text('#fnBox')
@@ -51,6 +51,21 @@ with sync_playwright() as p:
       return {status:o.status,n:o.finals.length,huid:f.items[0].huid,mkD:f.items[0].mkD,total:f.total,sent:window.__sent}}""", oid)
     print(o)
     assert o['status'] == 'final_ok' and o['n'] == 1 and str(o['huid']) == '1' and str(o['mkD']) == '20' and o['sent'] == oid
+    # customer replies COURIER: delivery charges go into the final settlement
+    pg.evaluate("(id)=>openOrder(id)", oid); pg.wait_for_timeout(300)
+    pg.evaluate("window.__wa=null; window.openWa=(p,t)=>{window.__wa=t}")
+    pg.evaluate("shDelivery()"); pg.wait_for_timeout(300)
+    pg.evaluate("dvMode('courier')"); pg.fill('#dvRate', '250'); pg.fill('#dvAddr', 'Kadavanthra, Kochi 682020'); pg.fill('#dvEv', 'WhatsApp: courier please')
+    pg.evaluate("dvLive()"); pg.wait_for_timeout(100)
+    print(pg.inner_text('#dvSum').replace('\n', ' | '))
+    pg.click('button:has-text("send confirmation")'); pg.wait_for_timeout(1500)
+    d = pg.evaluate("""(id)=>{const o=orders.find(x=>x.id===id);const f=lastOf(o.finals);return {n:o.finals.length,ship:f.ship,total:f.total,ok:!!f.ok,mode:o.delivery.mode,wa:window.__wa,status:o.status}}""", oid)
+    print(d)
+    assert d['n'] == 2 and d['ship'] == 250 and d['total'] > o['total'] and d['total'] % 50 == 0 and d['ok'] and d['mode'] == 'courier' and 'Balance payable' in d['wa']
+    # changes mind: pickup removes the charges again
+    pg.evaluate("shDelivery()"); pg.wait_for_timeout(300); pg.evaluate("dvMode('pickup')"); pg.click('button:has-text("send confirmation")'); pg.wait_for_timeout(1500)
+    d2 = pg.evaluate("(id)=>{const o=orders.find(x=>x.id===id);const f=lastOf(o.finals);return {n:o.finals.length,ship:f.ship,total:f.total,mode:o.delivery.mode}}", oid)
+    print(d2); assert d2['ship'] == 0 and d2['total'] == o['total'] and d2['mode'] == 'pickup'
     pg.evaluate("shFinal()")
     pg.wait_for_timeout(300)
     again = pg.evaluate("fnCalcNow(getO()).total")

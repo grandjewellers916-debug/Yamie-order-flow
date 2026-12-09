@@ -382,12 +382,13 @@ async function cardReady(o) {
   y += 58 + 76;
   // info box: collect, or shipping address
   const sh = (fin && fin.shipInfo) || o.ship;
-  const info = sh ? [`We will ship it by ${sh.by} to: ${sh.addr}.`, 'Pay the balance before dispatch. We will share the tracking number.'] : [`Please visit us to collect it: ${S.shopAddr}.`, 'Bring this message and your advance receipt.'];
+  const rts = (S.shipRates || []).map((r) => `${r.name} ₹${r.rate}`).join(' · ');
+  const info = sh ? [`We will ship it by ${sh.by} to: ${sh.addr}.`, 'Pay the balance before dispatch. We will share the tracking number.'] : o.delivery ? [`Please visit us to collect it: ${S.shopAddr}.`, 'Bring this message and your advance receipt.'] : ['Pickup in store or courier delivery? Please reply PICKUP or COURIER with your full address.', `Courier charges${rts ? ' (' + rts + ')' : ''} + GST are added to the final bill. Store: ${S.shopAddr}.`];
   if (fin && fin.valid) info.push(`This final price is valid till ${dshort(fin.valid)}.`);
   const il = info.map((t) => k.wrap(t, W - 330, 24, 400));
   const ih = Math.max(150, il.reduce((t, l) => t + l.length * 32 + 6, 0) + 48);
   k.box(32, y, W - 64, ih, 24, T.soft, null);
-  k.icon(sh ? 'truck' : 'info', 74, y + ih / 2 - 28, 56, T.ink, 1.6);
+  k.icon(sh || !o.delivery ? 'truck' : 'info', 74, y + ih / 2 - 28, 56, T.ink, 1.6);
   x.strokeStyle = T.ink; x.lineWidth = 1.5; x.beginPath(); x.moveTo(168, y + 24); x.lineTo(168, y + ih - 24); x.stroke();
   let iy = y + 50 - 6; il.forEach((ls) => { ls.forEach((ln, j) => { if (!j) { x.fillStyle = T.txt; x.beginPath(); x.arc(204, iy - 8, 5, 0, 7); x.fill(); } k.t(ln, 226, iy, 24, 400, T.txt); iy += 32; }); iy += 6; });
   y += ih + 40;

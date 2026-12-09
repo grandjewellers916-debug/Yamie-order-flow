@@ -50,8 +50,9 @@ function nextActions(o) {
     add('finalprice', 'Recalculate / discount', 'shFinal()');
   }
   if (s === 'final_ok') add('ready', 'Order ready: send card with final price', `sendReady('${o.id}')`, 'main');
+  if (['final_ok', 'ready'].includes(s)) add('finalprice', o.delivery ? `Delivery: ${o.delivery.mode === 'courier' ? 'courier · ' + o.delivery.by : 'store pickup'} — change` : 'Pickup or courier? (customer reply)', 'shDelivery()', s === 'ready' && !o.delivery ? 'main' : '');
   if (s === 'ready') {
-    if (!o.inv) add('advance', 'Link ERP invoice', 'shInvoice()', 'main');
+    if (!o.inv) add('advance', 'Link ERP invoice', 'shInvoice()', o.delivery ? 'main' : '');
     if (o.inv && balance(o) > 1) add('advance', 'Record balance payment', "shPay('balance')", 'main');
     add('close', 'Hand over & close', 'shClose()', o.inv && balance(o) <= 1 ? 'main' : '');
     if (o.inv) add('advance', 'Edit invoice', 'shInvoice()');
@@ -432,11 +433,7 @@ function shFinal() {
     <div id="fnItems"></div>
     <div class="two"><div class="field"><label>Additional approved charges ₹</label><input id="fnEx" inputmode="decimal" value="${last ? last.extra || '' : ''}" oninput="fnLive()"></div>
  <div class="field"><label>Extra discount ₹</label><input id="fnDisc" inputmode="decimal" value="${last ? last.discIn || '' : num(o.disc) || ''}" oninput="fnLive()"></div></div>
-    <label class="check"><input type="checkbox" id="fnShip" ${(last && last.shipInfo) || o.ship ? 'checked' : ''} onchange="$('fnShipBox').hidden=!this.checked;fnLive()"> Customer wants the item shipped (delivery charges added)</label>
-    <div id="fnShipBox" ${(last && last.shipInfo) || o.ship ? '' : 'hidden'}>
-      <div class="two"><div class="field"><label>Delivery by</label><select id="fnShipBy" onchange="const r=(S.shipRates||[]).find(x=>x.name===this.value);if(r)$('fnShipRate').value=r.rate;fnLive()">${opt((S.shipRates || []).map((r) => [r.name, r.name + ' · ₹' + r.rate]), ((last && last.shipInfo) || {}).by || ((S.shipRates || [])[0] || {}).name)}</select></div>
-        <div class="field"><label>Delivery charges ₹</label><input id="fnShipRate" inputmode="decimal" value="${((last && last.shipInfo) || {}).rate != null ? last.shipInfo.rate : ((S.shipRates || [])[0] || {}).rate || 0}" oninput="fnLive()"></div></div>
-      <div class="field"><label>Delivery address</label><textarea id="fnShipAddr" placeholder="Full address with PIN code">${esc(((last && last.shipInfo) || {}).addr || (o.cust || {}).addr || '')}</textarea></div></div>
+    <p class="hint">Delivery charges are not part of this price: the customer chooses store pickup or courier after seeing it, and courier charges are added at settlement.</p>
     <div class="two"><div class="field"><label>Round off</label><select id="fnRound" onchange="const v=this.value.split(':');FN.roundTo=num(v[0]);FN.roundMode=v[1];fnLive()">${opt([['50:up', 'Up to next ₹50'], ['100:up', 'Up to next ₹100'], ['10:up', 'Up to next ₹10'], ['50:nearest', 'Nearest ₹50'], ['1:up', 'No rounding']], FN.roundTo + ':' + FN.roundMode)}</select></div>
       <div class="field"><label>Making charge on the customer card</label><select id="fnMk"><option value="">Default (${esc((MK_SHOW.find((m) => m[0] === (S.mkShow || 'type')) || [])[1] || '')})</option>${opt(MK_SHOW, o.mkShow || '')}</select></div></div>
     <div id="fnBox"></div>
@@ -475,7 +472,7 @@ function fnSet(id, k, key, v) {
   if (key !== 'amt') { const a = $(`fnSA_${id}_${k}`); if (a) a.value = stoneCharge(s) || ''; }
   fnLive();
 }
-const fnShipVal = () => ($('fnShip') && $('fnShip').checked ? { by: $('fnShipBy').value, rate: num($('fnShipRate').value), addr: f('fnShipAddr') } : null);
+const fnShipVal = () => null;   // delivery is chosen by the customer after the final price (shDelivery)
 const fnCalcNow = (o) => finalCalc(o, num(f('fnEx')), f('fnDisc'), fnShipVal(), FN);
 function fnLive() {
   const b = fnCalcNow(getO());
@@ -489,17 +486,60 @@ function fnLive() {
     ${b.discNeedsOk ? `<div class="warnBox">Discount is above the ${S.discLimit}% sales limit — the manager approves it with the final price.</div>` : ''}`;
 }
 function doFinal(send) {
-  const sh = fnShipVal();
-  if (sh && !sh.addr) return toast('Enter the delivery address');
-  const approve = send && can('approvefinal');
-  step(cur.id, (o) => {
-    const b = fnCalcNow(o); o.ship = sh; b.v = (o.finals || []).length + 1; b.at = Date.now(); b.by = me.name; b.rSel = 1;
-    o.finals = (o.finals || []).concat([b]); o.status = approve ? 'final_ok' : 'final'; o.mkShow = $('fnMk').value;
-  }, 'Final price calculated' + (sh ? ' · delivery ' + sh.by + ' ₹' + sh.rate : '') + (approve ? ' · approved' : ''), approve ? 'Final price saved & approved' : 'Final price saved').then((r) => {
+  const approve = send && can('approvefinal'), id = cur.id;
+  step(id, (o) => {
+    const b = fnCalcNow(o); o.ship = null; o.delivery = null; b.v = (o.finals || []).length + 1; b.at = Date.now(); b.by = me.name; b.rSel = 1;
+    o.finals = (o.finals || []).concat([b]); o.status = 'final'; o.mkShow = $('fnMk').value;
+  }, 'Final price calculated', 'Final price saved').then((r) => {
     if (!r) return;
     closeSheet();
-    if (approve) setTimeout(() => sendReady(cur.id), 300);
+    if (approve) step(id, (o) => { o.status = 'final_ok'; }, 'Final price approved', 'Final price approved').then((r2) => r2 && setTimeout(() => sendReady(id), 300));
     else if (send) toast('Saved — a manager approves it, then the card goes to the customer');
+  });
+}
+// ---------------- delivery: after the customer has the final price, record pickup or courier; courier charges go into the final settlement ----------------
+function shDelivery() {
+  const o = getO(), fin = lastOf(o.finals), d = o.delivery || {}, r0 = (S.shipRates || [])[0] || { name: 'Courier', rate: 0 };
+  openSheet(`<h2>Pickup or courier?</h2><p class="sub">Final price ${rupee(fin.total)} incl. GST. Record what the customer chose — courier charges are added to the final settlement.</p>
+    <div class="choiceRow" style="margin-bottom:12px"><button class="chip ${d.mode !== 'courier' ? 'on' : ''}" id="dvP" onclick="dvMode('pickup')">🏬 Pickup in store</button><button class="chip ${d.mode === 'courier' ? 'on' : ''}" id="dvC" onclick="dvMode('courier')">🚚 Courier delivery</button></div>
+    <div id="dvBox" ${d.mode === 'courier' ? '' : 'hidden'}>
+      <div class="two"><div class="field"><label>Courier</label><select id="dvBy" onchange="const r=(S.shipRates||[]).find(x=>x.name===this.value);if(r)$('dvRate').value=r.rate;dvLive()">${opt((S.shipRates || []).map((r) => [r.name, r.name + ' · ₹' + r.rate]).concat(d.by && !(S.shipRates || []).some((r) => r.name === d.by) ? [[d.by, d.by]] : []), d.by || r0.name)}</select></div>
+        <div class="field"><label>Delivery charges ₹</label><input id="dvRate" inputmode="decimal" value="${d.rate != null ? d.rate : r0.rate || 0}" oninput="dvLive()"></div></div>
+      <div class="field"><label>Delivery address <i class="req">*</i></label><textarea id="dvAddr" placeholder="Full address with PIN code">${esc(d.addr || (o.cust || {}).addr || '')}</textarea></div></div>
+    <div class="field"><label>Customer's confirmation</label><input id="dvEv" value="${esc(d.ev || '')}" placeholder="e.g. WhatsApp reply 'courier please'"></div>
+    <div id="dvSum"></div>
+    <button class="btn block" onclick="doDelivery()">Save &amp; send confirmation to customer</button>`);
+  window._dvMode = d.mode === 'courier' ? 'courier' : 'pickup'; dvLive();
+}
+function dvMode(m) { window._dvMode = m; $('dvP').classList.toggle('on', m === 'pickup'); $('dvC').classList.toggle('on', m === 'courier'); $('dvBox').hidden = m !== 'courier'; dvLive(); }
+function dvFinal(o) {   // the final price with (courier) or without (pickup) delivery charges, same items / discount / rounding
+  const fin = lastOf(o.finals), ship = _dvMode === 'courier' ? { by: $('dvBy').value, rate: num($('dvRate').value), addr: f('dvAddr') } : null;
+  const ov = { items: {}, roundTo: fin.roundTo, roundMode: fin.roundMode };
+  (fin.items || []).forEach((it) => { ov.items[it.id] = {}; FIN_EDIT.forEach((k) => { if (it[k] !== undefined) ov.items[it.id][k] = clone(it[k]); }); });
+  return finalCalc(o, fin.extra, fin.discIn, ship, ov);
+}
+function dvLive() {
+  const o = getO(), b = dvFinal(o);
+  $('dvSum').innerHTML = (b.ship ? `<div class="kv"><span>Delivery · ${esc(b.shipBy || '')}</span><span>${rupee2(b.ship)} + GST</span></div>` : '')
+    + `<div class="kv tot"><span>Final settlement</span><span>${rupee(b.total)}</span></div><div class="kv"><span>Paid (verified)</span><span>−${rupee(b.paid)}</span></div><div class="kv tot"><span>Balance payable</span><span>${rupee(b.balance)}</span></div>`;
+}
+function doDelivery() {
+  const o = getO(), courier = _dvMode === 'courier';
+  if (courier && !f('dvAddr')) return toast('Enter the delivery address');
+  const b = dvFinal(o), fin = lastOf(o.finals), id = o.id;
+  const dv = { mode: courier ? 'courier' : 'pickup', by: courier ? $('dvBy').value : '', rate: courier ? num($('dvRate').value) : 0, addr: courier ? f('dvAddr') : '', ev: f('dvEv'), at: Date.now(), who: me.name };
+  const changed = b.total !== fin.total;
+  step(id, (x) => {
+    x.delivery = dv; x.ship = courier ? { by: dv.by, rate: dv.rate, addr: dv.addr } : null;
+    if (changed) { b.v = (x.finals || []).length + 1; b.at = Date.now(); b.by = me.name; b.rSel = 1; b.ok = fin.ok; b.valid = fin.valid; b.deliv = dv.mode; x.finals = (x.finals || []).concat([b]); }
+  }, courier ? `Customer chose courier · ${dv.by} ₹${dv.rate} · final settlement ${rupee(b.total)}` : 'Customer chose store pickup' + (changed ? ' · delivery charges removed' : ''), 'Delivery choice saved').then((r) => {
+    if (!r) return;
+    closeSheet();
+    const x = orders.find((q) => q.id === id) || o, bal = Math.max(0, b.total - verified(x)); x.ono = x.ono || o.ono || "";
+    const t = courier
+      ? `Dear ${x.cust.name}, thank you for confirming courier delivery of your Yamie order ${x.ono} by ${dv.by}.\nFinal amount incl. delivery and GST: ${rupee(b.total)}\nPaid: ${rupee(verified(x))}\nBalance payable: ${rupee(bal)}\nWe will dispatch it to: ${dv.addr} once the balance is received, and share the tracking number. — ${S.shop}`
+      : `Dear ${x.cust.name}, thank you — your Yamie order ${x.ono} will be kept ready for pickup at our store.\nFinal amount incl. GST: ${rupee(b.total)}\nPaid: ${rupee(verified(x))}\nBalance payable at pickup: ${rupee(bal)}\n${S.shopAddr || ''} — ${S.shop}`;
+    openWa(x.cust.phone, t);
   });
 }
 function shApproveFinal() {
@@ -530,8 +570,9 @@ function shClose() {
   if (o.inv && balance(o) > 1) gaps.push('Balance ' + rupee(balance(o)) + ' not received / verified');
   if ((o.pays || []).some((p) => !p.ok)) gaps.push('Unverified payments');
   openSheet(`<h2>Hand over & close</h2>
+    ${o.delivery && o.delivery.mode === 'courier' ? `<div class="okBox">Courier · ${esc(o.delivery.by)} · ${esc(o.delivery.addr)}</div>` : ''}
     <div class="field"><label>Delivered to</label><input id="hoTo" value="${esc(o.cust.name)}"></div>
-    <div class="field"><label>Acknowledgement</label><input id="hoEv" placeholder="Signed receipt, OTP, photo…"></div>
+    <div class="field"><label>${o.delivery && o.delivery.mode === 'courier' ? 'Courier tracking no.' : 'Acknowledgement'}</label><input id="hoEv" placeholder="${o.delivery && o.delivery.mode === 'courier' ? 'AWB / tracking number' : 'Signed receipt, OTP, photo…'}"></div>
     ${gaps.length ? `<div class="badBox">${gaps.map(esc).join('<br>')}</div>${me.role === 'admin' || can('cancel') ? '<div class="field"><label>Manager exception — reason to close anyway</label><textarea id="hoEx"></textarea></div>' : ''}` : '<div class="okBox">Invoice, payment and handover all in order.</div>'}
     <button class="btn block" onclick="doClose()">Close order</button>`);
 }
