@@ -3020,6 +3020,10 @@ body.tbl:not(.tb-has) .tb-low{grid-template-columns:1.5fr 1fr 1.05fr}
 .find-sold{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#FDECEC;border:1px solid #F2C2C2;color:#8A1F1F;font-size:13.5px}
 .find-sold span{color:#6B3A3A;font-size:12.5px;flex:1 1 100%}
 .ct-ia-r{display:flex;gap:6px;align-items:center}.ct-ia-r input{flex:1;min-width:0}.ct-ia-r .qe-sign{flex:none;width:46px;height:46px;border-radius:12px}
+/* V1.9.86 */
+body.final-ask .ct-ia{display:none!important}
+.fa-l{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin:10px 0 4px}.fa-in{width:100%;box-sizing:border-box;height:48px;border-radius:12px;border:1px solid var(--line);padding:0 12px;font:600 17px var(--body);background:var(--surface)}
+.fa-d{margin:10px 0 0;font-size:14px}.fa-d.ok{color:#1C5E36}.fa-d.dn{color:#8A1F1F}.fa-d.up{color:#1C5E36}.fa-d.bad{color:var(--muted)}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -3618,6 +3622,11 @@ body.tbl:not(.tb-has) .tb-low{grid-template-columns:1.5fr 1fr 1.05fr}
       <h3 style="margin-top:14px">Colours</h3>
       <div class="sw-pick" id="accentPick"></div>
   </details>
+  <details class="card datacard setcard" id="setFinal" data-pane="settings" data-perm="users">
+    <summary><span class="dc-t">Closing a sale · final amount</span><span class="dc-s" id="setFinalMini">On</span><span class="dc-chev" aria-hidden="true">▾</span></summary>
+      <p class="note" style="margin-block:4px 10px">Applies to all phones. When on, <b>Close sale</b> opens a pop-up: staff enter the invoice number and the final amount offered to the party (minus for a refund). The difference to the cart's To pay goes into the extra discount, and the sale closes with that amount.</p>
+      <label class="tbs-tg"><input type="checkbox" id="finalAskT"><span><b>Ask for the final amount when closing</b><small>Off: the invoice amount box on the cart is optional, with a tick box to settle the difference.</small></span></label>
+  </details>
   <details class="card datacard setcard" id="setQView" data-pane="settings" data-perm="users">
     <summary><span class="dc-t">Checkout · who sees what</span><span class="dc-s" id="setQViewMini">Only their own</span><span class="dc-chev" aria-hidden="true">▾</span></summary>
       <p class="note" style="margin-block:4px 10px">Which quotations and sales staff see in Checkout and Reports. Applies to all phones. Admins always see everything; a user's own “Sees all quotes” switch (Users) still works.</p>
@@ -4176,14 +4185,14 @@ function applyRemoteSettings(rs){
   if(rs.mkEdit)settings.mkEdit=rs.mkEdit;if(Array.isArray(rs.pdHide))settings.pdHide=rs.pdHide;if(rs.tabHide&&typeof rs.tabHide==='object')settings.tabHide=rs.tabHide;if(rs.footHide&&typeof rs.footHide==='object')settings.footHide=rs.footHide;if(typeof rs.apprOn==='boolean')settings.apprOn=rs.apprOn;if(Array.isArray(rs.promos))settings.promos=rs.promos;if(Array.isArray(rs.priceRules))settings.priceRules=rs.priceRules;if(Array.isArray(rs.mkConv))settings.mkConv=rs.mkConv;if(Array.isArray(rs.suppliers)){settings.suppliers=rs.suppliers;try{paintSupMini();if($('setSup').open)paintSup()}catch(e){}}if(typeof rs.chkOn==='boolean')settings.chkOn=rs.chkOn;try{paintConv()}catch(e){}try{paintPromoBar()}catch(e){}try{paintApprSet();renderBill(true)}catch(e){}try{applyTabs()}catch(e){}if(rs.ui)settings.ui=rs.ui;if(rs.accent)settings.accent=rs.accent;if(rs.shCard&&typeof rs.shCard==='object')settings.shCard=rs.shCard;if(Array.isArray(rs.webLinks)){settings.webLinks=rs.webLinks;try{paintWl()}catch(e){}}try{applyTheme()}catch(e){}if('showImg' in rs)settings.showImg=rs.showImg!==false;
   if(typeof rs.cartNoPh==='boolean')settings.cartNoPh=rs.cartNoPh;if(typeof rs.cartDefName==='string')settings.cartDefName=rs.cartDefName;   // V1.9.45
   if(rs.qMode==='cart'||rs.qMode==='steps'){const ch=(settings.qMode||'cart')!==rs.qMode;settings.qMode=rs.qMode;if(ch)setTimeout(()=>{try{applyCartMode()}catch(e){}},0)}   // V1.9.41
-  if(typeof rs.linkAuto==='boolean')settings.linkAuto=rs.linkAuto;if(typeof rs.auditOn==='boolean')settings.auditOn=rs.auditOn;if(rs.quoteView==='all'||rs.quoteView==='own')settings.quoteView=rs.quoteView;  if(rs.look&&typeof rs.look==='object')settings.look=rs.look;if(rs.cpage&&typeof rs.cpage==='object')settings.cpage=rs.cpage;   // V1.9.35
+  if(typeof rs.linkAuto==='boolean')settings.linkAuto=rs.linkAuto;if(typeof rs.auditOn==='boolean')settings.auditOn=rs.auditOn;if(rs.quoteView==='all'||rs.quoteView==='own')settings.quoteView=rs.quoteView;if(typeof rs.finalAsk==='boolean')settings.finalAsk=rs.finalAsk;  if(rs.look&&typeof rs.look==='object')settings.look=rs.look;if(rs.cpage&&typeof rs.cpage==='object')settings.cpage=rs.cpage;   // V1.9.35
   store.set('settings2',settings);try{paintAdminExtras()}catch(e){}
   try{renderTable('cz');renderTable('dia');$('setGst').value=settings.gst;$('setHuid').value=settings.huid;renderEditor();renderBill(true)}catch(e){}
 }
 let settingsTimer=null;
 function saveSettings(){store.set('settings2',settings);if(!sync.key)return;sync.dirtySettings=true;saveSyncState();clearTimeout(settingsTimer);settingsTimer=setTimeout(()=>{if(adminCreds)pushSettingsNow().catch(e=>syncMsg('err',syncErrText(e)))},1500)}
 async function pushSettingsNow(){
-  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,mkView:settings.mkView||null,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},footHide:settings.footHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},linkAuto:settings.linkAuto!==false,auditOn:settings.auditOn!==false,quoteView:settings.quoteView==='all'?'all':'own',cpage:settings.cpage||{},priceRules:settings.priceRules||[],mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
+  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,mkView:settings.mkView||null,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},footHide:settings.footHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},linkAuto:settings.linkAuto!==false,auditOn:settings.auditOn!==false,quoteView:settings.quoteView==='all'?'all':'own',finalAsk:settings.finalAsk!==false,cpage:settings.cpage||{},priceRules:settings.priceRules||[],mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
   sync.v.settings=r.v;sync.dirtySettings=false;saveSyncState();syncMsg('ok','Settings saved to the shared database.');
 }
 // V1.8.7: day's rates need a user with "Set day's rates" on the server too (their PIN goes with the request)
@@ -10075,7 +10084,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.85',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.86',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -12546,6 +12555,34 @@ function ctRoundAsk(){if(ctLocked()||isClosed()||!$('modal').hidden)return;const
 // the ± button flips the amount next to it (minus = refund to the customer)
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#ctInvSign,[data-sign]');if(!b)return;const inp=b.parentElement.querySelector('input');if(!inp)return;
   const v=inp.value.trim();inp.value=/^[-−]/.test(v)?v.replace(/^[-−]/,''):'-'+v;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.focus()},true);
+
+// ===================== V1.9.86 closing a sale: pop-up for the invoice number and the final amount offered (admin switch) =====================
+function finalAskOn(){return settings.finalAsk!==false}
+function paintFinalSet(){const t=$('finalAskT');if(t){t.checked=finalAskOn();t.disabled=!isAdmin()}const m=$('setFinalMini');if(m)m.textContent=finalAskOn()?'On':'Off';document.body.classList.toggle('final-ask',finalAskOn())}
+$('finalAskT').onchange=e=>{if(!isAdmin()){paintFinalSet();toast('Only an admin can change this',null,true);return}
+  settings.finalAsk=e.target.checked;saveSettings();paintFinalSet();try{renderBill()}catch(x){}toast(settings.finalAsk?'Closing asks for the final amount':'Final amount pop-up off')};
+{const _sa=saveSettings;saveSettings=function(){const r=_sa.apply(this,arguments);try{paintFinalSet()}catch(e){}return r}}
+setInterval(paintFinalSet,4000);setTimeout(paintFinalSet,600);
+{const _cc=closeCartSale;closeCartSale=function(){
+  if(!finalAskOn()||!$('ctInv'))return _cc.apply(this,arguments);
+  const m=cartMoney();if(!m){toast('Some items have no price. Check rates and weights.',null,true);return}
+  const pay=m.pay;
+  $('modalTitle').textContent='Close the sale';$('modalTitle').classList.remove('price-pop');
+  $('modalBody').innerHTML=`<p class="note" style="margin-top:0">Cart ${esc(bill.cart||'')}${bill.no?' · '+esc(bill.no):''} · ${pay<0?'refund':'to pay'} <b>${inr(Math.abs(pay))}</b></p>
+    <label class="fa-l" for="faInv">${esc(BRAND.erp||'ACME')} invoice number</label><input id="faInv" class="fa-in" autocomplete="off" autocapitalize="characters" value="${esc(($('ctInv').value||'').trim())}" placeholder="e.g. YGS 361">
+    <label class="fa-l" for="faAmt">Final amount offered to the party ₹ <small>· minus for a refund</small></label>
+    <div class="ct-ia-r"><button type="button" class="qe-sign" data-sign title="Minus for a refund" aria-label="Change sign: minus for a refund">±</button><input id="faAmt" class="fa-in num" inputmode="decimal" value="${pay}" placeholder="${pay}"></div>
+    <p class="fa-d" id="faD" aria-live="polite"></p>`;
+  const out=()=>{const raw=$('faAmt').value.trim(),v=num(raw),el=$('faD');if(!raw||isNaN(v)){el.textContent='Enter the final amount';el.className='fa-d bad';return}
+    const d=Math.round(pay-v);el.innerHTML=d===0?'Same as the cart · no change':`${v<0?'Refund':'Final'} <b>${inr(Math.abs(v))}</b> · discount ${d>0?'up':'down'} by <b>${inr(Math.abs(d))}</b>`;el.className='fa-d '+(d===0?'ok':d>0?'dn':'up')};
+  $('faAmt').addEventListener('input',out);out();
+  const a=$('modalActs');a.innerHTML='';const mk=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=f;a.appendChild(b)};
+  mk('Close sale','primary',()=>{const inv=($('faInv').value||'').trim(),raw=$('faAmt').value.trim(),v=num(raw);
+    if(!inv){toast(`Enter the ${BRAND.erp||'ACME'} invoice number`,null,true);$('faInv').focus();return}
+    if(!raw||isNaN(v)){toast('Enter the final amount',null,true);$('faAmt').focus();return}
+    if(Math.abs(pay-v)>Math.max(5000,Math.abs(pay)*0.2)&&!confirm(`The final amount differs from the cart by ${inr(Math.abs(pay-v))}. Close anyway?`))return;
+    $('ctInv').value=inv;if($('ctInvAmt'))$('ctInvAmt').value=String(v);if($('ctInvAdj'))$('ctInvAdj').checked=true;closeModal();_cc()});
+  mk('Cancel','ghost',closeModal);$('modal').hidden=false;setTimeout(()=>($('faInv').value?$('faAmt'):$('faInv')).focus(),60)}}
 })();
 </script>
 </body>
