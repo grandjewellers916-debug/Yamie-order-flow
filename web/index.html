@@ -2969,6 +2969,7 @@ body.tbl:not(.tb-has) .tb-low{grid-template-columns:1.5fr 1fr 1.05fr}
 :root:not(#_) body.tbl.tb-srch #tbBar .tb-sbtn{display:none}
 :root:not(#_) body.tbl:not(.tb-srch)[data-view="quote"] .tb-sw{flex-basis:auto}
 :root:not(#_) body.tbl:not(.tb-srch) .tb-bar .dk-acts{margin-left:auto!important}
+.qv-opts{display:flex;flex-direction:column;gap:8px}
 .tbs-tg{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer}
 .tbs-tg input{width:22px;height:22px;margin-top:2px;accent-color:var(--maroon)}.tbs-tg span{display:flex;flex-direction:column;gap:2px}.tbs-tg small{color:var(--muted)}
 @media (min-width:900px){.tabbar{z-index:20}}
@@ -3609,6 +3610,14 @@ body.tbl:not(.tb-has) .tb-low{grid-template-columns:1.5fr 1fr 1.05fr}
       <h3 style="margin-top:14px">Colours</h3>
       <div class="sw-pick" id="accentPick"></div>
   </details>
+  <details class="card datacard setcard" id="setQView" data-pane="settings" data-perm="users">
+    <summary><span class="dc-t">Checkout · who sees what</span><span class="dc-s" id="setQViewMini">Only their own</span><span class="dc-chev" aria-hidden="true">▾</span></summary>
+      <p class="note" style="margin-block:4px 10px">Which quotations and sales staff see in Checkout and Reports. Applies to all phones. Admins always see everything; a user's own “Sees all quotes” switch (Users) still works.</p>
+      <div class="qv-opts" role="radiogroup">
+        <label class="tbs-tg"><input type="radio" name="qView" value="own"><span><b>Only their own</b><small>Quotations they created, plus sales where “Sold by” is them.</small></span></label>
+        <label class="tbs-tg"><input type="radio" name="qView" value="all"><span><b>Everyone sees all</b><small>Every login sees every quotation and sale — the same list on every phone.</small></span></label>
+      </div>
+  </details>
   <details class="card datacard setcard" id="setAudit" data-pane="settings" data-perm="users">
     <summary><span class="dc-t">Daily audit</span><span class="dc-s" id="setAuditMini">On</span><span class="dc-chev" aria-hidden="true">▾</span></summary>
       <p class="note" style="margin-block:4px 10px">Every closed sale is checked the same day in Reports › Daily audit (verified, discrepancy or deferred). Applies to all phones. Turning it off hides the audit; audits already done are kept.</p>
@@ -4159,14 +4168,14 @@ function applyRemoteSettings(rs){
   if(rs.mkEdit)settings.mkEdit=rs.mkEdit;if(Array.isArray(rs.pdHide))settings.pdHide=rs.pdHide;if(rs.tabHide&&typeof rs.tabHide==='object')settings.tabHide=rs.tabHide;if(rs.footHide&&typeof rs.footHide==='object')settings.footHide=rs.footHide;if(typeof rs.apprOn==='boolean')settings.apprOn=rs.apprOn;if(Array.isArray(rs.promos))settings.promos=rs.promos;if(Array.isArray(rs.priceRules))settings.priceRules=rs.priceRules;if(Array.isArray(rs.mkConv))settings.mkConv=rs.mkConv;if(Array.isArray(rs.suppliers)){settings.suppliers=rs.suppliers;try{paintSupMini();if($('setSup').open)paintSup()}catch(e){}}if(typeof rs.chkOn==='boolean')settings.chkOn=rs.chkOn;try{paintConv()}catch(e){}try{paintPromoBar()}catch(e){}try{paintApprSet();renderBill(true)}catch(e){}try{applyTabs()}catch(e){}if(rs.ui)settings.ui=rs.ui;if(rs.accent)settings.accent=rs.accent;if(rs.shCard&&typeof rs.shCard==='object')settings.shCard=rs.shCard;if(Array.isArray(rs.webLinks)){settings.webLinks=rs.webLinks;try{paintWl()}catch(e){}}try{applyTheme()}catch(e){}if('showImg' in rs)settings.showImg=rs.showImg!==false;
   if(typeof rs.cartNoPh==='boolean')settings.cartNoPh=rs.cartNoPh;if(typeof rs.cartDefName==='string')settings.cartDefName=rs.cartDefName;   // V1.9.45
   if(rs.qMode==='cart'||rs.qMode==='steps'){const ch=(settings.qMode||'cart')!==rs.qMode;settings.qMode=rs.qMode;if(ch)setTimeout(()=>{try{applyCartMode()}catch(e){}},0)}   // V1.9.41
-  if(typeof rs.linkAuto==='boolean')settings.linkAuto=rs.linkAuto;if(typeof rs.auditOn==='boolean')settings.auditOn=rs.auditOn;  if(rs.look&&typeof rs.look==='object')settings.look=rs.look;if(rs.cpage&&typeof rs.cpage==='object')settings.cpage=rs.cpage;   // V1.9.35
+  if(typeof rs.linkAuto==='boolean')settings.linkAuto=rs.linkAuto;if(typeof rs.auditOn==='boolean')settings.auditOn=rs.auditOn;if(rs.quoteView==='all'||rs.quoteView==='own')settings.quoteView=rs.quoteView;  if(rs.look&&typeof rs.look==='object')settings.look=rs.look;if(rs.cpage&&typeof rs.cpage==='object')settings.cpage=rs.cpage;   // V1.9.35
   store.set('settings2',settings);try{paintAdminExtras()}catch(e){}
   try{renderTable('cz');renderTable('dia');$('setGst').value=settings.gst;$('setHuid').value=settings.huid;renderEditor();renderBill(true)}catch(e){}
 }
 let settingsTimer=null;
 function saveSettings(){store.set('settings2',settings);if(!sync.key)return;sync.dirtySettings=true;saveSyncState();clearTimeout(settingsTimer);settingsTimer=setTimeout(()=>{if(adminCreds)pushSettingsNow().catch(e=>syncMsg('err',syncErrText(e)))},1500)}
 async function pushSettingsNow(){
-  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,mkView:settings.mkView||null,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},footHide:settings.footHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},linkAuto:settings.linkAuto!==false,auditOn:settings.auditOn!==false,cpage:settings.cpage||{},priceRules:settings.priceRules||[],mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
+  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,mkView:settings.mkView||null,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},footHide:settings.footHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},linkAuto:settings.linkAuto!==false,auditOn:settings.auditOn!==false,quoteView:settings.quoteView==='all'?'all':'own',cpage:settings.cpage||{},priceRules:settings.priceRules||[],mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
   sync.v.settings=r.v;sync.dirtySettings=false;saveSyncState();syncMsg('ok','Settings saved to the shared database.');
 }
 // V1.8.7: day's rates need a user with "Set day's rates" on the server too (their PIN goes with the request)
@@ -5067,8 +5076,8 @@ function quoteLabel(q){return q.no||'Draft'}
 const isProv=q=>/^P-|^[A-Z0-9]{1,3}\/\d{2}\/\d+$/.test((q&&q.no)||'');
 // Document control: each user sees their own quotes. Admins, and users an admin allows (Users → See all quotes), see all.
 // Managers also see quotes sent to them for approval.
-function seesAll(){return !curUser||curUser.role==='admin'||!!curUser.seeAll}
-function isMine(q){if(!curUser)return true;const nm=curUser.name||curUser.username;return q.byId?q.byId===curUser.id:(!q.by||q.by===nm)}
+function seesAll(){return !curUser||curUser.role==='admin'||!!curUser.seeAll||settings.quoteView==='all'}
+function isMine(q){if(!curUser)return true;const nm=curUser.name||curUser.username;if(q.staff&&(q.staff===nm||q.staff===curUser.username))return true;return q.byId?q.byId===curUser.id:(!q.by||q.by===nm)}
 function canSeeQuote(q){if(!q)return false;if(seesAll()||isMine(q))return true;return !!(q.appr&&q.appr.state&&can('approve'))}
 // Every change saves the quote on this phone; with a shop key it is sent to all phones a moment later
 let qPushT=null;
@@ -10057,7 +10066,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.82',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.83',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -12462,6 +12471,14 @@ setInterval(paintAuditSet,4000);setTimeout(paintAuditSet,600);
   const special=scanTarget==='sold'||(scanTarget==='bulk'&&!$('modal').hidden);
   if(!special){try{closeSheets()}catch(e){}try{if(document.body.dataset.view!=='home')setView('home')}catch(e){appErr(e,'scanView')}}
   return _us.apply(this,arguments)}}
+
+// ===================== V1.9.83 Checkout: admin chooses whether staff see all quotations or only their own =====================
+function paintQView(){const v=settings.quoteView==='all'?'all':'own';document.querySelectorAll('input[name="qView"]').forEach(r=>{r.checked=r.value===v;r.disabled=!isAdmin()});const m=$('setQViewMini');if(m)m.textContent=v==='all'?'Everyone sees all':'Only their own'}
+document.querySelectorAll('input[name="qView"]').forEach(r=>r.onchange=()=>{if(!isAdmin()){paintQView();toast('Only an admin can change this',null,true);return}
+  settings.quoteView=r.value;saveSettings();paintQView();try{renderRecent()}catch(e){}
+  toast(r.value==='all'?'Staff now see all quotations':'Staff see only their own quotations')});
+{const _sa=saveSettings;saveSettings=function(){const r=_sa.apply(this,arguments);try{paintQView()}catch(e){}return r}}
+setInterval(paintQView,4000);setTimeout(paintQView,600);
 })();
 </script>
 </body>
