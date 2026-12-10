@@ -713,7 +713,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.91';
+const VERSION = '1.92';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -926,7 +926,7 @@ async function saTasks() {               // tasks that are due now and not done,
   if (!A.on || closed) return out;
   const canDo = (perm) => perm === 'close' ? can('close') : perm === 'cash' ? (can('cash') || can('cashVerify')) : can(perm);
   if ((A.tasks.cm.on || A.tasks.ce.on) && canDo('cash') && Date.now() - saCash.at > 120000) { try { saCash = { at: Date.now(), recs: (await api(`cash?from=${S.D.today}&to=${S.D.today}`)).records }; } catch { saCash.at = Date.now(); } }
-  const cashDone = (sh) => (saCash.recs || []).some((r) => sessOf(r) === sh && r.state === 'closed');
+  const cashDone = (sh) => (saCash.recs || []).some((r) => sessOf(r) === sh && (r.state === 'closed' || r.physLocked || r.submitted));   // v1.92 counted (locked / submitted) is enough to clear the task
   for (const [k, name, perm] of SA_TASKS) {
     const t = A.tasks[k]; if (!t.on || !canDo(perm)) continue;
     let at = t.at, due = null, pend = false, go = 'home';
@@ -3370,7 +3370,7 @@ function cashWizard() {
   $('#cashBody').querySelectorAll('input[data-b],input[data-l],#cCoins').forEach((el) => el.addEventListener('input', () => { S.cashDirty = true; calc(); })); calc();
   $('#cCounter').onchange = () => { S.cashPicked = true; S.cashDirty = false; const ex = S.cashData.records.find((r) => r.date === c.date && r.counter === $('#cCounter').value && sessOf(r) === sessOf(c)); S.cash = ex ? JSON.parse(JSON.stringify(ex)) : { ...blankCash(c.date, c.shift), counter: $('#cCounter').value }; cashLoadOpening().then(drawCash); };
   $('#cashBody').querySelectorAll('[data-sess]').forEach((b) => b.onclick = () => { const ex = dayRec(b.dataset.sess); S.cashDirty = false; S.cash = ex ? JSON.parse(JSON.stringify(ex)) : { ...blankCash(c.date, b.dataset.sess), counter: c.counter }; cashLoadOpening().then(drawCash); });
-  const put = async (extra, pin) => { read(); const r = await api('cash/save', { rec: { ...c, ...extra }, final: !!pin, pin }); S.cashDirty = false; S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; else S.cashData.records.unshift(r.rec); return r.rec; };
+  const put = async (extra, pin) => { read(); const r = await api('cash/save', { rec: { ...c, ...extra }, final: !!pin, pin }); S.cashDirty = false; S.cash = r.rec; saCash.at = 0; setTimeout(() => saTick(), 300); const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; else S.cashData.records.unshift(r.rec); return r.rec; };
   $('#cLock') && ($('#cLock').onclick = async () => { read(); if (!c.counter) return toast('Select the counter'); if (!(cashCalc({ ...c, bs }).gt > 0) && !confirm('Total is ₹0. Confirm?')) return;
     if (!confirm(`Confirm the physical count ${inr(cashCalc({ ...c, bs }).gt)}?\n\nIt is locked after this${mor ? '' : ' — before the ERP balance is entered'}.`)) return;
     try { const r = await put({ physLocked: true, submitted: mor, countedBy: c.countedBy || S.me.id }); toast(r.state === 'closed' ? '✓ Opening matches — done' : mor ? 'Difference — a manager must approve' : 'Count locked — now the ERP balance'); drawCash(); } catch (e) { fail(e); } });
@@ -3385,7 +3385,7 @@ function cashWizard() {
     try { const r = await put({}, pin); toast(r.variance ? `⚠ Closed with ${r.result} ${inr(Math.abs(r.variance))}` : '✓ Verified and closed'); drawCash(); } catch (e) { fail(e); } });
   $('#cRecount') && ($('#cRecount').onclick = async () => { const reason = await askText('Request recount', 'What should be rechecked?', { ok: 'Request recount' }); if (!reason) return; try { const r = await api('cash/recount', { date: c.date, id: c.id, reason }); S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; toast('Recount requested'); drawCash(); } catch (e) { fail(e); } });
   $('#cNew') && ($('#cNew').onclick = () => { S.cashDirty = false; S.cashHist = false; S.cash = blankCash(); drawCash(); });
-  $('#cReopen') && ($('#cReopen').onclick = async () => { const reason = await askText('Reopen chit', 'Reason to reopen this closed chit', { ok: 'Reopen' }); if (!reason) return; try { const r = await api('cash/reopen', { date: c.date, id: c.id, reason }); S.cashDirty = false; S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; drawCash(); } catch (e) { fail(e); } });
+  $('#cReopen') && ($('#cReopen').onclick = async () => { const reason = await askText('Reopen chit', 'Reason to reopen this closed chit', { ok: 'Reopen' }); if (!reason) return; try { const r = await api('cash/reopen', { date: c.date, id: c.id, reason }); S.cashDirty = false; S.cash = r.rec; saCash.at = 0; setTimeout(() => saTick(), 300); const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; drawCash(); } catch (e) { fail(e); } });
   $('#cPrint').onclick = () => { read(); printChit({ ...c, bs }); };
 }
 function cashForm() {
@@ -3458,7 +3458,7 @@ function cashForm() {
     const k = cashCalc(c);
     if (final) { if (!mor && c.acme === '') return toast('Enter the ACME closing balance'); if (k.variance && !c.remarks.trim()) return toast('Explain the cash variance in remarks'); if (c.countedBy === S.me.id) return toast('Choose who counted the cash — the verifier must be a different person');
       if (!confirm(`${mor ? 'Morning count' : 'Evening closing'}: confirm the physical cash ${inr(k.gt)} was independently verified, and close this chit?${mor ? '' : '\n\nIt becomes tomorrow’s opening.'}${k.variance ? `\n\nVariance ${k.variance > 0 ? '+' : ''}${inr(k.variance)} (${k.result.toUpperCase()})` : ''}`)) return; }
-    try { const r = await api('cash/save', { rec: c, final }); localStorage.ycc_counter = c.counter; S.cashDirty = false; S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; else S.cashData.records.unshift(r.rec);
+    try { const r = await api('cash/save', { rec: c, final }); localStorage.ycc_counter = c.counter; S.cashDirty = false; S.cash = r.rec; saCash.at = 0; setTimeout(() => saTick(), 300); const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; else S.cashData.records.unshift(r.rec);
       toast(final ? (r.rec.variance ? `⚠ Closed with ${r.rec.result} ${inr(Math.abs(r.rec.variance))}` : mor ? '✓ Morning count verified' : '✓ Cash tallied and closed — carried forward to tomorrow') : '✓ Draft saved — visible on every device'); drawCash(); } catch (e) { fail(e); }
   };
   $('#cSave') && ($('#cSave').onclick = () => save(false));
