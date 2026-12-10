@@ -203,7 +203,7 @@ export function locStatus(exp, count, mvs, locId, settings) {
     wtDiff = r3((+count.wt || 0) - (e.wt || 0));
     if (Math.abs(wtDiff) > tol + 1e-9) bad = true;
   }
-  const stale = (mvs || []).some((mv) => !mv.void && mv.at > count.at && mv.countId !== count.id && (mv.legs || []).some((l) => l.locId === locId));
+  const stale = (mvs || []).some((mv) => !mv.void && mv.countId !== count.id && ((mv.at > count.at && (mv.legs || []).some((l) => l.locId === locId)) || (mv.editedAt > count.at && (mv.editLocs || []).includes(locId))));   // v1.93 an entry edited after the count needs a recount there
   return { state: stale ? 'stale' : bad ? 'var' : 'ok', diff, diffTotal, absTotal, wtDiff, mode };
 }
 
