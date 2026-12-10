@@ -138,7 +138,7 @@ function shAdmin() {
 function doAdminStatus() {
   const to = $('adSt').value, why = f('adWhy');
   if (!why) return toast('Write the reason');
-  step(cur.id, (o) => { if (o.status === to) return toast('Already in that status'), false; if (['enquiry', 'estimate'].includes(to)) o.approval = to === 'enquiry' ? null : o.approval; o.status = to; }, `Admin: status → ${ST[to][0]} · ${why}`, 'Status changed').then((r) => r && closeSheet());
+  step(cur.id, (o) => { if (o.status === to) return toast('Already in that status'), false; if (['enquiry', 'estimate'].includes(to)) o.approval = to === 'enquiry' ? null : o.approval; if (['hold', 'lost'].includes(to)) o.outcome = { reason: why }; o.status = to; }, `Admin: status → ${ST[to][0]} · ${why}`, 'Status changed').then((r) => r && closeSheet());
 }
 async function doAdminDelete() {
   if (f('adDel') !== 'DELETE') return toast('Type DELETE to confirm');

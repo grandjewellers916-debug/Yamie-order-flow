@@ -4123,6 +4123,7 @@ function doAdminStatus() {
   step(cur.id, (o) => {
     if (o.status === to) return toast("Already in that status"), false;
     if (["enquiry", "estimate"].includes(to)) o.approval = to === "enquiry" ? null : o.approval;
+    if (["hold", "lost"].includes(to)) o.outcome = { reason: why };
     o.status = to;
   }, `Admin: status → ${ST[to][0]} · ${why}`, "Status changed").then((r) => r && closeSheet());
 }
