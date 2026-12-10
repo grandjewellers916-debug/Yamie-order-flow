@@ -66,12 +66,13 @@ async function verify(s: any, tok: string | null) {
 }
 
 // ---------- data ----------
-// v1.18 cash: the opening for a morning count = the latest closed Evening chit of that counter before the date (carried forward)
+// v1.18 cash: the opening for a morning count = the latest Evening chit (v1.89: closed, else draft) of that counter before the date (carried forward)
 async function cashOpening(s: any, date: string, counter: string) {
   const slug = counter.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const { blobs } = await s.list({ prefix: 'cash/' });
   const keys = blobs.map((b: any) => b.key).filter((k: string) => { const [, d, rest] = k.split('/'); return d < date && rest.startsWith(slug + '_') && !rest.endsWith('_morning'); }).sort().reverse();
-  for (const k of keys.slice(0, 20)) { const r = await s.get(k, { type: 'json' }); if (r?.state === 'closed') return { id: r.id, date: r.date, gt: r.gt, denoms: r.denoms, coins: r.coins || 0, closedBy: r.verifiedByName, countedBy: r.countedByName }; }
+  // v1.89 the latest evening count counts as the opening even if it was only saved as a draft (flagged), a closed one is still preferred on the same day
+  for (const k of keys.slice(0, 20)) { const r = await s.get(k, { type: 'json' }); if (r?.state === 'closed' || (r && r.gt != null && Number.isFinite(+r.gt))) return { id: r.id, date: r.date, gt: r.gt, denoms: r.denoms, coins: r.coins || 0, closedBy: r.verifiedByName, countedBy: r.countedByName, draft: r.state !== 'closed' }; }
   return null;
 }
 async function getUsers(s: any) {
