@@ -713,7 +713,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.92';
+const VERSION = '1.93';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -2049,10 +2049,51 @@ function resultView(id, ctx) {
 function mvLine(m, focus) {
   const K = { in: ['＋', 'var(--ok)'], out: ['−', 'var(--bad)'], move: ['⇄', 'var(--m)'], set: ['✎', 'var(--warn)'], accept: ['✓', 'var(--warn)'] }[m.kind] || ['•', 'var(--mut)'];
   const legs = m.legs.map((g) => `${esc(S.locById[g.locId]?.name || g.locId)}: ${esc(diffTxt(g.lines, S.locById[g.locId]) || '0')}${g.wt ? ` ${g.wt > 0 ? '+' : ''}${g.wt} g` : ''}`).join(' → ');
-  return `<div class="li" style="${m.void ? 'opacity:.5;text-decoration:line-through' : ''}"><span style="color:${K[1]};font-weight:700;width:18px">${K[0]}</span><div class="grow sm"><b>${esc(m.reason || m.kind)}</b>${m.ref ? ` · ${esc(m.ref)}` : ''}<br>${legs}${m.note ? `<br><i class="mut">${esc(m.note)}</i>` : ''}<div class="mut">${esc(uname(m.by))} · ${tm(m.at)}${m.void ? ` · voided by ${esc(uname(m.void.by))}` : ''}</div></div>${!m.void && editable() && can(['set', 'accept'].includes(m.kind) ? 'setup' : 'move') ? `<button class="btn sm ghost" data-void="${m.id}">Void</button>` : ''}</div>`;
+  return `<div class="li" style="${m.void ? 'opacity:.5;text-decoration:line-through' : ''}"><span style="color:${K[1]};font-weight:700;width:18px">${K[0]}</span><div class="grow sm"><b>${esc(m.reason || m.kind)}</b>${m.ref ? ` · ${esc(m.ref)}` : ''}<br>${legs}${m.note ? `<br><i class="mut">${esc(m.note)}</i>` : ''}<div class="mut">${esc(uname(m.by))} · ${tm(m.at)}${m.void ? ` · voided by ${esc(uname(m.void.by))}` : ''}${m.edits?.length ? ` · <span style="color:var(--warn)">✎ edited by ${esc(m.edits[m.edits.length - 1].byName || '')}${m.edits.length > 1 ? ` (${m.edits.length}×)` : ''}: ${esc(m.edits[m.edits.length - 1].why)}</span>` : ''}</div></div>${!m.void && editable() && S.me.role === 'admin' && ['in', 'out', 'move'].includes(m.kind) ? `<button class="btn sm ghost" data-mved="${m.id}">✎ Edit</button>` : ''}${!m.void && editable() && can(['set', 'accept'].includes(m.kind) ? 'setup' : 'move') ? `<button class="btn sm ghost" data-void="${m.id}">Void</button>` : ''}</div>`;
 }
 function bindVoid(root, after) {
+  root.querySelectorAll('[data-mved]').forEach((b) => b.onclick = () => mvEdit(b.dataset.mved, after));
   root.querySelectorAll('[data-void]').forEach((b) => b.onclick = async () => { const why = prompt('Void this entry? Reason:'); if (why == null) return; try { await api('move/void', { date: S.D.date, id: b.dataset.void, why }); toast('Entry voided'); await load(); after && after(); } catch (e) { fail(e); } });
+}
+// v1.93 admin: edit a stock entry / refill / transfer of the open day (type, locations, items, qty, weight, bill no., note) — reason required, history kept
+function mvEdit(id, after) {
+  const m = (S.D.mvs || []).find((x) => x.id === id); if (!m || m.void) return;
+  const mv = m.kind === 'move'; const g0 = m.legs[0] || { lines: {} }, g1 = m.legs[1];
+  const E = { txn: m.txn || '', reason: m.reason || '', from: g0.locId, to: g1?.locId || '', wt: Math.abs(g0.wt || 0) || '', ref: m.ref || '', note: m.note || '', why: '',
+    rows: Object.entries(g0.lines || {}).map(([k, n]) => ({ k, n: Math.abs(n) })) };
+  if (!E.rows.length) E.rows.push({ k: '', n: '' });
+  const locs = activeLocs().slice().sort(byPlace); const lbl = (l) => `${placeOf(l)} › ${l.name}`;
+  const locSel = (id, v) => `<select id="${id}">${v && !locs.some((l) => l.id === v) ? `<option value="${esc(v)}" selected>${esc(S.locById[v] ? lbl(S.locById[v]) : v)}</option>` : ''}${locs.map((l) => `<option value="${l.id}" ${l.id === v ? 'selected' : ''}>${esc(lbl(l))}</option>`).join('')}</select>`;
+  const keysOf = (lid) => { const l = S.locById[lid]; const ks = new Set([...Object.keys(expOf(lid).lines || {}), ...E.rows.map((r) => r.k).filter(Boolean)]); return [...ks].map((k) => [k, l ? keyText(l, k) : k]); };
+  const read = () => { const ov = $('#ov'); if (!ov) return; const q = (s) => ov.querySelector(s);
+    if (q('#meT')) E.txn = q('#meT').value; if (q('#meR')) E.reason = q('#meR').value; E.from = q('#meF').value; if (q('#meTo')) E.to = q('#meTo').value;
+    E.rows = [...ov.querySelectorAll('[data-mer]')].map((r) => ({ k: r.querySelector('select').value, n: r.querySelector('input').value }));
+    if (q('#meW')) E.wt = q('#meW').value; E.ref = q('#meRef').value; E.note = q('#meN').value; E.why = q('#meWhy').value; };
+  const draw = () => { const fromL = S.locById[E.from]; const ks = keysOf(E.from); const box = fromL?.sec === 'box' || (mv && S.locById[E.to]?.sec === 'box');
+    modal(`✎ Edit ${mv ? 'transfer / refill' : 'stock entry'}`, `${esc(m.reason || m.kind)} · entered by ${esc(uname(m.by))} at ${tm(m.at)}`, `
+      ${mv ? '' : m.txn ? `<label class="f">Type</label><select id="meT">${TXN_TYPES.map((t) => `<option value="${t.k}" ${t.k === E.txn ? 'selected' : ''}>${esc(t.label)} (${t.dir > 0 ? 'in' : 'out'})</option>`).join('')}</select>` : `<label class="f">Reason</label><input id="meR" value="${esc(E.reason)}">`}
+      <label class="f">${mv ? 'From' : 'Location'}</label>${locSel('meF', E.from)}
+      ${mv ? `<label class="f">To</label>${locSel('meTo', E.to)}` : ''}
+      <label class="f">Items</label>
+      ${E.rows.map((r, i) => `<div class="row" data-mer="${i}" style="gap:6px;margin-bottom:6px"><select class="grow">${(r.k && !ks.some(([k]) => k === r.k) ? [[r.k, keyText(fromL || {}, r.k)]] : []).concat(ks).map(([k, t]) => `<option value="${esc(k)}" ${k === r.k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><input type="number" inputmode="numeric" min="0" value="${esc(r.n)}" placeholder="Qty" style="width:90px">${E.rows.length > 1 ? `<button class="btn sm ghost" data-merx="${i}">✕</button>` : ''}</div>`).join('')}
+      <button class="btn sm ghost" id="meAdd">＋ Add item</button>
+      ${box ? `<label class="f">Weight (g)</label><input id="meW" type="number" inputmode="decimal" step="0.001" value="${esc(E.wt)}">` : ''}
+      <div class="row" style="gap:8px"><div class="grow"><label class="f">Bill / ref</label><input id="meRef" value="${esc(E.ref)}"></div><div class="grow"><label class="f">Note</label><input id="meN" value="${esc(E.note)}"></div></div>
+      <label class="f">Reason for the change *</label><input id="meWhy" value="${esc(E.why)}" placeholder="e.g. wrong quantity entered">
+      ${m.edits?.length ? `<div class="mut sm" style="margin-top:8px">Earlier changes: ${m.edits.map((x) => `${esc(x.byName || '')} ${tm(x.at)} — ${esc(x.why)}`).join(' · ')}</div>` : ''}
+      ${mv ? '<div class="banner" style="margin-top:10px">After the change the receiving side must confirm the transfer again.</div>' : ''}
+      <div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost grow" id="meNo">Cancel</button><button class="btn grow" id="meOk">Save change</button></div>`, (ov) => {
+      ov.querySelector('#meF').onchange = () => { read(); draw(); }; ov.querySelector('#meTo') && (ov.querySelector('#meTo').onchange = () => { read(); draw(); });
+      ov.querySelector('#meAdd').onclick = () => { read(); E.rows.push({ k: '', n: '' }); draw(); };
+      ov.querySelectorAll('[data-merx]').forEach((b) => b.onclick = () => { read(); E.rows.splice(+b.dataset.merx, 1); draw(); });
+      ov.querySelector('#meNo').onclick = () => { closeModal(); render(); };
+      ov.querySelector('#meOk').onclick = async () => { read(); if (!E.why.trim()) return toast('Give a reason for the change');
+        const lines = {}; for (const r of E.rows) if (r.k && +r.n > 0) lines[r.k] = (lines[r.k] || 0) + Math.round(+r.n);
+        if (!Object.keys(lines).length && !(+E.wt > 0)) return toast('Enter a quantity or weight');
+        try { await api('move/edit', { date: S.D.date, id: m.id, txn: E.txn || undefined, reason: m.txn ? undefined : E.reason, locId: E.from, toLocId: E.to || undefined, lines, wt: +E.wt || 0, ref: E.ref, note: E.note, why: E.why.trim() });
+          closeModal(); toast('✓ Entry changed'); await load(); after ? after() : render(); } catch (e) { fail(e); } };
+    }); };
+  draw();
 }
 async function shrink(file, max = 1280) {
   const bmp = await createImageBitmap(file);

@@ -829,6 +829,49 @@ const handle = async (req: Request) => {
       return J({ ok: true, mv });
     }
 
+    // v1.93 admin: edit a stock entry or refill / transfer of the open day — rebuilt like a new entry; the original is kept in mv.edits, audited and alerted
+    if (path === 'move/edit' && method === 'POST') {
+      if (me.role !== 'admin') return err('Only the admin can edit stock entries', 403);
+      await openDay(body.date);
+      const key = `mv/${today}/${String(body.id).replace(/[^a-z0-9-]/gi, '')}`;
+      const mv: any = await s.get(key, { type: 'json' }); if (!mv) return err('Entry not found');
+      if (mv.void) return err('This entry was reversed — it cannot be edited', 409);
+      if (!['in', 'out', 'move'].includes(mv.kind)) return err('Count corrections cannot be edited here — set the count again instead', 409);
+      const why = String(body.why || '').trim().slice(0, 140); if (!why) return err('Give a reason for the change');
+      const locs = await getLocs(s); const byId = Object.fromEntries(locs.map((l) => [l.id, l]));
+      const clean = (o: any) => { const r: any = {}; for (const [t, n] of Object.entries(o || {})) { const v = Math.max(0, Math.round(+(n as any) || 0)); if (v) r[String(t).slice(0, 60)] = v; } return r; };
+      const neg = (o: any) => Object.fromEntries(Object.entries(o).map(([t, n]: any) => [t, -n]));
+      const lines = clean(body.lines); const wt = Math.max(0, r3(body.wt || 0));
+      let kind = mv.kind, txn = mv.txn, reason = mv.reason;
+      if (mv.kind !== 'move' && body.txn) {   // the type can change (e.g. Sale ↔ Sales return)
+        const T = TXN_TYPES.find((t: any) => t.k === body.txn); if (!T) return err('Choose the type');
+        txn = T.k; reason = T.label; kind = T.dir > 0 ? 'in' : 'out';
+      } else if (mv.kind !== 'move' && body.reason) reason = String(body.reason).slice(0, 60);
+      let legs: any[];
+      if (kind === 'move') {
+        const from = byId[body.locId], to = byId[body.toLocId];
+        if (!from || !to || from.id === to.id) return err('Pick two different locations');
+        const toLines: any = {}; for (const [k, n] of Object.entries(lines)) { const k2 = lineKey(to, itemOf(k), jtOfLine(from, k), purOfLine(from, k) || defaultPur(to)); toLines[k2] = (toLines[k2] || 0) + (n as number); }
+        legs = [{ locId: from.id, lines: neg(lines), wt: -wt }, { locId: to.id, lines: toLines, wt: r3(body.toWt ?? wt) }];
+      } else {
+        const loc = byId[body.locId]; if (!loc) return err('Pick a location');
+        const sign = kind === 'in' ? 1 : -1; const keepWt = loc.sec === 'box';
+        legs = [{ locId: loc.id, lines: sign > 0 ? lines : neg(lines), wt: keepWt ? sign * wt : 0 }];
+      }
+      if (!legs.some((l) => Object.keys(l.lines).length || l.wt)) return err('Enter a quantity or weight');
+      const before = { kind: mv.kind, txn: mv.txn, reason: mv.reason, ref: mv.ref, note: mv.note, legs: mv.legs, qty: mv.qty, wtTotal: mv.wtTotal };
+      const touched = [...new Set([...(mv.legs || []), ...legs].map((l: any) => l.locId))];
+      Object.assign(mv, { kind, txn, reason, legs, ref: body.ref != null ? String(body.ref).slice(0, 60) : mv.ref, note: body.note != null ? String(body.note).slice(0, 200) : mv.note,
+        qty: Object.values(lines).reduce((a: number, n: any) => a + n, 0) || mv.qty, wtTotal: wt || 0, editedAt: now(), editLocs: [...new Set([...(mv.editLocs || []), ...touched])] });
+      (mv.edits ||= []).push({ at: now(), by: me.id, byName: me.name, why, before });
+      if (kind === 'move') mv.recv = { state: 'pending', reset: 'edited' };   // the receiving side confirms the corrected transfer again
+      await s.setJSON(key, mv);
+      await audit(s, me, 'movement-edited', { movement: mv.id, reason: why });
+      { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }
+      await addAlert(s, { type: 'info', title: `Stock entry edited · ${mv.reason || mv.kind}`, body: `${me.name} changed a ${before.reason || before.kind} entry${mv.ref ? ` (${mv.ref})` : ''}. Reason: ${why}`, by: me.id });
+      return J({ ok: true, mv });
+    }
+
     if (path === 'move/void' && method === 'POST') {
       need('move'); await openDay(body.date);
       const key = `mv/${today}/${String(body.id).replace(/[^a-z0-9-]/gi, '')}`;
