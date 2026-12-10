@@ -70,10 +70,14 @@ async function verify(s: any, tok: string | null) {
 async function cashOpening(s: any, date: string, counter: string) {
   const slug = counter.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const { blobs } = await s.list({ prefix: 'cash/' });
-  const keys = blobs.map((b: any) => b.key).filter((k: string) => { const [, d, rest] = k.split('/'); return d < date && rest.startsWith(slug + '_') && !rest.endsWith('_morning'); }).sort().reverse();
-  // v1.89 the latest evening count counts as the opening even if it was only saved as a draft (flagged), a closed one is still preferred on the same day
-  for (const k of keys.slice(0, 20)) { const r = await s.get(k, { type: 'json' }); if (r?.state === 'closed' || (r && r.gt != null && Number.isFinite(+r.gt))) return { id: r.id, date: r.date, gt: r.gt, denoms: r.denoms, coins: r.coins || 0, closedBy: r.verifiedByName, countedBy: r.countedByName, draft: r.state !== 'closed' }; }
-  return null;
+  const all = blobs.map((b: any) => b.key).filter((k: string) => { const [, d, rest] = k.split('/'); return d < date && !rest.endsWith('_morning'); }).sort().reverse();
+  // v1.89 the latest evening count counts as the opening even if it was only saved as a draft (flagged)
+  const pick = async (keys: string[]) => { for (const k of keys.slice(0, 20)) { const r = await s.get(k, { type: 'json' }); if (r?.state === 'closed' || (r && r.gt != null && Number.isFinite(+r.gt))) return { id: r.id, date: r.date, gt: r.gt, denoms: r.denoms, coins: r.coins || 0, closedBy: r.verifiedByName, countedBy: r.countedByName, draft: r.state !== 'closed', counter: r.counter }; } return null; };
+  const mine = await pick(all.filter((k: string) => k.split('/')[2].startsWith(slug + '_')));
+  const any = await pick(all);
+  // v1.91 if this counter's last evening is older than another counter's (the cash was counted under a different counter name), use the newest one and say which counter it came from
+  if (any && (!mine || mine.date < any.date)) return { ...any, other: true };
+  return mine;
 }
 async function getUsers(s: any) {
   let u = await s.get('cfg/users', { type: 'json' });

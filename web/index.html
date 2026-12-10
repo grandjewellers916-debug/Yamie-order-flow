@@ -713,7 +713,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.90';
+const VERSION = '1.91';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -3338,7 +3338,7 @@ function cashWizard() {
     <div class="drow"><div class="dnote" style="font-size:12px">Coins ₹</div><div class="dent" style="grid-column:2/4"><input type="number" inputmode="decimal" min="0" id="cCoins" value="${esc(c.coins || '')}" placeholder="total value of coins" ${dis(1)}></div><div class="dra z" id="cCoA">—</div></div>
     <div class="row sp" style="margin-top:8px"><span class="mut sm">Incomplete bundles count as loose notes</span><b style="font-size:20px" id="cGT">₹0</b></div>
   </div>
-  ${mor ? `<div class="card"><div class="ctitle">Opening check</div>${c.opening ? `<div class="mut sm">Carried forward from ${dt(c.opening.date)}: <b>${inr(c.opening.gt)}</b>${c.opening.draft ? ' <span class="tagc">draft — not closed</span>' : ''}</div>` : '<div class="banner">No earlier closing — this count becomes the opening.</div>'}
+  ${mor ? `<div class="card"><div class="ctitle">Opening check</div>${c.opening ? `<div class="mut sm">Carried forward from ${dt(c.opening.date)}: <b>${inr(c.opening.gt)}</b>${c.opening.draft ? ' <span class="tagc">draft — not closed</span>' : ''}${c.opening.other ? ` <span class="mut sm">(counted under ${esc(c.opening.counter || 'another counter')})</span>` : ''}</div>` : '<div class="banner">No earlier closing — this count becomes the opening.</div>'}
       ${c.physLocked ? `<div class="row sp" style="margin-top:6px"><span>Difference</span><b style="color:${k.variance ? 'var(--bad)' : 'var(--ok)'}">${diffTxt}</b></div>` : ''}</div>` : `
   <div class="card ${step < 2 ? 'dim' : ''}"><div class="ctitle">2 · ERP closing balance ${c.submitted ? '<span class="tagc">🔒 Submitted</span>' : ''}</div>
     ${step < 2 ? '<div class="mut sm">Available after the physical count is confirmed.</div>' : `
@@ -3412,7 +3412,7 @@ function cashForm() {
   <div class="cact c2a noprint"><button class="btn ghost sm" id="cPrint">${svg('print', 16)} Print chit</button><button class="btn ghost sm" id="cCsv">⬇ Export CSV</button></div>
   </div><div class="ccol">
   <div class="ctotal"><div class="sm" style="opacity:.8">GRAND TOTAL · CASH COUNTED (A + B)</div><div class="amt" id="cGT">₹0</div><div class="splits"><span id="cSA">Bundles (A): ₹0</span><span id="cSB">Loose + coins (B): ₹0</span></div></div>
-  ${mor ? `<div class="card copen"><div class="ctitle">Opening · carried forward <span class="tagc">Previous closing</span></div>${c.opening ? `<div class="row sp wrap"><div><div class="mut sm">Evening ${c.opening.draft ? 'count (draft, not closed)' : 'closing'} of ${dt(c.opening.date)}</div><div class="amt2">${inr(c.opening.gt)}</div><div class="mut sm">Counted by ${esc(c.opening.countedBy || '—')} · closed by ${esc(c.opening.closedBy || '—')}</div></div>${ro ? '' : '<button class="btn sm ghost" id="cFill">Fill carried-forward notes</button>'}</div>
+  ${mor ? `<div class="card copen"><div class="ctitle">Opening · carried forward <span class="tagc">Previous closing</span></div>${c.opening ? `<div class="row sp wrap"><div><div class="mut sm">Evening ${c.opening.draft ? 'count (draft, not closed)' : 'closing'} of ${dt(c.opening.date)}</div><div class="amt2">${inr(c.opening.gt)}</div><div class="mut sm">${c.opening.other ? `Under ${esc(c.opening.counter || 'another counter')} · ` : ''}Counted by ${esc(c.opening.countedBy || '—')} · closed by ${esc(c.opening.closedBy || '—')}</div></div>${ro ? '' : '<button class="btn sm ghost" id="cFill">Fill carried-forward notes</button>'}</div>
     <div class="cfnotes">${CASH_DENOMS.map((d) => `<span>₹${d} × <b>${fmt(cashNotes(c.opening, d))}</b></span>`).join('')}${+c.opening.coins ? `<span>Coins <b>${inr(c.opening.coins)}</b></span>` : ''}</div>
     <div class="mut sm" style="margin-top:6px">Count the cash and enter what you find — each note row shows the carried-forward number to check against.</div>` : `<div class="banner">No closed evening count for ${esc(c.counter || 'this counter')} before ${dt(c.date)}. This morning count sets the opening.</div>`}</div>` : ''}
   <div class="card"><div class="ctitle">${mor ? 'Check against previous closing' : 'ACME Reconciliation'} <span class="tagc">Verification</span></div>
