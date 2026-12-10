@@ -3012,6 +3012,13 @@ body.tbl:not(.tb-has) .tb-low{grid-template-columns:1.5fr 1fr 1.05fr}
 @media (max-width:1200px){:root:not(#_) body.tbl .tb-mid .dw-cust{padding:0 9px!important;font-size:12.5px!important}:root:not(#_) body.tbl .tb-mid #dwHead h2{font-size:19px!important}}
 :root:not(#_) body.tbl #dashView .dh-cust{display:none!important}
 :root:not(#_) body.tbl #dashView{grid-template-areas:"prim side" "grid side"!important}
+/* V1.9.84 */
+.ct-ia{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+:root:not(#_) .ct-ia input#ctInvAmt{height:46px!important;min-height:0!important;max-height:46px;border-radius:12px;border:1px solid var(--line);padding:0 12px!important;font:500 15px var(--body)!important;text-transform:none!important;letter-spacing:0!important;background:var(--surface);width:100%;box-sizing:border-box}
+.ct-iadj{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.35;cursor:pointer}.ct-iadj input{width:20px;height:20px;margin-top:1px;accent-color:var(--maroon);flex:none}
+.sold-t{width:100%;margin-top:8px;border-collapse:collapse;font-size:13.5px}.sold-t td{padding:4px 0;border-top:1px solid rgba(0,0,0,.06);vertical-align:top}.sold-t td:first-child{color:var(--muted);width:38%}
+.find-sold{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#FDECEC;border:1px solid #F2C2C2;color:#8A1F1F;font-size:13.5px}
+.find-sold span{color:#6B3A3A;font-size:12.5px;flex:1 1 100%}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -10066,7 +10073,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.83',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.84',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -11261,7 +11268,9 @@ function paintCart(){
   if(st==='awaiting'){
     lk.innerHTML=`<b>Quotation ${esc(bill.no||'…')}</b> · cart ${esc(bill.cart||'')} · confirmed ${bill.confirmedAt?new Date(bill.confirmedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}${bill.cust&&bill.cust.name?' · '+esc(bill.cust.name):''}
       <div class="row"><button type="button" class="btn sm" id="ctPrint">Print</button><button type="button" class="btn sm" id="ctPdf">Download PDF</button><button type="button" class="btn sm" id="ctShare">Share</button>${can('reopen')||isAdmin()?'<button type="button" class="btn sm" id="ctReopen">Reopen</button>':''}</div>
-      <div class="row"><input id="ctInv" placeholder="${esc(BRAND.erp||'ACME')} invoice no." autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(bill.invoice||'')}" aria-label="${esc(BRAND.erp||'ACME')} invoice number"><button type="button" class="btn primary" id="ctClose">Close sale</button></div>`;
+      <div class="row"><input id="ctInv" placeholder="${esc(BRAND.erp||'ACME')} invoice no." autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(bill.invoice||'')}" aria-label="${esc(BRAND.erp||'ACME')} invoice number"><button type="button" class="btn primary" id="ctClose">Close sale</button></div>
+      <div class="ct-ia"><input id="ctInvAmt" class="num" inputmode="decimal" placeholder="Invoice amount ₹ (to pay, as on the invoice)" autocomplete="off" aria-label="Invoice amount" value="${esc(bill.invAmtDraft||'')}"><span id="ctInvDiff" class="aud-diff" aria-live="polite"></span>
+      <label class="ct-iadj" id="ctInvAdjL" hidden><input type="checkbox" id="ctInvAdj"> <span>Settle the difference as discount, so the final amount matches the invoice</span></label></div>`;
   }else if(st==='closed'){lk.classList.add('closed');
     lk.innerHTML=`<b>Sale closed</b> · quotation ${esc(bill.no||'')} · ${esc(BRAND.erp||'ACME')} invoice <b>${esc(bill.invoice||'—')}</b> · ${esc(bill.closedBy||'')} ${bill.closedAt?new Date(bill.closedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}${auditOn()?`<br><small>Audit: ${esc(({pending:'Verification pending',verified:'Verified',discrepancy:'Discrepancy found',deferred:'Deferred'})[(bill.audit||{}).state||'pending'])}</small>`:''}
       <div class="row"><button type="button" class="btn sm" id="ctPrint">Print</button><button type="button" class="btn sm" id="ctPdf">Download PDF</button><button type="button" class="btn sm" id="ctShare">Share</button><button type="button" class="btn sm primary" id="ctNext">New cart</button></div>`;
@@ -11510,10 +11519,13 @@ async function closeCartSale(){
   const k=x=>String(x||'').toUpperCase().replace(/\s+/g,'');
   const dup=quotes.find(q=>q.id!==bill.id&&q.status!=='cancelled'&&k(q.invoice)===k(v));
   if(dup){toast(`Invoice ${v} is already on ${dup.no||dup.cart||'another sale'}`,null,true);return}
+  const iaRaw=($('ctInvAmt')&&$('ctInvAmt').value||'').trim(),ia=num(iaRaw),iaAdj=!!($('ctInvAdj')&&$('ctInvAdj').checked);
+  if(iaRaw&&(isNaN(ia)||ia<0)){toast('Check the invoice amount',null,true);$('ctInvAmt').focus();return}
   withPerm('closeSale','Enter your PIN to close the sale.',async()=>{
+    if(iaRaw&&!isNaN(ia)){const d=invMatch(ia,iaAdj);if(d&&!iaAdj)toast(`Invoice differs from the cart by ${d>0?'−':'+'}${inr(Math.abs(d))} · noted for the audit`,null,true)}
     const before=JSON.stringify({status:bill.status,sales:bill.sales,invoice:bill.invoice});
     bill.invoice=v;bill.status='closed';bill.sales='closed';bill.invSt='linked';bill.closedAt=saleTs();bill.closedReal=Date.now();bill.closedBy=staffName();bill.closedById=curUser?curUser.id:'';
-    bill.audit={state:'pending',hist:(bill.audit&&bill.audit.hist)||[]};
+    bill.audit={state:'pending',hist:(bill.audit&&bill.audit.hist)||[]};if(bill.invAmt)bill.audit.invAmt=bill.invAmt;
     saveBill(true);
     if(sync.key&&navigator.onLine){try{const r=await syncApi('quote','POST',{quote:quotes.find(x=>x.id===bill.id)});if(r&&r.quote){const q=quotes.find(x=>x.id===bill.id);q.no=r.quote.no;q.pushed=q.updated;bill.no=r.quote.no;upsertQuote(q);store.set('bill',bill)}}
       catch(e){if(e.message==='dup_invoice'){Object.assign(bill,JSON.parse(before));delete bill.closedAt;saveBill(true);renderBill();toast(`Invoice ${v} is already used on another sale`,null,true);return}}}
@@ -12479,6 +12491,47 @@ document.querySelectorAll('input[name="qView"]').forEach(r=>r.onchange=()=>{if(!
   toast(r.value==='all'?'Staff now see all quotations':'Staff see only their own quotations')});
 {const _sa=saveSettings;saveSettings=function(){const r=_sa.apply(this,arguments);try{paintQView()}catch(e){}return r}}
 setInterval(paintQView,4000);setTimeout(paintQView,600);
+
+// ===================== V1.9.84 sold labels: out of stock everywhere, with the sale details; invoice amount on closing =====================
+// The server now takes a closed sale's labels out of stock itself, so a phone that may not send "stocksold" stops retrying it.
+{const _ss=soldStock;soldStock=async function(){const r=await _ss.apply(this,arguments);try{const q=store.get('soldQ',[]);if(q.length)store.set('soldQ',[])}catch(e){}return r}}
+flushSoldQ=async function(){store.set('soldQ',[])};
+async function soldFix(force){if(!sync.key||!navigator.onLine)return;const day=dayKey();if(!force&&store.get('soldFixDay','')===day)return;
+  try{const r=await syncApi('soldfix','POST',{});store.set('soldFixDay',day);if(r&&(r.removed>0||(r.sv&&r.sv!==sync.v.sold))){await pullSold();pullAll()}}catch(e){}}
+setTimeout(()=>soldFix(false),6000);
+// after a sale closes, get the new stock list and sold register at once
+{const _pq=pushQuote;pushQuote=async function(id){const r=await _pq.apply(this,arguments);try{const q=quotes.find(x=>x.id===id);if(q&&q.status==='closed'&&!q.void)setTimeout(()=>{pullSold();pullAll()},1500)}catch(e){}return r}}
+// what the sold register shows
+soldText=function(i){return `sold ${i&&i.at?new Date(i.at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):''}${i&&i.no?' · '+i.no:''}${i&&i.inv?' · invoice '+i.inv:''}`};
+function soldDetail(k){const i=soldInfo(k)||{},q=quotes.find(x=>x.status==='closed'&&!x.void&&(x.items||[]).some(t=>keyOf(t.stockKey||t.sku)===keyOf(k)));
+  const rows=[['Sold on',i.at?new Date(i.at).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):''],['Quotation',i.no||(q&&q.no)||''],['Invoice',i.inv||(q&&q.invoice)||''],
+    ['Sold by',i.staff||(q&&(q.staff||q.by))||''],['Closed by',i.by||(q&&q.closedBy)||''],['Customer',i.cust||(q&&q.cust&&q.cust.name)||'']];
+  let amt='';try{if(q){const m=qMoney(q);amt=inr((q.snap&&q.snap.pay!=null)?q.snap.pay:m.pay)}}catch(e){}if(amt)rows.push(['Amount',amt]);
+  return {rows:rows.filter(r=>r[1]),q}}
+soldPop=function(k,i){k=keyOf(k);if(i&&!soldInfo(k)){soldMap.set(k,i);saveSoldLocal()}try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}
+  const d=soldDetail(k);
+  $('modalTitle').textContent=`${k} · out of stock`;$('modalTitle').classList.remove('price-pop');
+  $('modalBody').innerHTML=`<div class="held-box sold-box"><b>This piece is sold.</b><table class="sold-t">${d.rows.map(([a,b])=>`<tr><td>${esc(a)}</td><td><b>${esc(b)}</b></td></tr>`).join('')}</table></div><p class="note">A sold label is not in stock and cannot be priced or added to a cart. If the sale was cancelled or the piece returned, an admin can restore it in Settings › Remove sold tags.</p>`;
+  const a=$('modalActs');a.innerHTML='';
+  if(d.q){const o=document.createElement('button');o.type='button';o.className='btn';o.textContent='Open the sale';o.onclick=()=>{closeModal();try{openQuote(d.q.id);setView('quote')}catch(e){}};a.appendChild(o)}
+  const b=document.createElement('button');b.type='button';b.className='btn primary';b.textContent='OK';b.onclick=closeModal;a.appendChild(b);$('modal').hidden=false};
+// Search: a label number that was sold shows a note instead of nothing
+{const _rf=runFindTable;runFindTable=function(){const r=_rf.apply(this,arguments);try{
+  const q=keyOf(($('findQ')||{}).value||''),n=$('findNote');if(!n)return r;let el=$('findSold');
+  if(q&&q.length>=4&&soldInfo(q)&&!stockMap.has(q)){if(!el){el=document.createElement('div');el.id='findSold';el.className='find-sold';n.before(el)}
+    const d=soldDetail(q);el.innerHTML=`<b>${esc(q)} is sold · out of stock</b><span>${d.rows.slice(0,5).map(([a,b])=>`${esc(a)} ${esc(b)}`).join(' · ')}</span><button type="button" class="linkbtn">Details</button>`;el.hidden=false;el.querySelector('button').onclick=()=>soldPop(q)}
+  else if(el)el.hidden=true}catch(e){appErr(e,'findSold')}return r}}
+// closing: compare the invoice amount with "To pay"; optionally settle the difference in the extra discount
+function invMatch(ia,adj){const m=cartMoney();if(!m)return 0;const d=Math.round(m.pay-ia);bill.invAmt=ia;delete bill.invAmtDraft;if(!d){bill.invAdj=0;return 0}
+  if(!adj){bill.invAdj=0;return d}
+  const s0=m.s,ded=(s0.old||0)+(s0.bb||0)+(s0.ret||0)+(s0.adv||0),target=ia+ded;
+  const flat0=s0.flat||0,newFlat=Math.max(0,flat0+d);bill.discPct='';bill.discount=newFlat?String(Math.round(newFlat)):'';bill.discBy=staffName();bill.discWhy='Matched to invoice '+(($('ctInv')||{}).value||'');
+  bill.roundMan='';const s1=totals(),pre=s1.final+s1.roundOff;bill.roundMan=String(Math.round((pre-target)*100)/100);   // what is left after the discount (rounding) goes in the round-off
+  bill.invAdj=d;const m2=cartMoney();if(bill.snap&&m2){bill.snap.pay=m2.pay;bill.snap.xdisc=Math.round(m2.s.flat||0);bill.snap.ro=Math.round(m2.s.roundOff||0);bill.snap.gst=m2.gst;bill.snap.taxable=m2.taxable}
+  toast(`Discount adjusted by ${d>0?'+':'−'}${inr(Math.abs(d))} · final ${inr(m2?m2.pay:ia)} matches the invoice`);return d}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='ctInvAmt'){const v=e.target.value.trim(),ia=num(v),df=$('ctInvDiff'),L=$('ctInvAdjL');bill.invAmtDraft=v;
+  if(!v||isNaN(ia)){df.textContent='';L.hidden=true;return}const m=cartMoney();if(!m)return;const d=Math.round(m.pay-ia);
+  df.textContent=d===0?'Matches To pay ✓':`To pay ${inr(m.pay)} · invoice ${d>0?'lower':'higher'} by ${inr(Math.abs(d))}`;df.className='aud-diff '+(d===0?'ok':'bad');L.hidden=d===0}},true);
 })();
 </script>
 </body>

@@ -577,6 +577,35 @@ export default async (req: Request) => {
       return json(req, { v: meta.rates })
     }
 
+    // V1.9.84 a closed sale takes its labels out of stock on the server (whoever closed it) and puts them on the sold register
+    const applySold = async (keysIn: string[], info: any) => {
+      const keys = new Set(keysIn.map((k) => String(k || "").toUpperCase().replace(/[^A-Z0-9]/g, "")).filter(Boolean))
+      if (!keys.size) return 0
+      const reg: Record<string, any> = ((await st.get("sold", { type: "json" })) as any) || {}
+      let regCh = false
+      for (const k of keys) if (!reg[k]) { reg[k] = { at: Number(info?.at) || Date.now(), no: cleanStr(info?.no, 30), inv: cleanStr(info?.inv, 40), by: cleanStr(info?.by, 40), staff: cleanStr(info?.staff, 40), cust: cleanStr(info?.cust, 60) }; regCh = true }
+      if (regCh) { await st.setJSON("sold", reg); (meta as any).sold = Date.now() }
+      const cur: any[] = ((await st.get("stock", { type: "json" })) as any[]) || []
+      const left = cur.filter((r) => !keys.has(String(r?.key || "").toUpperCase())), removed = cur.length - left.length
+      if (removed) {
+        await st.setJSON("stock", left)
+        meta.stock = Date.now(); meta.count = left.length
+        meta.history = [{ at: meta.stock, file: cleanStr(info?.note, 80) || "Sold", rows: removed, added: 0, updated: 0, removed, skipped: 0, mode: "sold" }, ...(meta.history || [])].slice(0, 100)
+      }
+      if (regCh || removed) await saveMeta()
+      return removed
+    }
+    const quoteKeys = (q: any) => (Array.isArray(q?.items) ? q.items : []).map((it: any) => it?.stockKey || it?.sku).filter(Boolean)
+    const soldInfoOf = (q: any) => ({ at: q.closedAt || q.updated, no: q.no || "", inv: q.invoice || "", by: q.closedBy || q.by || "", staff: q.staff || "", cust: q.cust?.name || "", note: `Sold · ${q.no || ""}${q.invoice ? " · invoice " + q.invoice : ""}` })
+    const isClosedSale = (q: any) => q && q.status === "closed" && !q.void && q.status !== "cancelled"
+    if (op === "soldfix") {
+      // every closed sale's labels leave stock (catch-up for sales closed before V1.9.84 or when a phone could not send it)
+      const list: any[] = ((await st.get("quotes", { type: "json" })) as any[]) || []
+      let removed = 0
+      for (const q of list.filter(isClosedSale)) removed += await applySold(quoteKeys(q), soldInfoOf(q))
+      return json(req, { removed, v: meta.stock, sv: (meta as any).sold })
+    }
+
     if (op === "quote") {
       // Quotes: shared by all phones with the shop key. Numbers (QT-000001…) are given here so they never clash.
       const q = cleanQuote(body?.quote)
@@ -643,7 +672,12 @@ export default async (req: Request) => {
       const next = [q, ...list.filter((x) => x.id !== q.id)].sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 600)
       await st.setJSON("quotes", next)
       meta.quotes = Date.now(); await saveMeta()
-      return json(req, taken.length ? { v: meta.quotes, quote: q, taken } : { v: meta.quotes, quote: q })
+      let soldOut = 0
+      if (isClosedSale(q)) { try { soldOut = await applySold(quoteKeys(q), soldInfoOf(q)) } catch (e) {} }
+      const resp: any = { v: meta.quotes, quote: q }
+      if (taken.length) resp.taken = taken
+      if (isClosedSale(q)) { resp.stockV = meta.stock; resp.sv = (meta as any).sold; resp.soldOut = soldOut }
+      return json(req, resp)
     }
 
     if (op === "colnew" || op === "colrevoke" || op === "colset" || op === "coledit" || op === "colprice") {
