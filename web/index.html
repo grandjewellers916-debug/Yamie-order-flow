@@ -603,6 +603,9 @@ body{background:var(--iv)}
 @media(max-width:700px){.tw table td:first-child,.tw table th:first-child{max-width:42vw;overflow:hidden;text-overflow:ellipsis}.tw table td:first-child{white-space:nowrap}}
 @media(max-width:600px){#rpA .lg{display:none}.row.noprint>.btn{padding:8px 11px;min-height:40px;font-size:13px;white-space:nowrap}}
 @media(max-width:1100px){.tnav{gap:2px}.tnav button{padding:0 14px}}
+
+/* v1.89 report rows */
+.rpprev tr.rvoid td{opacity:.5;text-decoration:line-through}.rpprev tr.rvoid td:last-child{text-decoration:none}.rpprev tr.rwarn td{background:#fff4e2}
 </style>
 </head>
 <body>
@@ -710,7 +713,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.88';
+const VERSION = '1.89';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -2354,13 +2357,14 @@ function customBlock(L, saved) {
   <div class="mut sm" style="margin-top:6px">Build any report: pick rows, an optional second level, columns and what to show. Saved reports appear as tabs on this device. Uses the stock type and filters above.</div>`;
 }
 function bindReports(L, jfName) {
-  $('#main').querySelectorAll('[data-rep]').forEach((b) => b.onclick = () => { S.rep = b.dataset.rep; vTotal(); });
-  $('#repSaved') && ($('#repSaved').onclick = () => savedPicker((i) => { S.rep = 'c' + i; vTotal(); }));
+  const cOpen = (rep) => { S.rep = rep; const r = /^c\d+$/.test(rep) ? repsGet()[+rep.slice(1)] : null; if (r && r.f) { S.jfs = [...(r.f.jt || [])]; S.cf = { a: [...(r.f.a || [])], pl: [...(r.f.pl || [])], i: [...(r.f.i || [])], p: [...(r.f.p || [])] }; } vTotal(); };
+  $('#main').querySelectorAll('[data-rep]').forEach((b) => b.onclick = () => cOpen(b.dataset.rep));
+  $('#repSaved') && ($('#repSaved').onclick = () => savedPicker((i) => cOpen('c' + i)));
   if (S.rep === 'cnew' || S.rep.startsWith('c')) {
     const saved = repsGet(); const idx = +S.rep.slice(1); const cur = S.rep === 'cnew' ? S.crep : saved[idx];
     const upd = () => { Object.assign(cur, { r: $('#crR').value, r2: $('#crR2').value, c: $('#crC').value, m: $('#crM').value }); if (cur.r2 === cur.r) cur.r2 = ''; if (cur.c === cur.r || cur.c === cur.r2) cur.c = ''; if (S.rep !== 'cnew') repsSet(saved); vTotal(); };
     ['#crR', '#crR2', '#crC', '#crM'].forEach((id) => { $(id).onchange = upd; });
-    $('#crSave') && ($('#crSave').onclick = () => { const n = (prompt('Report name', `${RDIM[cur.r]}${cur.c ? ' × ' + RDIM[cur.c] : ''}`) || '').trim(); if (!n) return; saved.push({ ...cur, name: n }); repsSet(saved); S.rep = 'c' + (saved.length - 1); S.crep = null; toast('✓ Report saved'); vTotal(); });
+    $('#crSave') && ($('#crSave').onclick = async () => { const n = ((await askText('Save report', 'Report name — the stock type and filters above are saved with it', { ph: `${RDIM[cur.r]}${cur.c ? ' × ' + RDIM[cur.c] : ''}`, ok: 'Save' })) || '').trim(); if (!n) return; saved.push({ ...cur, name: n, f: { jt: [...(S.jfs || [])], ...JSON.parse(JSON.stringify(S.cf || {})) } }); repsSet(saved); S.rep = 'c' + (saved.length - 1); S.crep = null; toast('✓ Report saved'); vTotal(); });
     $('#crRen') && ($('#crRen').onclick = () => { const n = (prompt('Report name', cur.name) || '').trim(); if (!n) return; cur.name = n; repsSet(saved); vTotal(); });
     $('#crDel') && ($('#crDel').onclick = () => { if (!confirm(`Delete report “${cur.name}”?`)) return; saved.splice(idx, 1); repsSet(saved); S.rep = 'pur'; vTotal(); });
     $('#repCsv') && ($('#repCsv').onclick = () => { const t = customTable(L, cur); const q = (v) => { const x = String(v ?? '').trim(); return /[",\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
@@ -2416,7 +2420,7 @@ new MutationObserver(() => { const m = $('#main'); if (m) fbScan(m); }).observe(
 // ================= v1.30 Reports page: build a report, preview, export Excel (.xlsx) / PDF / CSV =================
 const RP_TYPES = [['locs', 'Location list', 'Counters, trays and boxes with the columns you choose'], ['place', 'Item count by location', 'Item × main / sub location'], ['pur', 'Purity-wise', 'Purity with items underneath'],
   ['item', 'Item-wise', 'Item split by purity'], ['loc', 'Location-wise', 'Main location → each counter / tray / box'], ['jt', 'Jewellery type', 'Type and metal totals'], ['boxwt', 'Box weight', 'Opening, inward, outward, closing, cover, net'],
-  ['var', 'Variances', 'Locations not matching'], ['custom', 'Custom', 'Rows × columns you pick'],
+  ['var', 'Variances', 'Locations not matching'], ['mov', 'Stock movements', 'Every sale, return, smith, transfer… of the day'], ['tslots', 'Buffer tray count', 'Item · tray type · slots · trays · empty slots · total'], ['custom', 'Custom', 'Rows × columns you pick'],
   ['cday', 'Daily verification', 'Morning / evening × category: done, pending, missed'], ['csess', 'Counting sessions', 'Each session (single or combined) by category'], ['cstaff', 'Staff-wise counting', 'Sessions and locations per employee'], ['cmis', 'Mismatch history', 'Mismatches recorded in sessions'], ['cch', 'Configuration changes', 'Who changed the counting configuration']];
 const CT_TYPES = ['cday', 'csess', 'cstaff', 'cmis', 'cch'];   // v1.60 counting reports (data from the server: api counting)
 function ctData(P) {
@@ -2526,6 +2530,26 @@ function rpBuild(P) {
     const rows = ls.map((l) => { const e = sumLines(expOf(l.id).lines), n = c[l.id] && c[l.id].mode !== 'weight' ? sumLines(c[l.id].lines || {}) : 0; return { cells: [l.name, placeOf(l), secLabel(l.sec), e, n, n - e, STLBL[st[l.id].state], diffTxt(st[l.id].diff, l) || 'Weight / recount', c[l.id] ? (S.D.userNames?.[c[l.id].by] || '') : ''] }; });
     rows.push({ cls: 'tot', cells: [`Total · ${ls.length}`, '', '', rows.reduce((a, r) => a + r.cells[3], 0), rows.reduce((a, r) => a + r.cells[4], 0), rows.reduce((a, r) => a + r.cells[5], 0), '', '', ''] });
     return T('Variance report', [{ t: 'Location' }, { t: 'Main › sub' }, { t: 'Section' }, { t: 'Expected', num: true }, { t: 'Counted', num: true }, { t: 'Variance', num: true }, { t: 'Status' }, { t: 'Difference' }, { t: 'Checked by' }], rows); }
+  // v1.89 stock movement report — one row per location / item of every entry of the day (filters apply; voided entries shown struck as "Voided")
+  if (P.type === 'mov') { const F = P.f; const rows = []; let ti = 0, to = 0, tw = 0;
+    const okLine = (l, k) => (!F.jt.length || F.jt.includes(jtOfLine(l, k))) && (!F.i.length || F.i.includes(itemOf(k))) && (!F.p.length || F.p.includes(purOfLine(l, k) || 'Not set'));
+    const okLoc = (l) => l && (P.sec === 'all' || l.sec === P.sec) && (!F.a.length || F.a.includes(l.area || 'Not set')) && (!F.pl.length || F.pl.includes(placeOf(l)));
+    const stat = (m) => m.void ? 'Voided' : m.kind === 'move' && m.recv ? ({ pending: 'Awaiting receipt', ok: 'Received', received: 'Received', disputed: 'Disputed' }[m.recv.state] || m.recv.state) : '';
+    for (const m of [...(S.D.mvs || [])].sort((a, b) => (a.at || 0) - (b.at || 0))) for (const g of m.legs || []) { const l = S.locById[g.locId]; if (!okLoc(l)) continue;
+      const ent = Object.entries(g.lines || {}).filter(([k, n]) => n && okLine(l, k)); const wOnly = !ent.length && g.wt && !(F.jt.length || F.i.length || F.p.length);
+      for (const [k, n] of wOnly ? [['', 0]] : ent) { const inn = n > 0 ? n : 0, out = n < 0 ? -n : 0; const w = k === ent[0]?.[0] || wOnly ? +g.wt || 0 : 0; if (!m.void) { ti += inn; to += out; tw += w; }
+        rows.push({ cls: m.void ? 'rvoid' : '', cells: [m.at ? new Date(m.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '', m.reason || ({ in: 'Stock in', out: 'Stock out', move: 'Transfer', set: 'Count set', accept: 'Count accepted' }[m.kind] || m.kind), m.ref || '', `${placeOf(l)} › ${l.name}`, k ? keyText(l, k).replace(/^Gold (Gold )/, '$1') : '(weight)', inn, out, w ? r3(w) : '', uname(m.by), [stat(m), m.note].filter(Boolean).join(' · ')] }); } }
+    rows.push({ cls: 'tot', cells: [`Total · ${rows.length} line${rows.length === 1 ? '' : 's'}`, '', '', '', '', ti, to, tw ? r3(tw) : '', '', 'Voided lines not counted'] });
+    return T(`Stock movement report · ${dt(S.D.date)}`, [{ t: 'Time' }, { t: 'Type' }, { t: 'Bill / ref' }, { t: 'Location' }, { t: 'Item' }, { t: 'In', num: true }, { t: 'Out', num: true }, { t: 'Weight g', num: true, g3: true }, { t: 'By' }, { t: 'Status / note' }], rows); }
+  // v1.89 buffer tray count — slots × trays − empty slots, next to the book stock
+  if (P.type === 'tslots') { const lineOn = P.f.jt.length || P.f.i.length || P.f.p.length; const trs = rpLocs({ ...P, sec: 'tray' }).sort(byPlace); const rows = []; const tot = [0, 0, 0, 0, 0, 0];
+    for (const l of trs) { const ins = +l.insert || 0, n = +l.qty || 0, emp = ins ? Math.min(+l.empty || 0, ins * n) : 0; const book = lineOn ? L.filter((r) => r.locId === l.id).reduce((a, r) => a + r.exp, 0) : sumLines(expOf(l.id).lines);
+      const held = heldOf(l).filter(([k]) => !lineOn || L.some((r) => r.locId === l.id && r.key === k)); const item = held.length ? [...new Set(held.map(([k]) => keyText(l, k).replace(/^Gold (Gold )/, '$1')))].join(', ') : [l.purity, l.itemType].filter(Boolean).join(' ') || '—';
+      const slotTot = ins ? ins * n - emp : null; const dif = slotTot == null ? '' : slotTot - book;
+      rows.push({ cls: dif ? 'rwarn' : '', cells: [item, l.name, placeOf(l), ins || '', n || '', ins ? emp : '', slotTot ?? '', book, dif === '' ? '' : dif === 0 ? '✓' : (dif > 0 ? '+' : '') + dif] });
+      if (ins) { tot[0] += n; tot[1] += emp; tot[2] += slotTot; tot[4] += ins * n; } tot[3] += book; }
+    rows.push({ cls: 'tot', cells: [`Total · ${trs.length} tray location${trs.length === 1 ? '' : 's'}`, '', '', `${fmt(tot[4])} slots`, tot[0], tot[1], tot[2], tot[3], ''] });
+    return T('Buffer tray count', [{ t: 'Item' }, { t: 'Tray type' }, { t: 'Location' }, { t: 'Slots / tray', num: true }, { t: 'No. of trays', num: true }, { t: 'Empty slots', num: true }, { t: 'Total count', num: true }, { t: 'Book stock', num: true }, { t: 'Diff.' }], rows); }
   const R = P.saved !== '' && repsGet()[+P.saved] ? repsGet()[+P.saved] : P.cr; const t = customTable(L, R);
   return T(R.name || `${RDIM[R.r]}${R.c ? ' × ' + RDIM[R.c] : ''} · ${RMEAS[R.m]}`, t.cols.map((c, i) => ({ t: c, num: i > 0 })), t.rows);
 }
@@ -2579,7 +2603,7 @@ function vReports() {
     ${P.type === 'locs' ? `<div class="grow" data-fk="cols"><label class="f" style="margin-top:0">Columns</label>${colsBox}</div><label class="ck" data-fk="grp" style="align-self:flex-end"><input type="checkbox" id="rpGrp" ${P.group ? 'checked' : ''}> Group by main location</label><label class="ck" data-fk="icol" style="align-self:flex-end"><input type="checkbox" id="rpIc" ${P.itemCols !== false ? 'checked' : ''}> Items as columns</label>` : ''}
     ${P.type === 'place' ? `<div class="grow" data-fk="pcol"><label class="f" style="margin-top:0">Columns</label><select id="rpPcol"><option value="place" ${P.pcol === 'place' ? 'selected' : ''}>Sub locations</option><option value="area" ${P.pcol === 'area' ? 'selected' : ''}>Main locations</option></select></div><label class="ck" data-fk="purs" style="align-self:flex-end"><input type="checkbox" id="rpPurs" ${P.purs === true ? 'checked' : ''}> Show all purities</label><label class="ck" data-fk="jsep" style="align-self:flex-end"><input type="checkbox" id="rpJs" ${P.jsep !== false ? 'checked' : ''}> Gold / Diamond separate</label>${P.jsep !== false ? `<label class="ck" data-fk="jcol" style="align-self:flex-end"><input type="checkbox" id="rpJc" ${(P.jcol || []).length ? 'checked' : ''}> Collapsed (section totals)</label>` : ''}` : ''}
     ${P.type === 'custom' ? `<div class="grow" data-fk="saved"><label class="f" style="margin-top:0">Saved report</label><select id="rpSaved"><option value="">— build below —</option>${saved.map((r, i) => `<option value="${i}" ${P.saved === String(i) ? 'selected' : ''}>★ ${esc(r.name)}</option>`).join('')}</select></div>
-      ${P.saved === '' ? ['r', 'r2', 'c'].map((k) => `<div class="grow" data-fk="${k}"><label class="f" style="margin-top:0">${{ r: 'Rows', r2: 'Then by', c: 'Columns' }[k]}</label><select data-cr="${k}">${k !== 'r' ? '<option value="">— none —</option>' : ''}${Object.entries(RDIM).map(([d, n]) => `<option value="${d}" ${P.cr[k] === d ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('') + `<div class="grow" data-fk="m"><label class="f" style="margin-top:0">Show</label><select data-cr="m">${Object.entries(RMEAS).map(([d, n]) => `<option value="${d}" ${P.cr.m === d ? 'selected' : ''}>${n}</option>`).join('')}</select></div><div data-fk="sv" style="align-self:flex-end"><button class="btn ghost" id="rpSave">★ Save</button></div>` : `<div data-fk="del" style="align-self:flex-end"><button class="btn ghost" id="rpDel" style="color:var(--bad)">🗑 Delete</button></div>`}` : ''}
+      ${P.saved === '' ? ['r', 'r2', 'c'].map((k) => `<div class="grow" data-fk="${k}"><label class="f" style="margin-top:0">${{ r: 'Rows', r2: 'Then by', c: 'Columns' }[k]}</label><select data-cr="${k}">${k !== 'r' ? '<option value="">— none —</option>' : ''}${Object.entries(RDIM).map(([d, n]) => `<option value="${d}" ${P.cr[k] === d ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('') + `<div class="grow" data-fk="m"><label class="f" style="margin-top:0">Show</label><select data-cr="m">${Object.entries(RMEAS).map(([d, n]) => `<option value="${d}" ${P.cr.m === d ? 'selected' : ''}>${n}</option>`).join('')}</select></div><div data-fk="sv" style="align-self:flex-end"><button class="btn ghost" id="rpSave">★ Save</button></div>` : `<div data-fk="upd" style="align-self:flex-end"><button class="btn ghost" id="rpUpd" title="Save the filters shown now into this report">💾 Save filters</button></div><div data-fk="del" style="align-self:flex-end"><button class="btn ghost" id="rpDel" style="color:var(--bad)">🗑 Delete</button></div>`}` : ''}
     <div data-fk="clr" style="align-self:flex-end"><button class="btn ghost" id="rpClr">Clear</button></div></div>
   <div class="card rpprev"><div class="row sp wrap"><div><h3 style="margin:0">${esc(R.title)}</h3><div class="mut sm">${esc(S.D.settings.shopName || 'Yamie')} · ${dt(S.D.date)}${holidayOf(S.D.settings, S.D.date) ? ` · <b style="color:var(--warn)">Holiday — ${esc(holidayOf(S.D.settings, S.D.date))}</b>` : ''}</div></div><span class="mut sm">${R.rows.filter((r) => r.cls !== 'tot' && r.cls !== 'rgrp').length} rows</span></div>
   <div class="rphl"><div><span>📦 Product</span><b>${esc(rpProd(P))}</b></div><div><span>📍 Location</span><b>${esc(rpLocTxt(P))}</b></div></div>
@@ -2590,7 +2614,7 @@ function vReports() {
   bindBanner();
   const re = () => vReports();
   $('#main').querySelectorAll('[data-rpt]').forEach((b) => b.onclick = () => { P.type = b.dataset.rpt; re(); });
-  $('#rpSv') && ($('#rpSv').onclick = () => savedPicker((i) => { P.type = 'custom'; P.saved = String(i); re(); }));
+  $('#rpSv') && ($('#rpSv').onclick = () => savedPicker((i) => { P.type = 'custom'; repOpen(P, String(i)); re(); }));
   const ctSet = (k, v, refetch) => { P.ct[k] = v; if (refetch) S.ccRep = null; re(); };
   $('#ctF') && ($('#ctF').onchange = (e) => ctSet('from', e.target.value, 1)); $('#ctT') && ($('#ctT').onchange = (e) => ctSet('to', e.target.value, 1));
   $('#ctP') && ($('#ctP').onchange = (e) => ctSet('per', e.target.value)); $('#ctC') && ($('#ctC').onchange = (e) => ctSet('cat', e.target.value));
@@ -2606,9 +2630,10 @@ function vReports() {
   $('#rpJs') && ($('#rpJs').onchange = () => { P.jsep = $('#rpJs').checked; re(); });
   $('#rpJc') && ($('#rpJc').onchange = () => { P.jcol = $('#rpJc').checked ? [...LINE_JTYPES] : []; re(); });
   $('#main').querySelectorAll('[data-rjcol]').forEach((r) => r.onclick = () => { const g = r.dataset.rjcol; const a = P.jcol || []; P.jcol = a.includes(g) ? a.filter((x) => x !== g) : [...a, g]; re(); });
-  $('#rpSaved') && ($('#rpSaved').onchange = () => { P.saved = $('#rpSaved').value; re(); });
+  $('#rpSaved') && ($('#rpSaved').onchange = () => { repOpen(P, $('#rpSaved').value); re(); });
   $('#main').querySelectorAll('[data-cr]').forEach((el) => el.onchange = () => { P.cr[el.dataset.cr] = el.value; if (P.cr.r2 === P.cr.r) P.cr.r2 = ''; if (P.cr.c === P.cr.r || P.cr.c === P.cr.r2) P.cr.c = ''; re(); });
-  $('#rpSave') && ($('#rpSave').onclick = () => { const n = (prompt('Report name', R.title) || '').trim(); if (!n) return; const a = repsGet(); a.push({ ...P.cr, name: n }); repsSet(a); P.saved = String(a.length - 1); toast('✓ Saved'); re(); });
+  $('#rpSave') && ($('#rpSave').onclick = async () => { const n = ((await askText('Save report', 'Report name — the filters above are saved with it', { ph: R.title, ok: 'Save' })) || '').trim(); if (!n) return; const a = repsGet(); a.push({ ...P.cr, name: n, f: JSON.parse(JSON.stringify(P.f)), sec: P.sec }); repsSet(a); P.saved = String(a.length - 1); toast('✓ Saved with its filters'); re(); });
+  $('#rpUpd') && ($('#rpUpd').onclick = () => { const a = repsGet(); const r = a[+P.saved]; if (!r) return; r.f = JSON.parse(JSON.stringify(P.f)); r.sec = P.sec; repsSet(a); toast(`✓ “${r.name}” now uses these filters`); re(); });
   $('#rpDel') && ($('#rpDel').onclick = () => { const a = repsGet(); const r = a[+P.saved]; if (!r || !confirm(`Delete report “${r.name}”?`)) return; a.splice(+P.saved, 1); repsSet(a); P.saved = ''; re(); });
   $('#rpClr').onclick = () => { P.f = { jt: [], a: [], pl: [], i: [], p: [] }; P.sec = 'all'; re(); };
   const fname = (ext) => `yamie-${R.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${S.D.date}.${ext}`;
@@ -2813,6 +2838,8 @@ function savedPicker(onPick) {
   modal('★ Saved reports', a.length ? 'Tap a report to open it' : '', a.length ? a.map((r, i) => `<button class="btn ghost" data-sv="${i}" style="display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;margin-bottom:8px;gap:10px"><b>★ ${esc(r.name)}</b><span class="mut sm">${esc([RDIM[r.r], r.r2 && RDIM[r.r2], r.c && '× ' + RDIM[r.c]].filter(Boolean).join(' · '))}</span></button>`).join('') : '<div class="mut">No saved reports yet. Build one under Custom (or ＋ in Stock › Reports) and press Save.</div>',
     () => document.querySelectorAll('[data-sv]').forEach((b) => b.onclick = () => { closeModal(); onPick(+b.dataset.sv); }));
 }
+// v1.89 a saved report brings back the filters it was saved with (reports saved before v1.89 have none — open one, set filters, tap “Save filters”)
+function repOpen(P, i) { P.saved = i; const r = i === '' ? null : repsGet()[+i]; if (r && r.f) { P.f = { jt: [], a: [], pl: [], i: [], p: [], ...JSON.parse(JSON.stringify(r.f)) }; P.sec = r.sec || 'all'; } }
 const repsGet = () => { try { return JSON.parse(localStorage.getItem('ysc_reports') || '[]'); } catch { return []; } };
 const repsSet = (a) => { try { localStorage.setItem('ysc_reports', JSON.stringify(a)); } catch {} };
 function customTable(L, R) {
