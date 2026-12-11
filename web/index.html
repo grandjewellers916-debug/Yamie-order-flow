@@ -606,6 +606,9 @@ body{background:var(--iv)}
 
 /* v1.89 report rows */
 .rpprev tr.rvoid td{opacity:.5;text-decoration:line-through}.rpprev tr.rvoid td:last-child{text-decoration:none}.rpprev tr.rwarn td{background:#fff4e2}
+
+/* v1.94 late completion */
+.banner.latebn{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff4e2;border-color:#e0b25b}
 </style>
 </head>
 <body>
@@ -713,7 +716,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.93';
+const VERSION = '1.94';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -760,6 +763,9 @@ const S = { token: localStorage.ysc_token || '', me: null, D: null, view: 'home'
 const can = (p) => S.me && (S.me.role === 'admin' || (S.me.perms || []).includes(p));
 const isToday = () => S.D && S.D.date === S.D.today;
 const editable = () => isToday() && S.D.day.status !== 'closed';
+const lateOn = (k = 'stock') => !!(S.D && !isToday() && S.D.day?.late?.open && S.D.day.late[k]);   // v1.94 past day reopened for a late evening count / cash
+const countable = () => editable() || lateOn('stock');
+const isMgr = () => S.me && (S.me.role === 'admin' || can('accept'));
 
 // v1.74 phase 6 — entries that fail only because the connection is down are kept on this phone (outbox) and re-sent
 // with the same client id, so the server applies each exactly once. The screen shows them as "saved on this phone".
@@ -874,7 +880,7 @@ async function load(quiet) {
     const prevUnread = S.D?.alerts?.unread || 0;
     S.claims = Object.fromEntries((j.claims || []).map((c) => [c.locId, c]));   // v1.56 phones counting right now
     S.D = j; S.me = j.me; S.date = j.date === j.today ? null : j.date; applyJewelleryTypes(j.settings);
-    S.round = roundOf(j.day);
+    S.round = j.date !== j.today && j.day?.late?.open && j.day.late.stock ? 'evening' : roundOf(j.day);
     S.sum = summarize(j.locs, j.day.opening, j.mvs, roundCounts(j.counts, S.round), j.settings);
     const mT = S.round === 'morning' ? S.sum.total : summarize(j.locs, j.day.opening, j.mvs, roundCounts(j.counts, 'morning'), j.settings).total;
     // v1.60 rounds only over the categories each counting period requires (counting configuration)
@@ -1053,10 +1059,43 @@ function renderTop() {
 function go(v) { if (['alerts', 'log', 'reports', 'docs', 'coins', 'sx'].includes(v) && !tileOn(v)) { toast('Not available for your login — ask the admin'); return; } S.view = v; S.filter = 'all'; S.q = ''; if (v === 'total') S.tab = ''; document.body.dataset.enter = '1'; setTimeout(() => { delete document.body.dataset.enter; }, 700); render(); popNums(); scrollTo(0, 0); $('#main')?.scrollTo(0, 0); }
 function viewBanner() {
   if (isToday()) return S.D.day.status === 'closed' ? `<div class="banner">Today is closed — stock is locked. ${S.me.role === 'admin' ? '<button class="btn sm sec" id="reopenBtn">Reopen today</button>' : ''}</div>` : '';
-  return `<div class="banner">Viewing ${dt(S.D.date)} (${S.D.day.status}) — read only <button class="btn sm sec" id="backToday">Back to today</button></div>`;
+  const L = S.D.day.late;
+  if (L?.open) return `<div class="banner latebn"><div class="grow"><b>⏰ Late evening ${[L.stock && 'count', L.cash && 'cash'].filter(Boolean).join(' + ')} open for ${dt(S.D.date)}</b><br><span class="sm">${esc(L.reason)}${L.note ? ' — ' + esc(L.note) : ''} · opened by ${esc(L.byName || '')} ${tm(L.at)}. ${L.stock ? 'Count locations as usual — anything with stock entries today must be counted in today\'s count instead.' : ''}</span></div>
+    <div class="row wrap" style="gap:6px">${L.cash ? '<button class="btn sm" id="lateCash">Evening cash ›</button>' : ''}${isMgr() ? '<button class="btn sm ok" id="lateDone">✓ Finish late completion</button>' : ''}<button class="btn sm sec" id="backToday">Back to today</button></div></div>`;
+  const recent = S.D.date >= new Date(Date.now() - 7 * 864e5 + 5.5 * 36e5).toISOString().slice(0, 10);
+  return `<div class="banner">Viewing ${dt(S.D.date)} (${S.D.day.status}) — read only ${isMgr() && recent ? '<button class="btn sm" id="lateOpen">⏰ Reopen evening count / cash</button>' : ''}<button class="btn sm sec" id="backToday">Back to today</button></div>${L && !L.open && L.closedAt ? `<div class="mut sm" style="margin:-6px 0 10px">Late evening completion: ${esc(L.reason)} · finished by ${esc(L.closedByName || '')} ${tm(L.closedAt)}${L.result ? ` · ${L.result.done}/${L.result.locs} verified${L.result.var ? `, ${L.result.var} mismatch(es)` : ''}` : ''}</div>` : ''}`;
+}
+// v1.94 the previous day left unfinished — reminder on today's Stock page for the admin / managers
+function prevDayBanner() {
+  const P = S.D.prevDay; if (!P || !isToday() || !isMgr()) return '';
+  if (P.late?.open) return `<div class="banner latebn"><div class="grow"><b>⏰ ${dt(P.date)} is open for a late evening ${[P.late.stock && 'count', P.late.cash && 'cash'].filter(Boolean).join(' + ')}</b><br><span class="sm">${esc(P.late.reason)}</span></div><button class="btn sm" data-lateday="${P.date}">Open ${dt(P.date)} ›</button></div>`;
+  const evOpen = P.ev && !P.ev.off && P.ev.done < P.ev.locs; const cashOpen = P.cashEve.closed < Math.max(1, P.cashEve.n);
+  if (!evOpen && !cashOpen) return '';
+  return `<div class="banner"><div class="grow"><b>${dt(P.date)} was not finished</b><br><span class="sm">${[evOpen && `Evening count ${P.ev.done}/${P.ev.locs} verified`, cashOpen && 'Evening cash not closed'].filter(Boolean).join(' · ')}${P.autoClosed ? ' · day closed automatically at midnight' : ''}</span></div><button class="btn sm" data-lateopen="${P.date}" data-ls="${evOpen ? 1 : 0}" data-lc="${cashOpen ? 1 : 0}">⏰ Reopen for late completion</button></div>`;
+}
+document.addEventListener('click', async (e) => { const b = e.target.closest && e.target.closest('[data-lateopen],[data-lateday]'); if (!b) return;
+  if (b.dataset.lateopen) return lateOpenDlg(b.dataset.lateopen, b.dataset.ls === '1', b.dataset.lc === '1');
+  S.date = b.dataset.lateday; S.view = 'stock'; await load(); });
+function lateOpenDlg(date, stock = true, cash = true) {
+  const R = ['Store rush', 'Early closure', 'Power failure', 'System / internet down', 'Staff shortage', 'Other'];
+  modal('⏰ Reopen evening count / cash', `${dt(date)} · late completion by the admin or a manager`, `
+    <label class="chk"><input type="checkbox" id="loS" ${stock ? 'checked' : ''}> Evening stock count</label>
+    <label class="chk"><input type="checkbox" id="loC" ${cash ? 'checked' : ''}> Evening cash closing</label>
+    <label class="f">Reason *</label><select id="loR"><option value="">— choose —</option>${R.map((r) => `<option>${r}</option>`).join('')}</select>
+    <label class="f">Note</label><input id="loN" placeholder="optional — e.g. closed at 7:30 pm, power cut till 9">
+    <div class="mut sm" style="margin-top:8px">Late counts are checked against that day's closing stock. A location that already has stock entries today cannot be counted late — it is covered by today's count.</div>
+    <div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost grow" id="loNo">Cancel</button><button class="btn grow" id="loOk">Reopen ${dt(date)}</button></div>`, (ov) => {
+    ov.querySelector('#loNo').onclick = () => { closeModal(); render(); };
+    ov.querySelector('#loOk').onclick = async () => { const b = { date, stock: ov.querySelector('#loS').checked, cash: ov.querySelector('#loC').checked, reason: ov.querySelector('#loR').value, note: ov.querySelector('#loN').value };
+      if (!b.reason) return toast('Choose the reason'); if (!b.stock && !b.cash) return toast('Choose the count, the cash or both');
+      try { await api('late/open', b); closeModal(); toast(`✓ ${dt(date)} reopened`); S.date = date; S.view = 'stock'; await load(); } catch (e) { fail(e); } };
+  });
 }
 function bindBanner() {
   $('#backToday') && ($('#backToday').onclick = () => { S.date = null; load(); });
+  $('#lateOpen') && ($('#lateOpen').onclick = () => lateOpenDlg(S.D.date));
+  $('#lateCash') && ($('#lateCash').onclick = () => { const d = S.D.date; S.cash = { ...blankCash(d, 'Evening') }; S.cashHist = true; S.cashDirty = false; S.ctab = 'closing'; go('cash'); });
+  $('#lateDone') && ($('#lateDone').onclick = async () => { if (!confirm(`Finish the late evening completion for ${dt(S.D.date)}? Counting and cash for that day are locked again.`)) return; try { const r = await api('late/close', { date: S.D.date }); const x = r.day.late.result; toast(x ? `✓ Finished · ${x.done}/${x.locs} verified` : '✓ Finished'); await load(); } catch (e) { fail(e); } });
   $('#reopenBtn') && ($('#reopenBtn').onclick = async () => { const reason = await askText('Reopen today', 'Reason to reopen today (required)', { ok: 'Next' }); if (!reason) return; const pin = await askText('Reopen today', 'Enter your admin PIN', { pin: true, ok: 'Reopen' }); if (!pin) return; try { await api('reopen', { reason, pin }); toast('Day reopened'); load(); } catch (e) { fail(e); } });
 }
 
@@ -1315,7 +1354,7 @@ function vHome() {
   const { sum: sm, D } = S; const T = sm.total;
   const ins = T.in, outs = T.out;
   const varLocs = activeLocs().filter((l) => ['var', 'stale'].includes(sm.status[l.id].state));
-  $('#main').innerHTML = `${viewBanner()}
+  $('#main').innerHTML = `${viewBanner()}${prevDayBanner()}
   <div class="row sp wrap" style="margin-bottom:12px"><div><div class="mut sm" style="letter-spacing:2px">01 · STOCK</div><h1>Stock</h1><div class="mut">${dt(D.date)} · ${esc(S.me.name)}</div></div></div>
   <div class="kpis">
     <div class="kpi"><div class="l">Opening</div><div class="v">${fmt(T.opening)}</div><div class="mut sm">pcs carried forward</div></div>
@@ -1368,7 +1407,7 @@ function countBoard() {
   return `<div class="cbgrid">${pers.map((k) => { const { P, R, cur, past, overdue } = periodState(k); const nm = k === 'morning' ? '☀ Morning count' : '🌙 Evening count';
     const cats = periodCats(S.cc, k); const staff = P.staff.length ? P.staff.map(uname).join(', ') : 'All staff with counting permission';
     const mine = (S.D.sessions || []).filter((x) => x.status === 'active' && (x.round || 'morning') === k && !x.ids && ((x.staff || [x.by]).includes(S.me.id) || S.cc.multiStaff));
-    const can2 = cur && can('count') && editable() && (!P.staff.length || P.staff.includes(S.me.id) || can('accept'));
+    const can2 = cur && can('count') && countable() && (!P.staff.length || P.staff.includes(S.me.id) || can('accept'));
     const firstOpen = cats.find((c) => R.cats[c].done < R.cats[c].locs);
     const btn = (c) => { if (!can2) return ''; const done = R.cats[c].done >= R.cats[c].locs; if (done) return ''; const lock = P.seq === 'fixed' && c !== firstOpen;
       const res = mine.some((x) => (x.cats || []).includes(c)); return `<button class="btn sm ${lock ? 'ghost' : ''}" data-ccs="${k}|${c}" ${lock ? 'disabled title="Fixed order — finish the earlier category first"' : ''}>${res ? 'Resume' : 'Start'} ›</button>`; };
@@ -1429,7 +1468,7 @@ function secCard(s) {
 }
 
 function startPanel(scope) {
-  if (!can('count') || !editable()) return '';
+  if (!can('count') || !countable()) return '';
   if (S.cc && scope !== 'all' && !periodCats(S.cc, S.round).includes(scope)) return `<div class="card mut" style="margin:10px 0">${S.cc[S.round].on ? `${esc(CC_LABEL[scope])} are not part of the ${S.round} count.` : `The ${S.round} count is turned off.`}</div>`;
   if (S.cc && scope !== 'all' && S.cc[S.round].mode === 'multi' && S.cc[S.round].select === 'admin' && periodCats(S.cc, S.round).length > 1) return `<div class="card" style="margin:10px 0"><div class="b">${S.round === 'evening' ? '🌙 Evening' : '☀ Morning'} count is a combined session</div><div class="mut sm">${periodCats(S.cc, S.round).map((c) => CC_LABEL[c]).join(' + ')} — start it from the Stock page.</div><button class="btn sm" style="margin-top:8px" data-go2="home">Go to Stock ›</button></div>`;
   const P = sessProgress(orderFor(scope)); const mine = (S.D.sessions || []).find((x) => x.by === S.me.id && x.scope === scope && !x.ids && (x.round || 'morning') === S.round && x.status === 'active');
@@ -1485,7 +1524,7 @@ function vSection(sec) {
   const plural = (t) => ({ Box: 'boxes', 'Sub display': 'sub displays', 'Jewellery type': 'jewellery types', Classification: 'classifications', Product: 'products', 'Main location': 'main locations', 'Sub location': 'sub locations', Position: 'positions', Purity: 'purities', 'Item group': 'item groups' }[t] || t.toLowerCase() + 's');
   const selBar = `<div class="selbar card">
     ${LV.map((lv, i) => lv[4] ? (lvOpts[i].length ? `<div class="grow"><label class="f" style="margin-top:0">${lv[1]}</label><details class="msel" data-ms="${lv[0]}"><summary>${SEL[lv[0]].length ? esc(SEL[lv[0]].map((v) => (lvOpts[i].find((o) => o[0] === v) || [v, v])[1]).join(', ')) : `All ${plural(lv[1])}`}</summary><div class="mslist">${lvOpts[i].map(([v, t]) => `<label><input type="checkbox" data-mv2="${esc(v)}" ${SEL[lv[0]].includes(v) ? 'checked' : ''}> ${esc(t)}</label>`).join('')}<div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn sm ghost" data-msall>All</button><button type="button" class="btn sm ghost" data-msnone>None</button><button type="button" class="btn sm" data-msok>Done</button></div></div></details></div>` : '') : lvOpts[i].length && !(['m', 'b', 's'].includes(lv[0]) && lvOpts[i].length <= 1 && !SEL[lv[0]]) ? `<div class="grow"><label class="f" style="margin-top:0">${lv[1]}</label><select data-lv="${lv[0]}"><option value="">All ${plural(lv[1])}</option>${lvOpts[i].map(([v, t]) => `<option value="${esc(v)}" ${SEL[lv[0]] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>` : '').join('')}
-    ${selOn ? `<div class="selgo"><div class="sm mut">${selIds.length} ${selIds.length === 1 ? unit : units} · ${selPend} to verify</div><div class="row">${can('count') && editable() && selIds.length ? `<button class="btn" id="selVerify">${selPend ? 'Verify selected ›' : 'View summary'}</button>` : ''}<button class="btn ghost" id="selClr">Clear</button></div></div>` : ''}</div>`;
+    ${selOn ? `<div class="selgo"><div class="sm mut">${selIds.length} ${selIds.length === 1 ? unit : units} · ${selPend} to verify</div><div class="row">${can('count') && countable() && selIds.length ? `<button class="btn" id="selVerify">${selPend ? 'Verify selected ›' : 'View summary'}</button>` : ''}<button class="btn ghost" id="selClr">Clear</button></div></div>` : ''}</div>`;
   // v1.54 main location picked, no classification / product / purity filter yet → quantity summary tile (classification columns × products)
   // v1.54 quantity summary tile (classification columns × products) — v1.55 always shown before any classification / product / purity filter; collapsible
   const oneMain = [...new Set(all.map((l) => l.area || '—'))]; const qSum = !lfOn && !hideExp() ? (() => { const by = new Map(); let tot = 0;
@@ -1751,7 +1790,7 @@ function sessionSummary() {
     $('#fin').onclick = async () => {
       try {
         let pin; if (S.sess.cfg?.auth) { pin = await askText('Submit count', 'Enter your PIN to submit this count', { pin: true, ok: 'Submit' }); if (!pin) return; }   // v1.60 authentication on submit
-        const r = await api('session/finish', { id: S.sess.id, pin }); S.sess = null; await load(true);
+        const r = await api('session/finish', { date: S.D.date, id: S.sess.id, pin }); S.sess = null; await load(true);
         const wa = S.D.settings.waNumber;
         modal('Count saved', 'Sent to admin', `<div class="card">${esc(r.text)}</div>
           ${wa ? `<a class="btn ok" style="width:100%;margin-top:12px;text-decoration:none" target="_blank" href="https://wa.me/${wa}?text=${encodeURIComponent('Yamie stock count ' + S.D.date + '\n' + r.text)}">Also send on WhatsApp</a>` : ''}
@@ -1767,7 +1806,7 @@ function sessionSummary() {
 // ---------------- location sheet: guided verify ----------------
 function locSheet(id, ctx = {}) {
   const l = S.locById[id]; const st = S.sum.status[id]; const c = S.sum.last[id];
-  const counting = can('count') && editable() && (st.state === 'pending' || st.state === 'stale' || (c && c.recountAllowed) || ctx.recount);
+  const counting = can('count') && countable() && (st.state === 'pending' || st.state === 'stale' || (c && c.recountAllowed) || ctx.recount);
   if (counting) {
     { const P = S.cc?.[S.round]; const pn = S.round === 'morning' ? 'morning' : 'evening';   // v1.60 counting configuration
       if (P && !P.on) return toast(`The ${pn} count is turned off`, 3500);
@@ -3277,7 +3316,7 @@ function vHub() {
   const rc = rcvList();
   const stT = { ok: 'Completed', av: 'Available', ip: 'In progress', pv: 'Pending verification', ar: 'Action required', up: 'Upcoming' };
   const ess = [['🔍', 'Find stock', 'data-find="1"', true], ['⇄', 'Record movement', 'data-qmo="1"', can('move') && editable()], ['🔄', 'Refill counter', 'data-refill="1"', can('move') && editable()], ['🪙', 'Gold coin prices', 'data-go="coins"', (can('coins') || can('coinSet')) && tileOn('coins')], ['📄', 'Documents', 'data-go="docs"', (can('docs') || can('docsEdit')) && tileOn('docs')], ['▣', 'Bullion boxes', 'data-go="sx"', (can('special') || can('grandBul')) && tileOn('sx')], ['📊', 'Reports', 'data-go="reports"', (can('reports')) && tileOn('reports')], ['🖨', 'Daily report', 'data-rpt="1"', can('close') || can('accept') || can('reports')], ['⭐', 'Google review', 'id="hubRv"', (S.D.shopLocs || []).some((d) => d.place?.reviewUrl)], ['📍', 'Share location', 'id="hubLoc"', (S.D.shopLocs || []).length]].filter((x) => x[3]);
-  $('#main').innerHTML = `<div class="today2">
+  $('#main').innerHTML = `${prevDayBanner()}<div class="today2">
     <div class="greet"><div><h1>Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, ${esc(String(S.me.name).split(' ')[0])}</h1><div class="mut">${dt(S.D.date)}</div></div></div>
     <section class="ntc ${nt.done ? 'calm' : ''}" id="ntCard"><div class="ntk"><span class="nic">${nt.ic}</span><div class="grow"><div class="nt1">${esc(nt.title)}</div><div class="nt2">${esc(nt.desc)}</div>${nt.pct != null ? `<div class="nbar"><i style="width:${nt.pct}%"></i></div>` : ''}</div></div>${nt.done || !nt.label ? '' : `<button class="nbtn" ${nt.nsc ? `data-nsc="${nt.nsc}"` : nt.mvc ? 'data-mvc' : nt.flow ? `data-flow="${nt.flow}"` : `data-go="${nt.go}"`}>${nt.label} ›</button>`}</section>
     ${mine.length ? `<div class="banner"><b>${mineSpot ? '🎲 Random check' : '↺ Recount'} · ${mine.length}</b>${mine.slice(0, 5).map((id) => `<button class="lnk" data-rc="${esc(id)}">${esc(S.locById[id].name)} ›</button>`).join('')}${mineSpot ? '<span class="sm">Count blind — do not look at the first count.</span>' : ''}</div>` : ''}
