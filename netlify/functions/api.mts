@@ -18,6 +18,12 @@ const now = () => Date.now();
 // v1.68 combined Yamie Core app: sign-in comes from Yamie SOP; Core tells SOP when cash or counts are done.
 const LINK = () => process.env.LINK_SECRET || '';
 const SOP_URL = () => (process.env.SOP_URL || 'https://yamiesop.netlify.app').replace(/\/$/, '');
+// v1.95 file types allowed on business documents
+const DOC_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel', 'text/csv', 'application/vnd.oasis.opendocument.spreadsheet',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword', 'application/rtf', 'application/vnd.oasis.opendocument.text',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/vnd.ms-powerpoint', 'application/vnd.oasis.opendocument.presentation',
+  'text/plain', 'application/zip', 'model/gltf-binary', 'model/gltf+json', 'model/stl', 'model/obj'];
 async function tellSop(ev: any) {
   if (!LINK()) return;
   try {
@@ -399,7 +405,8 @@ const handle = async (req: Request) => {
       if (e === null) return new Response('Not found', { status: 404 });
       if ((e.metadata as any)?.doc && !can('docs') && !can('docsEdit')) return new Response('No permission', { status: 403 });
       if ((e.metadata as any)?.cash && !can('cash') && !can('cashVerify') && !can('reports')) return new Response('No permission', { status: 403 });
-      return new Response(e.data as ArrayBuffer, { headers: { 'content-type': (e.metadata as any)?.type || 'image/jpeg', 'cache-control': 'private, max-age=31536000, immutable' } });
+      const nm = (e.metadata as any)?.name ? encodeURIComponent((e.metadata as any).name) : '';   // v1.95 file name for downloads (?dl=1)
+      return new Response(e.data as ArrayBuffer, { headers: { 'content-type': (e.metadata as any)?.type || 'image/jpeg', 'cache-control': 'private, max-age=31536000, immutable', ...(nm ? { 'content-disposition': `${url.searchParams.get('dl') ? 'attachment' : 'inline'}; filename*=UTF-8''${nm}` } : {}) } });
     }
 
     if (path === 'state') {
@@ -1011,13 +1018,13 @@ const handle = async (req: Request) => {
 
     if (path === 'img' && method === 'POST') {
       const isCash = !!body.cash; if (isCash) { if (!can('cash') && !can('cashVerify')) need('cash'); }   // v1.74 ERP report evidence
-      const isDoc = !!body.doc;   // v1.19 business documents: images or PDF, readable only with the docs permission
+      const isDoc = !!body.doc;   // v1.19 business documents (v1.95 + Office, text, zip and 3D files), readable only with the docs permission
       if (isDoc) need('docsEdit'); else if (!isCash && !can('setup') && !can('count')) need('setup');
-      const m = (isDoc ? /^data:(image\/(?:jpeg|png|webp)|application\/pdf);base64,(.+)$/ : /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/).exec(body.dataUrl || '');
-      if (!m) return err(isDoc ? 'Upload a photo (JPG / PNG) or a PDF' : 'Bad image');
+      const m = /^data:([\w.+\/-]+);base64,(.+)$/.exec(body.dataUrl || '');
+      if (!m || !(isDoc ? DOC_MIMES.includes(m[1]) : /^image\/(jpeg|png|webp)$/.test(m[1]))) return err(isDoc ? 'This file type is not supported — use a photo, PDF, Excel, Word, PowerPoint, text, zip or 3D (GLB) file' : 'Bad image');
       const buf = Buffer.from(m[2], 'base64'); if (buf.length > (isDoc ? 4_000_000 : 1_500_000)) return err(isDoc ? 'File too large (max 4 MB)' : 'Image too large');
       const key = crypto.randomUUID();
-      await s.set(`img/${key}`, buf, { metadata: { type: m[1], by: me.id, at: now(), ...(isDoc ? { doc: true } : {}), ...(isCash ? { cash: true } : {}) } });
+      await s.set(`img/${key}`, buf, { metadata: { type: m[1], by: me.id, at: now(), ...(isDoc ? { doc: true, name: String(body.name || '').replace(/[\r\n"]/g, '').slice(0, 120) } : {}), ...(isCash ? { cash: true } : {}) } });
       return J({ key });
     }
 
@@ -1441,7 +1448,8 @@ const handle = async (req: Request) => {
         bank: D.bank ? { holder: str(D.bank.holder, 80), bank: str(D.bank.bank, 60), account: str(D.bank.account, 30), ifsc: str(D.bank.ifsc, 15).toUpperCase(), branch: str(D.bank.branch, 80), kind: str(D.bank.kind, 30) } : null,
         upi: D.upi ? { id: str(D.upi.id, 80), name: str(D.upi.name, 80), gen: !!D.upi.gen } : null,
         place: D.place ? { name: str(D.place.name, 80), address: str(D.place.address, 300), mapUrl: /^https?:\/\//i.test(str(D.place.mapUrl, 500)) ? str(D.place.mapUrl, 500) : '', lat: Number.isFinite(+D.place.lat) && D.place.lat !== '' ? +(+D.place.lat).toFixed(6) : null, lng: Number.isFinite(+D.place.lng) && D.place.lng !== '' ? +(+D.place.lng).toFixed(6) : null, phone: str(D.place.phone, 40), hours: str(D.place.hours, 120), landmark: str(D.place.landmark, 120), reviewUrl: /^https?:\/\//i.test(str(D.place.reviewUrl, 300)) ? str(D.place.reviewUrl, 300) : '' } : null,
-        files: (Array.isArray(D.files) ? D.files : []).slice(0, 12).map((f: any) => ({ key: String(f.key || '').replace(/[^a-z0-9-]/gi, ''), mime: str(f.mime, 40), label: str(f.label, 60) })).filter((f: any) => f.key),
+        files: (Array.isArray(D.files) ? D.files : []).slice(0, 20).map((f: any) => { const url = str(f.url, 1000); if (f.kind === 'link' || (!f.key && url)) return /^https?:\/\/\S+$/i.test(url) ? { kind: 'link', url, label: str(f.label, 80) } : null;   // v1.95 web links + any supported file
+          return { key: String(f.key || '').replace(/[^a-z0-9-]/gi, ''), mime: str(f.mime, 120), label: str(f.label, 80), name: str(f.name, 120), size: Math.max(0, +f.size || 0) }; }).filter((f: any) => f && (f.key || f.url)),
         order: D.order ?? old?.order, createdAt: old?.createdAt || now(), createdBy: old?.createdBy || me.id, updatedAt: now(), updatedBy: me.id, updatedByName: me.name };
       if (!doc.title) doc.title = doc.vehicle ? `${doc.type.replace('Vehicle ', '')} · ${doc.vehicle}` : doc.type;
       await s.setJSON(`doc/${id}`, doc);
