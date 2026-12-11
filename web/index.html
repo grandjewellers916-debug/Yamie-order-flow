@@ -609,6 +609,11 @@ body{background:var(--iv)}
 
 /* v1.94 late completion */
 .banner.latebn{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff4e2;border-color:#e0b25b}
+
+/* v1.95 document files */
+.pdf.flink{background:#e8f0fe;color:#1a56c4}.pdf.ft-xls,.pdf.ft-csv{background:#e3f4ea;color:#1d6f42}.pdf.ft-doc{background:#e6eefb;color:#2b579a}.pdf.ft-ppt{background:#fbe9e3;color:#c43e1c}.pdf.ft-3d{background:#efe8fb;color:#6b3fb5}.pdf.ft-txt,.pdf.ft-zip{background:#eee;color:#555}
+.df .dfn{display:block;font-size:10px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px;margin-top:4px}
+button.df.add{font:inherit;cursor:pointer}
 </style>
 </head>
 <body>
@@ -716,7 +721,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.94';
+const VERSION = '1.95';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -3636,7 +3641,7 @@ function drawDocs() {
   <div class="dgrid">${list.map((d) => { const f = (d.files || []).find((x) => x.mime?.startsWith('image/'));
     const sub = d.type === 'Shop Location' && d.place ? esc((d.place.address || '').split('\n')[0].slice(0, 60)) : isVehicleDoc(d) ? `${esc(d.vehicle || '')}${d.vehicleName ? ' · ' + esc(d.vehicleName) : ''}${d.number ? ' · ' + esc(d.number) : ''}` : d.type === 'Bank Account' && d.bank ? `${esc(d.bank.bank)} · ${esc(maskAc(d.bank.account))}${d.bank.ifsc ? ' · ' + esc(d.bank.ifsc) : ''}` : d.type === 'UPI QR Code' && d.upi ? esc(d.upi.id) : esc(d.number || d.issuedBy || '');
     const nV = (d.files || []).length + (d.upi?.gen && d.upi?.id ? 1 : 0);
-    return `<div class="dcw"><button class="dcard" data-doc="${esc(d.id)}"><div class="dth">${f ? `<img src="${docFile(f.key)}" loading="lazy" alt="">` : (d.files || []).length ? '<span class="pdf">PDF</span>' : d.type === 'Shop Location' ? '<span style="font-size:30px">📍</span>' : d.upi?.gen && d.upi?.id ? `<span class="pdf">${svg('qr', 30)}</span>` : `<span style="font-size:30px">${DOC_IC[d.type] || '📄'}</span>`}</div>
+    return `<div class="dcw"><button class="dcard" data-doc="${esc(d.id)}"><div class="dth">${f ? `<img src="${docFile(f.key)}" loading="lazy" alt="">` : (d.files || []).length ? `<span class="pdf ${fKind(d.files[0]) === 'link' ? 'flink' : 'ft-' + fTag(d.files[0]).toLowerCase()}">${esc(fTag(d.files[0]))}</span>` : d.type === 'Shop Location' ? '<span style="font-size:30px">📍</span>' : d.upi?.gen && d.upi?.id ? `<span class="pdf">${svg('qr', 30)}</span>` : `<span style="font-size:30px">${DOC_IC[d.type] || '📄'}</span>`}</div>
       <div class="dbody"><div class="mut sm">${DOC_IC[d.type] || '📄'} ${esc(d.type)}</div><div class="b">${esc(d.title)}</div><div class="sm mut">${sub}</div>${docExpiry(d) ? `<div style="margin-top:4px">${docExpiry(d)}</div>` : ''}</div></button>${nV ? `<button class="dqv" data-qv="${esc(d.id)}" title="View">👁 View</button>` : ''}</div>`; }).join('') || `<div class="card mut" style="text-align:center;grid-column:1/-1">${docs.length ? 'Nothing matches' : canEdit ? 'No documents yet — tap “＋ Add document” to add your GST certificate, licences, bank accounts and UPI QR.' : 'No documents yet.'}</div>`}</div>`;
   $('#dq').oninput = () => { S.dq = $('#dq').value; const pos = $('#dq').selectionStart; drawDocs(); const el = $('#dq'); el.focus(); el.setSelectionRange(pos, pos); };
   $('#main').querySelectorAll('[data-dt]').forEach((b) => b.onclick = () => { S.dt = b.dataset.dt; drawDocs(); });
@@ -3663,10 +3668,29 @@ function docCalendar(list, name) {
   saveFile(name, 'text/calendar', ics); toast('Open the downloaded file to add the reminder to your calendar');
 }
 // ---------------- v1.21 document viewer: full screen, pinch-zoom / pan, PDF pages inside the app, swipe between files ----------------
+// v1.95 any common file on a business document: Office, text, zip, 3D — and web links
+const DOC_EXT = { pdf: ['application/pdf', 'PDF'], jpg: ['image/jpeg', 'JPG'], jpeg: ['image/jpeg', 'JPG'], png: ['image/png', 'PNG'], webp: ['image/webp', 'IMG'], gif: ['image/gif', 'GIF'],
+  xlsx: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'XLS'], xls: ['application/vnd.ms-excel', 'XLS'], csv: ['text/csv', 'CSV'], ods: ['application/vnd.oasis.opendocument.spreadsheet', 'XLS'],
+  docx: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'DOC'], doc: ['application/msword', 'DOC'], rtf: ['application/rtf', 'DOC'], odt: ['application/vnd.oasis.opendocument.text', 'DOC'],
+  pptx: ['application/vnd.openxmlformats-officedocument.presentationml.presentation', 'PPT'], ppt: ['application/vnd.ms-powerpoint', 'PPT'], odp: ['application/vnd.oasis.opendocument.presentation', 'PPT'],
+  txt: ['text/plain', 'TXT'], zip: ['application/zip', 'ZIP'], glb: ['model/gltf-binary', '3D'], gltf: ['model/gltf+json', '3D'], stl: ['model/stl', '3D'], obj: ['model/obj', '3D'] };
+const DOC_ACCEPT = Object.keys(DOC_EXT).map((e) => '.' + e).join(',') + ',image/*,application/pdf';
+const extOf = (n) => (String(n || '').toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1] || '';
+const fKind = (f) => f.kind === 'link' || (!f.key && f.url) ? 'link' : f.mime === 'application/pdf' ? 'pdf' : /^image\//.test(f.mime || '') ? 'img' : f.mime === 'model/gltf-binary' || f.mime === 'model/gltf+json' ? 'glb' : 'file';
+const fTag = (f) => fKind(f) === 'link' ? '🔗' : (Object.values(DOC_EXT).find(([m]) => m === f.mime) || [0, (extOf(f.name || f.label) || 'FILE').toUpperCase().slice(0, 4)])[1];
+const fSize = (n) => !n ? '' : n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+const fLinkHost = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+async function glbView(f, d) {   // 3D model viewer (model-viewer, served from /vendor)
+  if (!customElements.get('model-viewer')) { toast('Loading 3D viewer…', 1500); await new Promise((ok, no) => { const sc = document.createElement('script'); sc.type = 'module'; sc.src = 'vendor/model-viewer.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('Could not load the 3D viewer')); document.head.appendChild(sc); }).catch((e) => fail(e)); }
+  modal(`🧊 ${esc(f.label || f.name || '3D model')}`, esc(d.title), `<model-viewer src="${docFile(f.key)}" camera-controls auto-rotate touch-action="pan-y" shadow-intensity="0.8" exposure="1.1" ar style="width:100%;height:min(70vh,520px);background:#f6f1ee;border-radius:12px"></model-viewer>
+    <div class="mut sm" style="margin-top:6px">Drag to turn · pinch / scroll to zoom</div>${can('docsShare') ? '<div class="cact" style="margin-top:8px"><button class="btn ghost" id="g3Dl">⬇ Download</button><button class="btn ghost" id="g3Op">Open in another app</button></div>' : ''}`, (ov) => {
+    ov.querySelector('#g3Dl') && (ov.querySelector('#g3Dl').onclick = () => docOpenFile(f, d, false));
+    ov.querySelector('#g3Op') && (ov.querySelector('#g3Op').onclick = () => docOpenFile(f, d, true)); });
+}
 async function docViewer(d, start = 0) {
   const qr = docQrUri(d) ? await qrPng(docQrUri(d), 900) : '';
   const items = [...(qr ? [{ kind: 'img', src: qr, mime: 'image/png', name: `${(d.title || 'UPI').replace(/[^\w-]+/g, '_')}_QR.png`, label: d.type === 'Shop Location' ? 'Scan to open in Google Maps' : 'UPI QR' }] : []),
-    ...(d.files || []).map((f, i) => ({ kind: f.mime === 'application/pdf' ? 'pdf' : 'img', src: docFile(f.key), mime: f.mime, name: fname(d, f, i), label: f.label || '' }))];
+    ...(d.files || []).map((f, i) => [f, i]).filter(([f]) => ['img', 'pdf'].includes(fKind(f))).map(([f, i]) => ({ kind: fKind(f), src: docFile(f.key), mime: f.mime, name: fname(d, f, i), label: f.label || '' }))];
   if (!items.length) return toast('No photo or PDF in this document');
   let idx = Math.max(0, Math.min(start + (qr && start >= 0 ? 0 : 0), items.length - 1));
   const ov = document.createElement('div'); ov.className = 'dv'; document.body.appendChild(ov);
@@ -3751,6 +3775,7 @@ function docText(d) {
   if (d.upi?.id) L.push(`UPI: ${d.upi.id}${d.upi.name ? ` (${d.upi.name})` : ''}`);
   if (d.type === 'Shop Location' && d.place) return placeText(d);
   if (d.issuedBy) L.push(`Issued by: ${d.issuedBy}`); if (d.issueDate) L.push(`Issued: ${dt(d.issueDate)}`); if (d.expiry) L.push(`Valid till: ${dt(d.expiry)}`);
+  for (const f of d.files || []) if (fKind(f) === 'link') L.push(`🔗 ${f.label ? f.label + ': ' : ''}${f.url}`);   // v1.95
   return L.join('\n');
 }
 async function docView(id) {
@@ -3761,7 +3786,11 @@ async function docView(id) {
     ${d.type === 'Shop Location' && d.place ? `<div class="card plc"><div class="b" style="font-size:17px">📍 ${esc(d.place.name || d.title)}</div>${d.place.address ? `<div style="white-space:pre-wrap;margin-top:4px">${esc(d.place.address)}</div>` : ''}${d.place.landmark ? `<div class="mut sm" style="margin-top:2px">Landmark: ${esc(d.place.landmark)}</div>` : ''}
       <div class="row wrap" style="gap:6px;margin-top:10px">${mapUrlOf(d.place) ? `<a class="btn sm" href="${esc(mapUrlOf(d.place))}" target="_blank" rel="noopener">🗺 Open in Maps</a>` : ''}${d.place.lat != null ? `<a class="btn sm sec" href="https://www.google.com/maps/dir/?api=1&destination=${d.place.lat},${d.place.lng}" target="_blank" rel="noopener">🧭 Directions</a>` : ''}<button class="btn sm ok" id="plWa">🟢 WhatsApp location</button>${d.place.reviewUrl ? '<button class="btn sm sec" id="plRv">⭐ Ask for review</button>' : ''}</div></div>` : ''}
     ${qr ? `<div class="dqr"><img src="${qr}" alt="QR"><div class="b">${esc(d.type === 'Shop Location' ? (d.place?.name || d.title) : d.upi.name || d.title)}</div><div class="mut sm">${d.type === 'Shop Location' ? 'Scan to open in Google Maps' : esc(d.upi.id)}</div></div>` : ''}
-    ${(d.files || []).map((f, i) => f.mime === 'application/pdf' ? `<div class="dpdf"><span class="pdf">PDF</span><div class="grow"><div class="b">${esc(f.label || d.title + '.pdf')}</div><div class="mut sm">PDF document</div></div><button class="btn sm" data-open="${i}">View</button></div>` : `<img class="dimg" src="${docFile(f.key)}" data-big="${i}" alt="">`).join('')}
+    ${(() => { let v = 0; return (d.files || []).map((f, i) => { const k = fKind(f); const vi = ['img', 'pdf'].includes(k) ? v++ : -1;
+      if (k === 'img') return `<img class="dimg" src="${docFile(f.key)}" data-big="${vi}" alt="">`;
+      if (k === 'pdf') return `<div class="dpdf"><span class="pdf">PDF</span><div class="grow"><div class="b">${esc(f.label || d.title + '.pdf')}</div><div class="mut sm">PDF document${f.size ? ' · ' + fSize(f.size) : ''}</div></div><button class="btn sm" data-open="${vi}">View</button></div>`;
+      if (k === 'link') return `<div class="dpdf"><span class="pdf flink">🔗</span><div class="grow" style="min-width:0"><div class="b">${esc(f.label || fLinkHost(f.url))}</div><div class="mut sm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.url)}</div></div><a class="btn sm" href="${esc(f.url)}" target="_blank" rel="noopener">Open ↗</a></div>`;
+      return `<div class="dpdf"><span class="pdf ft-${fTag(f).toLowerCase()}">${esc(fTag(f))}</span><div class="grow" style="min-width:0"><div class="b" style="overflow-wrap:anywhere">${esc(f.label || f.name || 'File')}</div><div class="mut sm">${esc(f.name && f.name !== f.label ? f.name : '')}${f.size ? ' · ' + fSize(f.size) : ''}</div></div><button class="btn sm" data-fopen="${i}">${k === 'glb' ? '🧊 View 3D' : 'Open'}</button>${can('docsShare') ? `<button class="btn sm ghost" data-fdl="${i}" title="Download">⬇</button>` : ''}</div>`; }).join(''); })()}
     <div class="card" style="margin-top:10px;padding:6px 12px">
       ${row('Vehicle', d.vehicle ? d.vehicle + (d.vehicleName ? ' · ' + d.vehicleName : '') : '', !!d.vehicle)}
       ${row(numLabel(d.type), d.number, true)}
@@ -3772,7 +3801,7 @@ async function docView(id) {
       ${d.expiry ? row('Reminders', d.remindOff ? 'Off' : `${+d.remind || DOC_REMIND_DEFAULT}, 15, 7, 3, 1 days before and on the day`) : ''}
       ${d.notes ? `<div class="dfrow"><span class="mut">Notes</span><span style="white-space:pre-wrap">${esc(d.notes)}</span><span></span></div>` : ''}
     </div><div class="mut sm" style="margin-top:6px">Updated ${new Date(d.updatedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} by ${esc(d.updatedByName || '')}</div>
-    ${(d.files || []).length || qr ? `<button class="btn" id="dView" style="width:100%;margin-top:12px">👁 View${(d.files || []).length + (qr ? 1 : 0) > 1 ? ` all (${(d.files || []).length + (qr ? 1 : 0)})` : ''} full screen</button>` : ''}
+    ${(() => { const nv = (d.files || []).filter((f) => ['img', 'pdf'].includes(fKind(f))).length + (qr ? 1 : 0); return nv ? `<button class="btn" id="dView" style="width:100%;margin-top:12px">👁 View${nv > 1 ? ` all (${nv})` : ''} full screen</button>` : ''; })()}
     ${can('docsShare') ? `<div class="cact" style="margin-top:8px"><button class="btn ${(d.files || []).length || qr ? 'ghost' : ''}" id="dShare">${svg('share', 18)} Share</button><button class="btn ghost" id="dPrint">${svg('print', 18)} Print</button></div>` : '<div class="mut sm" style="margin-top:8px">🔒 Sharing, printing and copying need the “Share business documents” permission — ask the admin.</div>'}
     ${d.expiry ? '<button class="btn ghost" id="dCal" style="width:100%;margin-top:8px">📅 Add expiry reminder to phone calendar</button>' : ''}
     <div class="cact" style="margin-top:8px">${can('docsShare') ? '<button class="btn ghost" id="dText">Share details (text)</button>' : '<span></span>'}${canEdit ? '<button class="btn sec" id="dEdit">Edit</button>' : '<span></span>'}</div>`;
@@ -3782,6 +3811,8 @@ async function docView(id) {
     const qOff = qr ? 1 : 0;
     ov.querySelectorAll('[data-big]').forEach((im) => im.onclick = () => docViewer(d, +im.dataset.big + qOff));
     ov.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => docViewer(d, +b.dataset.open + qOff));
+    ov.querySelectorAll('[data-fopen]').forEach((b) => b.onclick = () => { const f = d.files[+b.dataset.fopen]; fKind(f) === 'glb' ? glbView(f, d) : docOpenFile(f, d, true); });
+    ov.querySelectorAll('[data-fdl]').forEach((b) => b.onclick = () => docOpenFile(d.files[+b.dataset.fdl], d, false));
     ov.querySelector('.dqr img') && (ov.querySelector('.dqr img').onclick = () => docViewer(d, 0));
     $('#dView') && ($('#dView').onclick = () => docViewer(d, 0));
     $('#dShare') && ($('#dShare').onclick = () => docShare(d, qr));
@@ -3795,7 +3826,7 @@ async function docView(id) {
   });
 }
 async function fileB64(url) { const r = await fetch(url); if (!r.ok) throw new Error('Could not load the file'); const b = await r.blob(); return { blob: b, b64: await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(b); }) }; }
-const fname = (d, f, i) => `${(d.title || d.type).replace(/[^\w-]+/g, '_')}${i ? '_' + (i + 1) : ''}.${f.mime === 'application/pdf' ? 'pdf' : f.mime === 'image/png' ? 'png' : 'jpg'}`;
+const fname = (d, f, i) => f.name && extOf(f.name) ? f.name.replace(/[\\/:*?"<>|]+/g, '_') : `${(d.title || d.type).replace(/[^\w-]+/g, '_')}${i ? '_' + (i + 1) : ''}.${(Object.entries(DOC_EXT).find(([, [m]]) => m === f.mime) || ['jpg'])[0]}`;
 async function docOpenFile(f, d, view) {
   try { const { blob, b64 } = await fileB64(docFile(f.key));
     if (window.YamieStock?.shareData) return window.YamieStock.shareData(fname(d, f, 0), f.mime, b64, !!view);
@@ -4186,11 +4217,11 @@ async function docShare(d, qr, any) {
   if (!any && d.type !== 'Shop Location') {   // v1.35: pick a contact → WhatsApp with the main file + details
     const n = (d.files || []).length + (qr ? 1 : 0); let file = null;
     try { if (qr) file = { name: `${(d.title || 'QR').replace(/[^\w-]+/g, '_')}_QR.png`, mime: 'image/png', bytes: new Uint8Array(await (await fetch(qr)).arrayBuffer()) };
-      else if (d.files?.length) { const f = d.files[0]; const r = await fetch(docFile(f.key)); file = { name: fname(d, f, 0), mime: f.mime, bytes: new Uint8Array(await r.arrayBuffer()) }; } } catch {}
+      else if (d.files?.some((f) => fKind(f) !== 'link')) { const f = d.files.find((x) => fKind(x) !== 'link'); const r = await fetch(docFile(f.key)); file = { name: fname(d, f, 0), mime: f.mime, bytes: new Uint8Array(await r.arrayBuffer()) }; } } catch {}
     return sendToContact({ title: 'Share document', sub: `${esc(d.title)}${n > 1 ? ` · sends the first of ${n} files — use “Other apps” for all` : ''}`, text: docText(d), file, onAny: () => docShare(d, qr, true) });
   }
   try {
-    const items = (d.files || []).map((f, i) => ({ url: docFile(f.key), mime: f.mime, name: fname(d, f, i) }));
+    const items = (d.files || []).filter((f) => fKind(f) !== 'link').map((f, i) => ({ url: docFile(f.key), mime: f.mime, name: fname(d, f, i) }));
     if (d.type === 'Shop Location') return shareLocation(d, qr);
     if (qr) items.unshift({ url: qr, mime: 'image/png', name: `${(d.title || 'UPI').replace(/[^\w-]+/g, '_')}_QR.png` });
     if (!items.length) return shareText(docText(d), d.title);
@@ -4244,10 +4275,11 @@ function docEdit(d) {
       <div class="g2"><div><label class="f">Issue date</label><input type="date" id="xIss" value="${esc(d.issueDate || '')}"></div><div><label class="f">Valid till / expiry</label><input type="date" id="xExp" value="${esc(d.expiry || '')}"></div></div>
       <div class="g2"><div><label class="f">Remind before expiry</label><select id="xRem">${[7, 15, 30, 45, 60, 90].map((n) => `<option value="${n}" ${(+d.remind || DOC_REMIND_DEFAULT) === n ? 'selected' : ''}>${n} days before</option>`).join('')}</select></div><div><label class="chk" style="margin-top:26px"><input type="checkbox" id="xRemOff" ${d.remindOff ? 'checked' : ''}> No reminders</label></div></div>
       <label class="f">Notes</label><textarea id="xNotes" rows="2">${esc(d.notes || '')}</textarea>
-      <label class="f">Photos / PDF of the document${d.type === 'UPI QR Code' ? ' (or QR image)' : ''}</label>
-      <div class="dfiles">${d.files.map((f, i) => `<div class="df">${f.mime === 'application/pdf' ? '<span class="pdf">PDF</span>' : `<img src="${docFile(f.key)}">`}<button type="button" class="x" data-rm="${i}">×</button></div>`).join('')}
+      <label class="f">Files & links${d.type === 'UPI QR Code' ? ' (or QR image)' : ''} <span class="mut sm">— photos, PDF, Excel, Word, PowerPoint, text, zip, 3D (GLB) · max 4 MB each · bigger files: add a Drive / OneDrive link</span></label>
+      <div class="dfiles">${d.files.map((f, i) => { const k = fKind(f); return `<div class="df" title="${esc(f.label || f.name || f.url || '')}">${k === 'img' ? `<img src="${docFile(f.key)}">` : `<span class="pdf ${k === 'link' ? 'flink' : 'ft-' + fTag(f).toLowerCase()}">${esc(fTag(f))}</span><span class="dfn">${esc(f.label || f.name || fLinkHost(f.url))}</span>`}<button type="button" class="x" data-rm="${i}">×</button></div>`; }).join('')}
         <label class="df add">${svg('cam', 24)}<span>Camera / photo</span><input type="file" accept="image/*" id="xImg" multiple hidden></label>
-        <label class="df add">${svg('doc', 24)}<span>PDF</span><input type="file" accept="application/pdf" id="xPdf" hidden></label></div>
+        <label class="df add">${svg('doc', 24)}<span>PDF / Excel / Word / PPT / 3D…</span><input type="file" accept="${DOC_ACCEPT}" id="xPdf" multiple hidden></label>
+        <button type="button" class="df add" id="xLink"><span style="font-size:22px">🔗</span><span>Web link</span></button></div>
       <div id="xUp" class="mut sm"></div>
       <div class="row" style="margin-top:14px">${!isNew ? '<button class="btn bad sm" id="xDel">🗑 Delete</button>' : ''}<button class="btn grow" id="xSave">${isNew ? 'Save document' : 'Save'}</button></div>`;
     modal(isNew ? 'Add document' : 'Edit · ' + esc(d.title), 'Admin · stored on the shop server', html, (ov) => {
@@ -4269,12 +4301,18 @@ function docEdit(d) {
       ov.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => { read(); d.files.splice(+b.dataset.rm, 1); draw(); });
       const up = async (files, pdf) => { read(); const msg = $('#xUp');
         for (const [i, file] of [...files].entries()) { msg.textContent = `Uploading ${i + 1} / ${files.length}…`;
-          try { const dataUrl = pdf ? await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(file); }) : await shrink(file, 2000);
-            if (pdf && file.size > 4e6) throw new Error('PDF too large (max 4 MB)');
-            const { key } = await api('img', { dataUrl, doc: true }); d.files.push({ key, mime: pdf ? 'application/pdf' : 'image/jpeg', label: file.name }); } catch (e) { fail(e); break; } }
+          try { const ext = extOf(file.name); const isImg = !pdf || (/^image\//.test(file.type) && file.type !== 'image/gif' && (file.size > 1.5e6 || !DOC_EXT[ext]));
+            if (!isImg && !DOC_EXT[ext] && !/^image\//.test(file.type)) throw new Error(`${file.name}: this file type is not supported`);
+            if (!isImg && file.size > 4e6) throw new Error(`${file.name} is ${fSize(file.size)} — the limit is 4 MB. Upload it to Google Drive / OneDrive and add it as a web link.`);
+            const mime = isImg ? 'image/jpeg' : (DOC_EXT[ext]?.[0] || file.type);
+            const dataUrl = isImg ? await shrink(file, 2000) : 'data:' + mime + ';base64,' + String(await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(file); })).split(',')[1];
+            const { key } = await api('img', { dataUrl, doc: true, name: file.name }); d.files.push({ key, mime, label: file.name.replace(/\.[^.]+$/, ''), name: isImg ? file.name.replace(/\.[^.]+$/, '') + '.jpg' : file.name, size: isImg ? Math.round(dataUrl.length * 0.75) : file.size }); } catch (e) { fail(e); break; } }
         draw(); };
       $('#xImg').onchange = (e) => up(e.target.files, false);
       $('#xPdf').onchange = (e) => up(e.target.files, true);
+      $('#xLink').onclick = async () => { read(); let u = ((await askText('Add a web link', 'Paste the link (Google Drive, OneDrive, website, YouTube…)', { ph: 'https://…', ok: 'Next' })) || '').trim(); if (!u) return; if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+        if (!/^https?:\/\/[^\s.]+\.\S+$/i.test(u)) return toast('That does not look like a web link');
+        const label = ((await askText('Link name', 'What is this link? (optional)', { ph: fLinkHost(u), ok: 'Add link' })) ?? '').trim(); d.files.push({ kind: 'link', url: u, label: label || fLinkHost(u) }); draw(); };
       $('#xSave').onclick = async () => { read(); if (!d.title && isVehicleDoc(d)) d.title = d.type.replace('Vehicle ', '') + (d.vehicle ? ' · ' + d.vehicle : ''); if (!d.title) return toast('Give the document a name');
         if (isVehicleDoc(d) && d.type !== 'Driving Licence' && !d.vehicle) return toast('Enter the vehicle number');
         if (d.type === 'Bank Account' && !d.bank?.account) return toast('Enter the account number');
