@@ -625,6 +625,8 @@ button.df.add{font:inherit;cursor:pointer}
 .hbtn{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--m);background:#fff;color:var(--m);font-weight:700;font-size:14px;line-height:1;cursor:pointer;flex:0 0 auto;padding:0}
 
 .chint{background:#F6F0E8;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:14px;color:#5B4A3A}
+
+.chip.bxno{font-weight:700;min-width:58px;text-align:center;display:inline-block}
 </style>
 </head>
 <body>
@@ -732,7 +734,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.99';
+const VERSION = '2.00';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -998,8 +1000,9 @@ document.addEventListener('visibilitychange', () => { if (S.me && document.visib
 
 // v1.99 boxes sorted by box number (natural: 2 < 10, B-2 < B-10); boxes without a number after, by name
 const nat = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
-const boxNoCmp = (a, b) => (!a.boxNo - !b.boxNo) || (a.boxNo && b.boxNo ? nat(a.boxNo, b.boxNo) : 0) || nat(a.name, b.name);
-const boxTitle = (l) => { if (l.sec !== 'box' || !l.boxNo) return l.name; const n = String(l.name || '').trim(), b = String(l.boxNo).trim(); const k = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+const boxNum = (l) => String(l.boxNo || '').trim().replace(/^box\s*[-#:.·]?\s*/i, '');   // 'BOX - 5' → '5'
+const boxNoCmp = (a, b) => (!boxNum(a) - !boxNum(b)) || (boxNum(a) && boxNum(b) ? nat(boxNum(a), boxNum(b)) : 0) || nat(a.name, b.name);
+const boxTitle = (l) => { if (l.sec !== 'box' || !boxNum(l)) return l.name; const n = String(l.name || '').trim(), b = boxNum(l); const k = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
   return !n || k(n) === k(b) || k(n) === k('box' + b) ? `Box ${b}` : `Box ${b} · ${n}`; };
 const activeLocs = (sec) => S.D.locs.filter((l) => (l.active !== false || sumLines(S.sum.exp[l.id]?.lines)) && (!sec || l.sec === sec)).sort(sec === 'box' ? boxNoCmp : (a, b) => (a.order || 0) - (b.order || 0));
 const expOf = (id) => S.sum.exp[id] || { lines: {}, wt: 0 };
@@ -2066,7 +2069,7 @@ function countFlow(id, ctx) {
   const nextLbl = steps.length === 1 ? `✓ Verify box${ctx.sess ? ' & next' : ''}` : quick ? `✓ All correct — verify${ctx.sess ? ' & next' : ''}` : K.step === 'review' ? `Verify ${box ? 'box' : 'tray'}${ctx.sess ? ' & next' : ''}` : `Next: ${steps[sIdx + 1][1]}`;
   const html = `${sessStrip(id)}
     <div class="ctiles">${photosRow(l).replace('<div class="photos">', '<div class="photos mini">')}<div class="kpis tiles">${tiles}</div></div>
-    <div class="row wrap" style="margin:10px 0">${[l.boxNo ? `Box ${l.boxNo}` : '', l.purity, jtNames(l), l.cat && !['Gold', 'Diamond', 'Platinum'].includes(l.cat) ? l.cat : '', l.itemType, l.insert ? `${l.insert} × ${l.qty || 1}${+l.empty ? ` · ${l.empty} empty` : ''}` : ''].filter(Boolean).map((x, i) => `<span class="chip ${i === 0 && l.boxNo ? 'mm' : 'm'}">${esc(x)}</span>`).join('')}${helpBtn(box ? 'box' : 'count')}</div>
+    <div class="row wrap" style="margin:10px 0">${[l.boxNo ? `Box ${boxNum(l) || l.boxNo}` : '', l.purity, jtNames(l), l.cat && !['Gold', 'Diamond', 'Platinum'].includes(l.cat) ? l.cat : '', l.itemType, l.insert ? `${l.insert} × ${l.qty || 1}${+l.empty ? ` · ${l.empty} empty` : ''}` : ''].filter(Boolean).map((x, i) => `<span class="chip ${i === 0 && l.boxNo ? 'mm' : 'm'}">${esc(x)}</span>`).join('')}${helpBtn(box ? 'box' : 'count')}</div>
     ${steps.length === 1 ? '' : `<div class="steps">${steps.map(([k, t], i) => `<button data-step="${k}" class="${k === K.step ? 'on' : ''} ${i < sIdx ? 'past' : ''}" ${k === 'submit' || i > sIdx ? 'disabled' : ''}><i>${i < sIdx ? '✓' : i + 1}</i>${t}</button>`).join('')}</div>`}
     ${HINT[K.step] ? `<div class="chint">ⓘ ${HINT[K.step]}</div>` : ""}
     ${body}
@@ -2156,7 +2159,7 @@ function resultView(id, ctx) {
   const myCounts = S.D.counts.filter((x) => x.locId === id).sort((a, b) => b.at - a.at);
   const types = [...new Set([...Object.keys(e.lines), ...Object.keys(c?.lines || {})])];
   const html = `${sessStrip(id)}${photosRow(l)}
-  <div class="row wrap" style="margin:10px 0">${[l.boxNo ? `Box ${l.boxNo}` : '', l.purity, jtNames(l), l.cat && !['Gold', 'Diamond', 'Platinum'].includes(l.cat) ? l.cat : '', l.itemType, l.insert ? `${l.insert} × ${l.qty || 1}${+l.empty ? ` · ${l.empty} empty` : ''}` : ''].filter(Boolean).map((x) => `<span class="chip m">${esc(x)}</span>`).join('')}</div>
+  <div class="row wrap" style="margin:10px 0">${[l.boxNo ? `Box ${boxNum(l) || l.boxNo}` : '', l.purity, jtNames(l), l.cat && !['Gold', 'Diamond', 'Platinum'].includes(l.cat) ? l.cat : '', l.itemType, l.insert ? `${l.insert} × ${l.qty || 1}${+l.empty ? ` · ${l.empty} empty` : ''}` : ''].filter(Boolean).map((x) => `<span class="chip m">${esc(x)}</span>`).join('')}</div>
   ${blind ? '' : `<div class="kpis" style="grid-template-columns:repeat(4,1fr)">
     <div class="kpi"><div class="l">Opening</div><div class="v" style="font-size:20px">${fmt(sumLines(o.lines))}</div>${box ? `<div class="sm mut">${g3(o.wt)} g</div>` : ''}</div>
     <div class="kpi"><div class="l">In</div><div class="v" style="font-size:20px;color:var(--ok)">${fmt(sumLines(f.in))}</div>${box ? `<div class="sm mut">${g3(f.wtIn)} g</div>` : ''}</div>
@@ -2282,7 +2285,7 @@ async function saveLoc(loc) { const r = await api('loc', { loc }); await load(tr
 
 // ---------------- movements ----------------
 function locOptions(sel, exclude) {
-  return SECTIONS.map((s) => `<optgroup label="${s.label}">${activeLocs(s.key).filter((l) => l.id !== exclude).map((l) => `<option value="${l.id}" ${l.id === sel ? 'selected' : ''}>${s.key === 'box' && l.boxNo ? `Box ${esc(l.boxNo)} · ` : ''}${esc(l.group)} · ${esc(l.name)}${l.boxNo ? ` (Box ${esc(l.boxNo)})` : ''}</option>`).join('')}</optgroup>`).join('');
+  return SECTIONS.map((s) => `<optgroup label="${s.label}">${activeLocs(s.key).filter((l) => l.id !== exclude).map((l) => `<option value="${l.id}" ${l.id === sel ? 'selected' : ''}>${s.key === 'box' && boxNum(l) ? `Box ${esc(boxNum(l))} · ` : ''}${esc(l.group)} · ${esc(l.name)}${l.boxNo ? ` (Box ${esc(l.boxNo)})` : ''}</option>`).join('')}</optgroup>`).join('');
 }
 // Item options for a location: its current lines first, then every jewellery type × item type
 function keyOptions(loc, sel) {
@@ -2709,7 +2712,7 @@ function rpBuild(P) {
     if (P.itemCols !== false && cols.some((c) => c.k === 'items')) { const LL = rpLocs(P); const cnt = (l, it) => lineOn ? L.filter((r) => r.locId === l.id && r.item === it).reduce((a, r) => a + r.exp, 0) : heldOf(l).filter(([k]) => itemOf(k) === it).reduce((a, [, n]) => a + n, 0);
       const its = rdOrder('item', [...new Set(LL.flatMap((l) => lineOn ? L.filter((r) => r.locId === l.id && r.exp).map((r) => r.item) : heldOf(l).map(([k]) => itemOf(k))))]);
       const ic = its.map((it) => ({ k: 'it:' + it, t: it, num: true, v: (l) => cnt(l, it) })); const ix = cols.findIndex((c) => c.k === 'items'); cols = [...cols.slice(0, ix), ...ic, ...cols.slice(ix + 1)]; }
-    const val = (c, l) => c.k === 'pcs' ? pcs(l) : c.k === 'name' && l.boxNo && !keys.includes('boxNo') && !l.name.includes(l.boxNo) ? `${l.name} (${l.boxNo})` : c.v(l);
+    const val = (c, l) => c.k === 'pcs' ? pcs(l) : c.k === 'name' && l.sec === 'box' && boxNum(l) && !keys.includes('boxNo') ? boxTitle(l) : c.k === 'name' && l.boxNo && !keys.includes('boxNo') && !l.name.includes(l.boxNo) ? `${l.name} (${l.boxNo})` : c.v(l);
     const locs = rpLocs(P).sort(byPlace); const rows = [];
     const sumRow = (lab, ls, cls) => ({ cls, cells: cols.map((c, i) => i === 0 ? lab : c.num ? ls.reduce((a, l) => a + (+val(c, l) || 0), 0) : '') });
     if (P.group) { for (const a of [...new Set(locs.map((l) => l.area || 'Not set'))]) { const ls = locs.filter((l) => (l.area || 'Not set') === a); rows.push(sumRow(`${a} · ${ls.length}`, ls, 'rgrp')); ls.forEach((l) => rows.push({ cls: 'sub', cells: cols.map((c) => val(c, l)) })); } }
@@ -5175,11 +5178,11 @@ function locTable(sec, ls, lineF, matchPcs) {
     const its = rdOrder('item', [...new Set(ls.flatMap((l) => heldOf(l).filter(([k]) => !lineF || lineF(l, k)).map(([k]) => itemOf(k))))]);
     const ix = cols.findIndex((c) => c.k === 'items'); cols = [...cols.slice(0, ix), ...its.map((it) => ({ k: 'it:' + it, t: it, num: true, icol: true, v: (l) => cnt(l, it) })), ...cols.slice(ix + 1)]; }
   const so = (S.lsort ||= {})[sec]; const col = so && cols.find((x) => x.k === so.k);
-  const rows = col ? [...ls].sort((a, b) => { const x = col.k === 'pcs' && lineF ? matchPcs(a) : col.v(a), y = col.k === 'pcs' && lineF ? matchPcs(b) : col.v(b);
+  const rows = sec === 'box' && (!col || col.k === 'name' || col.k === 'boxNo') ? [...ls].sort((a, b) => boxNoCmp(a, b) * (col ? so.dir || 1 : 1)) : col ? [...ls].sort((a, b) => {   // v2.00 boxes: by box number const x = col.k === 'pcs' && lineF ? matchPcs(a) : col.v(a), y = col.k === 'pcs' && lineF ? matchPcs(b) : col.v(b);
     return (col.num ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' })) * (so.dir || 1); }) : ls;
   const cell = (c, l) => { const e = expOf(l.id);
     switch (c.k) {
-      case 'name': return `<td class="b" data-loc="${l.id}" style="cursor:pointer;text-decoration:underline dotted;text-align:left">${esc(l.name)}${l.boxNo && !cols.some((x) => x.k === 'boxNo') ? ` <span class="chip m">${esc(l.boxNo)}</span>` : ''}</td>`;
+      case 'name': return `<td class="b" data-loc="${l.id}" style="cursor:pointer;text-align:left">${l.sec === 'box' && boxNum(l) ? `<span class="chip m bxno">Box ${esc(boxNum(l))}</span> ` : ''}<span style="text-decoration:underline dotted">${esc(l.name)}</span>${l.sec !== 'box' && l.boxNo && !cols.some((x) => x.k === 'boxNo') ? ` <span class="chip m">${esc(l.boxNo)}</span>` : ''}</td>`;
       case 'jt': return `<td style="text-align:left">${jtChips(l) || '—'}</td>`;
       case 'items': return `<td style="text-align:left" class="sm">${esc(c.v(l) || '—')}</td>`;
       default: if (c.icol) { const n = c.v(l); return `<td class="${n ? '' : 'mut'}">${n ? fmt(n) : '—'}</td>`; }
