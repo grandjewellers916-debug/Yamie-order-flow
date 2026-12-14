@@ -581,6 +581,7 @@ body{background:var(--iv)}
 .ess .srch{margin:0 0 10px}.ess .srch input{border-radius:12px;box-shadow:none}
 @media(max-width:899px){.two{grid-template-columns:1fr}.ntc{flex-direction:column;align-items:stretch;padding:16px}.nbtn{width:100%}.nt1{font-size:19px}.greet h1{font-size:24px}}
 .banner{background:var(--warnb);color:var(--warn);border-radius:12px}
+.banner.bad{background:#FDECEC;color:#A12A2A;border:1px solid #F2B8B8}
 
 .cwg{display:block}.cwl{min-width:0}.csum{margin-top:12px}.csc{background:var(--grad);color:#fff;border-radius:16px;padding:20px}.csl{font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.8}.csv{font-size:38px;font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums;margin:2px 0 12px}
 .csr{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid rgba(255,255,255,.16);font-size:14px}.csr b{font-variant-numeric:tabular-nums}.csr.top{margin-top:8px}
@@ -614,6 +615,16 @@ body{background:var(--iv)}
 .pdf.flink{background:#e8f0fe;color:#1a56c4}.pdf.ft-xls,.pdf.ft-csv{background:#e3f4ea;color:#1d6f42}.pdf.ft-doc{background:#e6eefb;color:#2b579a}.pdf.ft-ppt{background:#fbe9e3;color:#c43e1c}.pdf.ft-3d{background:#efe8fb;color:#6b3fb5}.pdf.ft-txt,.pdf.ft-zip{background:#eee;color:#555}
 .df .dfn{display:block;font-size:10px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px;margin-top:4px}
 button.df.add{font:inherit;cursor:pointer}
+
+/* v1.96 movement chooser: 8 tiles */
+@media(min-width:700px){.qa{grid-template-columns:repeat(4,1fr)}}
+
+/* v1.96 help */
+.hlp{margin-bottom:8px;padding:12px 14px}.hlp summary{cursor:pointer;font-size:16px;list-style:none}.hlp summary::-webkit-details-marker{display:none}.hlp summary::after{content:'›';float:right;transition:transform .2s}.hlp[open] summary::after{transform:rotate(90deg)}
+.hlp ol,.hlpol{margin:10px 0 0 20px;padding:0;line-height:1.5}.hlp li,.hlpol li{margin-bottom:6px}
+.hbtn{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--m);background:#fff;color:var(--m);font-weight:700;font-size:14px;line-height:1;cursor:pointer;flex:0 0 auto;padding:0}
+
+.chint{background:#F6F0E8;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:14px;color:#5B4A3A}
 </style>
 </head>
 <body>
@@ -721,7 +732,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.95';
+const VERSION = '1.96';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -736,6 +747,7 @@ const ICON = {
   tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/>',
   warn: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
@@ -1014,7 +1026,7 @@ function render() {
   $('#app').querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => go(b.dataset.nav));
   renderTop(); setTestMode(S.testMode);
   S.cardF = null;   // section filters only shape the cards on their own page
-  const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, items: vItems, rptacc: vRptAccess, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt }[S.view] || vHome;
+  const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, items: vItems, rptacc: vRptAccess, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt, help: vHelp }[S.view] || vHome;
   v();
 }
 // v1.16: version on screen — web app version, plus the APK version inside the Android app
@@ -1208,13 +1220,21 @@ function refillForm(keep) {
     };
   });
 }
-const QUICK = [['🧾', 'Sale', 'out', 'Sales'], ['↩', 'Return', 'in', 'Sales returns'], ['⚒', 'To smith', 'out', 'Smith issues'], ['⚒', 'From smith', 'in', 'Smith receipts'], ['⇄', 'Refill / Transfer', 'refill', 'Counter refill'], ['＋', 'Other', 'in', 'New stock in']];
+const QUICK = [['🧾', 'Sale', 'out', 'Sales'], ['↩', 'Return', 'in', 'Sales returns'], ['⚒', 'To smith', 'out', 'Smith issues'], ['⚒', 'From smith', 'in', 'Smith receipts'], ['🔄', 'Refill counter / Transfer', 'refill', 'Counter refill'], ['⚖', 'Box refill (weight in)', 'boxin', ''], ['⚖', 'Box weight out', 'boxout', ''], ['＋', 'Other', 'in', 'New stock in']];   // v1.96 one place for movements, counter refills and box refills
 function quickActions() {
   if (!can('move') || !editable() || S.D.day.status === 'closed') return '';
   return `<div class="qa">${QUICK.map(([i, l], n) => `<button class="qab" data-qm="${n}"><span>${i}</span>${l}</button>`).join('')}</div>`;
 }
+// v1.96 box refill from the movement chooser: pick the box, then the weight entry
+function boxPick(dir) {
+  const bx = activeLocs('box').slice().sort(byPlace); let q = '';
+  const list = () => bx.filter((l) => !q || `${l.name} ${l.boxNo || ''} ${placeOf(l)}`.toLowerCase().includes(q)).map((l) => { const x = boxLedger(l); return `<button class="li" data-bxp="${l.id}" style="width:100%;text-align:left"><div class="grow"><b>${esc(l.name)}</b>${l.boxNo ? ` <span class="mut sm">${esc(l.boxNo)}</span>` : ''}<div class="mut sm">${esc(placeOf(l))} · ${x.close ? g3(x.close) + ' g' : 'weight not set'} · ${fmt(x.pcs)} pcs</div></div><span>›</span></button>`; }).join('') || '<div class="mut" style="padding:14px">No box matches</div>';
+  modal(dir === 'in' ? '⚖ Box refill (weight in)' : '⚖ Box weight out', 'Choose the box', `<input type="search" id="bxQ" placeholder="Search box name or number…" autocomplete="off"><div class="list" id="bxL" style="margin-top:8px;max-height:55vh;overflow:auto">${list()}</div>`, (ov) => {
+    const bind = () => ov.querySelectorAll('[data-bxp]').forEach((b) => b.onclick = () => { closeModal(); bwEntry(S.locById[b.dataset.bxp], dir); });
+    ov.querySelector('#bxQ').oninput = (e) => { q = e.target.value.trim().toLowerCase(); ov.querySelector('#bxL').innerHTML = list(); bind(); }; bind(); setTimeout(() => ov.querySelector('#bxQ').focus(), 50); });
+}
 function bindQuick(root) {
-  root.querySelectorAll('[data-qm]').forEach((b) => b.onclick = () => { const [, , kind, reason] = QUICK[+b.dataset.qm]; if (kind === 'refill') return refillForm(); moveForm(kind, null, { kind, locId: '', toLocId: '', lines: [{ t: '', n: '' }], wt: '', toWt: '', reason, ref: '', note: '' }); });
+  root.querySelectorAll('[data-qm]').forEach((b) => b.onclick = () => { const [, , kind, reason] = QUICK[+b.dataset.qm]; if (kind === 'refill') return refillForm(); if (kind === 'boxin' || kind === 'boxout') return boxPick(kind === 'boxin' ? 'in' : 'out'); moveForm(kind, null, { kind, locId: '', toLocId: '', lines: [{ t: '', n: '' }], wt: '', toWt: '', reason, ref: '', note: '' }); });
   root.querySelectorAll('[data-mvc]').forEach((b) => b.onclick = mvConfirmModal);
 }
 function mvConfirmModal() {
@@ -1856,11 +1876,78 @@ function bindPhotos(ov, l, reopen) {
 function boxFullDay(date) {
   const st = S.D.settings; const d = date || S.D.date; const n = +(st.boxFullEvery ?? 2);
   if (st.boxFullForce === d) return true;
+  if (Array.isArray(st.boxFullDays) && st.boxFullDays.length) return st.boxFullDays.includes(new Date(d + 'T00:00:00Z').getUTCDay());   // v1.96 fixed weekdays
   if (!n) return false; if (n === 1) return true;
   const diff = Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse((st.boxFullAnchor || d) + 'T00:00:00Z')) / 864e5);
   return ((diff % n) + n) % n === 0;
 }
-const boxMode = (l) => { const m = l.mode || 'both'; return m === 'both' && !boxFullDay() ? 'weight' : m; };
+// v1.96 box check: store setting (admin) — auto = count + weight only if the box had a movement today, else weight; fixed days = count + weight
+const BOX_CHECK = [['auto', 'Auto — count + weight if the box moved today, else weight'], ['both', 'Count & weight'], ['weight', 'Weight only'], ['count', 'Count only']];
+// v1.96 in-app help — short, task by task; open with Help in More or any ? button
+const HELP = [
+  ['day', '🗓 Your day', [
+    'Open <b>Today</b>. The big card at the top always shows the <b>next task</b> — tap it.',
+    'Morning: count the opening cash, then the morning stock count if one is set.',
+    'During the day: record every sale, return, smith entry and refill in <b>⇄ Stock movement / refill</b>.',
+    'Evening: confirm today\'s movements → evening count → cash closing → a manager verifies.',
+    'A red banner means something is waiting — tap its link.']],
+  ['count', '🔢 Counting a counter, shelf or tray', [
+    'Tap the location (or <b>Start count</b> in your session). Pieces are listed item by item.',
+    'If the number matches, tap <b>✓ Yes</b>. If not, tap <b>✕ No</b>, type the actual count and pick a reason.',
+    'All correct? <b>Verify all</b> marks every item Yes in one tap.',
+    'Buffer trays: enter filled slots × number of trays — the total is worked out for you.',
+    'Review → <b>Verify</b>. A difference goes to the manager; stock does not change until approved.',
+    'If counter photo is switched on, take one photo of the whole counter / shelf before you verify.']],
+  ['box', '⚖ Checking a box', [
+    'Usually only the <b>weight</b> is checked: put the box on the scale and type the gross weight.',
+    'The box is fully counted (pieces + weight) when it had a movement today, or on the fixed full-count days.',
+    'The screen tells you which check is needed today — just follow the steps shown.',
+    'Within tolerance shows green. Outside tolerance needs a reason.']],
+  ['move', '⇄ Stock movement / refill', [
+    'Today → <b>⇄ Stock movement / refill</b>. Choose what happened: Sale, Return, To smith, From smith, Refill counter, Box refill, Other.',
+    '<b>Refill counter / Transfer</b>: pick the counter to fill and where the pieces come from, type the pieces.',
+    '<b>Box refill (weight in)</b> / <b>Box weight out</b>: pick the box, type the grams and the reason.',
+    'Transfers must be confirmed by the receiving side (banner on Today).',
+    'Before the evening count, confirm that today\'s movements are complete.']],
+  ['cash', '₹ Cash closing', [
+    'Step 1: count notes and coins → lock the count.',
+    'Step 2: type the ERP closing balance and take a photo of the ERP report → <b>Submit</b>.',
+    '<b>Cash is NOT closed after Submit.</b> Ask an authorised person (manager / admin) to verify it with the ERP amount.',
+    'Step 3: a <b>different</b> person opens Cash → <b>Verify &amp; close</b> (with their PIN).',
+    'A difference needs a reason. Recount can be requested by the verifier.']],
+  ['late', '⏰ Couldn\'t finish in the evening?', [
+    'Store rush, early closing or power failure: a manager / admin opens <b>Late evening count / cash</b> for that day.',
+    'Next morning a banner lets you finish the evening count and cash for the previous day.']],
+  ['docs', '📁 Documents', [
+    'More → Documents. Attach photos, PDF, Excel, Word, PowerPoint, 3D (.glb) or a web link.',
+    'On Android, tap <b>📎 File</b> to pick a PDF or other file from Files / Drive / WhatsApp.']],
+  ['help', '🙋 Problems', [
+    'Number wrong after submitting? Ask the manager to reset or approve — don\'t count again on top.',
+    'App looks old? More → This device → Reload app.',
+    'Anything else: call the store manager.']],
+];
+function vHelp(focus) {
+  $('#main').innerHTML = `<div class="stwrap"><h1 style="margin:0 0 4px">Help</h1><div class="mut" style="margin-bottom:12px">Tap a topic. Yamie Core v${VERSION}</div>
+    ${HELP.map(([k, t, L]) => `<details class="card hlp" id="hlp-${k}" ${focus === k ? 'open' : ''}><summary><b>${t}</b></summary><ol>${L.map((x) => `<li>${x}</li>`).join('')}</ol></details>`).join('')}</div>`;
+  if (focus) setTimeout(() => $('#hlp-' + focus)?.scrollIntoView({ block: 'start' }), 50);
+}
+const helpBtn = (k) => `<button class="hbtn" data-help="${k}" title="Help" aria-label="Help">?</button>`;
+document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-help]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.help;
+  modal(HELP.find((h) => h[0] === k)?.[1] || 'Help', '', `<ol class="hlpol">${(HELP.find((h) => h[0] === k)?.[2] || []).map((x) => `<li>${x}</li>`).join('')}</ol><button class="btn sec" id="hlpAll" style="width:100%;margin-top:10px">All help topics ›</button>`, (ov) => { ov.querySelector('#hlpAll').onclick = () => { closeModal(); go('help'); }; }); }, true);
+// v1.96 counter photo on completing a count (admin toggle; which main locations)
+const LPH_AREAS = () => (S.D.settings.mainLocs || []).filter((m) => m.kind === 'counter').map((m) => m.name);
+const locPhotoNeeded = (l) => { const st = S.D.settings; if (!st.locPhoto || l.sec !== 'counter') return false; const a = Array.isArray(st.locPhotoAreas) && st.locPhotoAreas.length ? st.locPhotoAreas : LPH_AREAS(); return !l.area || a.includes(l.area); };
+const boxMoved = (id) => (S.D.mvs || []).some((m) => !m.void && m.kind !== 'set' && m.kind !== 'accept' && (m.legs || []).some((g) => g.locId === id));
+const boxMode = (l) => {
+  if (l.mode === 'weight' || l.mode === 'count') return l.mode;   // per-box override
+  const g = S.D.settings.boxCheck || 'auto';
+  if (g === 'count' || g === 'both') return g;
+  if (boxFullDay()) return 'both';
+  if (g === 'auto' && boxMoved(l.id)) return 'both';
+  return 'weight';
+};
+const boxFullTxt = () => { const st = S.D.settings; const W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; return (st.boxFullDays || []).length ? ` Full count on ${st.boxFullDays.map((d) => W[d]).join(', ')}.` : +st.boxFullEvery ? ` Full count every ${+st.boxFullEvery} day(s).` : ''; };
+const boxWhy = (l) => { const m = boxMode(l); if (m !== 'both') return ''; const g = S.D.settings.boxCheck || 'auto'; return g === 'both' ? '' : boxFullDay() ? 'Full count day' : boxMoved(l.id) ? 'Box had a movement today' : ''; };
 function countFlow(id, ctx) {
   const l = S.locById[id]; const e = expOf(id); const o = opOf(id); const f = S.sum.flows[id] || { in: {}, out: {}, wtIn: 0, wtOut: 0 };
   const spot = !!(S.sum.last[id]?.recountAllowed?.spot); const blind = hideExp() || spot; const box = l.sec === 'box'; const types = S.D.settings.itemTypes; const tol = +S.D.settings.wtTol;
@@ -1871,6 +1958,8 @@ function countFlow(id, ctx) {
   if (!K.rows) { K.rows = [...new Set([...Object.keys(e.lines), ...(l.itemType && !Object.keys(e.lines).length ? [l.itemType] : [])])].sort((a, b) => (types.indexOf(itemOf(a)) - types.indexOf(itemOf(b))) || (LINE_JTYPES.indexOf(jtOfLine(l, a)) - LINE_JTYPES.indexOf(jtOfLine(l, b)))); if (!K.rows.length) K.rows.push(l.itemType || types[0]); }
   const rows = K.rows; const v = K.v;
   if (!K.notes) { K.notes = { ...(l.itemNotes || {}) }; K.ph = {}; K.open = {}; }
+  if (!K.lph) K.lph = [];   // v1.96 photo of the whole counter / shelf
+  const lphOn = locPhotoNeeded(l);
   // v1.74 phase 6 — what has been typed survives the app being closed or the phone dying; cleared when the count is saved
   { const dk = `ysc_cd/${S.D.date}/${id}/${S.me.id}`; K.dk = dk;
     if (!K.restored) { K.restored = true; try { const d = JSON.parse(localStorage.getItem(dk) || 'null'); if (d && d.sess === (S.sess?.id || '')) { Object.assign(K, d.k); K.notes = { ...K.notes, ...(d.k.notes || {}) }; toast('↺ Your unsaved entries for ' + l.name + ' were restored', 3500); } } catch {} }
@@ -1898,6 +1987,10 @@ function countFlow(id, ctx) {
   const wtExp = e.wt; const wtAct = K.wt == null ? null : +K.wt; const wtDiff = wtAct == null ? null : r3(wtAct - wtExp); const wtOk = wtDiff != null && (!(wtExp > 0) || Math.abs(wtDiff) <= tol + 1e-9);
   const anyMis = rows.some((t) => actual(t) != null && actual(t) !== (e.lines[t] || 0)) || (mode !== 'count' && wtDiff != null && !wtOk);
   const sIdx = steps.findIndex((x) => x[0] === K.step);
+  // v1.96 simpler: when every item matches, skip the review page and submit straight from the count
+  const allYes = rows.length && rows.every((t) => v[t] && (v[t].ok === true || (v[t].ok === false && actual(t) === (e.lines[t] || 0))));
+  const quick = K.step === 'verify' && steps[sIdx + 1]?.[0] === 'review' && !blind && !anyMis && allYes && !lphOn;
+  const HINT = { slots: 'Type how many trays have each number of filled slots.', weight: 'Put the box on the scale and type the gross weight.', review: lphOn ? 'Check the numbers, take the counter photo, then Verify.' : 'Check the numbers, then Verify.' };
   const tile = (lbl, val, cls = '', sub = '') => `<div class="kpi ${cls}"><div class="l">${lbl}</div><div class="v" style="font-size:22px">${val}</div>${sub}</div>`;
   const tiles = slotMode ? `${tile('Slots per tray', fmt(ins))}${tile('Total trays', fmt(slotTrays))}${tile('Total ' + esc(itemOf(sT).toLowerCase()) + (itemOf(sT).endsWith('s') ? '' : 's'), fmt(slotTot), slotTot === (e.lines[sT] || 0) || blind ? 'okt' : 'badt')}${tile('Expected', blind ? '—' : fmt(e.lines[sT] || 0))}` : box ? `${tile('Opening', `${fmt(sumLines(o.lines))} <small>pcs</small>`, 'op', `<div class="sm mut">${g3(o.wt)} g</div>`)}${tile('In', `${fmt(sumLines(f.in))} <small>pcs</small>`, '', `<div class="sm mut">${g3(f.wtIn)} g</div>`)}${tile('Out', `${fmt(sumLines(f.out))} <small>pcs</small>`, '', `<div class="sm mut">${g3(f.wtOut)} g</div>`)}${tile('Expected', `${fmt(sumLines(e.lines))} <small>pcs</small>`, '', `<div class="sm mut">${g3(e.wt)} g</div>`)}`
     : `${tile('Expected', blind ? '—' : fmt(expT))}${tile('Counted', fmt(cntT), 'okt')}${tile('Difference', blind ? '—' : sgn(diffT) || '0', diffT ? 'badt' : '')}<div class="kpi ${verified === rows.length && !anyMis ? 'okt' : anyMis ? 'badt' : ''}"><div class="b" style="font-size:16px">${verified === rows.length ? (anyMis ? 'Mismatch' : 'All match') : 'In progress'}</div><div class="sm">${verified} / ${rows.length} verified</div></div>`;
@@ -1933,7 +2026,7 @@ function countFlow(id, ctx) {
       <div class="vr add"><select id="addType"><option value="">＋ Found another item…</option>${jtOrder(l).map((j) => `<optgroup label="${esc(JT_LABEL[j])}">${types.map((it) => lineKey(l, it, j)).filter((k) => !rows.includes(k)).map((k) => `<option value="${esc(k)}">${esc(keyText(l, k))}</option>`).join('')}</optgroup>`).join('')}</select></div></div>`;
   } else if (K.step === 'weight') {
     body = `<div class="wbox"><div class="row sp wrap"><h3 style="color:var(--m)">⚖ Box weight verification</h3><span class="chip" style="background:var(--warnb);color:var(--warn)">Opening weight carried from last verified check</span></div>
-      <div class="formula">Expected closing weight = Opening + In − Out</div>${box && (l.mode || 'both') === 'both' && mode === 'weight' ? '<div class="info">ⓘ Weight-only check today — the piece count is taken as correct. Full count every ' + (+S.D.settings.boxFullEvery || '—') + ' day(s) or when a manager asks.</div>' : ''}
+      <div class="formula">Expected closing weight = Opening + In − Out</div>${box && mode === 'both' && boxWhy(l) ? `<div class="info">ⓘ Count + weight today — ${boxWhy(l)}</div>` : ''}${box && mode === 'weight' ? `<div class="info">ⓘ Weight-only check today — no movement in this box, so the piece count is taken as correct.${boxFullTxt()}</div>` : ''}
       <div class="wgrid">
         <div class="wc lock"><div class="sm b">🔒 Opening</div><div class="wv">${blind ? '—' : g3(o.wt) + ' g'}</div><div class="sm mut">Carried forward</div></div>
         <div class="wc"><div class="sm b">In</div><div class="wv">${g3(f.wtIn)} g</div></div>
@@ -1950,6 +2043,9 @@ function countFlow(id, ctx) {
       ${mode !== 'weight' ? `<div class="tw"><table><tr><th>Item</th>${blind ? '' : '<th>Expected</th>'}<th>Actual</th>${blind ? '' : '<th>Diff</th><th style="text-align:left">Reason</th>'}</tr>${rows.map((t) => { const a = actual(t) ?? 0; const d = a - (e.lines[t] || 0); return `<tr><td>${kL(l, t)}</td>${blind ? '' : `<td>${fmt(e.lines[t] || 0)}</td>`}<td class="b">${fmt(a)}</td>${blind ? '' : `<td class="${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d ? sgn(d) : '✓'}</td><td style="text-align:left;white-space:normal" class="sm">${esc(d ? v[t]?.reason || '' : '')}${K.notes[t] ? `<div class="mut">📝 ${esc(K.notes[t])}</div>` : ''}${(K.ph[t] || []).length ? `<div class="mut">📷 ${(K.ph[t] || []).length} photo(s)</div>` : ''}</td>`}</tr>`; }).join('')}
         <tr class="tot"><td>Total</td>${blind ? '' : `<td>${fmt(expT)}</td>`}<td>${fmt(cntT)}</td>${blind ? '' : `<td>${diffT ? sgn(diffT) : '✓'}</td><td></td>`}</tr></table></div>` : ''}
       ${mode !== 'count' ? `<div class="card" style="margin-top:10px"><b>Box weight:</b> ${g3(wtAct)} g ${blind ? '' : `· expected ${g3(wtExp)} g · <span style="color:${wtOk ? 'var(--ok)' : 'var(--bad)'}">${wtDiff > 0 ? '+' : ''}${g3(wtDiff)} g ${wtOk ? '(match)' : '(outside tolerance)'}</span>`}</div>` : ''}
+      ${lphOn ? `<div class="card lph" style="margin-top:10px"><b>📷 Photo of the ${esc(l.area || 'counter')} <span style="color:var(--bad)">*</span></b><div class="mut sm">Take one photo of the whole ${esc(l.name)} as it is now.</div>
+        <div class="row wrap" style="gap:6px;margin-top:8px">${K.lph.map((k, i) => `<span class="phw"><img src="${img(k)}" data-big2="1" style="width:72px;height:72px;object-fit:cover;border-radius:10px"><button class="lnk sm" data-lphdel="${i}">✕</button></span>`).join('')}
+        <label class="btn ${K.lph.length ? 'sec' : ''}" style="cursor:pointer">${K.lph.length ? '＋ Another photo' : '📷 Take photo'}<input type="file" accept="image/*" capture="environment" id="lphIn" hidden></label></div></div>` : ''}
       <label class="f">✎ Note / reason ${anyMis && !blind && !slotMode ? '<span style="color:var(--bad)">* required — count or weight differs</span>' : '(optional)'}</label>
       <input type="text" id="cNote" value="${esc(K.note)}" placeholder="e.g. weight difference due to polishing, 2 rings sent for repair">
       ${anyMis && !blind ? '<div class="banner" style="margin-top:10px">Discrepancy will be sent to the manager for approval. Stock is not changed until approved.</div>' : ''}`;
@@ -1957,11 +2053,12 @@ function countFlow(id, ctx) {
   const footL = K.step === 'slots' ? `<div class="grow"><div class="b" style="color:${blind ? 'inherit' : slotTot === (e.lines[sT] || 0) ? 'var(--ok)' : 'var(--bad)'}">${fmt(slotTrays)} trays · ${fmt(slotTot)} pcs</div><div class="sm mut">${blind ? '' : slotTot === (e.lines[sT] || 0) ? 'Matches expected' : `Difference ${sgn(slotTot - (e.lines[sT] || 0))}`}</div></div>` : K.step === 'verify' ? `<div class="grow"><div class="b">${verified} of ${rows.length} items verified</div><div class="bar" style="margin:6px 0 0"><span style="width:${verified / rows.length * 100}%;background:var(--ok)"></span></div></div>`
     : K.step === 'weight' ? `<div class="grow"><div class="b" style="color:${wtDiff == null ? 'inherit' : wtOk ? 'var(--ok)' : 'var(--bad)'}">${wtDiff == null ? 'Enter actual weight' : wtOk ? '✓ Weight matches' : 'Weight differs'}</div><div class="sm mut">${mode === 'both' ? `Count: ${fmt(cntT)} / ${blind ? '?' : fmt(expT)} pcs` : ''}</div></div>`
     : `<div class="grow"><div class="b" style="color:${anyMis ? 'var(--bad)' : 'var(--ok)'}">${anyMis ? 'Discrepancy found' : '✓ All items verified'}</div><div class="sm mut">${mode !== 'weight' ? `Count ${fmt(cntT)} / ${blind ? '?' : fmt(expT)} pcs` : ''}${mode !== 'count' && wtAct != null ? ` · ${g3(wtAct)} g` : ''}</div></div>`;
-  const nextLbl = steps.length === 1 ? `✓ Verify box${ctx.sess ? ' & next' : ''}` : K.step === 'review' ? `Verify ${box ? 'box' : 'tray'}${ctx.sess ? ' & next' : ''}` : `Next: ${steps[sIdx + 1][1]}`;
+  const nextLbl = steps.length === 1 ? `✓ Verify box${ctx.sess ? ' & next' : ''}` : quick ? `✓ All correct — verify${ctx.sess ? ' & next' : ''}` : K.step === 'review' ? `Verify ${box ? 'box' : 'tray'}${ctx.sess ? ' & next' : ''}` : `Next: ${steps[sIdx + 1][1]}`;
   const html = `${sessStrip(id)}
     <div class="ctiles">${photosRow(l).replace('<div class="photos">', '<div class="photos mini">')}<div class="kpis tiles">${tiles}</div></div>
-    <div class="row wrap" style="margin:10px 0">${[l.boxNo ? `Box ${l.boxNo}` : '', l.purity, jtNames(l), l.cat && !['Gold', 'Diamond', 'Platinum'].includes(l.cat) ? l.cat : '', l.itemType, l.insert ? `${l.insert} × ${l.qty || 1}${+l.empty ? ` · ${l.empty} empty` : ''}` : ''].filter(Boolean).map((x, i) => `<span class="chip ${i === 0 && l.boxNo ? 'mm' : 'm'}">${esc(x)}</span>`).join('')}</div>
+    <div class="row wrap" style="margin:10px 0">${[l.boxNo ? `Box ${l.boxNo}` : '', l.purity, jtNames(l), l.cat && !['Gold', 'Diamond', 'Platinum'].includes(l.cat) ? l.cat : '', l.itemType, l.insert ? `${l.insert} × ${l.qty || 1}${+l.empty ? ` · ${l.empty} empty` : ''}` : ''].filter(Boolean).map((x, i) => `<span class="chip ${i === 0 && l.boxNo ? 'mm' : 'm'}">${esc(x)}</span>`).join('')}${helpBtn(box ? 'box' : 'count')}</div>
     ${steps.length === 1 ? '' : `<div class="steps">${steps.map(([k, t], i) => `<button data-step="${k}" class="${k === K.step ? 'on' : ''} ${i < sIdx ? 'past' : ''}" ${k === 'submit' || i > sIdx ? 'disabled' : ''}><i>${i < sIdx ? '✓' : i + 1}</i>${t}</button>`).join('')}</div>`}
+    ${HINT[K.step] ? `<div class="chint">ⓘ ${HINT[K.step]}</div>` : ""}
     ${body}
     <div class="foot">${footL}<span class="who hs2">${svg('user', 18)} <span><span class="mut sm">Counted by</span><br><b>${esc(S.me.name)}</b></span></span><button class="btn sec" id="rst">↺ Reset</button>${S.sess && ctx.sess ? '<button class="btn sec hs2" id="vsum">☰ View summary</button>' : ''}<button class="btn" id="nx">${nextLbl} ›</button></div>`;
   const rerender = () => { if (ctx.hold) { ctx.pend = true; return; }   // v1.74 a tap on the main button is in progress: don't replace it under the finger
@@ -1999,6 +2096,8 @@ function countFlow(id, ctx) {
     ov.querySelectorAll('[data-ntok]').forEach((b) => b.onclick = () => { K.open[b.dataset.ntok] = false; rerender(); });
     ov.querySelectorAll('[data-big2]').forEach((im) => im.onclick = () => lightbox(im.src));
     ov.querySelectorAll('[data-phdel]').forEach((b) => b.onclick = () => { const [t, i] = b.dataset.phdel.split('|'); K.ph[t].splice(+i, 1); rerender(); });
+    ov.querySelectorAll('[data-lphdel]').forEach((b) => b.onclick = () => { K.lph.splice(+b.dataset.lphdel, 1); rerender(); });
+    ov.querySelector('#lphIn') && (ov.querySelector('#lphIn').onchange = async (ev) => { const f = ev.target.files[0]; if (!f) return; try { toast('Uploading photo…', 1500); const { key } = await api('img', { dataUrl: await shrink(f, 1280) }); K.lph.push(key); rerender(); } catch (er) { fail(er); } });
     ov.querySelectorAll('[data-ph]').forEach((inp) => inp.onchange = async () => {
       const t = inp.dataset.ph; const files = [...inp.files]; if (!files.length) return;
       K.ph[t] ||= [];
@@ -2021,13 +2120,14 @@ function countFlow(id, ctx) {
         if (verified < rows.length) { const miss = rows.filter((t) => !v[t] || v[t].ok == null || (v[t].ok === false && (v[t].n === '' || v[t].n == null))); if (miss.length) return toast(`Verify every item — ${miss.map((t) => keyText(l, t)).join(', ')} pending`); return toast('Choose a reason for each difference'); }
       }
       if (K.step === 'weight' && K.wt == null) return toast('Enter the actual closing weight');
-      if (K.step !== 'review' && sIdx < steps.length - 1) { K.step = steps[sIdx + 1][0]; return rerender(); }
+      if (K.step !== 'review' && sIdx < steps.length - 1 && !quick) { K.step = steps[sIdx + 1][0]; return rerender(); }
+      if (lphOn && !K.lph.length && !S.testMode) return toast(`Take a photo of the ${l.area || 'counter'} first`);
       if (anyMis && !blind && !K.note.trim() && !slotMode) { toast('Add a note — required when count or weight differs'); return $('#cNote').focus(); }
       const lines = {}; const reasons = {};
       if (mode !== 'weight') rows.forEach((t) => { const a = actual(t) ?? 0; if (a > 0) lines[t] = a; if (v[t]?.ok === false && v[t].reason && a !== (e.lines[t] || 0)) reasons[t] = v[t].reason; });
       $('#nx').disabled = true;
       try {
-        const r = await api('count', { test: !!S.testMode, date: S.D.date, locId: id, lines, wt: mode === 'count' ? null : K.wt, mode, note: K.note, reasons, sessionId: S.sess?.id || '', itemNotes: K.notes, photos: K.ph, verifyAll: !!K.va, slots: slotMode ? K.slots.filter((r) => +r.n > 0).map((r) => ({ f: +r.f, n: +r.n, per: ins })) : null });
+        const r = await api('count', { test: !!S.testMode, date: S.D.date, locId: id, lines, wt: mode === 'count' ? null : K.wt, mode, note: K.note, reasons, sessionId: S.sess?.id || '', itemNotes: K.notes, photos: K.ph, locPhotos: lphOn ? K.lph : [], verifyAll: !!K.va, slots: slotMode ? K.slots.filter((r) => +r.n > 0).map((r) => ({ f: +r.f, n: +r.n, per: ins })) : null });
         if (r.test) { try { clearInterval(K.sv); } catch {} return testResult(l, r); }   // v1.77 test count: show the outcome, save nothing
         try { localStorage.removeItem(K.dk); clearInterval(K.sv); } catch {}
         toast(r.queued ? `📴 ${l.name} saved on this phone — will send when online` : r.count.result === 'ok' ? `✓ ${l.name} verified` : `⚠ ${l.name}: discrepancy sent for approval`, 2200);
@@ -2055,6 +2155,7 @@ function resultView(id, ctx) {
   ${c ? `<div class="card" style="margin-top:12px"><div class="row sp wrap"><span class="st ${st.state}">${st.state === 'var' ? 'Pending manager approval' : STLBL[st.state]}</span><span class="sm mut">Verified by <b>${esc(uname(c.by))}</b> · ${tm(c.at)}</span></div>
     ${c.mode !== 'weight' ? `<div class="tw" style="margin-top:10px"><table><tr><th>Item</th>${blind ? '' : '<th>Expected</th>'}<th>Counted</th>${blind ? '' : '<th>Diff</th>'}<th style="text-align:left">Reason / note / photos</th></tr>${types.map((t) => { const a = +(c.lines?.[t] || 0); const d = st.diff[t] || 0; return `<tr><td>${kL(l, t)}</td>${blind ? '' : `<td>${fmt(e.lines[t] || 0)}</td>`}<td>${fmt(a)}</td>${blind ? '' : `<td class="${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d ? sgn(d) : '✓'}</td>`}<td style="text-align:left;white-space:normal" class="sm">${esc(c.reasons?.[t] || '')}${(c.itemNotes?.[t] || l.itemNotes?.[t]) ? `<div class="mut">📝 ${esc(c.itemNotes?.[t] || l.itemNotes?.[t])}</div>` : ''}${(c.photos?.[t] || []).length ? `<div class="ithumbs">${c.photos[t].map((k) => `<span><img src="${img(k)}" data-big3></span>`).join('')}</div>` : ''}</td></tr>`; }).join('')}</table></div>` : ''}
     ${c.verifyAll ? '<div class="mut sm" style="margin-top:6px">Verified with “Verify all”</div>' : ''}
+    ${(c.locPhotos || []).length ? `<div class="row wrap" style="gap:6px;margin-top:8px"><span class="sm b">📷 Counter photo</span>${c.locPhotos.map((k) => `<img src="${img(k)}" data-big3="1" style="width:84px;height:84px;object-fit:cover;border-radius:10px;cursor:zoom-in">`).join('')}</div>` : ''}
     ${c.wt != null ? `<div class="sm" style="margin-top:8px">Weight ${g3(c.wt)} g${blind ? '' : ` · difference <b style="color:${Math.abs(st.wtDiff) > S.D.settings.wtTol ? 'var(--bad)' : 'var(--ok)'}">${st.wtDiff > 0 ? '+' : ''}${g3(st.wtDiff)} g</b>`}</div>` : ''}
     ${c.slots?.length ? `<div class="sm" style="margin-top:8px">Tray count: ${c.slots.map((r) => `${r.f} × ${r.n}`).join(' + ')} = <b>${fmt(sumLines(c.lines))}</b> · ${c.slots.reduce((a, r) => a + r.n, 0)} trays, ${Math.max(0, c.slots.reduce((a, r) => a + r.n * (r.per || 0), 0) - sumLines(c.lines))} empty slots</div>` : ''}
     ${c.note ? `<div class="sm" style="margin-top:6px"><i>“${esc(c.note)}”</i></div>` : ''}
@@ -2286,7 +2387,7 @@ function locEdit(l) {
     ${l.sec === 'box' ? '' : `<div class="grow hidden" id="boxF"><label class="f">Box number</label><input type="text" id="eBoxX" value="${esc(l.boxNo || '')}"></div>`}</div>
     <div class="row" id="trayF"><div class="grow"><label class="f">Pcs per tray (insert)</label><input type="number" id="eIns" value="${esc(l.insert || '')}"></div><div class="grow"><label class="f">No. of trays</label><input type="number" id="eQty" value="${esc(l.qty || '')}"></div><div class="grow"><label class="f">Empty slots (total)</label><input type="number" id="eEmp" min="0" value="${esc(l.empty || '')}" placeholder="0"></div></div>
     <div class="mut sm" id="eEmpH" style="margin-top:4px">${l.id && +l.insert ? (() => { const ex = sumLines(expOf(l.id).lines); const cap = (+l.insert || 0) * (+l.qty || 0); return `Pieces = slots × trays − empty slots. Stock now ${fmt(ex)} pcs in ${fmt(cap)} slots${cap > ex ? ` <button class="btn sm ghost" type="button" id="eEmpUse">Set empty to ${fmt(cap - ex)}</button>` : ''}`; })() : 'Pieces = slots × trays − empty slots.'}</div>
-    <div id="modeF"><label class="f">Default box check</label><select id="eMode">${[['both', 'Weight + count'], ['weight', 'Weight only'], ['count', 'Count only']].map(([k, t]) => `<option value="${k}" ${l.mode === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div id="modeF"><label class="f">Default box check</label><select id="eMode">${[['both', 'Store setting'], ['weight', 'Always weight only'], ['count', 'Always count only']].map(([k, t]) => `<option value="${k}" ${(l.mode || 'both') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     <label class="f">Note</label><input type="text" id="eNote" value="${esc(l.note || '')}">
     ${canItems ? `<h3 style="margin:16px 0 6px">Items in this ${l.sec === 'box' ? 'box' : 'location'}</h3><div class="mut sm">${isNew ? 'Pieces placed here now (you can also add later).' : 'Add, change or delete items. Saving updates book stock (logged).'}</div><div id="iedBox" style="margin-top:8px"></div>${isNew && l.sec === 'box' ? `<div id="iniWt"><label class="f">Box weight (g)</label><input type="number" step="0.001" inputmode="decimal" id="eWt"></div>` : ''}` : ''}
     ${!isNew && l.sec === 'box' ? `<h3 style="margin:16px 0 6px">Weight</h3><div id="eWtP">${wtPanel(l)}</div>` : ''}
@@ -3270,6 +3371,19 @@ function todayBlock() {
     ${can('close') || can('accept') || can('reports') ? '<button class="btn sec" style="width:100%;margin-top:8px" data-rpt="1">🖨 Daily report (print)</button>' : ''}
     <div class="sm ${syncing ? '' : 'mut'}" style="margin:8px 2px;color:${syncing ? 'var(--bad)' : ''}">${pend ? `📴 ${pend} entr${pend === 1 ? 'y is' : 'ies are'} saved on this phone only — not yet confirmed by the server. They send automatically when the connection returns.` : syncing ? '⚠ Not synced — check the connection. Entries are saved only after the server confirms.' : `● Synced${ago != null ? ` · ${ago < 60 ? 'just now' : Math.round(ago / 60) + ' min ago'}` : ''}`}</div></div>`;
 }
+// v1.96 after the count is finalised: cash is NOT closed until an authorised person checks it against the ERP amount
+function cashNotClosedPop(c, kk) {
+  try { if (sndDev()) playTone('beep', 80); } catch {}
+  modal('⚠ Cash not closed yet', '', `<div class="banner bad" style="display:block;font-size:15px;line-height:1.45"><b>Cash is counted but NOT closed.</b><br>Ask an authorised person (manager / admin) to verify it with the ERP amount${c.acme !== '' && c.acme != null ? ` <b>${inr(+c.acme)}</b>` : ''}.</div>
+    ${kk && kk.variance ? `<div class="mut" style="margin-top:8px">Difference ${kk.variance > 0 ? '+' : ''}${inr(kk.variance)} — reason given: ${esc(c.remarks || '')}</div>` : ''}
+    <div class="mut sm" style="margin-top:8px">The verifier must be a different person from the one who counted. They open Cash closing → Verify &amp; close.</div>
+    <button class="btn" id="cnpOk" style="width:100%;margin-top:14px">OK — I'll call them</button>`, (ov) => { ov.querySelector('#cnpOk').onclick = closeModal; });
+}
+function cashOpenBanner() {
+  const x = cashRecs().filter((r) => r.submitted && r.state !== 'closed' && !(r.recount && r.recount.open)); if (!x.length) return '';
+  const mineToVerify = can('cashVerify') && x.some((r) => r.countedBy !== S.me.id);
+  return `<div class="banner bad"><b>⚠ Cash not closed · ${x.length}</b><span class="sm">${mineToVerify ? 'Verify it with the ERP amount' : 'Ask an authorised person to verify with the ERP amount'}</span><button class="lnk" data-go="cash">Open cash ›</button></div>`;
+}
 // v1.76 — Today: one Next Task, a single workflow list, a few essentials
 const cashRecs = () => S.cashRecs || [];
 function cashState(shift) {   // Morning / Evening chit of today across counters → status words for the workflow
@@ -3320,9 +3434,9 @@ function vHub() {
   const mineSpot = mine.filter((id) => S.sum.last[id].recountAllowed.spot).length;
   const rc = rcvList();
   const stT = { ok: 'Completed', av: 'Available', ip: 'In progress', pv: 'Pending verification', ar: 'Action required', up: 'Upcoming' };
-  const ess = [['🔍', 'Find stock', 'data-find="1"', true], ['⇄', 'Record movement', 'data-qmo="1"', can('move') && editable()], ['🔄', 'Refill counter', 'data-refill="1"', can('move') && editable()], ['🪙', 'Gold coin prices', 'data-go="coins"', (can('coins') || can('coinSet')) && tileOn('coins')], ['📄', 'Documents', 'data-go="docs"', (can('docs') || can('docsEdit')) && tileOn('docs')], ['▣', 'Bullion boxes', 'data-go="sx"', (can('special') || can('grandBul')) && tileOn('sx')], ['📊', 'Reports', 'data-go="reports"', (can('reports')) && tileOn('reports')], ['🖨', 'Daily report', 'data-rpt="1"', can('close') || can('accept') || can('reports')], ['⭐', 'Google review', 'id="hubRv"', (S.D.shopLocs || []).some((d) => d.place?.reviewUrl)], ['📍', 'Share location', 'id="hubLoc"', (S.D.shopLocs || []).length]].filter((x) => x[3]);
-  $('#main').innerHTML = `${prevDayBanner()}<div class="today2">
-    <div class="greet"><div><h1>Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, ${esc(String(S.me.name).split(' ')[0])}</h1><div class="mut">${dt(S.D.date)}</div></div></div>
+  const ess = [['🔍', 'Find stock', 'data-find="1"', true], ['⇄', 'Stock movement / refill', 'data-qmo="1"', can('move') && editable()], ['🪙', 'Gold coin prices', 'data-go="coins"', (can('coins') || can('coinSet')) && tileOn('coins')], ['📄', 'Documents', 'data-go="docs"', (can('docs') || can('docsEdit')) && tileOn('docs')], ['▣', 'Bullion boxes', 'data-go="sx"', (can('special') || can('grandBul')) && tileOn('sx')], ['📊', 'Reports', 'data-go="reports"', (can('reports')) && tileOn('reports')], ['🖨', 'Daily report', 'data-rpt="1"', can('close') || can('accept') || can('reports')], ['⭐', 'Google review', 'id="hubRv"', (S.D.shopLocs || []).some((d) => d.place?.reviewUrl)], ['📍', 'Share location', 'id="hubLoc"', (S.D.shopLocs || []).length]].filter((x) => x[3]);
+  $('#main').innerHTML = `${prevDayBanner()}${cashOpenBanner()}<div class="today2">
+    <div class="greet"><div><h1>Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, ${esc(String(S.me.name).split(' ')[0])} ${helpBtn('day')}</h1><div class="mut">${dt(S.D.date)}</div></div></div>
     <section class="ntc ${nt.done ? 'calm' : ''}" id="ntCard"><div class="ntk"><span class="nic">${nt.ic}</span><div class="grow"><div class="nt1">${esc(nt.title)}</div><div class="nt2">${esc(nt.desc)}</div>${nt.pct != null ? `<div class="nbar"><i style="width:${nt.pct}%"></i></div>` : ''}</div></div>${nt.done || !nt.label ? '' : `<button class="nbtn" ${nt.nsc ? `data-nsc="${nt.nsc}"` : nt.mvc ? 'data-mvc' : nt.flow ? `data-flow="${nt.flow}"` : `data-go="${nt.go}"`}>${nt.label} ›</button>`}</section>
     ${mine.length ? `<div class="banner"><b>${mineSpot ? '🎲 Random check' : '↺ Recount'} · ${mine.length}</b>${mine.slice(0, 5).map((id) => `<button class="lnk" data-rc="${esc(id)}">${esc(S.locById[id].name)} ›</button>`).join('')}${mineSpot ? '<span class="sm">Count blind — do not look at the first count.</span>' : ''}</div>` : ''}
     ${rc.length ? `<div class="banner"><b>⇄ ${rc.length} transfer${rc.length > 1 ? 's' : ''} to confirm</b><button class="lnk" data-recv="1">Check what arrived ›</button></div>` : ''}
@@ -3334,7 +3448,7 @@ function vHub() {
   </div>`;
   $('#main').querySelectorAll('[data-find]').forEach((b) => b.onclick = () => { $('#tq')?.focus(); $('#tq')?.scrollIntoView({ block: 'center' }); });
   $('#main').querySelectorAll('[data-refill]').forEach((b) => b.onclick = () => refillForm());
-  $('#main').querySelectorAll('[data-qmo]').forEach((b) => b.onclick = () => modal('Record a movement', 'Choose what happened', quickActions(), (ov) => bindQuick(ov)));
+  $('#main').querySelectorAll('[data-qmo]').forEach((b) => b.onclick = () => modal('⇄ Stock movement / refill', 'Choose what happened — sales, returns, smith, counter refill, box refill', quickActions() + `<div class="row" style="justify-content:flex-end;gap:6px;align-items:center"><span class="mut sm">How it works</span>${helpBtn('move')}</div>`, (ov) => bindQuick(ov)));
   $('#main').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
   $('#main').querySelectorAll('[data-nsc]').forEach((b) => b.onclick = () => startCats(b.dataset.nsc.split(',')));
   bindQuick($('#main'));
@@ -3389,7 +3503,7 @@ async function cashLoadOpening() { const c = S.cash; if (!isMorning(c) || c.stat
 function drawCash() {
   const tabs = [['closing', 'Closing'], ['history', 'History'], ['reports', 'Reports']];
   $('#main').classList.toggle('ccmp', S.ctab === 'closing');
-  $('#main').innerHTML = `<div class="row sp wrap chd"><div><div class="mut sm" style="letter-spacing:2px">02 · CASH</div><h1>${S.ctab === 'closing' ? 'Cash Closing' : S.ctab === 'history' ? 'Closing History' : 'Reports & Audit'}</h1><div class="mut csub">${S.ctab === 'closing' ? 'Two counts a day — morning vs previous closing, evening vs ACME' : S.ctab === 'history' ? 'Cash closing register' : 'Reconciliation summary'}</div></div>
+  $('#main').innerHTML = `<div class="row sp wrap chd"><div><div class="mut sm" style="letter-spacing:2px">02 · CASH</div><h1>${helpBtn('cash')} ${S.ctab === 'closing' ? 'Cash Closing' : S.ctab === 'history' ? 'Closing History' : 'Reports & Audit'}</h1><div class="mut csub">${S.ctab === 'closing' ? 'Two counts a day — morning vs previous closing, evening vs ACME' : S.ctab === 'history' ? 'Cash closing register' : 'Reconciliation summary'}</div></div>
     ${S.ctab === 'closing' ? `<div style="text-align:right"><b class="sm">${esc(S.cash.chit ? 'Chit · ' + S.cash.chit : 'Chit')}</b><div><span class="cst ${S.cash.state === 'closed' ? 'ok' : 'pend'}">${S.cash.state === 'closed' ? 'Closed' : S.cash.state === 'draft' ? 'Draft saved' : 'Draft'}</span></div></div>` : ''}</div>
   <div class="tabs noprint" style="margin-top:${S.ctab === 'closing' ? 6 : 12}px">${tabs.map(([k, t]) => `<button data-ct="${k}" class="${S.ctab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
   <div id="cashBody"></div>`;
@@ -3465,7 +3579,7 @@ function cashWizard() {
   $('#cAcme') && $('#cAcme').addEventListener('change', () => drawCash());
   $('#cSubmit') && ($('#cSubmit').onclick = async () => { read(); if (c.acme === '' || c.acme == null) return toast('Enter the ERP closing balance'); if (st.cashPhotoReq !== false && !c.erpPhoto) return toast('Take a photo of the ERP report');
     const kk = cashCalc({ ...c, bs }); if (kk.variance && !String(c.remarks || '').trim()) return toast('Give a reason for the difference');
-    try { await put({ submitted: true, erpPhoto: c.erpPhoto }); toast('✓ Submitted — a different employee verifies next'); drawCash(); } catch (e) { fail(e); } });
+    try { await put({ submitted: true, erpPhoto: c.erpPhoto }); drawCash(); cashNotClosedPop(c, kk); } catch (e) { fail(e); } });
   $('#cVerify') && ($('#cVerify').onclick = async () => { const pin = st.cashVerifyPin !== false ? await askText('Verify & close', 'Enter your PIN to verify this cash count', { pin: true, ok: 'Verify & close' }) : 'x'; if (!pin) return;
     try { const r = await put({}, pin); toast(r.variance ? `⚠ Closed with ${r.result} ${inr(Math.abs(r.variance))}` : '✓ Verified and closed'); drawCash(); } catch (e) { fail(e); } });
   $('#cRecount') && ($('#cRecount').onclick = async () => { const reason = await askText('Request recount', 'What should be rechecked?', { ok: 'Request recount' }); if (!reason) return; try { const r = await api('cash/recount', { date: c.date, id: c.id, reason }); S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; toast('Recount requested'); drawCash(); } catch (e) { fail(e); } });
@@ -4302,11 +4416,12 @@ function docEdit(d) {
       const up = async (files, pdf) => { read(); const msg = $('#xUp');
         for (const [i, file] of [...files].entries()) { msg.textContent = `Uploading ${i + 1} / ${files.length}…`;
           try { const ext = extOf(file.name); const isImg = !pdf || (/^image\//.test(file.type) && file.type !== 'image/gif' && (file.size > 1.5e6 || !DOC_EXT[ext]));
-            if (!isImg && !DOC_EXT[ext] && !/^image\//.test(file.type)) throw new Error(`${file.name}: this file type is not supported`);
+            const byType = Object.entries(DOC_EXT).find(([, [m]]) => m === file.type);   // v1.96 phones (Drive, WhatsApp…) may give a PDF without ".pdf" in its name
+            if (!isImg && !DOC_EXT[ext] && !byType && !/^image\//.test(file.type)) throw new Error(`${file.name}: this file type is not supported`);
             if (!isImg && file.size > 4e6) throw new Error(`${file.name} is ${fSize(file.size)} — the limit is 4 MB. Upload it to Google Drive / OneDrive and add it as a web link.`);
-            const mime = isImg ? 'image/jpeg' : (DOC_EXT[ext]?.[0] || file.type);
+            const mime = isImg ? 'image/jpeg' : (DOC_EXT[ext]?.[0] || byType?.[1][0] || file.type); const fname0 = ext || !byType ? file.name : `${file.name}.${byType[0]}`;
             const dataUrl = isImg ? await shrink(file, 2000) : 'data:' + mime + ';base64,' + String(await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(file); })).split(',')[1];
-            const { key } = await api('img', { dataUrl, doc: true, name: file.name }); d.files.push({ key, mime, label: file.name.replace(/\.[^.]+$/, ''), name: isImg ? file.name.replace(/\.[^.]+$/, '') + '.jpg' : file.name, size: isImg ? Math.round(dataUrl.length * 0.75) : file.size }); } catch (e) { fail(e); break; } }
+            const { key } = await api('img', { dataUrl, doc: true, name: fname0 }); d.files.push({ key, mime, label: fname0.replace(/\.[^.]+$/, ''), name: isImg ? fname0.replace(/\.[^.]+$/, '') + '.jpg' : fname0, size: isImg ? Math.round(dataUrl.length * 0.75) : file.size }); } catch (e) { fail(e); break; } }
         draw(); };
       $('#xImg').onchange = (e) => up(e.target.files, false);
       $('#xPdf').onchange = (e) => up(e.target.files, true);
@@ -4606,7 +4721,7 @@ const tileOn = (k) => !S.me || S.me.role === 'admin' || !(S.me.settingsOff || []
 function moreGroups() {
   const adm = (tab, focus) => `adm:${tab}:${focus || ''}`;
   return [
-    ['Daily work', [['eod', 'clip', 'End-of-day entries', 'Sales, returns, smith, samples', can('move')], ['log', 'list', 'Day log', 'Movements and checks today', true], ['alerts', 'warn', 'Alerts', 'Variances and reports', can('alerts')], ['history', 'clock', 'History', 'Past days, closing stock', can('reports')]]],
+    ['Daily work', [['help', 'help', 'Help', 'How to count, move stock, close cash', true], ['eod', 'clip', 'End-of-day entries', 'Sales, returns, smith, samples', can('move')], ['log', 'list', 'Day log', 'Movements and checks today', true], ['alerts', 'warn', 'Alerts', 'Variances and reports', can('alerts')], ['history', 'clock', 'History', 'Past days, closing stock', can('reports')]]],
     ['Stock & reports', [['total', 'total', 'Consolidated', 'Item count by location', can('reports')], ['reports', 'rep', 'Reports', 'Excel · PDF · WhatsApp', can('reports')], ['boxwt', 'box', 'Box weights', 'Box weight tracker', true]]],
     ['Gold & bullion', [['coins', 'coin', 'Gold coins', 'Our price vs Bhima, rate card', can('coins') || can('coinSet')], ['sx', 'gold', 'Bullion & Grand', 'Bullion boxes, Grand stock', can('special') || can('grandBul')]]],
     ['Reports', [['rptacc', 'rep', 'Report access', 'Choose which reports each person can open', S.me.role === 'admin']]],
@@ -5165,7 +5280,7 @@ function admLocs() {
   $('#adm').querySelectorAll('[data-add],[data-addn]').forEach((b) => b.onclick = () => addLoc(b.dataset.add || b.dataset.addn));
 }
 // ---------------- v1.28 Admin → Lists: stock locations, sub displays, jewellery types, items (add / rename / delete) ----------------
-window.__yc = () => ({ S, LINE_JTYPES, activeLocs, go, api });   // debug/test hook
+window.__yc = () => ({ S, LINE_JTYPES, activeLocs, go, api, countFlow, boxMode, load });   // debug/test hook
 // v1.29 Admin → Lists: Main locations → Sub locations (tree), each counted as Counter / Tray / Box
 function mainLocCard(locs) {
   const ML = mainLocsOf(S.D.settings); const n = (a, b) => locs.filter((l) => l.area === a && (b === undefined || (l.sub || '') === b)).length;
@@ -5280,14 +5395,18 @@ function admSettings() {
     <label class="f">Admin WhatsApp number for reports (with country code, e.g. 9187141 22750)</label><input type="tel" id="sW" value="${esc(st.waNumber)}" placeholder="91XXXXXXXXXX">
     <label class="f">Box weight tolerance (± grams)</label><input type="number" step="0.001" id="sT" value="${st.wtTol}">
     <label class="f">Random recount checks — % of verified counts a different person recounts blind (0 = off)</label><input type="number" min="0" max="100" id="sSP" value="${st.spotPct ?? 0}">
-    <label class="f">Box piece count — full count every N days (weight is checked every time; 1 = daily, 0 = never)</label><input type="number" min="0" max="60" id="sBE" value="${st.boxFullEvery ?? 2}">
+    <label class="f">Box check</label><select id="sBC">${BOX_CHECK.map(([k, t]) => `<option value="${k}" ${(st.boxCheck || 'auto') === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <label class="f">Fixed days for full count + weight</label><div class="seg" id="sBD" style="flex-wrap:wrap">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => `<button type="button" data-bd="${i}" class="${(st.boxFullDays || []).includes(i) ? 'on' : ''}">${d}</button>`).join('')}</div>
+    <label class="f">…or every N days when no weekday is picked (1 = daily, 0 = never)</label><input type="number" min="0" max="60" id="sBE" value="${st.boxFullEvery ?? 2}">
     <label class="f">Cash: notes per bundle (default / per denomination, blank = default)</label>
     <div class="row wrap" style="gap:6px"><input type="number" min="1" id="sCB" value="${st.cashBundle?.def || 100}" style="width:80px" title="default">${CASH_DENOMS.map((d) => `<label class="sm mut">₹${d} <input type="number" min="1" data-cbd="${d}" value="${st.cashBundle?.per?.[d] || ''}" style="width:64px"></label>`).join('')}</div>
     <label class="chk"><input type="checkbox" id="sCPh" ${st.cashPhotoReq !== false ? 'checked' : ''}> Cash closing needs a photo of the ERP report</label>
     <label class="chk"><input type="checkbox" id="sCPin" ${st.cashVerifyPin !== false ? 'checked' : ''}> Cash verifier re-enters their PIN</label>
     <label class="f">Full-count day starts from</label><input type="date" id="sBA" value="${esc(st.boxFullAnchor || S.D.date)}">
     <div class="row wrap" style="margin-top:6px;gap:8px"><span class="mut sm grow">${boxFullDay() ? '✓ Today is a full box count day' : 'Today: weight check only'}</span><button class="btn sm sec" id="sBF">${st.boxFullForce === S.D.date ? 'Cancel full count today' : 'Full box count today'}</button></div>
-    <label class="chk" style="margin-top:10px"><input type="checkbox" id="sPh" ${st.reqPhotos ? 'checked' : ''}> Require item photos — one photo per piece before a tray can be submitted</label>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="sLPh" ${st.locPhoto ? 'checked' : ''}> Counter photo — ask for a photo of the counter / shelf when its count is completed</label>
+    <div class="row wrap" id="sLPA" style="gap:10px;margin:4px 0 0 26px">${LPH_AREAS().map((a) => `<label class="sm"><input type="checkbox" data-lpa="${esc(a)}" ${!(st.locPhotoAreas || []).length || st.locPhotoAreas.includes(a) ? 'checked' : ''}> ${esc(a)}</label>`).join('')}</div>
+    <label class="chk"><input type="checkbox" id="sPh" ${st.reqPhotos ? 'checked' : ''}> Require item photos — one photo per piece before a tray can be submitted</label>
     <label class="chk"><input type="checkbox" id="sB" ${st.blind ? 'checked' : ''}> Blind count — staff don't see expected numbers while counting</label>
     <label class="f">Match app count against ERP</label><select id="sE"><option value="lbl" ${st.erpBasis !== 'pcs' ? 'selected' : ''}>Labels (Lbl)</option><option value="pcs" ${st.erpBasis === 'pcs' ? 'selected' : ''}>Pieces (Pc)</option></select>
     <label class="f">App item type → ERP ornament (one per line, e.g. Ring = G-Ring)</label><textarea id="sM" style="min-height:150px">${esc(Object.entries(st.erpItemMap || {}).map(([a, b]) => `${a} = ${b}`).join('\n'))}</textarea>
@@ -5304,8 +5423,9 @@ function admSettings() {
     <button class="btn" style="width:100%;margin-top:14px" id="sS">Save settings</button></div>`;
   const list = (v) => v.split(',').map((x) => x.trim()).filter(Boolean);
   const kv = (v) => Object.fromEntries(v.split('\n').map((x) => x.split('=').map((y) => y.trim())).filter((x) => x[0] && x.length > 1));
+  document.querySelectorAll('#sBD [data-bd]').forEach((b) => b.onclick = () => b.classList.toggle('on'));
   $('#sBF').onclick = async () => { try { await api('settings', { settings: { boxFullForce: S.D.settings.boxFullForce === S.D.date ? '' : S.D.date } }); toast('Saved'); await load(true); admSettings(); } catch (e) { fail(e); } };
-  $('#sS').onclick = async () => { try { await api('settings', { settings: { shopName: $('#sN').value, waNumber: $('#sW').value, wtTol: +$('#sT').value, boxFullEvery: +$('#sBE').value, spotPct: +$('#sSP').value || 0, cashBundle: { def: +$('#sCB').value || 100, per: Object.fromEntries([...document.querySelectorAll('[data-cbd]')].filter((x) => x.value).map((x) => [x.dataset.cbd, +x.value])) }, cashPhotoReq: $('#sCPh').checked, cashVerifyPin: $('#sCPin').checked, boxFullAnchor: $('#sBA').value, blind: $('#sB').checked, reqPhotos: $('#sPh').checked, erpBasis: $('#sE').value, erpPlatinum: $('#sPt').value, erpTanih: $('#sTn').value, erpSilver: $('#sAg').value, erpItemMap: kv($('#sM').value), erpCatMap: kv($('#sCM').value), erpOrder: $('#sOrd').value.split('\n').map((x) => x.trim()).filter(Boolean), reasons: list($('#sR').value), purities: list($('#sP').value), categories: list($('#sC').value) } }); toast('Settings saved'); load(true); } catch (e) { fail(e); } };
+  $('#sS').onclick = async () => { try { await api('settings', { settings: { shopName: $('#sN').value, waNumber: $('#sW').value, wtTol: +$('#sT').value, boxFullEvery: +$('#sBE').value, boxCheck: $('#sBC').value, locPhoto: $('#sLPh').checked, locPhotoAreas: [...document.querySelectorAll('#sLPA [data-lpa]:checked')].map((b) => b.dataset.lpa), boxFullDays: [...document.querySelectorAll('#sBD [data-bd].on')].map((b) => +b.dataset.bd), spotPct: +$('#sSP').value || 0, cashBundle: { def: +$('#sCB').value || 100, per: Object.fromEntries([...document.querySelectorAll('[data-cbd]')].filter((x) => x.value).map((x) => [x.dataset.cbd, +x.value])) }, cashPhotoReq: $('#sCPh').checked, cashVerifyPin: $('#sCPin').checked, boxFullAnchor: $('#sBA').value, blind: $('#sB').checked, reqPhotos: $('#sPh').checked, erpBasis: $('#sE').value, erpPlatinum: $('#sPt').value, erpTanih: $('#sTn').value, erpSilver: $('#sAg').value, erpItemMap: kv($('#sM').value), erpCatMap: kv($('#sCM').value), erpOrder: $('#sOrd').value.split('\n').map((x) => x.trim()).filter(Boolean), reasons: list($('#sR').value), purities: list($('#sP').value), categories: list($('#sC').value) } }); toast('Settings saved'); load(true); } catch (e) { fail(e); } };
 }
 
 // ---------------- boot ----------------
