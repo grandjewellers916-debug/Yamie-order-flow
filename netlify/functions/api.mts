@@ -830,7 +830,7 @@ const handle = async (req: Request) => {
         const { day: sd, mvs: sm } = await loadDay(s, today); const have = (computeExpected(sd.opening, sm)[body.locId] || { lines: {} }).lines;
         for (const [k, n] of Object.entries(lines)) if ((n as number) > (have[k] || 0)) return err(`${byId[body.locId].name} only has ${have[k] || 0} ${keyText(byId[body.locId], k)}`, 409);
       }
-      const mv = { id: `${now()}-${rid()}`, date: today, kind: body.kind, txn: TXN_TYPES.find((t: any) => t.label === body.reason)?.k, wtTotal: r3(body.wtTotal ?? body.wt), reason: String(body.reason || '').slice(0, 60), ref: String(body.ref || '').slice(0, 60), note: String(body.note || '').slice(0, 300), legs, by: me.id, at: now(), ...(body.kind === 'accept' ? { countId: body.countId } : {}) };
+      const mv = { id: `${now()}-${rid()}`, date: today, kind: body.kind, txn: TXN_TYPES.find((t: any) => t.label === body.reason)?.k, wtTotal: r3(body.wtTotal ?? body.wt), reason: String(body.reason || '').slice(0, 60), ref: String(body.ref || '').slice(0, 60), note: String(body.note || '').slice(0, 300), legs, by: me.id, at: now(), ...(body.kind === 'accept' ? { countId: body.countId } : {}), ...(body.kind === 'move' && body.revOf ? { revOf: String(body.revOf).slice(0, 40) } : {}) };   // v1.98 revOf = reversal of a refill / transfer
       if (body.kind === 'move') (mv as any).recv = { state: 'pending' };   // v1.74 phase 10: the receiving side confirms the transfer
       await s.setJSON(`mv/${today}/${mv.id}`, mv);
       if (body.kind === 'set' || body.kind === 'accept') await audit(s, me, body.kind === 'accept' ? 'count-approved' : 'stock-set', { locId: body.locId });

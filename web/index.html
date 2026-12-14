@@ -732,7 +732,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.97';
+const VERSION = '1.98';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1220,12 +1220,17 @@ function refillForm(keep) {
     };
   });
 }
-const QUICK = [['🧾', 'Sale', 'out', 'Sales'], ['↩', 'Return', 'in', 'Sales returns'], ['⚒', 'To smith', 'out', 'Smith issues'], ['⚒', 'From smith', 'in', 'Smith receipts'], ['🔄', 'Refill counter / Transfer', 'refill', 'Counter refill'], ['⚖', 'Box refill (weight in)', 'boxin', ''], ['⚖', 'Box weight out', 'boxout', ''], ['＋', 'Other', 'in', 'New stock in']];   // v1.96 one place for movements, counter refills and box refills
+const QUICK = [['🧾', 'Sale', 'out', 'Sales'], ['↩', 'Return', 'in', 'Sales returns'], ['⚒', 'To smith', 'out', 'Smith issues'], ['⚒', 'From smith', 'in', 'Smith receipts'], ['🔄', 'Refill counter / Transfer', 'refill', 'Counter refill'], ['⚖', 'Box refill (weight in)', 'boxin', ''], ['⚖', 'Box weight out', 'boxout', ''], ['＋', 'Other', 'in', 'New stock in'], ['↩', 'Reverse a refill', 'rev', '']];   // v1.96 one place for movements, counter refills and box refills
 function quickActions() {
   if (!can('move') || !editable() || S.D.day.status === 'closed') return '';
   return `<div class="qa">${QUICK.map(([i, l], n) => `<button class="qab" data-qm="${n}"><span>${i}</span>${l}</button>`).join('')}</div>`;
 }
 // v1.96 box refill from the movement chooser: pick the box, then the weight entry
+// v1.98 today's refills / transfers → pick one to reverse
+function revPick() {
+  const L = (S.D.mvs || []).filter((m) => m.kind === 'move' && !m.void).sort((a, b) => b.at - a.at);
+  modal('↩ Reverse a refill / transfer', `Today · ${L.length} entr${L.length === 1 ? 'y' : 'ies'}`, L.length ? `<div class="list">${L.map((m) => mvLine(m)).join('')}</div>` : '<div class="mut" style="padding:14px">No refills or transfers today.</div>', (ov) => bindVoid(ov, () => {}));
+}
 function boxPick(dir) {
   const bx = activeLocs('box').slice().sort(byPlace); let q = '';
   const list = () => bx.filter((l) => !q || `${l.name} ${l.boxNo || ''} ${placeOf(l)}`.toLowerCase().includes(q)).map((l) => { const x = boxLedger(l); return `<button class="li" data-bxp="${l.id}" style="width:100%;text-align:left"><div class="grow"><b>${esc(l.name)}</b>${l.boxNo ? ` <span class="mut sm">${esc(l.boxNo)}</span>` : ''}<div class="mut sm">${esc(placeOf(l))} · ${x.close ? g3(x.close) + ' g' : 'weight not set'} · ${fmt(x.pcs)} pcs</div></div><span>›</span></button>`; }).join('') || '<div class="mut" style="padding:14px">No box matches</div>';
@@ -1234,7 +1239,7 @@ function boxPick(dir) {
     ov.querySelector('#bxQ').oninput = (e) => { q = e.target.value.trim().toLowerCase(); ov.querySelector('#bxL').innerHTML = list(); bind(); }; bind(); setTimeout(() => ov.querySelector('#bxQ').focus(), 50); });
 }
 function bindQuick(root) {
-  root.querySelectorAll('[data-qm]').forEach((b) => b.onclick = () => { const [, , kind, reason] = QUICK[+b.dataset.qm]; if (kind === 'refill') return refillForm(); if (kind === 'boxin' || kind === 'boxout') return boxPick(kind === 'boxin' ? 'in' : 'out'); moveForm(kind, null, { kind, locId: '', toLocId: '', lines: [{ t: '', n: '' }], wt: '', toWt: '', reason, ref: '', note: '' }); });
+  root.querySelectorAll('[data-qm]').forEach((b) => b.onclick = () => { const [, , kind, reason] = QUICK[+b.dataset.qm]; if (kind === 'refill') return refillForm(); if (kind === 'boxin' || kind === 'boxout') return boxPick(kind === 'boxin' ? 'in' : 'out'); if (kind === 'rev') return revPick(); moveForm(kind, null, { kind, locId: '', toLocId: '', lines: [{ t: '', n: '' }], wt: '', toWt: '', reason, ref: '', note: '' }); });
   root.querySelectorAll('[data-mvc]').forEach((b) => b.onclick = mvConfirmModal);
 }
 function mvConfirmModal() {
@@ -2194,9 +2199,30 @@ function resultView(id, ctx) {
 function mvLine(m, focus) {
   const K = { in: ['＋', 'var(--ok)'], out: ['−', 'var(--bad)'], move: ['⇄', 'var(--m)'], set: ['✎', 'var(--warn)'], accept: ['✓', 'var(--warn)'] }[m.kind] || ['•', 'var(--mut)'];
   const legs = m.legs.map((g) => `${esc(S.locById[g.locId]?.name || g.locId)}: ${esc(diffTxt(g.lines, S.locById[g.locId]) || '0')}${g.wt ? ` ${g.wt > 0 ? '+' : ''}${g.wt} g` : ''}`).join(' → ');
-  return `<div class="li" style="${m.void ? 'opacity:.5;text-decoration:line-through' : ''}"><span style="color:${K[1]};font-weight:700;width:18px">${K[0]}</span><div class="grow sm"><b>${esc(m.reason || m.kind)}</b>${m.ref ? ` · ${esc(m.ref)}` : ''}<br>${legs}${m.note ? `<br><i class="mut">${esc(m.note)}</i>` : ''}<div class="mut">${esc(uname(m.by))} · ${tm(m.at)}${m.void ? ` · voided by ${esc(uname(m.void.by))}` : ''}${m.edits?.length ? ` · <span style="color:var(--warn)">✎ edited by ${esc(m.edits[m.edits.length - 1].byName || '')}${m.edits.length > 1 ? ` (${m.edits.length}×)` : ''}: ${esc(m.edits[m.edits.length - 1].why)}</span>` : ''}</div></div>${!m.void && editable() && S.me.role === 'admin' && ['in', 'out', 'move'].includes(m.kind) ? `<button class="btn sm ghost" data-mved="${m.id}">✎ Edit</button>` : ''}${!m.void && editable() && can(['set', 'accept'].includes(m.kind) ? 'setup' : 'move') ? `<button class="btn sm ghost" data-void="${m.id}">Void</button>` : ''}</div>`;
+  return `<div class="li" style="${m.void ? 'opacity:.5;text-decoration:line-through' : ''}"><span style="color:${K[1]};font-weight:700;width:18px">${K[0]}</span><div class="grow sm"><b>${esc(m.reason || m.kind)}</b>${m.ref ? ` · ${esc(m.ref)}` : ''}<br>${legs}${m.note ? `<br><i class="mut">${esc(m.note)}</i>` : ''}<div class="mut">${esc(uname(m.by))} · ${tm(m.at)}${m.void ? ` · voided by ${esc(uname(m.void.by))}` : ''}${!m.void && mvRevBy(m.id) ? ` · <span style="color:var(--warn)">↩ reversed by ${esc(uname(mvRevBy(m.id).by))} ${tm(mvRevBy(m.id).at)}</span>` : ''}${m.revOf ? ' · <span style="color:var(--warn)">↩ reversal</span>' : ''}${m.edits?.length ? ` · <span style="color:var(--warn)">✎ edited by ${esc(m.edits[m.edits.length - 1].byName || '')}${m.edits.length > 1 ? ` (${m.edits.length}×)` : ''}: ${esc(m.edits[m.edits.length - 1].why)}</span>` : ''}</div></div>${!m.void && editable() && S.me.role === 'admin' && ['in', 'out', 'move'].includes(m.kind) ? `<button class="btn sm ghost" data-mved="${m.id}">✎ Edit</button>` : ''}${!m.void && m.kind === 'move' && !m.revOf && !mvRevBy(m.id) && editable() && can('move') ? `<button class="btn sm ghost" data-mvrev="${m.id}">↩ Reverse</button>` : ''}${!m.void && editable() && can(['set', 'accept'].includes(m.kind) ? 'setup' : 'move') ? `<button class="btn sm ghost" data-void="${m.id}">Void</button>` : ''}</div>`;
+}
+// v1.98 reverse a refill / transfer: the same pieces go back from the destination to the source (new entry, original kept)
+const mvRevBy = (id) => (S.D.mvs || []).find((x) => x.revOf === id && !x.void);
+function mvReverse(id, after) {
+  const m = (S.D.mvs || []).find((x) => x.id === id); if (!m || m.void || m.kind !== 'move') return;
+  const [g0, g1] = m.legs; const A = S.locById[g0.locId], B = S.locById[g1.locId]; if (!A || !B) return toast('Location not found');
+  const lines = Object.fromEntries(Object.entries(g1.lines || {}).map(([k, n]) => [k, Math.abs(+n || 0)]).filter(([, n]) => n > 0));
+  const have = expOf(B.id).lines; const short = Object.entries(lines).filter(([k, n]) => (have[k] || 0) < n);
+  const wt = Math.abs(+g1.wt || 0);
+  modal('↩ Reverse refill / transfer', `${esc(m.reason || 'Refill')} · ${tm(m.at)}`, `<div class="card"><b>${esc(B.name)}</b> → <b>${esc(A.name)}</b><div class="sm" style="margin-top:6px">${Object.entries(lines).map(([k, n]) => `${n} × ${esc(keyText(B, k))}`).join('<br>') || 'No pieces'}${wt ? `<br>${g3(wt)} g` : ''}</div></div>
+    ${short.length ? `<div class="banner bad" style="margin-top:10px">${esc(B.name)} now holds fewer: ${short.map(([k, n]) => `${esc(keyText(B, k))} ${have[k] || 0}/${n}`).join(', ')}. Some pieces may already be sold or moved.</div>` : ''}
+    <label class="f">Reason *</label><select id="rvR">${['Wrong counter / location', 'Wrong items or quantity', 'Entered twice', 'Customer did not take', 'Other'].map((x) => `<option>${x}</option>`).join('')}</select>
+    <label class="f">Note</label><input type="text" id="rvN" placeholder="optional">
+    <div class="mut sm" style="margin-top:8px">The original entry stays in the log; a new entry moves the pieces back. Put the pieces back physically now.</div>
+    <button class="btn" id="rvGo" style="width:100%;margin-top:12px">↩ Move back to ${esc(A.name)}</button>`, (ov) => {
+    ov.querySelector('#rvGo').onclick = async () => { if (!Object.keys(lines).length && !wt) return toast('Nothing to reverse');
+      ov.querySelector('#rvGo').disabled = true;
+      try { await api('move', { date: S.D.date, kind: 'move', locId: B.id, toLocId: A.id, lines, ...(wt ? { wt, toWt: wt } : {}), reason: 'Reverse refill', ref: `Reversal ${tm(m.at)}`, note: [ov.querySelector('#rvR').value, ov.querySelector('#rvN').value.trim()].filter(Boolean).join(' — '), revOf: m.id });
+        closeModal(); toast(`↩ Moved back to ${A.name}`); await load(); after && after(); } catch (e) { ov.querySelector('#rvGo').disabled = false; fail(e); } };
+  });
 }
 function bindVoid(root, after) {
+  root.querySelectorAll('[data-mvrev]').forEach((b) => b.onclick = () => mvReverse(b.dataset.mvrev, after));
   root.querySelectorAll('[data-mved]').forEach((b) => b.onclick = () => mvEdit(b.dataset.mved, after));
   root.querySelectorAll('[data-void]').forEach((b) => b.onclick = async () => { const why = prompt('Void this entry? Reason:'); if (why == null) return; try { await api('move/void', { date: S.D.date, id: b.dataset.void, why }); toast('Entry voided'); await load(); after && after(); } catch (e) { fail(e); } });
 }
