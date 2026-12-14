@@ -3024,6 +3024,7 @@ body.tbl:not(.tb-has) .tb-low{grid-template-columns:1.5fr 1fr 1.05fr}
 body.final-ask .ct-ia{display:none!important}
 .fa-l{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin:10px 0 4px}.fa-in{width:100%;box-sizing:border-box;height:48px;border-radius:12px;border:1px solid var(--line);padding:0 12px;font:600 17px var(--body);background:var(--surface)}
 .fa-d{margin:10px 0 0;font-size:14px}.fa-d.ok{color:#1C5E36}.fa-d.dn{color:#8A1F1F}.fa-d.up{color:#1C5E36}.fa-d.bad{color:var(--muted)}
+.se-log{margin-top:8px;font-size:12.5px}.se-log summary{cursor:pointer;color:var(--maroon);font-weight:600}.se-log>div{padding:6px 0;border-top:1px solid rgba(0,0,0,.06)}.se-log small{color:var(--muted)}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -10084,7 +10085,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.86',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.87',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -11284,7 +11285,7 @@ function paintCart(){
       <label class="ct-iadj" id="ctInvAdjL" hidden><input type="checkbox" id="ctInvAdj"> <span>Settle the difference as discount, so the final amount matches the invoice</span></label></div>`;
   }else if(st==='closed'){lk.classList.add('closed');
     lk.innerHTML=`<b>Sale closed</b> · quotation ${esc(bill.no||'')} · ${esc(BRAND.erp||'ACME')} invoice <b>${esc(bill.invoice||'—')}</b> · ${esc(bill.closedBy||'')} ${bill.closedAt?new Date(bill.closedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}${auditOn()?`<br><small>Audit: ${esc(({pending:'Verification pending',verified:'Verified',discrepancy:'Discrepancy found',deferred:'Deferred'})[(bill.audit||{}).state||'pending'])}</small>`:''}
-      <div class="row"><button type="button" class="btn sm" id="ctPrint">Print</button><button type="button" class="btn sm" id="ctPdf">Download PDF</button><button type="button" class="btn sm" id="ctShare">Share</button><button type="button" class="btn sm primary" id="ctNext">New cart</button></div>`;
+      <div class="row"><button type="button" class="btn sm" id="ctPrint">Print</button><button type="button" class="btn sm" id="ctPdf">Download PDF</button><button type="button" class="btn sm" id="ctShare">Share</button>${isAdmin()?'<button type="button" class="btn sm" id="ctEditSale">Edit sale (admin)</button>':''}<button type="button" class="btn sm primary" id="ctNext">New cart</button></div>${saleEditLog()}`;
   }else if(st==='notclosed'){lk.classList.add('nc');
     lk.innerHTML=`<b>Sale not closed</b> · ${esc(bill.cancelReason||'')}<div class="row">${can('reopen')||isAdmin()?'<button type="button" class="btn sm" id="ctReopen">Reopen cart</button>':''}<button type="button" class="btn sm primary" id="ctNext">New cart</button></div>`;
   }
@@ -11356,6 +11357,7 @@ function paintCart(){
   if($('ctShare'))$('ctShare').onclick=()=>openQuoteImage();
   if($('ctReopen'))$('ctReopen').onclick=()=>withManager('Needs a user allowed to reopen quotes.',()=>{bill.sales='cart';bill.status='open';bill.reopenedAt=Date.now();bill.reopenedBy=meName();delete bill.cancelledAt;saveBill();renderBill();toast('Cart reopened')},'reopen');
   if($('ctNext'))$('ctNext').onclick=()=>startNewQuote('New cart. Scan the first label.');
+  if($('ctEditSale'))$('ctEditSale').onclick=saleEditStart;
   if($('ctClose'))$('ctClose').onclick=closeCartSale;
   if($('ctInv'))$('ctInv').addEventListener('keydown',e=>{if(e.key==='Enter')closeCartSale()});
   ctFab();
@@ -12583,6 +12585,46 @@ setInterval(paintFinalSet,4000);setTimeout(paintFinalSet,600);
     if(Math.abs(pay-v)>Math.max(5000,Math.abs(pay)*0.2)&&!confirm(`The final amount differs from the cart by ${inr(Math.abs(pay-v))}. Close anyway?`))return;
     $('ctInv').value=inv;if($('ctInvAmt'))$('ctInvAmt').value=String(v);if($('ctInvAdj'))$('ctInvAdj').checked=true;closeModal();_cc()});
   mk('Cancel','ghost',closeModal);$('modal').hidden=false;setTimeout(()=>($('faInv').value?$('faAmt'):$('faInv')).focus(),60)}}
+
+// ===================== V1.9.87 admin: edit a closed sale (reopen, change, close again) =====================
+function saleEditLog(){const E=(bill.edits||[]);if(!E.length)return '';
+  return `<details class="se-log"><summary>Edited ${E.length} time${E.length>1?'s':''}</summary>${E.slice().reverse().map(e=>`<div><b>${esc(new Date(e.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</b> · ${esc(e.by||'')} · ${esc(e.reason||'')}${e.before?`<br><small>Before: ${e.before.items} item${e.before.items===1?'':'s'} · ${inr(e.before.pay||0)}${e.before.invoice?' · invoice '+esc(e.before.invoice):''}${e.after?` → after: ${e.after.items} item${e.after.items===1?'':'s'} · ${inr(e.after.pay||0)}${e.after.invoice?' · invoice '+esc(e.after.invoice):''}`:''}${e.restored&&e.restored.length?' · back in stock: '+esc(e.restored.join(', ')):''}</small>`:''}</div>`).join('')}</details>`}
+function saleEditStart(){if(!isAdmin()){toast('Only an admin can edit a closed sale',null,true);return}
+  $('modalTitle').textContent=`Edit sale ${bill.no||''}`;$('modalTitle').classList.remove('price-pop');
+  $('modalBody').innerHTML=`<p style="margin-top:0">The sale opens again as a cart. Change the items, discount, Sold by or customer, then confirm and close it again with the invoice.</p>
+    <ul class="note" style="padding-left:18px;margin:6px 0 10px"><li>Labels you remove go back into stock when you close it again.</li><li>Labels you add come out of stock.</li><li>The edit is recorded and the sale goes back to Daily audit.</li></ul>
+    <label class="fa-l" for="seWhy">Reason for the edit</label><textarea id="seWhy" rows="2" class="fa-in" style="height:auto;padding:10px 12px;font-weight:500" placeholder="e.g. wrong item billed, price corrected"></textarea>`;
+  const a=$('modalActs');a.innerHTML='';const mk=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=f;a.appendChild(b)};
+  mk('Reopen to edit','primary',()=>{const why=($('seWhy').value||'').trim();if(why.length<4){toast('Write the reason for the edit',null,true);$('seWhy').focus();return}
+    closeModal();withPerm('users','Enter the admin PIN to edit a closed sale.',async()=>{
+      const m=cartMoney(),now=Date.now(),rows={};(bill.items||[]).forEach(t=>{const k=keyOf(t.stockKey||t.sku);if(k&&t.stock)rows[k]={...t.stock,key:k}});
+      const before={items:(bill.items||[]).length,pay:m?m.pay:null,invoice:bill.invoice||'',invAmt:bill.invAmt||null,keys:Object.keys(rows)};
+      bill.edits=(bill.edits||[]).concat([{at:now,by:meName(),reason:why,before}]);
+      bill.editing={at:now,by:meName(),reason:why,rows,keys:(bill.items||[]).map(t=>keyOf(t.stockKey||t.sku)).filter(Boolean),firstClosedAt:bill.firstClosedAt||bill.closedAt};
+      bill.firstClosedAt=bill.firstClosedAt||bill.closedAt;
+      bill.audit={state:'pending',hist:((bill.audit&&bill.audit.hist)||[]).concat([{at:now,by:meName(),state:'edited',note:why}])};
+      bill.sales='cart';bill.status='open';bill.reopenedAt=now;bill.reopenedBy=meName();delete bill.invAmtDraft;
+      saveBill(true);renderBill();
+      try{qPushIds.delete(bill.id);await pushQuote(bill.id)}catch(e){}
+      const q=quotes.find(x=>x.id===bill.id);
+      if(bill.status!=='open'||(q&&q.status!=='open')){toast('The server did not accept the edit. Sign in again as admin and retry.',null,true);return}
+      toast('Sale reopened for editing · close it again when done')},true)});
+  mk('Cancel','ghost',closeModal);$('modal').hidden=false;setTimeout(()=>$('seWhy').focus(),60)}
+// closed again after an edit (the close saves straight through syncApi): labels taken out go back into stock; the edit gets its "after"
+let seBusy=false;
+async function saleEditDone(id){if(seBusy)return;const q=quotes.find(x=>x.id===id);if(!q||q.status!=='closed'||!q.editing||q.void)return;seBusy=true;try{
+  const ed=q.editing,now=new Set((q.items||[]).map(t=>keyOf(t.stockKey||t.sku))),gone=(ed.keys||[]).filter(k=>!now.has(k)),rows=gone.map(k=>ed.rows&&ed.rows[k]).filter(Boolean);
+  let restored=[];if(rows.length){try{const x=await syncApi('salerestore','POST',{rows,note:`Sale ${q.no||''} edited · back in stock`},adminCreds);restored=gone;gone.forEach(k=>soldMap.delete(k));try{saveSoldLocal()}catch(e){}}catch(e){toast(`Could not put ${gone.join(', ')} back into stock (${e.message}). Sign in as admin and edit the sale again.`,null,true);return}}
+  const m=qMoney(q),fix=o=>{if(!o)return;const L=o.edits&&o.edits[o.edits.length-1];if(L&&!L.after)L.after={items:(o.items||[]).length,pay:(o.snap&&o.snap.pay!=null)?o.snap.pay:(m?m.pay:null),invoice:o.invoice||'',at:Date.now()};if(L&&restored.length)L.restored=restored;delete o.editing};
+  if(bill.id===id){fix(bill);saveBill(true);try{renderBill()}catch(e){}}else{fix(q);q.updated=Date.now();upsertQuote(q)}
+  const qq=quotes.find(x=>x.id===id);if(qq){fix(qq);qq.updated=Date.now();upsertQuote(qq)}
+  try{await syncApi('quote','POST',{quote:quotes.find(x=>x.id===id)},adminCreds||undefined)}catch(e){}
+  toast(restored.length?`Sale saved · ${restored.join(', ')} back in stock`:'Edited sale saved');setTimeout(()=>{pullSold();pullAll()},800)}catch(e){appErr(e,'saleEditDone')}finally{seBusy=false}}
+{const _s=syncApi;syncApi=async function(op,method,body,pin){
+  const q=op==='quote'&&body&&body.quote;if(q&&q.editing&&!pin&&adminCreds)pin=adminCreds;
+  const r=await _s.call(this,op,method,body,pin);
+  if(q&&q.editing&&q.status==='closed'&&r&&r.quote&&!r.conflict)setTimeout(()=>saleEditDone(q.id),300);
+  return r}}
 })();
 </script>
 </body>

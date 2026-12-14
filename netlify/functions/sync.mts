@@ -641,7 +641,10 @@ export default async (req: Request) => {
         const dup = list.find((x) => x.id !== q.id && x.status !== "cancelled" && invKey(x.invoice) === invKey(q.invoice))
         if (dup) return json(req, { error: "dup_invoice", no: dup.no || "", v: meta.quotes }, 409)
       }
-      if (prev?.flow === "cart" && prev.status === "closed" && prev.sales === "closed" && !(q.status === "open" && (q.reopenedAt || 0) > (prev.closedAt || 0))) {
+      // V1.9.87 only an admin may reopen a closed sale to edit it
+      if (prev?.flow === "cart" && prev.status === "closed" && prev.sales === "closed" && q.status === "open" && (q.reopenedAt || 0) > (prev.closedAt || 0) && (await callerRole()) !== "admin")
+        return json(req, { v: meta.quotes, quote: prev, conflict: true, error: "admin_only" })
+      if (prev?.flow === "cart" && prev.status === "closed" && prev.sales === "closed" && !(q.status === "open" && (q.reopenedAt || 0) > (prev.closedAt || 0)) && !(prev.editing && !q.editing && q.status === "closed" && (await callerRole()) === "admin")) {
         // a closed cart sale only changes through reopening or the daily audit
         if (JSON.stringify({ ...q, updated: 0, audit: 0, pushed: 0 }) !== JSON.stringify({ ...prev, updated: 0, audit: 0, pushed: 0 })) return json(req, { v: meta.quotes, quote: prev, conflict: true })
       }
@@ -916,6 +919,26 @@ export default async (req: Request) => {
     }
 
     const soldReg = async () => (((await st.get("sold", { type: "json" })) as any) || {}) as Record<string, any>
+    if (op === "salerestore") {
+      // V1.9.87 Admin edited a closed sale and took labels out of it: they go back into stock and off the sold register
+      if ((await callerRole()) !== "admin") return json(req, { error: "admin_only" }, 403)
+      const K = (v: any) => String(v ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "")
+      const rows: any[] = (Array.isArray(body?.rows) ? body.rows : []).slice(0, 200).filter((r: any) => r && K(r.key))
+      if (!rows.length) return json(req, { restored: 0 })
+      const reg = await soldReg(); let regCh = false
+      for (const r of rows) if (reg[K(r.key)]) { delete reg[K(r.key)]; regCh = true }
+      if (regCh) { await st.setJSON("sold", reg); (meta as any).sold = Date.now() }
+      const cur: any[] = ((await st.get("stock", { type: "json" })) as any[]) || []
+      const have = new Set(cur.map((r) => K(r?.key))); let added = 0
+      for (const r of rows) { const k = K(r.key); if (have.has(k)) continue; const row = { ...r, key: k }; delete (row as any).sold; cur.push(row); have.add(k); added++ }
+      if (added) {
+        await st.setJSON("stock", cur); meta.stock = Date.now(); meta.count = cur.length
+        meta.history = [{ at: meta.stock, file: cleanStr(body?.note, 80) || "Sale edited · labels back in stock", rows: added, added, updated: 0, removed: 0, skipped: 0, mode: "restore" }, ...(meta.history || [])].slice(0, 100)
+      }
+      if (regCh || added) await saveMeta()
+      return json(req, { restored: added, unsold: regCh, v: meta.stock, sv: (meta as any).sold })
+    }
+
     if (op === "unsell") {
       // Admin: take a label off the sold register (sale cancelled or returned)
       const K = (v: any) => String(v ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "")
