@@ -732,7 +732,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.98';
+const VERSION = '1.99';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -996,7 +996,12 @@ function saBar(list, sz) {
 setInterval(() => { if (S.me && S.D) saTick(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (S.me && document.visibilityState === 'visible' && !S.modal && Date.now() - lastLoadAt > 15000) load(true); });
 
-const activeLocs = (sec) => S.D.locs.filter((l) => (l.active !== false || sumLines(S.sum.exp[l.id]?.lines)) && (!sec || l.sec === sec)).sort((a, b) => (a.order || 0) - (b.order || 0));
+// v1.99 boxes sorted by box number (natural: 2 < 10, B-2 < B-10); boxes without a number after, by name
+const nat = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+const boxNoCmp = (a, b) => (!a.boxNo - !b.boxNo) || (a.boxNo && b.boxNo ? nat(a.boxNo, b.boxNo) : 0) || nat(a.name, b.name);
+const boxTitle = (l) => { if (l.sec !== 'box' || !l.boxNo) return l.name; const n = String(l.name || '').trim(), b = String(l.boxNo).trim(); const k = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return !n || k(n) === k(b) || k(n) === k('box' + b) ? `Box ${b}` : `Box ${b} · ${n}`; };
+const activeLocs = (sec) => S.D.locs.filter((l) => (l.active !== false || sumLines(S.sum.exp[l.id]?.lines)) && (!sec || l.sec === sec)).sort(sec === 'box' ? boxNoCmp : (a, b) => (a.order || 0) - (b.order || 0));
 const expOf = (id) => S.sum.exp[id] || { lines: {}, wt: 0 };
 const opOf = (id) => S.D.day.opening[id] || { lines: {}, wt: 0 };
 const hideExp = () => S.D.settings.blind && !can('setup') && !can('move');
@@ -1232,8 +1237,8 @@ function revPick() {
   modal('↩ Reverse a refill / transfer', `Today · ${L.length} entr${L.length === 1 ? 'y' : 'ies'}`, L.length ? `<div class="list">${L.map((m) => mvLine(m)).join('')}</div>` : '<div class="mut" style="padding:14px">No refills or transfers today.</div>', (ov) => bindVoid(ov, () => {}));
 }
 function boxPick(dir) {
-  const bx = activeLocs('box').slice().sort(byPlace); let q = '';
-  const list = () => bx.filter((l) => !q || `${l.name} ${l.boxNo || ''} ${placeOf(l)}`.toLowerCase().includes(q)).map((l) => { const x = boxLedger(l); return `<button class="li" data-bxp="${l.id}" style="width:100%;text-align:left"><div class="grow"><b>${esc(l.name)}</b>${l.boxNo ? ` <span class="mut sm">${esc(l.boxNo)}</span>` : ''}<div class="mut sm">${esc(placeOf(l))} · ${x.close ? g3(x.close) + ' g' : 'weight not set'} · ${fmt(x.pcs)} pcs</div></div><span>›</span></button>`; }).join('') || '<div class="mut" style="padding:14px">No box matches</div>';
+  const bx = activeLocs('box'); let q = '';
+  const list = () => bx.filter((l) => !q || `${l.name} ${l.boxNo || ''} ${placeOf(l)}`.toLowerCase().includes(q)).map((l) => { const x = boxLedger(l); return `<button class="li" data-bxp="${l.id}" style="width:100%;text-align:left"><div class="grow"><b>${esc(boxTitle(l))}</b><div class="mut sm">${esc(placeOf(l))} · ${x.close ? g3(x.close) + ' g' : 'weight not set'} · ${fmt(x.pcs)} pcs</div></div><span>›</span></button>`; }).join('') || '<div class="mut" style="padding:14px">No box matches</div>';
   modal(dir === 'in' ? '⚖ Box refill (weight in)' : '⚖ Box weight out', 'Choose the box', `<input type="search" id="bxQ" placeholder="Search box name or number…" autocomplete="off"><div class="list" id="bxL" style="margin-top:8px;max-height:55vh;overflow:auto">${list()}</div>`, (ov) => {
     const bind = () => ov.querySelectorAll('[data-bxp]').forEach((b) => b.onclick = () => { closeModal(); bwEntry(S.locById[b.dataset.bxp], dir); });
     ov.querySelector('#bxQ').oninput = (e) => { q = e.target.value.trim().toLowerCase(); ov.querySelector('#bxL').innerHTML = list(); bind(); }; bind(); setTimeout(() => ov.querySelector('#bxQ').focus(), 50); });
@@ -1515,7 +1520,7 @@ function vSection(sec) {
   const q = S.q.toLowerCase();
   // selectors (v1.8): counter = Main location → Sub display → Counter; tray = Item → Tray; box = Box → Item; all + Jewellery type
   const SEL = ((S.sel ||= {})[sec] ||= {});
-  const boxLbl = (l) => `${l.boxNo && !l.name.includes(l.boxNo) ? `Box ${l.boxNo} · ` : ''}${l.name}`;
+  const boxLbl = (l) => boxTitle(l);
   // v1.15 selectors. Kinds: plain (fn on location), 'jt' jewellery type, 'item' item held, 'pur' purity held.
   const held = (l) => Object.entries(expOf(l.id).lines).filter(([, n]) => n);
   const KIND = {
@@ -1643,7 +1648,7 @@ function slotRows(ins, q, e) {
 function locCard(l) {
   const e = expOf(l.id); const st = S.sum.status[l.id]; const c = S.sum.last[l.id];
   const thumb = l.images?.[0] ? `<img loading="lazy" src="${img(l.images[0].key)}" alt="">` : svg(l.sec, 26);
-  const chips = [l.boxNo ? `<span class="chip m">Box ${esc(l.boxNo)}</span>` : '', l.purity ? `<span class="chip m">${esc(l.purity)}</span>` : '', jtChips(l), l.cat && !['Gold', 'Diamond', 'Platinum', 'Mixed', 'Silver', 'Lab-grown', l.jtype].includes(l.cat) ? `<span class="chip">${esc(l.cat)}</span>` : '', l.itemType ? `<span class="chip">${esc(l.itemType)}</span>` : ''].join('');
+  const chips = [l.boxNo && l.sec !== 'box' ? `<span class="chip m">Box ${esc(l.boxNo)}</span>` : '', l.purity ? `<span class="chip m">${esc(l.purity)}</span>` : '', jtChips(l), l.cat && !['Gold', 'Diamond', 'Platinum', 'Mixed', 'Silver', 'Lab-grown', l.jtype].includes(l.cat) ? `<span class="chip">${esc(l.cat)}</span>` : '', l.itemType ? `<span class="chip">${esc(l.itemType)}</span>` : ''].join('');
   const slotsHtml = l.sec === 'tray' && +l.insert > 0 ? (() => {
     const rowsS = c?.slots?.length ? c.slots.map((r) => ({ f: r.f, n: r.n })) : hideExp() ? null : planSlots(l).map((r) => ({ ...r, plan: true }));
     if (!rowsS) return '';
@@ -1655,7 +1660,7 @@ function locCard(l) {
   const tms = (S.D.settings.teams || []).length ? teamsForLoc(S.D.settings, l) : [];
   const chips2 = `${busy ? `<span class="chip busy">📱 ${esc(uname(clm.by))} counting</span>` : ''}${tms.length ? `<span class="chip team">👥 ${esc(tms.map((t) => t.name).join(' / '))}</span>` : ''}`;
   const sub = st.state === 'var' || st.state === 'stale' ? `${diffTxt(st.diff, l)}${st.mode !== 'count' && st.wtDiff ? ` ${st.wtDiff > 0 ? '+' : ''}${g3(st.wtDiff)} g` : ''}` : c ? `${uname(c.by)} · ${tm(c.at)}` : '';
-  return `<button class="loc ${st.state}" data-loc="${l.id}"><div class="th">${thumb}</div><div class="grow" style="min-width:0"><div class="nm">${esc(l.name)}</div><div class="meta">${chips}${chips2}</div><div class="row sm" style="margin-top:4px;align-items:flex-start"><span class="st ${st.state}" style="flex:none">${STLBL[st.state]}</span><span class="mut vtx" title="${esc(sub)}">${esc(sub)}</span></div>${hideExp() ? '' : itemSummary(l)}</div>
+  return `<button class="loc ${st.state}" data-loc="${l.id}"><div class="th">${thumb}</div><div class="grow" style="min-width:0"><div class="nm">${esc(boxTitle(l))}</div><div class="meta">${chips}${chips2}</div><div class="row sm" style="margin-top:4px;align-items:flex-start"><span class="st ${st.state}" style="flex:none">${STLBL[st.state]}</span><span class="mut vtx" title="${esc(sub)}">${esc(sub)}</span></div>${hideExp() ? '' : itemSummary(l)}</div>
     ${slotsHtml}<div class="q">${(() => { const P = cardPcs(l); const F = S.cardF; const wtL = l.sec === 'box' ? `<div class="wtl ${e.wt ? '' : 'none'}">${e.wt ? '⚖ ' + g3(e.wt) + ' g' : '⚖ weight not set'}</div>${e.wt && +l.cover ? `<div class="mut sm">net ${g3(e.wt - l.cover)} g</div>` : ''}` : '';
       const cn = c && c.mode !== 'weight' && !['pending', 'stale'].includes(st.state) ? P.cnt : null; const ex = P.exp;
       if (cn != null) return `<div class="v" style="color:${cn === ex ? 'inherit' : 'var(--bad)'}">${fmt(cn)}</div><div class="mut sm">${hideExp() ? 'pcs' : cn === ex ? (F ? `of ${fmt(P.all)} pcs` : 'pcs') : `of ${fmt(ex)}${F ? ' matching' : ''}`}</div>${l.sec === 'box' && c.wt != null ? `<div class="wtl">⚖ ${g3(c.wt)} g counted</div>` : wtL}`;
@@ -1866,7 +1871,7 @@ function claimLoc(id, force) {
   claimT = setInterval(() => { if (!$('#ov') || S.claiming !== id) { clearInterval(claimT); if (S.claiming === id) { rel(id); S.claiming = null; } return; } ping(); }, 45000);
 }
 function head(l, extra) {
-  return `<div class="row" style="gap:12px;align-items:flex-start"><div class="hico">${svg(l.sec, 26)}</div><div class="grow" style="min-width:0"><h2>${esc(l.name)}</h2><div class="mut sm">${secLabel(l.sec)} · ${esc(l.group)}${l.sec === 'box' ? ` · ${{ both: boxFullDay() ? 'Count + weight' : 'Weight only today', weight: 'Weight', count: 'Count' }[l.mode || 'both']}` : ''}</div></div>${extra || ''}</div>`;
+  return `<div class="row" style="gap:12px;align-items:flex-start"><div class="hico">${svg(l.sec, 26)}</div><div class="grow" style="min-width:0"><h2>${esc(boxTitle(l))}</h2><div class="mut sm">${secLabel(l.sec)} · ${esc(l.group)}${l.sec === 'box' ? ` · ${{ both: boxFullDay() ? 'Count + weight' : 'Weight only today', weight: 'Weight', count: 'Count' }[l.mode || 'both']}` : ''}</div></div>${extra || ''}</div>`;
 }
 function photosRow(l) {
   return `<div class="photos">${(l.images || []).map((p, i) => `<div class="ph"><img src="${img(p.key)}" data-big="${i}"><span class="lbl">${esc(p.label || 'Photo')}</span>${can('setup') ? `<button class="del" data-delimg="${i}">×</button>` : ''}</div>`).join('')}
@@ -2277,7 +2282,7 @@ async function saveLoc(loc) { const r = await api('loc', { loc }); await load(tr
 
 // ---------------- movements ----------------
 function locOptions(sel, exclude) {
-  return SECTIONS.map((s) => `<optgroup label="${s.label}">${activeLocs(s.key).filter((l) => l.id !== exclude).map((l) => `<option value="${l.id}" ${l.id === sel ? 'selected' : ''}>${esc(l.group)} · ${esc(l.name)}${l.boxNo ? ` (Box ${esc(l.boxNo)})` : ''}</option>`).join('')}</optgroup>`).join('');
+  return SECTIONS.map((s) => `<optgroup label="${s.label}">${activeLocs(s.key).filter((l) => l.id !== exclude).map((l) => `<option value="${l.id}" ${l.id === sel ? 'selected' : ''}>${s.key === 'box' && l.boxNo ? `Box ${esc(l.boxNo)} · ` : ''}${esc(l.group)} · ${esc(l.name)}${l.boxNo ? ` (Box ${esc(l.boxNo)})` : ''}</option>`).join('')}</optgroup>`).join('');
 }
 // Item options for a location: its current lines first, then every jewellery type × item type
 function keyOptions(loc, sel) {
@@ -2691,7 +2696,7 @@ const rpProd = (P) => { if (CT_TYPES.includes(P.type)) { const C = P.ct || {}; r
 const rpLocTxt = (P) => { if (CT_TYPES.includes(P.type)) { const C = P.ct || {}; return `${C.from === C.to ? dt(C.from) : `${dt(C.from)} – ${dt(C.to)}`}${C.by ? ' · ' + uname(C.by) : ' · all staff'}`; } const F = P.f; return [P.sec !== 'all' ? secLabel(P.sec) : 'All sections', F.a.join(', ') || 'All main locations', F.pl.join(', ') || (F.a.length ? 'all sub locations' : '')].filter(Boolean).join(' · '); };
 const rpFilterText = (P) => { const F = P.f; return [P.sec !== 'all' ? secLabel(P.sec) : '', F.jt.map((j) => JF_LBL[j]).join(' + '), F.a.join(', '), F.pl.join(', '), F.i.join(', '), F.p.join(', ')].filter(Boolean).join(' · ') || 'All stock'; };
 const ord = (l) => { const ML = mainLocsOf(S.D.settings); const mi = ML.findIndex((m) => m.name === l.area); const si = mi < 0 ? 0 : (ML[mi].subs || []).findIndex((x) => x.name === l.sub); return [mi < 0 ? 99 : mi, si, SECTIONS.findIndex((x) => x.key === l.sec)]; };
-const byPlace = (a, b) => { const x = ord(a), y = ord(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || String(a.group).localeCompare(String(b.group), undefined, { numeric: true }) || (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name, undefined, { numeric: true }); };
+const byPlace = (a, b) => { if (a.sec === 'box' && b.sec === 'box') return boxNoCmp(a, b); const x = ord(a), y = ord(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || String(a.group).localeCompare(String(b.group), undefined, { numeric: true }) || (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name, undefined, { numeric: true }); };
 // -> { title, cols:[{t, num, g3}], rows:[{cls, cells}] }
 function rpBuild(P) {
   if (CT_TYPES.includes(P.type)) return ctBuild(P);
@@ -2736,8 +2741,8 @@ function rpBuild(P) {
     rows.push({ cls: 'tot', cells: ['Total', '', ...nums(L)] });
     return T('Jewellery type report', [{ t: 'Jewellery type' }, { t: 'Metal' }, ...['Opening', 'In', 'Out', 'Expected', 'Counted', 'Variance'].map((t) => ({ t, num: true }))], rows); }
   if (P.type === 'boxwt') { const bx = rpLocs({ ...P, sec: 'box' }).sort(byPlace); const X = bx.map((l) => [l, boxLedger(l)]); const k = ['pcs', 'op', 'inw', 'outw', 'adj', 'close', 'cover', 'net'];
-    const rows = X.map(([l, x]) => ({ cells: [l.name, l.boxNo || '', placeOf(l), ...k.map((q) => x[q])] })); rows.push({ cls: 'tot', cells: [`Total · ${bx.length}`, '', '', ...k.map((q) => X.reduce((a, [, x]) => a + x[q], 0))] });
-    return T('Box weight report', [{ t: 'Box' }, { t: 'Box no.' }, { t: 'Location' }, { t: 'Items', num: true }, ...['Opening g', 'Inward g', 'Outward g', 'Adj. g', 'Closing g', 'Cover g', 'Net g'].map((t) => ({ t, num: true, g3: true }))], rows); }
+    const rows = X.map(([l, x]) => ({ cells: [l.boxNo || '', l.name, placeOf(l), ...k.map((q) => x[q])] })); rows.push({ cls: 'tot', cells: ['', `Total · ${bx.length}`, '', ...k.map((q) => X.reduce((a, [, x]) => a + x[q], 0))] });
+    return T('Box weight report', [{ t: 'Box no.' }, { t: 'Box' }, { t: 'Location' }, { t: 'Items', num: true }, ...['Opening g', 'Inward g', 'Outward g', 'Adj. g', 'Closing g', 'Cover g', 'Net g'].map((t) => ({ t, num: true, g3: true }))], rows); }
   if (P.type === 'var') { const st = S.sum.status; const ls = rpLocs(P).filter((l) => st[l.id] && ['var', 'stale'].includes(st[l.id].state)).sort(byPlace); const c = S.sum.last;
     const rows = ls.map((l) => { const e = sumLines(expOf(l.id).lines), n = c[l.id] && c[l.id].mode !== 'weight' ? sumLines(c[l.id].lines || {}) : 0; return { cells: [l.name, placeOf(l), secLabel(l.sec), e, n, n - e, STLBL[st[l.id].state], diffTxt(st[l.id].diff, l) || 'Weight / recount', c[l.id] ? (S.D.userNames?.[c[l.id].by] || '') : ''] }; });
     rows.push({ cls: 'tot', cells: [`Total · ${ls.length}`, '', '', rows.reduce((a, r) => a + r.cells[3], 0), rows.reduce((a, r) => a + r.cells[4], 0), rows.reduce((a, r) => a + r.cells[5], 0), '', '', ''] });
@@ -4542,7 +4547,7 @@ function vBoxWt() {
     <div class="kpi"><div class="l">Cover / packaging</div><div class="v" style="font-size:22px">${g(T.cover)}</div><div class="mut sm">net ${g(T.net)}</div></div>
     <div class="kpi"><div class="l">Inward / Outward</div><div class="v" style="font-size:20px"><span style="color:var(--ok)">+${g3(T.inw)}</span> <span style="color:var(--bad)">−${g3(T.outw)}</span></div><div class="mut sm">today${T.adj ? ` · adj ${T.adj > 0 ? '+' : ''}${g3(T.adj)}` : ''}</div></div></div>
   ${mergeHint('box')}<div class="tw" style="margin-top:12px"><table class="bwt"><tr><th style="text-align:left">Box</th><th>Items</th><th>Opening g</th><th>Inward g</th><th>Outward g</th><th>Adj. g</th><th>Closing g</th><th>Cover g</th><th>Net g</th><th></th></tr>
-  ${L.map(([l, x]) => `<tr><td style="text-align:left"><button class="lnk b" data-bwl="${l.id}">${esc(l.name)}</button>${l.boxNo && !l.name.includes(l.boxNo) ? ` <span class="chip m">${esc(l.boxNo)}</span>` : ''}</td><td>${fmt(x.pcs)}</td><td>${g(x.op)}</td>
+  ${L.map(([l, x]) => `<tr><td style="text-align:left"><button class="lnk b" data-bwl="${l.id}">${esc(boxTitle(l))}</button></td><td>${fmt(x.pcs)}</td><td>${g(x.op)}</td>
     <td class="pos">${x.inw ? '+' + g3(x.inw) : '—'}</td><td class="neg">${x.outw ? '−' + g3(x.outw) : '—'}</td><td>${x.adj ? (x.adj > 0 ? '+' : '') + g3(x.adj) : '—'}</td><td class="b">${x.close ? g3(x.close) : '<span class="mut">not set</span>'}</td>
     <td>${g(x.cover)}${okSet ? ` <button class="lnk" data-bwc="${l.id}">${x.cover ? 'edit' : 'set'}</button>` : ''}</td><td class="b">${g(x.net)}</td>
     <td style="white-space:nowrap">${ok ? `<button class="btn sm sec" data-bwi="${l.id}">＋ In</button> <button class="btn sm ghost" data-bwo="${l.id}">− Out</button>` : ''}${okSet && !x.close ? ` <button class="btn sm ghost" data-bws="${l.id}" title="Set weight">⚖</button>` : ''}</td></tr>`).join('')}
@@ -5142,12 +5147,12 @@ async function admUsers() {
 }
 // ---------- v1.27 Admin → Locations table: sortable, customisable columns (per device) ----------
 const LCOLS = [
+  { k: 'boxNo', t: 'Box no.', v: (l) => l.boxNo || '', secs: ['box'] },
   { k: 'name', t: 'Name', v: (l) => l.name, lock: true },
   { k: 'area', t: 'Main location', v: (l) => l.area || '' },
   { k: 'sub', t: 'Sub location', v: (l) => l.sub || '' },
   { k: 'spot', t: 'Position', v: (l) => l.spot || '' },
   { k: 'group', t: 'Group', v: (l) => l.group || '' },
-  { k: 'boxNo', t: 'Box no.', v: (l) => l.boxNo || '', secs: ['box'] },
   { k: 'jt', t: 'Jewellery type', v: (l) => jtNames(l) },
   { k: 'pur', t: 'Purity', v: (l) => locPurs(l).join(', ') },
   { k: 'items', t: 'Items', v: (l) => itemCounts(l) || l.itemType || '' },   // v1.38 count for each item type
