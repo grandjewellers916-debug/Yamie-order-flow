@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { buildSeed } from '../lib/seed.mjs';
 import { runDocReminders } from '../lib/reminders.mjs';
 import {
-  DEFAULT_SETTINGS, ROLE_PERMS, PERMS, SECTIONS, TXN_TYPES, deriveLocMeta, JTYPES, normJts, applyJewelleryTypes, mainLocsOf, placeLoc29, defaultPlace, keyText, lineKey, itemOf, jtOfLine, purOfLine, defaultPur, summarize, closingVerified, computeExpected, erpCompare,
+  DEFAULT_SETTINGS, erpIgnored, ROLE_PERMS, PERMS, SECTIONS, TXN_TYPES, deriveLocMeta, JTYPES, normJts, applyJewelleryTypes, mainLocsOf, placeLoc29, defaultPlace, keyText, lineKey, itemOf, jtOfLine, purOfLine, defaultPur, summarize, closingVerified, computeExpected, erpCompare,
   latestCounts, locStatus, sumLines, istDate, r3, CASH_DENOMS, cashCalc, cashBS, isMorning,
   teamsForLoc, CLAIM_MS, saOf, ccOf, periodCats, ccValidate, CC_LABEL,
 } from '../../web/core.mjs';
@@ -708,8 +708,10 @@ const handle = async (req: Request) => {
       // weight-only ERP rows (no Pc / Lbl) → weight-only boxes, created once with the ERP weight
       const added: string[] = [];
       const data = await s.get('cfg/locs', { type: 'json' });
+      const ERPSET = await getSettings(s);
       for (const x of rows) {
         if (x.pcs != null || x.lbl != null || !(x.gr || x.net)) continue;
+        if (erpIgnored(x.name, ERPSET)) continue;   // v1.97 disregarded ERP rows (Findings loose 18/22/9K, MM gold part, new gold ornaments)
         if (data.locs.some((l: any) => l.erpName && l.erpName.toLowerCase().replace(/[^a-z0-9]/g, '') === x.name.toLowerCase().replace(/[^a-z0-9]/g, ''))) continue;
         const pm = /\((\d{1,2})K?\)/i.exec(x.name); const purity = pm ? `${pm[1]}K` : '';
         const nice = x.name.replace(/\((\d{1,2})K?\)/i, (_m, k) => `${k}K`).replace(/\s+/g, ' ').replace(/\b(loose)\b/i, 'Loose').trim();
@@ -1230,6 +1232,7 @@ const handle = async (req: Request) => {
       if (typeof b.shopName === 'string') next.shopName = b.shopName.slice(0, 60);
       if (b.erpBasis === 'lbl' || b.erpBasis === 'pcs') next.erpBasis = b.erpBasis;
       for (const k of ['erpItemMap', 'erpCatMap']) if (b[k] && typeof b[k] === 'object') next[k] = Object.fromEntries(Object.entries(b[k]).slice(0, 60).map(([a, v]: any) => [String(a).trim().slice(0, 30), String(v).trim().slice(0, 60)]).filter(([a]) => a));
+      if (Array.isArray(b.erpIgnore)) next.erpIgnore = b.erpIgnore.map((x: any) => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 40);
       if (Array.isArray(b.erpOrder)) next.erpOrder = b.erpOrder.map((x: any) => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 80);
       for (const k of ['itemTypes', 'purities', 'categories', 'reasons']) if (Array.isArray(b[k])) next[k] = b[k].map((x: any) => String(x).trim().slice(0, 30)).filter(Boolean);
       if (b.cashBundle && typeof b.cashBundle === 'object') { const per: any = {}; for (const d of CASH_DENOMS) { const v = Math.floor(+b.cashBundle.per?.[d] || 0); if (v >= 1 && v <= 1000) per[d] = v; } next.cashBundle = { def: Math.max(1, Math.min(1000, Math.floor(+b.cashBundle.def) || 100)), per }; }

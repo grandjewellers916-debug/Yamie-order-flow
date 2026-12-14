@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS = {
   waNumber: '',        // admin WhatsApp number for reports
   erpBasis: 'lbl',
   erpItemMap: { Ring: 'G-Ring', Stud: 'G-Earring', Pendant: 'G-Pendant', Set: 'G- Jewellery Set', Bracelet: 'G-Bracelet', Necklace: 'G-Necklace', Bangle: 'G-Bangle', Chain: 'G-Chain', Nosepin: 'G-Nosepins', Coin: 'G-Gold Coin', Findings: 'Findings', Mixed: 'G-Diamond Jewellery' },
+  erpIgnore: ['Findings Loose (18)', 'Findings Loose (22)', 'Findings loose (9K)', 'MM - GOLD PART', 'NEW GOLD ORNAMETS'],   // v1.97 ERP rows disregarded when matching stock
   erpOrder: ['Findings', 'G- Jewellery Set', 'G-Bangle', 'G-Bracelet', 'G-Chain', 'G-Diamond Jewellery', 'G-Earring', 'G-Gold Coin', 'G-Necklace', 'G-Nosepins', 'G-Pendant', 'G-Ring', 'Tanih - CVD Jewellery'],   // v1.63 Praveen's report order
   erpCatMap: { Diamond: 'G-Diamond Jewellery', 'Lab-grown': 'Tanih - CVD Jewellery' },
   erpTanih: 'Tanih - CVD Jewellery', erpSilver: 'Silver Jewellery', erpPlatinum: 'YFJ - PLATINUM MM',   // ERP ornament for all Platinum jewellery
@@ -375,6 +376,15 @@ export function deriveLocMeta(l) {
   return { area: p.area, sub: p.sub, spot, jtype };
 }
 export const erpKey = (n) => String(n || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+export const erpIgnoreList = (settings) => (Array.isArray(settings?.erpIgnore) ? settings.erpIgnore : DEFAULT_SETTINGS.erpIgnore);
+export const erpIgnored = (name, settings) => erpIgnoreList(settings).some((x) => erpKey(x) === erpKey(name));
+// v1.97 app item types in ERP report order (item → ERP ornament → position in Settings › ERP order); unmapped items keep their place after
+export function itemsErpOrder(settings) {
+  const T = settings?.itemTypes || DEFAULT_SETTINGS.itemTypes; const im = settings?.erpItemMap || DEFAULT_SETTINGS.erpItemMap;
+  const ord = (settings?.erpOrder?.length ? settings.erpOrder : DEFAULT_SETTINGS.erpOrder).map(erpKey);
+  const rk = (t) => { if (/^mixed$/i.test(t)) return 1e6; const i = ord.indexOf(erpKey(im[t] ?? t)); return i < 0 ? 1e5 : i; };
+  return T.map((t, i) => [t, i]).sort((a, b) => rk(a[0]) - rk(b[0]) || a[1] - b[1]).map(([t]) => t);
+}
 export function erpNameFor(loc, key, settings) {
   const jt = jtOfLine(loc, key); const type = itemOf(key);
   if (jt === 'Platinum') return settings?.erpPlatinum || DEFAULT_SETTINGS.erpPlatinum;
@@ -399,7 +409,9 @@ export function erpCompare(erp, locs, sm, settings, which = 'closing', opening =
       const r = get(name); r.app += n; if (counted) r.cnt += +(c.lines?.[t] || 0);
     }
   }
+  const ignored = []; let ignP = 0, ignL = 0;
   for (const x of erp?.rows || []) {
+    if (erpIgnored(x.name, settings)) { ignored.push(x); ignP += +x.pcs || 0; ignL += +x.lbl || 0; continue; }   // v1.97 disregarded rows
     if (x.pcs == null && x.lbl == null) continue;            // weight-only → boxes
     const r = get(x.name); r.name = x.name; Object.assign(r, { pcs: x.pcs, lbl: x.lbl, gr: x.gr, net: x.net, erp: true });
   }
@@ -409,9 +421,9 @@ export function erpCompare(erp, locs, sm, settings, which = 'closing', opening =
   list.sort((a, b) => (ix(a) - ix(b)) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));   // v1.63 ERP report order (Settings › ERP order)
   const app = list.reduce((a, r) => a + r.app, 0);
   const sumOf = (k) => list.reduce((a, r) => a + (+r[k] || 0), 0);
-  const total = { app, pcs: erp?.total?.pcs ?? sumOf('pcs'), lbl: erp?.total?.lbl ?? sumOf('lbl'), gr: erp?.total?.gr ?? null, net: erp?.total?.net ?? null };
+  const total = { app, pcs: erp?.total?.pcs != null ? erp.total.pcs - ignP : sumOf('pcs'), lbl: erp?.total?.lbl != null ? erp.total.lbl - ignL : sumOf('lbl'), gr: ignored.length ? null : erp?.total?.gr ?? null, net: ignored.length ? null : erp?.total?.net ?? null };
   total.diff = erp ? app - (+total[basis] || 0) : null;
-  return { rows: list, total, basis, excluded, which, entered: !!erp, matched: !!erp && total.diff === 0 };
+  return { rows: list, total, basis, excluded, ignored, which, entered: !!erp, matched: !!erp && total.diff === 0 };
 }
 
 export function istDate(d = new Date()) {
