@@ -630,7 +630,7 @@ button.df.add{font:inherit;cursor:pointer}
 <body>
 <div id="app"></div>
 <script type="module">
-import { DEFAULT_SETTINGS, SA_TASKS, SA_TONES, saOf, ccOf, periodCats, ccValidate, CC_CATS, CC_LABEL, teamCovers, teamsForLoc, teamsOfUser, CLAIM_MS, itemLbl, DOC_TYPES, VEHICLE_DOC_TYPES, isVehicleDoc, docDaysLeft, docWatch, DOC_REMIND_DEFAULT, CASH_DENOMS, CASH_COUNTERS, CASH_SHIFTS, cashCalc, cashBS, cashNotes, isMorning, SECTIONS, PERMS, ROLE_PERMS, REASONS, TXN_TYPES, metalOf, erpMetal, JTYPES, LINE_JTYPES, JT_SHORT, JT_LABEL, JT_CLS, JT_METAL, JT_CODE, JT_FREE_CODES, applyJewelleryTypes, holidayOf, mainLocsOf, placesFor, defaultPlace, LOC_KINDS, METALS, jtMetal, locJts, normJts, itemOf, jtOfLine, purOfLine, defaultPur, lineKey, keyText, defaultJt, roundOf, roundCounts, summarize, sumLines, r3, locStatus, istDate, erpCompare, erpKey } from './core.mjs';
+import { DEFAULT_SETTINGS, erpIgnored, erpIgnoreList, itemsErpOrder, SA_TASKS, SA_TONES, saOf, ccOf, periodCats, ccValidate, CC_CATS, CC_LABEL, teamCovers, teamsForLoc, teamsOfUser, CLAIM_MS, itemLbl, DOC_TYPES, VEHICLE_DOC_TYPES, isVehicleDoc, docDaysLeft, docWatch, DOC_REMIND_DEFAULT, CASH_DENOMS, CASH_COUNTERS, CASH_SHIFTS, cashCalc, cashBS, cashNotes, isMorning, SECTIONS, PERMS, ROLE_PERMS, REASONS, TXN_TYPES, metalOf, erpMetal, JTYPES, LINE_JTYPES, JT_SHORT, JT_LABEL, JT_CLS, JT_METAL, JT_CODE, JT_FREE_CODES, applyJewelleryTypes, holidayOf, mainLocsOf, placesFor, defaultPlace, LOC_KINDS, METALS, jtMetal, locJts, normJts, itemOf, jtOfLine, purOfLine, defaultPur, lineKey, keyText, defaultJt, roundOf, roundCounts, summarize, sumLines, r3, locStatus, istDate, erpCompare, erpKey } from './core.mjs';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -732,7 +732,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '1.96';
+const VERSION = '1.97';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1304,7 +1304,7 @@ function vEod() {
   const ed = editable(); const isAdmin = S.me.role === 'admin';
   const types = TXN_TYPES.filter((t) => !t.admin || isAdmin);
   S.eodRows ||= [{ type: 'sale', locId: '', item: '', qty: '', wt: '', ref: '' }];
-  const rows = S.eodRows; const items = S.D.settings.itemTypes;
+  const rows = S.eodRows; const items = ITYPES();
   const mvs = S.D.mvs.filter((m) => !m.void && (m.eod || m.txn));
   const byT = {}; for (const m of mvs) { const k = m.reason || m.txn; const x = (byT[k] ||= { n: 0, qin: 0, qout: 0, wt: 0, dir: m.kind === 'in' ? 1 : -1 }); x.n++; const q = Math.abs(m.legs.reduce((a, g) => a + sumLines(g.lines), 0)); m.kind === 'in' ? (x.qin += q) : (x.qout += q); x.wt = r3(x.wt + (+m.wtTotal || Math.abs(m.legs.reduce((a, g) => a + (g.wt || 0), 0)))); }
   const R = S.rounds; const ev = S.round === 'evening';
@@ -1515,7 +1515,7 @@ function vSection(sec) {
   const held = (l) => Object.entries(expOf(l.id).lines).filter(([, n]) => n);
   const KIND = {
     jt: { opts: (pool) => LINE_JTYPES.filter((j) => pool.some((l) => KIND.jt.has(l, j))).map((j) => [j, JF_LBL[j] || j]), has: (l, v) => locJts(l).includes(v) || held(l).some(([k]) => jtOfLine(l, k) === v) },
-    item: { opts: (pool) => { const set = new Set(pool.flatMap((l) => [...held(l).map(([k]) => itemOf(k)), ...(l.itemType ? [l.itemType] : [])])); return [...S.D.settings.itemTypes.filter((t) => set.has(t)), ...[...set].filter((t) => !S.D.settings.itemTypes.includes(t))].map((v) => [v, v]); }, has: (l, v) => l.itemType === v || held(l).some(([k]) => itemOf(k) === v) },
+    item: { opts: (pool) => { const set = new Set(pool.flatMap((l) => [...held(l).map(([k]) => itemOf(k)), ...(l.itemType ? [l.itemType] : [])])); return [...ITYPES().filter((t) => set.has(t)), ...[...set].filter((t) => !ITYPES().includes(t))].map((v) => [v, v]); }, has: (l, v) => l.itemType === v || held(l).some(([k]) => itemOf(k) === v) },
     pur: { opts: (pool) => [...new Set(pool.flatMap((l) => [...held(l).map(([k]) => purOfLine(l, k) || 'Not set'), ...(l.purity && !held(l).length ? [l.purity] : [])]))].sort((a, b) => PUR_ORDER(a) - PUR_ORDER(b)).map((v) => [v, v]), has: (l, v) => held(l).some(([k]) => (purOfLine(l, k) || 'Not set') === v) || (!held(l).length && (l.purity || 'Not set') === v) },
   };
   // v1.54 hierarchy: Main location → Sub location → Main classification → Product category → Purity, then position / counter / tray / box
@@ -1536,7 +1536,7 @@ function vSection(sec) {
   const lvOpts = LV.map((lv, i) => { const before = LV.slice(0, i).filter((p) => !p[4]);
     const pool = all.filter((l) => before.every((p) => passLv(l, p)) && (lv[4] ? true : !lfOn || locLineOk(l)));
     if (lv[4]) { const k = lv[0]; const vals = new Set(pool.flatMap((l) => { const h = held(l); return h.length ? h.filter(([key]) => lineMatch(l, key, k)).map(([key]) => lineVal(l, k, key)) : locLineOk(l, k) ? emptyVal(l, k) : []; }));
-      const arr = k === 'j' ? LINE_JTYPES.filter((j) => vals.has(j)).map((j) => [j, JF_LBL[j] || j]) : k === 'i' ? [...S.D.settings.itemTypes.filter((t) => vals.has(t)), ...[...vals].filter((t) => !S.D.settings.itemTypes.includes(t))].map((v) => [v, itemLbl(v)]) : [...vals].sort((a, b) => PUR_ORDER(a) - PUR_ORDER(b)).map((v) => [v, v]);
+      const arr = k === 'j' ? LINE_JTYPES.filter((j) => vals.has(j)).map((j) => [j, JF_LBL[j] || j]) : k === 'i' ? [...ITYPES().filter((t) => vals.has(t)), ...[...vals].filter((t) => !ITYPES().includes(t))].map((v) => [v, itemLbl(v)]) : [...vals].sort((a, b) => PUR_ORDER(a) - PUR_ORDER(b)).map((v) => [v, v]);
       for (const v of SEL[k]) if (!arr.some((o) => o[0] === v)) arr.push([v, k === 'j' ? JF_LBL[v] || v : k === 'i' ? itemLbl(v) : v]); return arr; }
     const m = new Map(); pool.forEach((l) => { const v = lv[2](l); if (!m.has(v)) m.set(v, lv[3] ? lv[3](l) : v); }); return [...m.entries()]; });
   S.cardF = lfOn ? { l: (l, key) => lineMatch(l, key) } : null;   // cards show matching pieces
@@ -1555,7 +1555,7 @@ function vSection(sec) {
   const oneMain = [...new Set(all.map((l) => l.area || '—'))]; const qSum = !lfOn && !hideExp() ? (() => { const by = new Map(); let tot = 0;
     for (const l of all.filter(inSel)) for (const [k, n] of held(l)) { const j = jtOfLine(l, k), it = itemOf(k); if (!by.has(j)) by.set(j, new Map()); const m = by.get(j); m.set(it, (m.get(it) || 0) + n); tot += n; }
     const cols = LINE_JTYPES.filter((j) => by.has(j)); if (!cols.length) return '';
-    const T = S.D.settings.itemTypes; const open = localStorage.ysc_qsum !== '0'; let shut = []; try { shut = JSON.parse(localStorage.ysc_qsc || '[]'); } catch {}
+    const T = ITYPES(); const open = localStorage.ysc_qsum !== '0'; let shut = []; try { shut = JSON.parse(localStorage.ysc_qsc || '[]'); } catch {}
     const tt = (j) => [...by.get(j).values()].reduce((a, b) => a + b, 0);
     const title = selName || (oneMain.length === 1 ? oneMain[0] : `All ${secLabel(sec).toLowerCase()}`);
     return `<div class="card qsum ${open ? '' : 'shut'}"><button class="qsh0" id="qsTog"><div style="text-align:left"><div class="mut sm" style="letter-spacing:1.4px;text-transform:uppercase">${open ? '▾' : '▸'} Quantity summary</div><h3>${esc(title)}</h3></div><div class="qstot">${fmt(tot)}<span>pcs</span></div></button>
@@ -1950,7 +1950,7 @@ const boxFullTxt = () => { const st = S.D.settings; const W = ['Sun', 'Mon', 'Tu
 const boxWhy = (l) => { const m = boxMode(l); if (m !== 'both') return ''; const g = S.D.settings.boxCheck || 'auto'; return g === 'both' ? '' : boxFullDay() ? 'Full count day' : boxMoved(l.id) ? 'Box had a movement today' : ''; };
 function countFlow(id, ctx) {
   const l = S.locById[id]; const e = expOf(id); const o = opOf(id); const f = S.sum.flows[id] || { in: {}, out: {}, wtIn: 0, wtOut: 0 };
-  const spot = !!(S.sum.last[id]?.recountAllowed?.spot); const blind = hideExp() || spot; const box = l.sec === 'box'; const types = S.D.settings.itemTypes; const tol = +S.D.settings.wtTol;
+  const spot = !!(S.sum.last[id]?.recountAllowed?.spot); const blind = hideExp() || spot; const box = l.sec === 'box'; const types = ITYPES(); const tol = +S.D.settings.wtTol;
   const mode = box ? boxMode(l) : 'count';
   const slotMode = l.sec === 'tray' && +l.insert > 0 && Object.keys(e.lines).length <= 1;
   const steps = slotMode ? [['slots', 'Tray count details'], ['review', 'Review'], ['submit', 'Submit']] : (box && mode === 'weight') ? [['weight', 'Verify box weight']] :   /* v1.72 weight-only box: one screen */ [...(mode !== 'weight' ? [['verify', 'Verify items']] : []), ...(mode !== 'count' ? [['weight', 'Verify box weight']] : []), ['review', 'Review'], ['submit', 'Submit']];
@@ -2255,7 +2255,7 @@ function locOptions(sel, exclude) {
 }
 // Item options for a location: its current lines first, then every jewellery type × item type
 function keyOptions(loc, sel) {
-  const types = S.D.settings.itemTypes; const have = loc ? Object.keys(expOf(loc.id).lines) : [];
+  const types = ITYPES(); const have = loc ? Object.keys(expOf(loc.id).lines) : [];
   const opt = (k) => `<option value="${esc(k)}" ${k === sel ? 'selected' : ''}>${esc(keyText(loc, k))}${loc && expOf(loc.id).lines[k] ? ` (${expOf(loc.id).lines[k]})` : ''}</option>`;
   const js = jtOrder(loc);
   return (have.length ? `<optgroup label="At this location">${have.map(opt).join('')}</optgroup>` : '') + js.map((j) => `<optgroup label="${esc(JT_LABEL[j])}">${types.map((it) => lineKey(loc, it, j)).filter((k) => !have.includes(k)).map(opt).join('')}</optgroup>`).join('');
@@ -2264,7 +2264,7 @@ function moveForm(kind, locId, keep) {
   const k = keep || { kind, locId: locId || '', toLocId: '', lines: [{ t: S.locById[locId]?.itemType || '', n: '' }], wt: '', toWt: '', reason: REASONS[kind === 'move' ? 'out' : kind]?.[0] || 'Transfer', ref: '', note: '' };
   const from = S.locById[k.locId]; const to = S.locById[k.toLocId];
   const boxWt = from?.sec === 'box' || to?.sec === 'box'; const needWt = true;
-  const types = S.D.settings.itemTypes;
+  const types = ITYPES();
   const T = { in: 'Stock in', out: 'Stock out / Sale', move: 'Move between locations' }[k.kind];
   const html = `<div class="seg" style="margin-bottom:6px">${[['in', '＋ In'], ['out', '− Out'], ['move', '⇄ Move']].map(([x, t]) => `<button data-k="${x}" class="${k.kind === x ? 'on' : ''}">${t}</button>`).join('')}</div>
     <label class="f">${k.kind === 'move' ? 'From' : 'Location'}</label><select id="mLoc"><option value="">Choose…</option>${locOptions(k.locId)}</select>
@@ -2299,7 +2299,7 @@ function moveForm(kind, locId, keep) {
 }
 // Items in a location: Jewellery type · Item · Qty rows (add / edit / delete)
 function itemsEditor(loc, rows, allowed = () => locJts(loc)) {
-  const types = S.D.settings.itemTypes;
+  const types = ITYPES();
   const html = () => `<div class="ied">${rows.map((r, i) => `<div class="iedr">
       <select data-ij="${i}" class="jt-${JT_CLS[r.jt] || 'g'}">${(() => { const a = allowed(); return a.length ? LINE_JTYPES.filter((j) => a.includes(j) || j === r.jt) : LINE_JTYPES; })().map((j) => `<option value="${esc(j)}" ${r.jt === j ? 'selected' : ''}>${esc(JT_LABEL[j])}</option>`).join('')}</select>
       <select data-ip="${i}"><option value="">Purity…</option>${[...new Set([...S.D.settings.purities, ...(r.pur ? [r.pur] : [])])].map((p) => `<option ${r.pur === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
@@ -2323,7 +2323,7 @@ function itemsEditor(loc, rows, allowed = () => locJts(loc)) {
   return { html, bind, toLines, invalid };
 }
 const rowsFromLines = (loc, lines) => Object.entries(lines || {}).filter(([, n]) => n).map(([k, n]) => ({ jt: jtOfLine(loc, k), pur: purOfLine(loc, k), item: itemOf(k), n }))
-  .sort((a, b) => (S.D.settings.itemTypes.indexOf(a.item) - S.D.settings.itemTypes.indexOf(b.item)) || (LINE_JTYPES.indexOf(a.jt) - LINE_JTYPES.indexOf(b.jt)));
+  .sort((a, b) => (ITYPES().indexOf(a.item) - ITYPES().indexOf(b.item)) || (LINE_JTYPES.indexOf(a.jt) - LINE_JTYPES.indexOf(b.jt)));
 const sameLines = (a, b) => { const ks = new Set([...Object.keys(a), ...Object.keys(b)]); for (const k of ks) if ((a[k] || 0) !== (b[k] || 0)) return false; return true; };
 
 function setCountForm(id) {
@@ -2484,7 +2484,7 @@ function repAgg(rows, keyFn) {
 }
 function repTables(L) {
   const purOf = (r) => r.purity || 'Not set';
-  const items = [...S.D.settings.itemTypes, ...new Set(L.map((r) => r.item))].filter((v, i, a) => a.indexOf(v) === i && L.some((r) => r.item === v && (r.exp || r.op || r.cnt)));
+  const items = [...ITYPES(), ...new Set(L.map((r) => r.item))].filter((v, i, a) => a.indexOf(v) === i && L.some((r) => r.item === v && (r.exp || r.op || r.cnt)));
   const purs = [...new Set(L.filter((r) => r.exp || r.op || r.cnt).map(purOf))].sort((a, b) => PUR_ORDER(a) - PUR_ORDER(b) || a.localeCompare(b));
   const jts = LINE_JTYPES.filter((j) => L.some((r) => r.jt === j && r.exp));
   const head = ['Opening', 'In', 'Out', 'Expected', 'Checked', 'Counted', 'Variance'];
@@ -3017,7 +3017,7 @@ const RDIM = { item: 'Item', purity: 'Purity', jt: 'Jewellery type', metal: 'Met
 const RMEAS = { exp: 'Expected pcs', op: 'Opening pcs', in: 'In pcs', out: 'Out pcs', cnt: 'Counted pcs', var: 'Variance pcs', locs: 'No. of locations' };
 const rdVal = (r, d) => { const l = S.locById[r.locId]; return d === 'purity' ? r.purity || 'Not set' : d === 'jt' ? JF_LBL[r.jt] || r.jt : d === 'place' ? placeOf(l) : d === 'sec' ? secLabel(r.sec) : d === 'area' ? l.area || 'Not set' : d === 'group' ? l.group || '—' : d === 'spot' ? l.spot || '—' : d === 'loc' ? `${l.group ? l.group + ' · ' : ''}${l.name}` : r[d]; };
 const rdOrder = (d, vals) => { const by = (arr) => [...arr.filter((v) => vals.includes(v)), ...vals.filter((v) => !arr.includes(v)).sort()];
-  return d === 'item' ? by(S.D.settings.itemTypes) : d === 'purity' ? [...vals].sort((a, b) => PUR_ORDER(a) - PUR_ORDER(b) || a.localeCompare(b)) : d === 'jt' ? by(LINE_JTYPES.map((j) => JF_LBL[j])) : d === 'metal' ? by(METALS) : d === 'place' ? by(placeList()) : d === 'sec' ? by(SECTIONS.map((x) => x.label)) : d === 'area' ? by(mainLocsOf(S.D.settings).map((m) => m.name)) : vals.slice().sort((a, b) => a.localeCompare(b, undefined, { numeric: true })); };
+  return d === 'item' ? by(ITYPES()) : d === 'purity' ? [...vals].sort((a, b) => PUR_ORDER(a) - PUR_ORDER(b) || a.localeCompare(b)) : d === 'jt' ? by(LINE_JTYPES.map((j) => JF_LBL[j])) : d === 'metal' ? by(METALS) : d === 'place' ? by(placeList()) : d === 'sec' ? by(SECTIONS.map((x) => x.label)) : d === 'area' ? by(mainLocsOf(S.D.settings).map((m) => m.name)) : vals.slice().sort((a, b) => a.localeCompare(b, undefined, { numeric: true })); };
 // v1.84 saved custom reports sit under one button; tap to pick
 function savedPicker(onPick) {
   const a = repsGet();
@@ -3199,6 +3199,8 @@ async function loadPdfjs() {
   pdfjs.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdf.worker.min.mjs', location.href).href;
   return pdfjs;
 }
+// v1.97 item types in ERP report order — used by every list and report
+const ITYPES = () => itemsErpOrder(S.D.settings);
 const erpDate = (t) => { const m = /(\d{2})\/(\d{2})\/(\d{4})\s*$/.exec(t || '') || /And\s+(\d{2})\/(\d{2})\/(\d{4})/.exec(t || ''); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
 const erpCmpC = (erp) => erpCompare(erp, S.D.locs, S.sum, S.D.settings, erp?.reportDate && erp.reportDate < S.D.date ? 'opening' : 'closing', S.D.day.opening);
 async function erpUpload(file) {
@@ -3208,15 +3210,18 @@ async function erpUpload(file) {
     const r = await parseErpPdf(new Uint8Array(await file.arrayBuffer()), pdfjs);
     if (!r.rows.length) return toast('⚠ Could not find ornament rows in this PDF', 4000);
     const reportDate = erpDate(r.meta.title) || S.D.date;
-    const cnt = r.rows.filter((x) => x.pcs != null || x.lbl != null); const wo = r.rows.filter((x) => x.pcs == null && x.lbl == null && (x.gr || x.net));
+    const ign = r.rows.filter((x) => erpIgnored(x.name, S.D.settings)); const keep = r.rows.filter((x) => !erpIgnored(x.name, S.D.settings));
+    const cnt = keep.filter((x) => x.pcs != null || x.lbl != null); const wo = keep.filter((x) => x.pcs == null && x.lbl == null && (x.gr || x.net));
     const sumP = cnt.reduce((a, x) => a + (x.pcs || 0), 0), sumL = cnt.reduce((a, x) => a + (x.lbl || 0), 0);
-    const okT = !r.total || (r.total.pcs === sumP && r.total.lbl === sumL);
+    const igP = ign.reduce((a, x) => a + (+x.pcs || 0), 0), igL = ign.reduce((a, x) => a + (+x.lbl || 0), 0);
+    const okT = !r.total || (r.total.pcs - igP === sumP && r.total.lbl - igL === sumL);
     const have = new Set(S.D.locs.filter((l) => l.erpName).map((l) => l.erpName.toLowerCase().replace(/[^a-z0-9]/g, '')));
     modal('ERP report · check before saving', `${esc(file.name)} · ${esc(r.meta.location || '')} · report date ${reportDate ? dt(reportDate) : '?'}`, `
       <h3 style="margin-bottom:6px">Rows with count (${cnt.length})</h3>
       <div class="tw"><table><tr><th>Ornament</th><th>Pc</th><th>Lbl</th><th>Gross g</th><th>Net g</th></tr>${cnt.map((x) => `<tr><td class="b">${esc(x.name)}</td><td class="${x.pcs < 0 ? 'neg' : ''}">${x.pcs ?? '—'}</td><td>${x.lbl ?? '—'}</td><td>${x.gr != null ? g3(x.gr) : '—'}</td><td>${x.net != null ? g3(x.net) : '—'}</td></tr>`).join('')}
-      ${r.total ? `<tr class="tot"><td>Bottom total (report)</td><td>${r.total.pcs}</td><td>${r.total.lbl}</td><td>${g3(r.total.gr)}</td><td>${g3(r.total.net)}</td></tr>` : ''}</table></div>
-      <div class="${okT ? 'done-b' : 'banner'}" style="margin-top:8px">${okT ? `✓ Rows add up to the report's bottom total (${sumP} Pc / ${sumL} Lbl)` : `Rows add up to ${sumP} Pc / ${sumL} Lbl — report total differs. Check the PDF.`}</div>
+      ${r.total ? `<tr class="tot"><td>Bottom total (report)</td><td>${r.total.pcs}</td><td>${r.total.lbl}</td><td>${g3(r.total.gr)}</td><td>${g3(r.total.net)}</td></tr>${ign.length ? `<tr class="mut"><td>Disregarded rows (taken out)</td><td>${igP}</td><td>${igL}</td><td></td><td></td></tr><tr class="tot"><td>Total to match</td><td>${r.total.pcs - igP}</td><td>${r.total.lbl - igL}</td><td></td><td></td></tr>` : ''}` : ''}</table></div>
+      ${ign.length ? `<div class="mut sm" style="margin-top:8px">Disregarded (${ign.length}): ${ign.map((x) => `${esc(x.name)}${x.pcs != null ? ` (${x.pcs} pc)` : ''}`).join(', ')} — change in Admin → Settings → ERP rows to disregard.</div>` : ''}
+      <div class="${okT ? 'done-b' : 'banner'}" style="margin-top:8px">${okT ? `✓ Rows add up to the report's bottom total${ign.length ? ' after disregarded rows' : ''} (${sumP} Pc / ${sumL} Lbl)` : `Rows add up to ${sumP} Pc / ${sumL} Lbl — report total differs. Check the PDF.`}</div>
       ${wo.length ? `<h3 style="margin:14px 0 6px">Weight only, no count (${wo.length}) — omitted from the match</h3><div class="mut sm" style="margin-bottom:6px">${wo.some((x) => !have.has(x.name.toLowerCase().replace(/[^a-z0-9]/g, ''))) ? 'New ones are added to <b>Boxes → Loose stock (weight only)</b> with the ERP gross weight as opening weight.' : 'Already in Boxes.'}</div>
         <div class="tw"><table><tr><th>Item</th><th>Gross g</th><th>Net g</th><th style="text-align:left">In app</th></tr>${wo.map((x) => `<tr><td class="b">${esc(x.name)}</td><td>${g3(x.gr)}</td><td>${g3(x.net)}</td><td style="text-align:left">${have.has(x.name.toLowerCase().replace(/[^a-z0-9]/g, '')) ? 'Box exists' : '<span class="st stale">New box</span>'}</td></tr>`).join('')}</table></div>` : ''}
       ${reportDate && reportDate < S.D.date ? `<div class="banner" style="margin-top:10px">This is the ERP closing for ${dt(reportDate)} — it will be matched with today's app <b>opening</b> stock.</div>` : ''}
@@ -3245,7 +3250,7 @@ function vErp() {
   const bL = E.basis === 'lbl' ? 'Lbl' : 'Pc'; const wh = E.which === 'opening' ? 'opening' : 'closing';
   const manual = S.erpManual && ed;
   const inp = (r, k) => `<input type="number" inputmode="numeric" data-e="${esc(r.name)}|${k}" value="${r[k] ?? ''}">`;
-  const wo = (erp?.rows || []).filter((x) => x.pcs == null && x.lbl == null);
+  const wo = (erp?.rows || []).filter((x) => x.pcs == null && x.lbl == null && !erpIgnored(x.name, S.D.settings));
   $('#main').innerHTML = `${viewBanner()}
   <div class="row sp wrap" style="margin-bottom:12px"><div><h1>Match with Yamie ERP</h1><div class="mut">${erp ? `ERP ${erp.reportDate ? dt(erp.reportDate) : ''} vs app ${wh} ${dt(S.D.date)}` : dt(S.D.date)} · bottom total must match</div></div>
     <div class="row wrap">${ed ? `<label class="btn sm"><input type="file" accept="application/pdf" id="erpPdf" hidden>⬆ Upload ERP PDF</label><button class="btn sm ghost" id="manual">${manual ? 'Cancel' : 'Enter manually'}</button>` : ''}<button class="btn sm ghost" id="back">← Consolidated</button></div></div>
@@ -3255,6 +3260,7 @@ function vErp() {
     return `<tr class="mhead ${m === 'Platinum' ? 'pt' : m === 'Silver' ? 'ag' : 'au'}"><td colspan="${E.which === 'closing' ? 7 : 6}">${m}</td></tr>` + rs.map((r) => `<tr><td class="b">${esc(r.name)}${!r.erp ? ' <span class="chip">not in ERP</span>' : ''}</td><td>${fmt(r.app)}</td>${E.which === 'closing' ? `<td class="mut">${fmt(r.cnt)}</td>` : ''}<td class="${r.pcs < 0 ? 'neg' : ''}">${manual ? inp(r, 'pcs') : r.pcs ?? '—'}</td><td>${manual ? inp(r, 'lbl') : r.lbl ?? '—'}</td><td>${r.gr != null ? g3(r.gr) : '—'}</td><td class="${r.diff > 0 ? 'pos' : r.diff < 0 ? 'neg' : ''}">${r.diff == null ? '—' : r.diff ? sgn(r.diff) : '✓'}</td></tr>`).join('') + `<tr class="msub"><td>${m} subtotal</td><td>${fmt(sum('app'))}</td>${E.which === 'closing' ? `<td>${fmt(sum('cnt'))}</td>` : ''}<td>${fmt(sum('pcs'))}</td><td>${fmt(sum('lbl'))}</td><td>${g3(sum('gr'))}</td><td class="${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d ? sgn(d) : '✓'}</td></tr>`; }).join('')}
   <tr class="tot"><td>Bottom total</td><td>${fmt(E.total.app)}</td>${E.which === 'closing' ? `<td>${fmt(S.sum.total.counted)}</td>` : ''}<td>${manual ? `<input type="number" id="tPcs" value="${erp?.total?.pcs ?? ''}">` : E.total.pcs ?? '—'}</td><td>${manual ? `<input type="number" id="tLbl" value="${erp?.total?.lbl ?? ''}">` : E.total.lbl ?? '—'}</td><td>${E.total.gr != null ? g3(E.total.gr) : '—'}</td><td class="${E.total.diff ? 'neg' : 'pos'}">${E.total.diff == null ? '—' : E.total.diff ? sgn(E.total.diff) : '✓ Match'}</td></tr></table></div>
   <div class="mut sm" style="margin-top:6px">App pieces are matched against ERP <b>${bL}</b>. Mapping app item types / categories to ERP ornaments is in Admin → Settings.${E.excluded ? ` ${fmt(E.excluded)} pcs are mapped to "-" (not in the ERP report) and left out.` : ''} Platinum jewellery is matched to <b>${esc(S.D.settings.erpPlatinum || 'YFJ - PLATINUM MM')}</b>. A second PDF for the same date (e.g. the platinum report) can be added to the first.</div>
+  ${E.ignored?.length ? `<div class="mut sm" style="margin-top:8px">Disregarded ERP rows: ${E.ignored.map((x) => `${esc(x.name)}${x.pcs != null ? ` (${x.pcs} pc)` : ''}`).join(', ')}.</div>` : ''}
   ${wo.length ? `<h3 style="margin:16px 0 6px">Weight-only ERP rows — omitted, kept in Boxes</h3><div class="tw"><table><tr><th>ERP item</th><th>ERP gross g</th><th>App box</th><th>App weight g</th></tr>${wo.map((x) => { const l = S.D.locs.find((y) => y.erpName && erpKey(y.erpName) === erpKey(x.name)); return `<tr><td class="b">${esc(x.name)}</td><td>${g3(x.gr)}</td><td>${l ? esc(l.name) : '—'}</td><td>${l ? g3(expOf(l.id).wt) : '—'}</td></tr>`; }).join('')}</table></div>` : ''}
   ${manual ? `<div class="row wrap" style="margin-top:12px"><input type="text" id="eRef" placeholder="ERP report no. (optional)" style="max-width:320px"><button class="btn" id="eSave">Save & match</button></div>` : ''}
   ${S.D.erp ? `<div class="mut sm" style="margin-top:8px">Loaded by ${esc(uname(S.D.erp.by))} · ${tm(S.D.erp.at)}${S.D.erp.fileName ? ' · ' + esc(S.D.erp.fileName) : ''}</div>` : ''}
@@ -3280,7 +3286,7 @@ function summaryText() {
     activeLocs().filter((l) => ['var', 'stale'].includes(sm.status[l.id].state)).map((l) => `\n• ${l.name}: ${diffTxt(sm.status[l.id].diff, l) || 'weight/recount'}`).join('');
 }
 function exportCSV() {
-  const sm = S.sum; const types = S.D.settings.itemTypes;
+  const sm = S.sum; const types = ITYPES();
   const rows = [['Date', 'Metal', 'Jewellery type', 'Main location', 'Sub location', 'Section', 'Group', 'Location', 'Box no', 'Purity', 'Category', 'Item type', 'Opening', 'In', 'Out', 'Expected', 'Counted', 'Variance', 'Exp. weight g', 'Counted weight g', 'Status', 'Checked by', 'Checked at']];
   for (const l of activeLocs()) {
     const e = expOf(l.id), o = opOf(l.id), f = sm.flows[l.id] || { in: {}, out: {} }, c = sm.last[l.id], st = sm.status[l.id];
@@ -4106,7 +4112,7 @@ function bindLabels(b) {
   $('#main').querySelectorAll('[data-ls]').forEach((x) => x.onchange = () => { x.checked ? S.sxSel.add(x.dataset.ls) : S.sxSel.delete(x.dataset.ls); drawSx(); });
   $('#lgAll') && ($('#lgAll').onchange = () => { $('#main').querySelectorAll('[data-ls]').forEach((x) => S.sxSel.add(x.dataset.ls)); if (!$('#lgAll').checked) S.sxSel.clear(); drawSx(); });
   $('#lgClr') && ($('#lgClr').onclick = () => { S.sxSel.clear(); drawSx(); });
-  const items = [...new Set([...lcodes().map((c) => c.item), ...S.D.settings.itemTypes])], purs = S.D.settings.purities.filter((p) => !['PT950', '925', 'Silver', 'Mixed'].includes(p));
+  const items = [...new Set([...lcodes().map((c) => c.item), ...ITYPES()])], purs = S.D.settings.purities.filter((p) => !['PT950', '925', 'Silver', 'Mixed'].includes(p));
   const parties = [...new Set(S.sx.labels.map((x) => x.party).filter(Boolean))];
   // 01 receipt by label range: item code + label numbers → barcode (Bangle 14368 → BGL14368)
   const LC = lcodes(); const codeOpts = (sel) => LC.map((c) => `<option value="${esc(c.code)}" ${c.code === sel ? 'selected' : ''}>${esc(c.item)} — ${esc(c.code)}</option>`).join('');
@@ -4526,7 +4532,7 @@ function vBoxWt() {
     try { await api('loc', { loc: { ...l, cover: Math.round(x * 1000) / 1000 } }); toast('✓ Cover weight saved'); await load(); vBoxWt(); } catch (e) { fail(e); } });
 }
 function bwEntry(l, dir) {
-  const x = boxLedger(l); const items = Object.entries(expOf(l.id).lines).filter(([, n]) => n).map(([k]) => k); const types = S.D.settings.itemTypes;
+  const x = boxLedger(l); const items = Object.entries(expOf(l.id).lines).filter(([, n]) => n).map(([k]) => k); const types = ITYPES();
   modal(`${dir === 'in' ? '＋ Inward' : '− Outward'} · ${esc(l.name)}`, `Now ${x.close ? g3(x.close) + ' g gross' : 'weight not set'} · ${fmt(x.pcs)} pcs`, `
     <label class="f">Weight ${dir === 'in' ? 'added' : 'taken out'} (g) *</label><input type="number" step="0.001" inputmode="decimal" id="bwW" placeholder="e.g. 12.345">
     <label class="f">Reason *</label><select id="bwR">${(dir === 'in' ? BW_IN : BW_OUT).map((r) => `<option>${r}</option>`).join('')}</select>
@@ -5184,7 +5190,7 @@ const mixedLocs = () => activeLocs().filter((l) => mixedLines(l).length);
 function splitMixed(l, after) {
   const ML = mixedLines(l); if (!ML.length) return toast('Nothing to split');
   if (!editable() || !(can('move') || can('setup'))) return toast('Splitting changes book stock — needs today open and Movement / Setup permission', 4000);
-  const items = S.D.settings.itemTypes.filter((x) => !/^mixed$/i.test(x));
+  const items = ITYPES().filter((x) => !/^mixed$/i.test(x));
   modal(`Split mixed items · ${esc(l.name)}`, 'Enter how many of each item — the total must match', ML.map(([k, n], g) => `<div class="card" style="margin-bottom:10px"><div class="row sp"><b>${jtB(jtOfLine(l, k))} ${esc(purOfLine(l, k) || '')} · ${fmt(n)} pcs saved as “Mixed”</b><span class="b" data-left="${g}">${fmt(n)} left</span></div>
     <div class="spg">${items.map((it) => `<label><span>${esc(it)}</span><input type="number" min="0" inputmode="numeric" data-g="${g}" data-it="${esc(it)}" placeholder="0"></label>`).join('')}</div></div>`).join('') + '<button class="btn" id="spS" style="width:100%">Save split</button>', () => {
     const left = (g) => ML[g][1] - [...document.querySelectorAll(`[data-g="${g}"]`)].reduce((a, x) => a + (+x.value || 0), 0);
@@ -5247,7 +5253,7 @@ function admLocs() {
   const O = {
     area: opts('area', (pl) => uniq(pl.map((l) => l.area || '—'))), sub: opts('sub', (pl) => uniq(pl.map((l) => l.sub || '—'))),
     group: opts('group', (pl) => uniq(pl.map((l) => l.group))), jt: opts('jt', (pl) => { const set = new Set(lineVals(pl, 'jt')); return LINE_JTYPES.filter((j) => set.has(j)); }),
-    item: opts('item', (pl) => { const set = new Set(lineVals(pl, 'item')); return [...st.itemTypes.filter((t) => set.has(t)), ...[...set].filter((t) => !st.itemTypes.includes(t))]; }),
+    item: opts('item', (pl) => { const set = new Set(lineVals(pl, 'item')); return [...ITYPES().filter((t) => set.has(t)), ...[...set].filter((t) => !st.itemTypes.includes(t))]; }),
     pur: opts('pur', (pl) => uniq(lineVals(pl, 'pur')).sort((a, b) => PUR_ORDER(a) - PUR_ORDER(b))) };
   const lineF = F.item || F.pur || F.jt;
   const matchPcs = (l) => !lineF ? sumLines(expOf(l.id).lines) : heldOf(l).filter(([k]) => (!F.item || itemOf(k) === F.item) && (!F.pur || (purOfLine(l, k) || 'Not set') === F.pur) && (!F.jt || jtOfLine(l, k) === F.jt)).reduce((a, [, n]) => a + n, 0);
@@ -5412,6 +5418,7 @@ function admSettings() {
     <label class="f">App item type → ERP ornament (one per line, e.g. Ring = G-Ring)</label><textarea id="sM" style="min-height:150px">${esc(Object.entries(st.erpItemMap || {}).map(([a, b]) => `${a} = ${b}`).join('\n'))}</textarea>
     <label class="f">Category → ERP ornament (overrides item type; use - for "not in this ERP report")</label><textarea id="sCM">${esc(Object.entries(st.erpCatMap || {}).map(([a, b]) => `${a} = ${b}`).join('\n'))}</textarea>
     <label class="f">ERP ornament order — Match with ERP table and reports (one per line, top first)</label><textarea id="sOrd" style="min-height:150px">${esc((st.erpOrder?.length ? st.erpOrder : DEFAULT_SETTINGS.erpOrder).join('\n'))}</textarea>
+    <label class="f">ERP rows to disregard when matching stock (one per line)</label><textarea id="sIgn" style="min-height:110px">${esc(erpIgnoreList(st).join('\n'))}</textarea>
     <div class="banner" style="margin-top:12px">Stock locations, sub displays, jewellery types and items are edited in <b>Admin → Lists</b>.</div>
     <label class="f">ERP ornament for Platinum</label><input type="text" id="sPt" value="${esc(st.erpPlatinum || 'YFJ - PLATINUM MM')}">
     <label class="f">ERP ornament for Tanih - CVD Jewellery</label><input type="text" id="sTn" value="${esc(st.erpTanih || 'Tanih - CVD Jewellery')}">
@@ -5425,7 +5432,7 @@ function admSettings() {
   const kv = (v) => Object.fromEntries(v.split('\n').map((x) => x.split('=').map((y) => y.trim())).filter((x) => x[0] && x.length > 1));
   document.querySelectorAll('#sBD [data-bd]').forEach((b) => b.onclick = () => b.classList.toggle('on'));
   $('#sBF').onclick = async () => { try { await api('settings', { settings: { boxFullForce: S.D.settings.boxFullForce === S.D.date ? '' : S.D.date } }); toast('Saved'); await load(true); admSettings(); } catch (e) { fail(e); } };
-  $('#sS').onclick = async () => { try { await api('settings', { settings: { shopName: $('#sN').value, waNumber: $('#sW').value, wtTol: +$('#sT').value, boxFullEvery: +$('#sBE').value, boxCheck: $('#sBC').value, locPhoto: $('#sLPh').checked, locPhotoAreas: [...document.querySelectorAll('#sLPA [data-lpa]:checked')].map((b) => b.dataset.lpa), boxFullDays: [...document.querySelectorAll('#sBD [data-bd].on')].map((b) => +b.dataset.bd), spotPct: +$('#sSP').value || 0, cashBundle: { def: +$('#sCB').value || 100, per: Object.fromEntries([...document.querySelectorAll('[data-cbd]')].filter((x) => x.value).map((x) => [x.dataset.cbd, +x.value])) }, cashPhotoReq: $('#sCPh').checked, cashVerifyPin: $('#sCPin').checked, boxFullAnchor: $('#sBA').value, blind: $('#sB').checked, reqPhotos: $('#sPh').checked, erpBasis: $('#sE').value, erpPlatinum: $('#sPt').value, erpTanih: $('#sTn').value, erpSilver: $('#sAg').value, erpItemMap: kv($('#sM').value), erpCatMap: kv($('#sCM').value), erpOrder: $('#sOrd').value.split('\n').map((x) => x.trim()).filter(Boolean), reasons: list($('#sR').value), purities: list($('#sP').value), categories: list($('#sC').value) } }); toast('Settings saved'); load(true); } catch (e) { fail(e); } };
+  $('#sS').onclick = async () => { try { await api('settings', { settings: { shopName: $('#sN').value, waNumber: $('#sW').value, wtTol: +$('#sT').value, boxFullEvery: +$('#sBE').value, boxCheck: $('#sBC').value, locPhoto: $('#sLPh').checked, locPhotoAreas: [...document.querySelectorAll('#sLPA [data-lpa]:checked')].map((b) => b.dataset.lpa), boxFullDays: [...document.querySelectorAll('#sBD [data-bd].on')].map((b) => +b.dataset.bd), spotPct: +$('#sSP').value || 0, cashBundle: { def: +$('#sCB').value || 100, per: Object.fromEntries([...document.querySelectorAll('[data-cbd]')].filter((x) => x.value).map((x) => [x.dataset.cbd, +x.value])) }, cashPhotoReq: $('#sCPh').checked, cashVerifyPin: $('#sCPin').checked, boxFullAnchor: $('#sBA').value, blind: $('#sB').checked, reqPhotos: $('#sPh').checked, erpBasis: $('#sE').value, erpPlatinum: $('#sPt').value, erpTanih: $('#sTn').value, erpSilver: $('#sAg').value, erpItemMap: kv($('#sM').value), erpCatMap: kv($('#sCM').value), erpOrder: $('#sOrd').value.split('\n').map((x) => x.trim()).filter(Boolean),  erpIgnore: $('#sIgn').value.split('\n').map((x) => x.trim()).filter(Boolean), reasons: list($('#sR').value), purities: list($('#sP').value), categories: list($('#sC').value) } }); toast('Settings saved'); load(true); } catch (e) { fail(e); } };
 }
 
 // ---------------- boot ----------------
