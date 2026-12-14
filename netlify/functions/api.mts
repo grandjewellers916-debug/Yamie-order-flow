@@ -518,6 +518,7 @@ const handle = async (req: Request) => {
       for (const [k, n] of Object.entries(body.itemNotes || {})) { const v = String(n || '').trim().slice(0, 200); if (v) rec.itemNotes[String(k).slice(0, 30)] = v; }
       let nPh = 0;
       for (const [k, arr] of Object.entries(body.photos || {})) { const ks = (Array.isArray(arr) ? arr : []).map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 300 - nPh); nPh += ks.length; if (ks.length) rec.photos[String(k).slice(0, 30)] = ks; }
+      rec.locPhotos = (Array.isArray(body.locPhotos) ? body.locPhotos : []).map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 6);   // v1.96 counter photo
       // standing item notes on the location (shown at the next count)
       if (!TEST && body.itemNotes && typeof body.itemNotes === 'object') {
         const data = await s.get('cfg/locs', { type: 'json' }); const L = data.locs.find((x: any) => x.id === loc.id);
@@ -1234,6 +1235,10 @@ const handle = async (req: Request) => {
       if (b.cashBundle && typeof b.cashBundle === 'object') { const per: any = {}; for (const d of CASH_DENOMS) { const v = Math.floor(+b.cashBundle.per?.[d] || 0); if (v >= 1 && v <= 1000) per[d] = v; } next.cashBundle = { def: Math.max(1, Math.min(1000, Math.floor(+b.cashBundle.def) || 100)), per }; }
       if (b.cashPhotoReq != null) next.cashPhotoReq = !!b.cashPhotoReq;
       if (b.cashVerifyPin != null) next.cashVerifyPin = !!b.cashVerifyPin;
+      if (typeof b.locPhoto === 'boolean') next.locPhoto = b.locPhoto;
+      if (Array.isArray(b.locPhotoAreas)) next.locPhotoAreas = b.locPhotoAreas.map((x: any) => String(x).slice(0, 60)).slice(0, 20);
+      if (['auto', 'both', 'weight', 'count'].includes(b.boxCheck)) next.boxCheck = b.boxCheck;   // v1.96
+      if (Array.isArray(b.boxFullDays)) next.boxFullDays = [...new Set(b.boxFullDays.map((x: any) => Math.round(+x)).filter((x: number) => x >= 0 && x <= 6))];
       if (b.boxFullEvery != null) next.boxFullEvery = Math.max(0, Math.min(60, Math.round(+b.boxFullEvery || 0)));
       if (typeof b.boxFullAnchor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.boxFullAnchor)) next.boxFullAnchor = b.boxFullAnchor;
       if (typeof b.boxFullForce === 'string' && (b.boxFullForce === '' || /^\d{4}-\d{2}-\d{2}$/.test(b.boxFullForce))) next.boxFullForce = b.boxFullForce;

@@ -149,19 +149,28 @@ class MainActivity : ComponentActivity() {
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                 fileCallback?.onReceiveValue(null)
                 fileCallback = callback
-                val accept = params.acceptTypes.joinToString(",").lowercase()
-                val isImage = accept.contains("image")
-                val isPdf = accept.contains("pdf")
+                // v1.96 turn the page's accept list (mime types and .ext) into mime types; photo-only lists get the camera, mixed lists (documents) open the file picker for every listed type
+                val extMime = mapOf("pdf" to "application/pdf", "jpg" to "image/jpeg", "jpeg" to "image/jpeg", "png" to "image/png", "webp" to "image/webp", "gif" to "image/gif",
+                    "xlsx" to "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xls" to "application/vnd.ms-excel", "csv" to "text/csv", "ods" to "application/vnd.oasis.opendocument.spreadsheet",
+                    "docx" to "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "doc" to "application/msword", "rtf" to "application/rtf", "odt" to "application/vnd.oasis.opendocument.text",
+                    "pptx" to "application/vnd.openxmlformats-officedocument.presentationml.presentation", "ppt" to "application/vnd.ms-powerpoint", "odp" to "application/vnd.oasis.opendocument.presentation",
+                    "txt" to "text/plain", "zip" to "application/zip", "glb" to "model/gltf-binary", "gltf" to "model/gltf+json", "stl" to "model/stl", "obj" to "model/obj")
+                val mimes = params.acceptTypes.flatMap { it.split(",") }.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+                    .map { if (it.startsWith(".")) extMime[it.drop(1)] ?: "application/octet-stream" else it }.distinct()
+                val onlyImages = mimes.isNotEmpty() && mimes.all { it.startsWith("image/") }
+                val isImage = onlyImages
+                val isPdf = mimes == listOf("application/pdf")
                 val multiple = params.mode == FileChooserParams.MODE_OPEN_MULTIPLE
                 return try {
                     val camera = if (isImage) cameraIntent() else null
                     if (isImage && params.isCaptureEnabled && camera != null) { chooser.launch(camera); return true }
                     val pick = Intent(Intent.ACTION_GET_CONTENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
-                        type = when { isImage -> "image/*"; isPdf -> "application/pdf"; else -> "*/*" }
+                        type = when { isImage -> "image/*"; mimes.size == 1 -> mimes[0]; else -> "*/*" }
+                        if (!isImage && mimes.size > 1) putExtra(Intent.EXTRA_MIME_TYPES, (mimes + listOf("application/octet-stream")).distinct().toTypedArray())
                         if (multiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                     }
-                    val title = if (isImage) "Take photo or choose from gallery" else if (isPdf) "Choose ERP PDF" else "Choose file"
+                    val title = if (isImage) "Take photo or choose from gallery" else if (isPdf) "Choose PDF" else "Choose file"
                     val ch = Intent.createChooser(pick, title)
                     if (camera != null) ch.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(camera))
                     chooser.launch(ch)
