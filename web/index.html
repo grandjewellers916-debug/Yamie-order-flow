@@ -3159,6 +3159,17 @@ body.final-ask .ct-ia{display:none!important}
 .fvs-pur .stf-r.on{background:var(--maroon);border-color:var(--maroon);color:var(--maroon-ink)}
 .fvs-auto{display:flex!important;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:13.5px;line-height:1.4;cursor:pointer}
 .fvs-form .fvs-auto input{flex:none;width:20px!important;height:20px!important;min-height:0!important;margin:1px 0 0!important;padding:0!important;accent-color:var(--maroon)}
+/* V1.9.96 multi-pick */
+.ms-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);font:500 14px/1.2 var(--body);cursor:pointer;text-align:left}
+.ms-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ms-btn i{font-style:normal;color:var(--muted);font-size:11px}
+.ms-btn.on{border-color:var(--maroon);color:var(--maroon);font-weight:600;background:color-mix(in srgb,var(--maroon) 6%,var(--surface))}
+.ms-pop{position:fixed;z-index:9999;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgba(40,10,10,.22);padding:10px;display:flex;flex-direction:column;gap:8px;max-height:min(420px,70vh)}
+.ms-q{height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:400 14px var(--body);background:var(--bg);color:var(--fg)}
+.ms-l{overflow:auto;display:flex;flex-direction:column;gap:2px;min-height:60px}
+.ms-o{display:flex;align-items:center;gap:10px;padding:8px 8px;border-radius:8px;cursor:pointer;font:500 14px/1.2 var(--body)}
+.ms-o:hover{background:var(--sunk)}.ms-o.on{color:var(--maroon);font-weight:600}.ms-o input{width:18px;height:18px;accent-color:var(--maroon);flex:none;margin:0}
+.ms-a{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:8px}
+.stf .ms-btn{min-height:36px;width:auto;min-width:130px;max-width:220px;border-radius:999px}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -4568,10 +4579,11 @@ const fvsNorm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 function fvsByName(raw){const k=fvsNorm(raw);if(!k)return null;return fvaSysList().find(x=>x.on!==false&&fvsNorm(x.name)===k)||null}
 function fvsDesc(x){const P=x.pur&&x.pur.length===1?PLABEL[x.pur[0]]:'gold';return [x.pct>0?`${fmtN(x.pct)}% of ${P} rate`:'',x.pg>0?`${inr(x.pg)}/g`:'',x.pc>0?`${inr(x.pc)}/piece`:''].filter(Boolean).join(' + ')||'no charge'}
 function fvsWhere(x){const w=x.wMin!=null&&x.wMax!=null?`${fmtN(x.wMin)}–${fmtN(x.wMax)} g`:x.wMax!=null?`up to ${fmtN(x.wMax)} g`:x.wMin!=null?`from ${fmtN(x.wMin)} g`:'any weight';
-  return [(x.pur||[]).map(p=>PLABEL[p]).join(', ')||'any purity',w+(x.wMin!=null||x.wMax!=null?(x.wBy==='nw'?' net':' gross'):''),(x.names||[]).length?x.names.join(', '):'',(x.exNames||[]).length?'except '+x.exNames.join(', '):''].filter(Boolean).join(' · ')}
+  return [(x.jw||[]).length?x.jw.map(j=>({gold:'gold',diamond:'diamond',lab:'lab-grown'})[j]).join(' / ')+' jewellery':'',(x.pur||[]).map(p=>PLABEL[p]).join(', ')||'any purity',w+(x.wMin!=null||x.wMax!=null?(x.wBy==='nw'?' net':' gross'):''),(x.names||[]).length?x.names.join(', '):'',(x.exNames||[]).length?'except '+x.exNames.join(', '):''].filter(Boolean).join(' · ')}
 function fvsAuto(t){const st=t.stock||{},nw=num(t.nw),gw=num(t.gw),nm=`${st.item||''} ${st.category||''} ${t.item||''}`.toLowerCase();
   return fvaSysList().find(x=>{if(x.on===false||x.auto===false)return false;if(x.pur&&x.pur.length&&!x.pur.includes(t.purity))return false;
     const w=x.wBy==='nw'?nw:(gw>0?gw:nw);if(x.wMin!=null||x.wMax!=null){if(!(w>0))return false;if(x.wMin!=null&&w<x.wMin)return false;if(x.wMax!=null&&w>x.wMax)return false}
+    if(x.jw&&x.jw.length&&!x.jw.includes(jwOf(st)))return false;
     if(x.names&&x.names.length&&!x.names.some(n=>nm.includes(n)))return false;
     if(x.exNames&&x.exNames.length&&x.exNames.some(n=>nm.includes(n)||(n.endsWith('s')&&nm.includes(n.slice(0,-1)))))return false;return true})||null}
 function fvsApply(t,x){const st=t.stock||{},nw=num(t.nw),r=rateFor(t.purity),pcs=Math.max(1,num(st.pcs)||1);let amt=0;
@@ -8305,7 +8317,7 @@ const STM_R=[['w','Gross wt','g'],['n','Net wt','g'],['p','Label price','₹'],[
 function stmActive(){
   const out=[],bar=$('stFilters');
   if(findType)out.push({k:'type',t:'Code: '+findType});
-  FILTERS.forEach(([k,l])=>{if(k==='type'||!findF[k])return;const s=bar&&bar.querySelector(`select[data-f="${k}"]`),o=s&&[...s.options].find(x=>x.value===findF[k]);out.push({k,t:`${l}: ${o?o.text.replace(/\s*\(\d[\d,]*\)$/,''):findF[k]}`})});
+  FILTERS.forEach(([k,l])=>{if(k==='type'||!findF[k])return;if(k==='item'&&fItems().length>1){out.push({k,t:`${l}: ${fItems().length} selected`});return}const s=bar&&bar.querySelector(`select[data-f="${k}"]`),o=s&&[...s.options].find(x=>x.value===findF[k]);out.push({k,t:`${l}: ${o?o.text.replace(/\s*\(\d[\d,]*\)$/,''):findF[k]}`})});
   STM_R.forEach(([k,l,u])=>{const a=findF[k+'Min'],b=findF[k+'Max'];if(a===''&&b==='')return;const f=v=>u==='₹'?inr(num(v)):`${v} ${u}`;out.push({k:'r'+k,t:`${l}: ${a!==''&&b!==''?`${u==='₹'?inr(num(a)):a}–${f(b)}`:a!==''?'≥ '+f(a):'≤ '+f(b)}`})});
   return out;
 }
@@ -8473,16 +8485,16 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft'){e.preventDefault();stmGo(-1)}else if(e.key==='ArrowRight'){e.preventDefault();stmGo(1)}
 });
 // ---- Search: filters, pages, photos ----
-const FILTERS=[['item','Item Name'],['cat','Item Type'],['cl','Collection'],['jt','Design'],['mc','Metal Colour'],['stt','Stone Type'],['shp','Shape'],['sst','Stone Shape'],['sc','Stone Colour'],['pur','Purity'],['type','Label Code'],['stone','Stone'],['sup','Supplier'],['loc','Location'],['lab','Labelled'],['img','Photo'],['pn','Product name'],['imp','Imported']];
+const FILTERS=[['jw','Jewellery'],['item','Item Name'],['cat','Item Type'],['cl','Collection'],['jt','Design'],['mc','Metal Colour'],['stt','Stone Type'],['shp','Shape'],['sst','Stone Shape'],['sc','Stone Colour'],['pur','Purity'],['type','Label Code'],['stone','Stone'],['sup','Supplier'],['loc','Location'],['lab','Labelled'],['img','Photo'],['pn','Product name'],['imp','Imported']];
 function stFilterBar(rowsAll){
   let bar=$('stFilters');
   if(!bar){bar=document.createElement('div');bar.id='stFilters';bar.className='st-filters';$('findNote').before(bar)}
   const uniq=f=>[...new Set(rowsAll.map(f).filter(Boolean))].sort();
   const ci=(f)=>{const m=new Map();rowsAll.forEach(r=>{const v=String(r[f]||'').trim();if(v&&!m.has(v.toLowerCase()))m.set(v.toLowerCase(),v)});return [...m.entries()].sort((a,b)=>a[1].localeCompare(b[1],'en',{numeric:true}))};
   const mOpt=(f,L)=>{const m=new Map();rowsAll.forEach(r=>attrOf(r)[f].forEach(v=>m.set(v.toLowerCase(),v)));const ix=v=>{const i=L.indexOf(v);return i<0?99:i};return [...m.entries()].sort((a,b)=>ix(a[1])-ix(b[1])||a[1].localeCompare(b[1]))};
-  const opts={cl:(()=>{const m=new Map();rowsAll.forEach(r=>attrOf(r).cl.forEach(v=>m.set(v.toLowerCase(),v)));return [...m.entries()].sort((a,b)=>a[1].localeCompare(b[1]))})(),shp:mOpt('sh',SHP_LIST),sst:mOpt('ss',SST_LIST),cat:ci('category').filter(([k])=>!findF.item||rowsAll.some(r=>String(r.category||'').trim().toLowerCase()===k&&String(r.item||'').trim().toLowerCase()===findF.item)),item:ci('item'),imp:[['yes','Imported'],['no','Not imported']],pn:[['yes','Named'],['no','No name yet']],jt:(()=>{const m=new Map(),ok=findF.item?jtDesignsFor([findF.item]):null;if(ok)jtGroupsFor([findF.item]).forEach(([,l])=>l.forEach(v=>m.set(v.toLowerCase(),v)));rowsAll.forEach(r=>{const j=attrOf(r).jt;if(j&&(!ok||ok.has(j.toLowerCase())||lcT(r.item)===findF.item||j.toLowerCase()===findF.jt))m.set(j.toLowerCase(),j)});return [...m.entries()].sort((a,b)=>a[1].localeCompare(b[1]))})(),stt:(()=>{const m=new Map();rowsAll.forEach(r=>attrOf(r).st.forEach(v=>m.set(v.toLowerCase(),v)));const ix=v=>{const i=STT_LIST.indexOf(v);return i<0?99:i};return [...m.entries()].sort((a,b)=>ix(a[1])-ix(b[1])||a[1].localeCompare(b[1]))})(),mc:(()=>{const m=new Map();rowsAll.forEach(r=>{const v=attrOf(r).mc;if(v)m.set(v.toLowerCase(),v)});return [...m.entries()].sort((a,b)=>{const ia=MC_LIST.findIndex(x=>x[0]===a[1]),ib=MC_LIST.findIndex(x=>x[0]===b[1]);return (ia<0?99:ia)-(ib<0?99:ib)})})(),sc:(()=>{const m=new Set();rowsAll.forEach(r=>attrOf(r).sc.forEach(c=>m.add(c)));return [...m].sort((a,b)=>{const ia=SC_LIST.findIndex(x=>x[0]===a),ib=SC_LIST.findIndex(x=>x[0]===b);return (ia<0?99:ia)-(ib<0?99:ib)}).map(c=>[c.toLowerCase(),c])})(),type:wtCodes().map(c=>[c,CAT[c]||c]),pur:uniq(r=>caratToPurity(r.carat)).map(p=>[p,PLABEL[p]||p]),stone:[['any','With stone'],['dia','Diamond'],['clr','Colour stone'],['none','No stone']],
+  const opts={cl:(()=>{const m=new Map();rowsAll.forEach(r=>attrOf(r).cl.forEach(v=>m.set(v.toLowerCase(),v)));return [...m.entries()].sort((a,b)=>a[1].localeCompare(b[1]))})(),shp:mOpt('sh',SHP_LIST),sst:mOpt('ss',SST_LIST),cat:ci('category').filter(([k])=>!findF.item||rowsAll.some(r=>String(r.category||'').trim().toLowerCase()===k&&fItems().includes(String(r.item||'').trim().toLowerCase()))),item:ci('item'),jw:jwList().filter(([k])=>rowsAll.some(r=>jwOf(r)===k)),imp:[['yes','Imported'],['no','Not imported']],pn:[['yes','Named'],['no','No name yet']],jt:(()=>{const m=new Map(),ok=findF.item?jtDesignsFor([findF.item]):null;if(ok)jtGroupsFor([findF.item]).forEach(([,l])=>l.forEach(v=>m.set(v.toLowerCase(),v)));rowsAll.forEach(r=>{const j=attrOf(r).jt;if(j&&(!ok||ok.has(j.toLowerCase())||lcT(r.item)===findF.item||j.toLowerCase()===findF.jt))m.set(j.toLowerCase(),j)});return [...m.entries()].sort((a,b)=>a[1].localeCompare(b[1]))})(),stt:(()=>{const m=new Map();rowsAll.forEach(r=>attrOf(r).st.forEach(v=>m.set(v.toLowerCase(),v)));const ix=v=>{const i=STT_LIST.indexOf(v);return i<0?99:i};return [...m.entries()].sort((a,b)=>ix(a[1])-ix(b[1])||a[1].localeCompare(b[1]))})(),mc:(()=>{const m=new Map();rowsAll.forEach(r=>{const v=attrOf(r).mc;if(v)m.set(v.toLowerCase(),v)});return [...m.entries()].sort((a,b)=>{const ia=MC_LIST.findIndex(x=>x[0]===a[1]),ib=MC_LIST.findIndex(x=>x[0]===b[1]);return (ia<0?99:ia)-(ib<0?99:ib)})})(),sc:(()=>{const m=new Set();rowsAll.forEach(r=>attrOf(r).sc.forEach(c=>m.add(c)));return [...m].sort((a,b)=>{const ia=SC_LIST.findIndex(x=>x[0]===a),ib=SC_LIST.findIndex(x=>x[0]===b);return (ia<0?99:ia)-(ib<0?99:ib)}).map(c=>[c.toLowerCase(),c])})(),type:wtCodes().map(c=>[c,CAT[c]||c]),pur:uniq(r=>caratToPurity(r.carat)).map(p=>[p,PLABEL[p]||p]),stone:[['any','With stone'],['dia','Diamond'],['clr','Colour stone'],['none','No stone']],
     sup:uniq(r=>r.supplier).map(x=>[x,x]),loc:uniq(r=>r.location).map(x=>[x,x]),lab:[['yes','Labelled'],['no','Not labelled']],img:[['yes','With photo'],['no','No photo']]};
-  XP.forEach(p=>opts['x_'+p.id]=xpChoices(p,findF.item?rowsAll.filter(r=>lcT(r.item)===findF.item):rowsAll,findF.item||''));
+  XP.forEach(p=>opts['x_'+p.id]=xpChoices(p,findF.item?rowsAll.filter(r=>fItems().includes(lcT(r.item))):rowsAll,fItems().length===1?fItems()[0]:''));
   const val=k=>k==='type'?findType:(findF[k]||'');
   const RNG=[['w','Gross wt','g'],['n','Net wt','g'],['p','Label price','₹'],['f','Fair value','₹'],['m','Making','₹'],['d','Diamond','ct']].filter(([k])=>k!=='f'||can('fva'));
   if(!bar.querySelector('.st-rng')){
@@ -8509,7 +8521,7 @@ function stPass(r){
   if(findF.pMin!==''||findF.pMax!==''||findF.fMin!==''||findF.fMax!==''){const o=stPrice(r);if(!rg(o.lp,'p'))return false;if(!rg(isNaN(o.fv)?o.lp:o.fv,'f'))return false}
   if((findF.mMin!==''||findF.mMax!=='')&&!rg(stVal(r,'mk'),'m'))return false;
   if(!rg(num(r.dw)>0?num(r.dw):0,'d'))return false;
-  if(findF.cat&&String(r.category||'').trim().toLowerCase()!==findF.cat)return false;if(findF.item&&String(r.item||'').trim().toLowerCase()!==findF.item)return false;
+  if(findF.cat&&String(r.category||'').trim().toLowerCase()!==findF.cat)return false;if(findF.item&&!fItems().includes(String(r.item||'').trim().toLowerCase()))return false;if(findF.jw&&jwOf(r)!==findF.jw)return false;
   if(findF.imp==='yes'&&!r.imp)return false;if(findF.imp==='no'&&r.imp)return false;
   if(findF.jt&&attrOf(r).jt.toLowerCase()!==findF.jt)return false;
   if(findF.mc&&attrOf(r).mc.toLowerCase()!==findF.mc)return false;
@@ -9639,7 +9651,7 @@ let bulkAdd=null;
 // V1.8.18 find by: purity, weight range (gross / net), supplier, imported. With no labels or words, the finders pick from all stock
 // V1.8.19 also item type, item name, wastage %, making (fixed ₹ / ₹ per g), FVA. Making and FVA are what the price uses (pricing rules included)
 const BKF_K=['wMin','wMax','waEq','waMin','waMax','mkMin','mkMax','fvEq','fvMin','fvMax'];
-function bulkFindN(f){return f?['pur','sup','imp','cat','item','mkT','fv','mc','stt','cl','jt','sh','ss','sc','loc'].filter(k=>f[k]).length+BKF_K.filter(k=>f[k]!=='').length+XP.filter(p=>f['x_'+p.id]).length:0}
+function bulkFindN(f){return f?['jw','pur','sup','imp','cat','item','mkT','fv','mc','stt','cl','jt','sh','ss','sc','loc'].filter(k=>f[k]).length+BKF_K.filter(k=>f[k]!=='').length+XP.filter(p=>f['x_'+p.id]).length:0}
 function bulkFindOn(f){return bulkFindN(f)>0}
 const lcT=x=>String(x||'').trim().toLowerCase();
 function bulkFindPass(r,f){
@@ -9651,7 +9663,7 @@ function bulkFindPass(r,f){
   for(const p of XP){const v=f['x_'+p.id];if(v){const m=lcT(xpOf(r,p.id));if(v==='__none'?!!m:m!==v)return false}}
   if(f.loc){const m=lcT(r.location);if(f.loc==='__none'?!!m:m!==f.loc)return false}
   for(const k of ['sh','ss','sc'])if(f[k]){const a=attrOf(r)[k].map(lcT);if(f[k]==='__none'?a.length>0:!a.includes(f[k]))return false}
-  if(f.item&&lcT(r.item)!==f.item)return false;
+  if(f.item&&!String(f.item).split('|').includes(lcT(r.item)))return false;if(f.jw&&jwOf(r)!==f.jw)return false;
   const inR=(v,a,b)=>!(isNaN(v)||(a!==''&&v<num(a))||(b!==''&&v>num(b)));
   if(f.waEq!==''||f.waMin!==''||f.waMax!==''||f.mkT||f.mkMin!==''||f.mkMax!==''||f.fv||f.fvEq!==''||f.fvMin!==''||f.fvMax!==''){
     const e=applyRules(r)||r;let mv=num(e.mk);const mt=e.mkType&&mv>0?e.mkType:'';if(mt==='pct'&&mv>0&&mv<1)mv=mv*100;
@@ -9682,7 +9694,7 @@ function bulkPick(labels,q,f){
   return {list:[...out.values()],miss};
 }
 // V1.9.8 Bulk update layout (Settings › Bulk update & top bar): which filters / fields show and their order, shared
-const BKF_ALL=[['item','Item name','bkfItem'],['cat','Item type','bkfCat'],['cl','Collection','bkfCl'],['jt','Design','bkfJt'],['mc','Metal colour','bkfMc'],['stt','Stone type','bkfStt'],['sh','Shape','bkfSh'],['ss','Stone shape','bkfSs'],['sc','Stone colour','bkfSc'],['pur','Purity','bkfPur'],['sup','Supplier','bkfSup'],['loc','Location','bkfLoc'],['imp','Imported','bkfImp'],['wt','Weight range','bkfWBy'],['wa','Wastage %','bkfWaEq'],['mk','Making','bkfMkT'],['fv','FVA','bkfFv']];
+const BKF_ALL=[['jw','Jewellery','bkfJw'],['item','Item name','bkfItem'],['cat','Item type','bkfCat'],['cl','Collection','bkfCl'],['jt','Design','bkfJt'],['mc','Metal colour','bkfMc'],['stt','Stone type','bkfStt'],['sh','Shape','bkfSh'],['ss','Stone shape','bkfSs'],['sc','Stone colour','bkfSc'],['pur','Purity','bkfPur'],['sup','Supplier','bkfSup'],['loc','Location','bkfLoc'],['imp','Imported','bkfImp'],['wt','Weight range','bkfWBy'],['wa','Wastage %','bkfWaEq'],['mk','Making','bkfMkT'],['fv','FVA','bkfFv']];
 try{xpApply()}catch(e){console.error(e)}   // V1.9.28 add Size / your properties to filters, columns and bulk filters
 const BKC_ALL=()=>[['photo','Photo'],['cl','Collection'],['jt','Design'],...XP.map(p=>['x_'+p.id,p.n]),...BF.filter(x=>x[0]==='mc').map(x=>[x[0],x[1]]),['st','Stone type'],['sh','Shape'],['ss','Stone shape'],['sc','Stone colour'],...BF.filter(x=>x[0]!=='mc').map(x=>[x[0],x[1]])];
 const uiShared=()=>(plists&&plists.ui)||{};
@@ -9788,6 +9800,7 @@ function bulkForm(pre){
     <div class="lead-f"><label for="bkQ">And/or all items matching</label><input id="bkQ" placeholder="e.g. NSP, Nose Pin, a supplier or location"></div>
     <details class="bk-find" id="bkFind" open><summary><span class="bkf-t">Find items by</span><small id="bkfOn"></small><span class="dc-chev" aria-hidden="true">▾</span></summary>
       <div class="bkf-g"><div class="bkf-r2">
+        <div><label for="bkfJw">Jewellery</label><select id="bkfJw"><option value="">Any</option>${jwList().map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div>
         <div><label for="bkfItem">Item name</label><select id="bkfItem"><option value="">Any</option>${(()=>{const m=new Map();for(const r of stockMap.values()){const v=String(r.item||'').trim();if(v&&!m.has(v.toLowerCase()))m.set(v.toLowerCase(),v)}return [...m.entries()].sort((a,b)=>a[1].localeCompare(b[1],'en',{numeric:true})).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('')})()}</select></div>
         <div><label for="bkfCat">Item type</label><select id="bkfCat"><option value="">Any</option>${(()=>{const m=new Map();for(const r of stockMap.values()){const v=String(r.category||'').trim();if(v&&!m.has(v.toLowerCase()))m.set(v.toLowerCase(),v)}return [...m.entries()].sort((a,b)=>a[1].localeCompare(b[1],'en',{numeric:true})).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('')})()}</select></div>
         <div><label for="bkfPur">Purity</label><select id="bkfPur"><option value="">Any</option>${[...new Set([...stockMap.values()].map(r=>caratToPurity(r.carat)).filter(Boolean))].sort((a,b)=>Object.keys(PLABEL).indexOf(a)-Object.keys(PLABEL).indexOf(b)).map(x=>`<option value="${esc(x)}">${esc(PLABEL[x]||x)}</option>`).join('')}</select></div>
@@ -9859,7 +9872,7 @@ function bulkForm(pre){
   const MK=['mkPct','mkFix','mkPg'];MK.forEach(k=>$('bk_'+k)&&$('bk_'+k).addEventListener('input',e=>{if(e.target.value.trim())MK.filter(x=>x!==k).forEach(x=>{if($('bk_'+x))$('bk_'+x).value=''})}));
   let pick={list:[],miss:[]};
   const V=id=>$(id)?$(id).value.trim():'';
-  const bkF=()=>({...Object.fromEntries(XP.map(p=>['x_'+p.id,V('bkfX_'+p.id)])),stt:V('bkfStt'),mc:V('bkfMc'),cl:V('bkfCl'),jt:V('bkfJt'),sh:V('bkfSh'),ss:V('bkfSs'),sc:V('bkfSc'),loc:V('bkfLoc'),cat:V('bkfCat'),item:V('bkfItem'),waEq:V('bkfWaEq'),fvEq:V('bkfFvEq'),waMin:V('bkfWaMin'),waMax:V('bkfWaMax'),mkT:V('bkfMkT'),mkMin:V('bkfMkMin'),mkMax:V('bkfMkMax'),fv:V('bkfFv'),fvMin:V('bkfFvMin'),fvMax:V('bkfFvMax'),pur:V('bkfPur'),sup:V('bkfSup'),imp:V('bkfImp'),wBy:V('bkfWBy'),wMin:V('bkfWMin'),wMax:V('bkfWMax')});
+  const bkF=()=>({...Object.fromEntries(XP.map(p=>['x_'+p.id,V('bkfX_'+p.id)])),stt:V('bkfStt'),mc:V('bkfMc'),cl:V('bkfCl'),jt:V('bkfJt'),sh:V('bkfSh'),ss:V('bkfSs'),sc:V('bkfSc'),loc:V('bkfLoc'),cat:V('bkfCat'),item:($('bkfItem')&&$('bkfItem').dataset.multi)||V('bkfItem'),jw:V('bkfJw'),waEq:V('bkfWaEq'),fvEq:V('bkfFvEq'),waMin:V('bkfWaMin'),waMax:V('bkfWaMax'),mkT:V('bkfMkT'),mkMin:V('bkfMkMin'),mkMax:V('bkfMkMax'),fv:V('bkfFv'),fvMin:V('bkfFvMin'),fvMax:V('bkfFvMax'),pur:V('bkfPur'),sup:V('bkfSup'),imp:V('bkfImp'),wBy:V('bkfWBy'),wMin:V('bkfWMin'),wMax:V('bkfWMax')});
   const upd=()=>{const ff=bkF(),nf=bulkFindN(ff);$('bkfOn').textContent=nf?`${nf} on`:'';pick=bulkPick($('bkLabels').value,$('bkQ').value,ff);const n=pick.list.length;
     const nr=pick.list.filter(r=>ruleFor(r)).length;
     $('bkCount').innerHTML=(n?`<b>${n} item${n>1?'s':''} picked</b>: ${esc(pick.list.slice(0,8).map(r=>r.barcode||r.key).join(', '))}${n>8?' …':''}${nr?`<br><small>${nr} of them match a pricing rule; making or FVA typed here will be used instead of the rule.</small>`:''}`:'No items picked.')+(pick.miss.length?`<br><span class="bad-t">Not in stock: ${esc(pick.miss.slice(0,8).join(', '))}</span>`:'')};
@@ -9881,7 +9894,8 @@ function bulkForm(pre){
       c.innerHTML='<option value="">Keep</option>'+GS.map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(v=>`<option${v===w?' selected':''}>${esc(v)}</option>`).join('')}</optgroup>`).join('')+'<option value="__none">Clear design</option>';if(w==='__none')c.value='__none';
       const lb=c.closest('div')&&c.closest('div').querySelector('label');if(lb)lb.textContent=GS!==JT_GROUPS?`Design (${GS.map(g=>g[0]).join(', ')})`:'Design'}
   });
-  ['bkfStt','bkfMc','bkfCl','bkfJt','bkfSh','bkfSs','bkfSc','bkfLoc','bkfWaEq','bkfFvEq','bkfCat','bkfItem','bkfWaMin','bkfWaMax','bkfMkT','bkfMkMin','bkfMkMax','bkfFv','bkfFvMin','bkfFvMax','bkfPur','bkfSup','bkfImp','bkfWBy','bkfWMin','bkfWMax'].forEach(id=>{if(!$(id))return;$(id).addEventListener('input',upd);$(id).addEventListener('change',upd)});
+  {const it=$('bkfItem');if(it)msEnhance(it,'Item name',()=>String(it.dataset.multi||'').split('|').filter(Boolean),a=>{it.dataset.multi=a.join('|');it.value=a.length===1?a[0]:'';it.dispatchEvent(new Event('change',{bubbles:true}))})}
+  ['bkfJw','bkfStt','bkfMc','bkfCl','bkfJt','bkfSh','bkfSs','bkfSc','bkfLoc','bkfWaEq','bkfFvEq','bkfCat','bkfItem','bkfWaMin','bkfWaMax','bkfMkT','bkfMkMin','bkfMkMax','bkfFv','bkfFvMin','bkfFvMax','bkfPur','bkfSup','bkfImp','bkfWBy','bkfWMin','bkfWMax'].forEach(id=>{if(!$(id))return;$(id).addEventListener('input',upd);$(id).addEventListener('change',upd)});
   XP.forEach(p=>{const e=$('bkfX_'+p.id);if(e)e.addEventListener('change',upd)});
   document.querySelectorAll('#modalBody select[data-xp]').forEach(sel=>sel.addEventListener('change',()=>{if(sel.value!=='__other')return;const p=XP.find(x=>x.id===sel.dataset.xp),v=(prompt(`New ${p?p.n.toLowerCase():'value'}:`)||'').replace(/\s+/g,' ').trim().slice(0,40);if(!v){sel.value='';return}const o=document.createElement('option');o.textContent=v;sel.querySelector('option[value="__other"]').before(o);sel.value=v}));
   bulkAdd=code=>{const k=keyOf(code);if(!k)return;const r=findStock(k),ta=$('bkLabels');if(!ta)return;
@@ -10250,7 +10264,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.95',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.96',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -12837,7 +12851,7 @@ function paintFvsSet(){const el=$('fvsList');if(!el)return;const L=fvaSysList();
   el.querySelectorAll('[data-fvs-on]').forEach(c=>c.onchange=()=>{const a=L.map(x=>({...x}));a[+c.dataset.fvsOn].on=c.checked;put(a)});
   el.querySelectorAll('[data-fvs-ed]').forEach(b=>b.onclick=()=>fvsEdit(+b.dataset.fvsEd,put));
   $('fvsAdd').onclick=()=>fvsEdit(-1,put)}
-function fvsEdit(i,put){const L=fvaSysList(),x=i>=0?L[i]:{id:'s'+Date.now().toString(36),name:'',on:true,auto:true,pur:[],wBy:'gw',wMin:null,wMax:null,names:[],exNames:[],pct:0,pg:0,pc:0};
+function fvsEdit(i,put){const L=fvaSysList(),x=i>=0?L[i]:{id:'s'+Date.now().toString(36),name:'',on:true,auto:true,pur:[],jw:[],wBy:'gw',wMin:null,wMax:null,names:[],exNames:[],pct:0,pg:0,pc:0};
   const P=[['24k','24K'],['22k','22K'],['18k','18K'],['14k','14K'],['9k','9K'],['platinum','Platinum']],v=n=>n==null||n===0?'':n;
   $('modalTitle').textContent=i>=0?'Edit '+x.name:'New fair value system';$('modalTitle').classList.remove('price-pop');
   $('modalBody').innerHTML=`<div class="pr-form fvs-form">
@@ -12846,17 +12860,20 @@ function fvsEdit(i,put){const L=fvaSysList(),x=i>=0?L[i]:{id:'s'+Date.now().toSt
     <div><label for="fvWMin">Weight from (g)</label><input id="fvWMin" inputmode="decimal" value="${v(x.wMin)}" placeholder="any"></div>
     <div><label for="fvWMax">Weight up to (g)</label><input id="fvWMax" inputmode="decimal" value="${v(x.wMax)}" placeholder="any"></div>
     <div class="full"><label for="fvWBy">Weight used</label><select id="fvWBy"><option value="gw"${x.wBy!=='nw'?' selected':''}>Gross weight</option><option value="nw"${x.wBy==='nw'?' selected':''}>Net weight</option></select></div>
-    <div class="full"><label for="fvNames">Only these item names / types <small>(comma separated; empty = all)</small></label><input id="fvNames" value="${esc((x.names||[]).join(', '))}" placeholder="e.g. earring, pendant"></div>
+    <div class="full"><label>Jewellery <small>(none ticked = all)</small></label><div class="fvs-pur">${jwList().map(([k,l])=>`<label class="stf-r${(x.jw||[]).includes(k)?' on':''}"><input type="checkbox" data-jw="${k}"${(x.jw||[]).includes(k)?' checked':''}><span>${l}</span></label>`).join('')}</div></div>
+    <div class="full"><label for="fvNames">Only these item names <small>(none = all)</small></label><select id="fvNames">${(()=>{const m=new Map();(x.names||[]).forEach(n=>m.set(n,n));for(const r of stockMap.values()){const v=String(r.item||'').trim();if(v&&!m.has(v.toLowerCase()))m.set(v.toLowerCase(),v)}return [...m.entries()].sort((a,b)=>a[1].localeCompare(b[1],'en',{numeric:true})).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('')})()}</select></div>
     <div class="full"><label for="fvEx">Except these item names / types <small>(comma separated)</small></label><input id="fvEx" value="${esc((x.exNames||[]).join(', '))}" placeholder="e.g. findings, chain"></div>
     <div><label for="fvPct">% of the day's gold rate</label><input id="fvPct" inputmode="decimal" value="${v(x.pct)}" placeholder="e.g. 35"></div>
     <div><label for="fvPg">+ ₹ per gram (net)</label><input id="fvPg" inputmode="decimal" value="${v(x.pg)}" placeholder="0"></div>
     <div><label for="fvPc">+ ₹ per piece</label><input id="fvPc" inputmode="decimal" value="${v(x.pc)}" placeholder="0"></div>
     <div class="full"><label class="fvs-auto"><input type="checkbox" id="fvAuto"${x.auto!==false?' checked':''}><span><b>Automatic</b> — apply to every matching item. Off: only to items given this system in the FVA field.</span></label></div>
     <p class="note full" id="fvPrev"></p></div>`;
+  let fvNamesSel=(x.names||[]).slice();
   const rd=()=>{const n=k=>{const t=$(k).value.trim();if(t==='')return null;const z=num(t.replace(/[^\d.]/g,''));return isNaN(z)?null:z};
     return {...x,name:$('fvN').value.replace(/\s+/g,' ').trim(),pur:[...document.querySelectorAll('.fvs-form [data-pur]:checked')].map(c=>c.dataset.pur),wMin:n('fvWMin'),wMax:n('fvWMax'),wBy:$('fvWBy').value,
-      names:$('fvNames').value.split(',').map(z=>z.trim().toLowerCase()).filter(Boolean),exNames:$('fvEx').value.split(',').map(z=>z.trim().toLowerCase()).filter(Boolean),pct:n('fvPct')||0,pg:n('fvPg')||0,pc:n('fvPc')||0,auto:$('fvAuto').checked}};
+      names:fvNamesSel.slice(),jw:[...document.querySelectorAll('.fvs-form [data-jw]:checked')].map(c=>c.dataset.jw),exNames:$('fvEx').value.split(',').map(z=>z.trim().toLowerCase()).filter(Boolean),pct:n('fvPct')||0,pg:n('fvPg')||0,pc:n('fvPc')||0,auto:$('fvAuto').checked}};
   const prev=()=>{const y=rd();$('fvPrev').innerHTML=`<b>${esc(y.name||'This system')}</b>: ${esc(fvsDesc(y))} · ${esc(fvsWhere(y))}`};
+  msEnhance($('fvNames'),'Item names',()=>fvNamesSel,a=>{fvNamesSel=a;prev()});
   $('modalBody').querySelectorAll('input,select').forEach(e=>{e.addEventListener('input',prev);e.addEventListener('change',()=>{const l=e.closest('.stf-r');if(l)l.classList.toggle('on',e.checked);prev()})});prev();
   const a=$('modalActs');a.innerHTML='';const mk=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=f;a.appendChild(b)};
   mk('Save','primary',()=>{const y=rd();if(!y.name){toast('Give the system a name',null,true);return}
@@ -12867,6 +12884,37 @@ function fvsEdit(i,put){const L=fvaSysList(),x=i>=0?L[i]:{id:'s'+Date.now().toSt
   mk('Cancel','ghost',closeModal);$('modal').hidden=false;setTimeout(()=>$('fvN').focus(),60)}
 {const _pa=paintAdminExtras;paintAdminExtras=function(){const r=_pa.apply(this,arguments);try{paintFvsSet()}catch(e){appErr(e,'paintFvsSet')}return r}}
 try{paintFvsSet()}catch(e){}
+
+// ===================== V1.9.96 jewellery type (gold / diamond / lab-grown) and multi-select item names =====================
+function jwList(){return [['gold','Gold jewellery'],['diamond','Diamond jewellery'],['lab','Lab-grown jewellery']]}
+function jwOf(r){if(!r)return '';const txt=[r.item,r.category,r.stoneName,r.supplier,r.pname,r.stype,r.design].map(x=>String(x||'')).join(' ').toLowerCase();
+  if(/\bcvd\b|tanih|lab\s*-?\s*grown|\blgd\b/.test(txt))return 'lab';
+  if(/^DIA/i.test(String(r.key||''))||/diamond/.test(`${r.item||''} ${r.category||''}`.toLowerCase())||num(r.dw)>0||num(r.saDia)>0)return 'diamond';
+  const pu=caratToPurity(r.carat);return ['24k','22k','18k','14k','9k'].includes(pu)?'gold':''}
+// a select becomes a multi-pick button; get() → array of values, set(array)
+var msPop=null;
+function msClose(){if(msPop){msPop.remove();msPop=null;document.removeEventListener('pointerdown',msOut,true)}}
+function msOut(e){if(msPop&&!msPop.contains(e.target)&&!(e.target.closest&&e.target.closest('.ms-btn')))msClose()}
+function msEnhance(sel,label,get,set){if(!sel)return;sel.hidden=true;sel.tabIndex=-1;
+  let b=sel.nextElementSibling;if(!b||!b.classList||!b.classList.contains('ms-btn')){b=document.createElement('button');b.type='button';b.className='ms-btn';sel.after(b)}
+  const opts=[...sel.options].filter(o=>o.value&&!o.value.startsWith('__')).map(o=>[o.value,o.textContent.replace(/\s*·\s*\d+$/,'')]);
+  const paint=()=>{const v=get();b.innerHTML=`<span>${esc(v.length===0?label:v.length===1?((opts.find(o=>o[0]===v[0])||[0,v[0]])[1]):label+' · '+v.length)}</span><i aria-hidden="true">▾</i>`;b.classList.toggle('on',v.length>0);b.title=v.length?v.map(x=>(opts.find(o=>o[0]===x)||[0,x])[1]).join(', '):label};
+  paint();b.onclick=e=>{e.preventDefault();if(msPop&&msPop._b===b){msClose();return}msOpen(b,opts,get,a=>{set(a);paint()},label)}}
+function msOpen(b,opts,get,set,label){msClose();const p=document.createElement('div');p.className='ms-pop';p._b=b;
+  p.innerHTML=`<input class="ms-q" placeholder="Search ${esc(label.toLowerCase())}…" aria-label="Search"><div class="ms-l" role="listbox" aria-multiselectable="true"></div><div class="ms-a"><button type="button" class="linkbtn" data-ms="clr">Clear</button><button type="button" class="btn sm primary" data-ms="ok">Done</button></div>`;
+  document.body.appendChild(p);msPop=p;
+  const place=()=>{const r=b.getBoundingClientRect(),w=Math.max(260,r.width);p.style.width=w+'px';p.style.left=Math.min(window.innerWidth-w-8,Math.max(8,r.left))+'px';const below=window.innerHeight-r.bottom;if(below<300&&r.top>below){p.style.top='';p.style.bottom=(window.innerHeight-r.top+6)+'px'}else{p.style.bottom='';p.style.top=(r.bottom+6)+'px'}};place();
+  const draw=()=>{const q=p.querySelector('.ms-q').value.trim().toLowerCase(),v=new Set(get());
+    p.querySelector('.ms-l').innerHTML=opts.filter(o=>!q||o[1].toLowerCase().includes(q)).map(o=>`<label class="ms-o${v.has(o[0])?' on':''}"><input type="checkbox" value="${esc(o[0])}"${v.has(o[0])?' checked':''}><span>${esc(o[1])}</span></label>`).join('')||'<p class="note">No match</p>';
+    p.querySelectorAll('.ms-o input').forEach(c=>c.onchange=()=>{const cur=new Set(get());c.checked?cur.add(c.value):cur.delete(c.value);c.parentElement.classList.toggle('on',c.checked);set(opts.map(o=>o[0]).filter(x=>cur.has(x)))})};
+  draw();p.querySelector('.ms-q').oninput=draw;p.querySelector('[data-ms="clr"]').onclick=()=>{set([]);draw()};p.querySelector('[data-ms="ok"]').onclick=msClose;
+  setTimeout(()=>{document.addEventListener('pointerdown',msOut,true);if(DESK.matches)p.querySelector('.ms-q').focus()},0)}
+window.addEventListener('resize',msClose);
+// Search: Item Name picks several (findF.item holds them joined by "|"); jewellery type filter
+function fItems(){return String(findF.item||'').split('|').filter(Boolean)}
+findF.jw=findF.jw||'';
+{const _fb=stFilterBar;stFilterBar=function(){const r=_fb.apply(this,arguments);try{const bar=$('stFilters');const sel=bar&&bar.querySelector('select[data-f="item"]');
+  if(sel)msEnhance(sel,'Item Name',fItems,a=>{findF.item=a.join('|');stPage=1;runFindTable();try{paintWtop()}catch(e){}})}catch(e){appErr(e,'msItem')}return r}}
 })();
 </script>
 </body>
