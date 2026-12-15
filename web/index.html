@@ -627,6 +627,12 @@ button.df.add{font:inherit;cursor:pointer}
 .chint{background:#F6F0E8;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:14px;color:#5B4A3A}
 
 .chip.bxno{font-weight:700;min-width:58px;text-align:center;display:inline-block}
+
+/* v2.01 count checklist */
+.cktab tr.ckdis td{background:#FFF4F4}.cktab tr.ckdis td:first-child{border-left:4px solid var(--bad)}.cktab tr.ckok td{opacity:.85}
+.cktab .neg{color:var(--bad);font-weight:600}.cktab .pos{color:#B26A00;font-weight:600}.cktab .ok{color:var(--ok)}.cktab .warnt{color:#B26A00}
+.btn.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
+.onlyprint{display:none}@media print{.onlyprint{display:block}}
 </style>
 </head>
 <body>
@@ -734,7 +740,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.00';
+const VERSION = '2.01';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1034,7 +1040,7 @@ function render() {
   $('#app').querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => go(b.dataset.nav));
   renderTop(); setTestMode(S.testMode);
   S.cardF = null;   // section filters only shape the cards on their own page
-  const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, items: vItems, rptacc: vRptAccess, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt, help: vHelp }[S.view] || vHome;
+  const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, items: vItems, rptacc: vRptAccess, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt, help: vHelp, check: vCheck }[S.view] || vHome;
   v();
 }
 // v1.16: version on screen — web app version, plus the APK version inside the Android app
@@ -1706,7 +1712,7 @@ function askText(title, sub, opt = {}) {   // in-app replacement for prompt(); r
       <div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost grow" id="akNo">Cancel</button><button class="btn grow" id="akOk">${esc(opt.ok || 'OK')}</button></div>`, (ov) => {
       const i = ov.querySelector('#akIn'); setTimeout(() => i.focus(), 60);
       const fin = (v) => { out = v; closeModal(); done(out); };
-      ov.querySelector('#akOk').onclick = () => { const v = i.value.trim(); if (!v) return i.focus(); fin(v); };
+      ov.querySelector('#akOk').onclick = () => { const v = i.value.trim(); if (!v && !opt.optional) return i.focus(); fin(v); };
       ov.querySelector('#akNo').onclick = () => fin(null);
       i.onkeydown = (e) => { if (e.key === 'Enter') ov.querySelector('#akOk').click(); };
       ov.onclick = (e) => { if (e.target === ov) fin(null); }; ov.querySelector('#xBtn').onclick = () => fin(null);
@@ -1819,7 +1825,7 @@ function sessionSummary() {
       <div class="kpi"><div class="l">Shortages</div><div class="v" style="color:${short ? 'var(--bad)' : 'var(--ok)'}">${short ? '−' + fmt(short) : 0}</div></div>
       <div class="kpi"><div class="l">Excess items</div><div class="v" style="color:${excess ? 'var(--warn)' : 'var(--ok)'}">${excess ? '+' + fmt(excess) : 0}</div></div></div>
     <h3 style="margin:16px 0 6px">Pending discrepancies (${disc.length})</h3>
-    <div class="mut sm" style="margin-bottom:6px">Waiting for manager approval — stock balances are not changed until approved.</div>
+    <div class="mut sm" style="margin-bottom:6px">Waiting for manager approval — stock balances are not changed until approved. The store in-charge verifies every count on the 📋 Count checklist.</div>
     ${disc.length ? `<div class="card list" style="padding:0">${disc.map((id) => { const l = S.locById[id]; const st = S.sum.status[id]; const c = S.sum.last[id]; return `<button class="li" style="width:100%;text-align:left" data-open="${id}"><div class="grow"><b>${esc(l.name)}</b> <span class="mut sm">${esc(l.group)}</span><div class="sm" style="color:var(--bad)">${Object.entries(st.diff).map(([t, d]) => `${esc(t)} ${sgn(d)}${c.reasons?.[t] ? ` — ${esc(c.reasons[t])}` : ''}`).join(' · ')}${st.mode !== 'count' && Math.abs(st.wtDiff) > S.D.settings.wtTol ? ` weight ${st.wtDiff > 0 ? '+' : ''}${g3(st.wtDiff)} g` : ''}</div></div><span class="mut">›</span></button>`; }).join('')}</div>` : '<div class="card mut">None 🎉</div>'}
     <div class="row wrap" style="margin-top:16px">${P.done < P.total ? `<button class="btn ghost grow" id="ct">Continue counting</button>` : ''}<button class="btn grow" id="fin">Finish & send to admin</button></div>`;
   modal('Stock verification summary', `${esc(sessLabel(S.sess))} · ${esc(S.me.name)} · ${dt(S.D.date)}`, html, (ov) => {
@@ -1896,6 +1902,71 @@ function boxFullDay(date) {
 }
 // v1.96 box check: store setting (admin) — auto = count + weight only if the box had a movement today, else weight; fixed days = count + weight
 const BOX_CHECK = [['auto', 'Auto — count + weight if the box moved today, else weight'], ['both', 'Count & weight'], ['weight', 'Weight only'], ['count', 'Count only']];
+// v2.01 COUNT CHECKLIST — after every stock count the store in-charge / admin ticks each counted location (✓ OK / ↻ Recheck) and signs off.
+// Rows come from the latest count of each location in the round; discrepancies (pieces or weight outside tolerance) are listed first.
+function ckRows(round) {
+  const last = {}; for (const c of S.D.counts || []) if (!c.void && (c.round || 'morning') === round && S.locById[c.locId] && (!last[c.locId] || c.at > last[c.locId].at)) last[c.locId] = c;
+  const tol = +S.D.settings.wtTol || 0;
+  return Object.values(last).map((c) => {
+    const l = S.locById[c.locId]; const E = c.expected || { lines: {}, wt: 0 }; const d = {};
+    if (c.mode !== 'weight') for (const k of new Set([...Object.keys(E.lines || {}), ...Object.keys(c.lines || {})])) { const x = (c.lines?.[k] || 0) - (E.lines?.[k] || 0); if (x) d[k] = x; }
+    const wd = c.mode !== 'count' && c.wt != null && E.wt ? r3(c.wt - E.wt) : null; const wBad = wd != null && Math.abs(wd) > tol;
+    const short = Object.values(d).filter((x) => x < 0).reduce((a, x) => a - x, 0), excess = Object.values(d).filter((x) => x > 0).reduce((a, x) => a + x, 0);
+    const ph = Object.values(c.photos || {}).flat().length + (c.locPhotos || []).length;
+    return { c, l, d, wd, wBad, short, excess, disc: !!(short || excess || wBad), exp: sumLines(E.lines), act: c.mode === 'weight' ? null : sumLines(c.lines), ph };
+  }).sort((a, b) => (b.disc - a.disc) || byPlace(a.l, b.l));
+}
+const ckOf = (round) => S.D.day?.ck?.[round] || { items: {} };
+function ckBanner() {
+  if (!isMgr()) return ''; const round = S.round === 'evening' ? 'evening' : 'morning';
+  const R = ckRows(round); if (!R.length) return ''; const C = ckOf(round);
+  const todo = R.filter((r) => !C.items[r.l.id] || C.items[r.l.id].cid !== r.c.id); const dis = todo.filter((r) => r.disc).length;
+  if (!todo.length && C.signed) return '';
+  return `<div class="banner ${dis ? 'bad' : ''}"><b>📋 Count checklist · ${round}</b><span class="sm">${todo.length ? `${todo.length} to verify${dis ? ` · ${dis} discrepanc${dis === 1 ? 'y' : 'ies'}` : ''}` : 'All checked — sign off'}</span><button class="lnk" data-go="check">Open ›</button></div>`;
+}
+function vCheck() {
+  const round = S.ckRound || (S.round === 'evening' ? 'evening' : 'morning'); S.ckRound = round;
+  const R = ckRows(round); const C = ckOf(round); const mgr = isMgr();
+  const stOf = (r) => { const x = C.items[r.l.id]; return !x ? '' : x.cid && x.cid !== r.c.id ? 'new' : x.s; };   // 'new' = recounted after it was checked
+  const done = R.filter((r) => ['ok', 're'].includes(stOf(r))).length, dis = R.filter((r) => r.disc).length, re = R.filter((r) => stOf(r) === 're').length;
+  const notCounted = activeLocs().filter((l) => l.active !== false).length - R.length;
+  const F = S.ckF || 'all'; const show = R.filter((r) => F === 'all' || (F === 'disc' ? r.disc : F === 'todo' ? !['ok', 're'].includes(stOf(r)) : stOf(r) === 're'));
+  const dTxt = (r) => [...Object.entries(r.d).map(([k, x]) => `<span class="${x < 0 ? 'neg' : 'pos'}">${esc(keyText(r.l, k))} ${x > 0 ? '+' : '−'}${Math.abs(x)}</span>`), r.wd != null ? `<span class="${r.wBad ? 'neg' : 'mut'}">wt ${r.wd > 0 ? '+' : ''}${g3(r.wd)} g</span>` : ''].filter(Boolean).join(' · ');
+  const row = (r, i) => { const st = stOf(r); const x = C.items[r.l.id]; const c = r.c;
+    return `<tr class="${r.disc ? 'ckdis' : ''} ${st === 'ok' ? 'ckok' : ''}"><td class="mut">${i + 1}</td>
+      <td style="text-align:left"><button class="lnk b" data-ckopen="${r.l.id}">${esc(boxTitle(r.l))}</button><div class="mut sm">${esc(placeOf(r.l))}</div></td>
+      <td style="text-align:left" class="sm">${esc(uname(c.by))}<div class="mut">${tm(c.at)}${c.verifyAll ? ' · Verify all' : ''}${c.late ? ' · late' : ''}</div></td>
+      <td>${r.act == null ? '<span class="mut">weight</span>' : `${fmt(r.exp)} → <b>${fmt(r.act)}</b>`}</td>
+      <td style="text-align:left" class="sm">${r.disc ? dTxt(r) : `<span class="ok">✓ matches</span>${r.wd != null ? ` <span class="mut">wt ${r.wd > 0 ? '+' : ''}${g3(r.wd)} g</span>` : ''}`}${Object.keys(c.reasons || {}).length || c.note ? `<div class="mut">${esc([Object.values(c.reasons || {}).join(', '), c.note].filter(Boolean).join(' · '))}</div>` : ''}</td>
+      <td class="sm">${r.ph ? `📷 ${r.ph}` : ''}</td>
+      <td style="text-align:left;white-space:nowrap">${mgr ? `<button class="btn sm ${st === 'ok' ? '' : 'ghost'}" data-ckok="${r.l.id}">✓ OK</button> <button class="btn sm ${st === 're' ? 'danger' : 'ghost'}" data-ckre="${r.l.id}">↻ Recheck</button>` : ''}
+        ${st ? `<div class="sm ${st === 're' ? 'neg' : st === 'new' ? 'warnt' : 'ok'}">${st === 'ok' ? '✓ checked' : st === 're' ? '↻ recheck' : '● recounted — check again'} · ${esc(x.byName || uname(x.by))} ${tm(x.at)}${x.note ? ` · ${esc(x.note)}` : ''}</div>` : '<div class="sm mut">not checked</div>'}</td></tr>`; };
+  $('#main').innerHTML = `${viewBanner()}<div class="stwrap"><div class="row sp wrap" style="gap:8px"><div><h1 style="margin:0">📋 Count checklist ${helpBtn('check')}</h1><div class="mut">${dt(S.D.date)} · verified by the store in-charge / admin after every stock count</div></div>
+      <div class="row" style="gap:6px"><div class="seg">${['morning', 'evening'].map((k) => `<button data-ckr="${k}" class="${round === k ? 'on' : ''}">${k === 'morning' ? '☀ Morning' : '🌙 Evening'}</button>`).join('')}</div><button class="btn ghost noprint" id="ckPr">🖨 Print</button></div></div>
+    <div class="kpis" style="grid-template-columns:repeat(4,1fr);margin-top:12px">
+      <div class="kpi"><div class="l">Counted</div><div class="v">${R.length}</div>${notCounted > 0 ? `<div class="mut sm">${notCounted} not counted</div>` : ''}</div>
+      <div class="kpi"><div class="l">Discrepancies</div><div class="v" style="color:${dis ? 'var(--bad)' : 'var(--ok)'}">${dis}</div></div>
+      <div class="kpi"><div class="l">Checked</div><div class="v">${done}/${R.length}</div></div>
+      <div class="kpi"><div class="l">Recheck</div><div class="v" style="color:${re ? 'var(--bad)' : 'inherit'}">${re}</div></div></div>
+    ${C.signed ? `<div class="banner" style="background:#E8F5EC;color:#1E6B3A;margin-top:10px">✍ Signed off by <b>${esc(C.signed.byName)}</b> · ${tm(C.signed.at)} · ${C.signed.n} counts, ${C.signed.disc} discrepanc${C.signed.disc === 1 ? 'y' : 'ies'}${C.signed.note ? ` · ${esc(C.signed.note)}` : ''}</div>` : ''}
+    <div class="seg noprint" style="margin:12px 0 8px">${[['all', `All · ${R.length}`], ['disc', `Discrepancies · ${dis}`], ['todo', `Not checked · ${R.length - done}`], ['re', `Recheck · ${re}`]].map(([k, t]) => `<button data-ckf="${k}" class="${F === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    ${R.length ? `<div class="tw"><table class="ltab cktab"><tr><th>#</th><th style="text-align:left">Location</th><th style="text-align:left">Counted by</th><th>Book → counted</th><th style="text-align:left">Difference</th><th>Photos</th><th style="text-align:left">Verification</th></tr>${show.map(row).join('') || '<tr><td colspan="7" class="mut" style="padding:14px">Nothing here</td></tr>'}</table></div>`
+      : `<div class="card mut" style="padding:18px">No ${round} counts yet today.</div>`}
+    ${mgr && R.length ? `<div class="row wrap noprint" style="gap:8px;margin-top:12px">${R.some((r) => !stOf(r) && !r.disc) ? `<button class="btn ghost" id="ckAllOk">✓ Mark all matching counts OK (${R.filter((r) => !stOf(r) && !r.disc).length})</button>` : ''}
+      <button class="btn" id="ckSign" ${done < R.length ? 'disabled' : ''}>✍ Sign off checklist${done < R.length ? ` (${R.length - done} left)` : ''}</button></div>` : ''}
+    <div class="onlyprint" style="margin-top:30px">Verified by: ____________________ &nbsp; Signature: ____________ &nbsp; Time: ________</div></div>`;
+  const M = $('#main');
+  M.querySelectorAll('[data-ckr]').forEach((b) => b.onclick = () => { S.ckRound = b.dataset.ckr; vCheck(); });
+  M.querySelectorAll('[data-ckf]').forEach((b) => b.onclick = () => { S.ckF = b.dataset.ckf; vCheck(); });
+  M.querySelectorAll('[data-ckopen]').forEach((b) => b.onclick = () => resultView(b.dataset.ckopen, {}));
+  const mark = async (id, st, note) => { const r = R.find((x) => x.l.id === id); try { const res = await api('check/mark', { date: S.D.date, round, locId: id, cid: r?.c.id, s: st, note, locName: r?.l.name }); (S.D.day ||= {}).ck = res.ck; vCheck(); } catch (e) { fail(e); } };
+  M.querySelectorAll('[data-ckok]').forEach((b) => b.onclick = () => { const id = b.dataset.ckok; mark(id, stOf(R.find((x) => x.l.id === id)) === 'ok' ? '' : 'ok', ''); });
+  M.querySelectorAll('[data-ckre]').forEach((b) => b.onclick = async () => { const note = await askText('↻ Recheck needed', 'What should be checked? (shown to staff as an alert)', { ok: 'Mark recheck', ph: 'e.g. ring 2 short — count tray again' }); if (note == null) return; mark(b.dataset.ckre, 're', note); });
+  $('#ckAllOk') && ($('#ckAllOk').onclick = async () => { const L = R.filter((r) => !stOf(r) && !r.disc); for (const r of L) { try { const res = await api('check/mark', { date: S.D.date, round, locId: r.l.id, cid: r.c.id, s: 'ok' }); (S.D.day ||= {}).ck = res.ck; } catch (e) { fail(e); break; } } toast(`✓ ${L.length} counts marked OK`); vCheck(); });
+  $('#ckSign') && ($('#ckSign').onclick = async () => { const note = await askText('✍ Sign off count checklist', `${R.length} counts · ${dis} discrepancies · ${re} recheck`, { ok: 'Sign off', ph: 'Remarks (optional)', optional: true }); if (note == null) return;
+    try { const res = await api('check/sign', { date: S.D.date, round, note, n: R.length, disc: dis }); (S.D.day ||= {}).ck = res.ck; toast('✍ Checklist signed off'); vCheck(); } catch (e) { fail(e); } });
+  $('#ckPr').onclick = () => appPrint();
+}
 // v1.96 in-app help — short, task by task; open with Help in More or any ? button
 const HELP = [
   ['day', '🗓 Your day', [
@@ -1931,6 +2002,13 @@ const HELP = [
   ['late', '⏰ Couldn\'t finish in the evening?', [
     'Store rush, early closing or power failure: a manager / admin opens <b>Late evening count / cash</b> for that day.',
     'Next morning a banner lets you finish the evening count and cash for the previous day.']],
+  ['check', '📋 Count checklist', [
+    'After every stock count the store in-charge or admin opens <b>More → Count checklist</b> (or the banner on Today).',
+    'Every counted location is listed — <b>discrepancies first in red</b> with the exact items short / excess and the weight difference.',
+    'Check each one physically or on the photos: tap <b>✓ OK</b>, or <b>↻ Recheck</b> with a note (staff get an alert).',
+    '<b>Mark all matching counts OK</b> ticks every count with no difference in one tap.',
+    'A location counted again after it was checked shows <b>recounted — check again</b>.',
+    'When all are checked, tap <b>✍ Sign off checklist</b>. 🖨 Print gives a paper copy with a signature line.']],
   ['docs', '📁 Documents', [
     'More → Documents. Attach photos, PDF, Excel, Word, PowerPoint, 3D (.glb) or a web link.',
     'On Android, tap <b>📎 File</b> to pick a PDF or other file from Files / Drive / WhatsApp.']],
@@ -3475,7 +3553,7 @@ function vHub() {
   const rc = rcvList();
   const stT = { ok: 'Completed', av: 'Available', ip: 'In progress', pv: 'Pending verification', ar: 'Action required', up: 'Upcoming' };
   const ess = [['🔍', 'Find stock', 'data-find="1"', true], ['⇄', 'Stock movement / refill', 'data-qmo="1"', can('move') && editable()], ['🪙', 'Gold coin prices', 'data-go="coins"', (can('coins') || can('coinSet')) && tileOn('coins')], ['📄', 'Documents', 'data-go="docs"', (can('docs') || can('docsEdit')) && tileOn('docs')], ['▣', 'Bullion boxes', 'data-go="sx"', (can('special') || can('grandBul')) && tileOn('sx')], ['📊', 'Reports', 'data-go="reports"', (can('reports')) && tileOn('reports')], ['🖨', 'Daily report', 'data-rpt="1"', can('close') || can('accept') || can('reports')], ['⭐', 'Google review', 'id="hubRv"', (S.D.shopLocs || []).some((d) => d.place?.reviewUrl)], ['📍', 'Share location', 'id="hubLoc"', (S.D.shopLocs || []).length]].filter((x) => x[3]);
-  $('#main').innerHTML = `${prevDayBanner()}${cashOpenBanner()}<div class="today2">
+  $('#main').innerHTML = `${prevDayBanner()}${cashOpenBanner()}${ckBanner()}<div class="today2">
     <div class="greet"><div><h1>Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, ${esc(String(S.me.name).split(' ')[0])} ${helpBtn('day')}</h1><div class="mut">${dt(S.D.date)}</div></div></div>
     <section class="ntc ${nt.done ? 'calm' : ''}" id="ntCard"><div class="ntk"><span class="nic">${nt.ic}</span><div class="grow"><div class="nt1">${esc(nt.title)}</div><div class="nt2">${esc(nt.desc)}</div>${nt.pct != null ? `<div class="nbar"><i style="width:${nt.pct}%"></i></div>` : ''}</div></div>${nt.done || !nt.label ? '' : `<button class="nbtn" ${nt.nsc ? `data-nsc="${nt.nsc}"` : nt.mvc ? 'data-mvc' : nt.flow ? `data-flow="${nt.flow}"` : `data-go="${nt.go}"`}>${nt.label} ›</button>`}</section>
     ${mine.length ? `<div class="banner"><b>${mineSpot ? '🎲 Random check' : '↺ Recount'} · ${mine.length}</b>${mine.slice(0, 5).map((id) => `<button class="lnk" data-rc="${esc(id)}">${esc(S.locById[id].name)} ›</button>`).join('')}${mineSpot ? '<span class="sm">Count blind — do not look at the first count.</span>' : ''}</div>` : ''}
@@ -4761,7 +4839,7 @@ const tileOn = (k) => !S.me || S.me.role === 'admin' || !(S.me.settingsOff || []
 function moreGroups() {
   const adm = (tab, focus) => `adm:${tab}:${focus || ''}`;
   return [
-    ['Daily work', [['help', 'help', 'Help', 'How to count, move stock, close cash', true], ['eod', 'clip', 'End-of-day entries', 'Sales, returns, smith, samples', can('move')], ['log', 'list', 'Day log', 'Movements and checks today', true], ['alerts', 'warn', 'Alerts', 'Variances and reports', can('alerts')], ['history', 'clock', 'History', 'Past days, closing stock', can('reports')]]],
+    ['Daily work', [['check', 'list', 'Count checklist', 'Verify every count · find discrepancies fast', true], ['help', 'help', 'Help', 'How to count, move stock, close cash', true], ['eod', 'clip', 'End-of-day entries', 'Sales, returns, smith, samples', can('move')], ['log', 'list', 'Day log', 'Movements and checks today', true], ['alerts', 'warn', 'Alerts', 'Variances and reports', can('alerts')], ['history', 'clock', 'History', 'Past days, closing stock', can('reports')]]],
     ['Stock & reports', [['total', 'total', 'Consolidated', 'Item count by location', can('reports')], ['reports', 'rep', 'Reports', 'Excel · PDF · WhatsApp', can('reports')], ['boxwt', 'box', 'Box weights', 'Box weight tracker', true]]],
     ['Gold & bullion', [['coins', 'coin', 'Gold coins', 'Our price vs Bhima, rate card', can('coins') || can('coinSet')], ['sx', 'gold', 'Bullion & Grand', 'Bullion boxes, Grand stock', can('special') || can('grandBul')]]],
     ['Reports', [['rptacc', 'rep', 'Report access', 'Choose which reports each person can open', S.me.role === 'admin']]],
