@@ -1280,6 +1280,14 @@ export default async (req: Request) => {
           mkType: ["", "pct", "pergram", "fixed"].includes(r?.mkType) ? r.mkType : "", mkVal: cleanNum(r?.mkVal),
           fvaType: ["", "pct", "fixed"].includes(r?.fvaType) ? r.fvaType : "", fvaVal: cleanNum(r?.fvaVal), diaRate: cleanNum(r?.diaRate),
         })).filter((r: any) => r.id && r.name),
+        // V1.9.94 special fair value systems (e.g. Featherlite 9K): % of the gold rate + Rs per gram + Rs per piece, for a purity / weight range / item names
+        fvaSys: Array.isArray(s?.fvaSys) ? s.fvaSys.slice(0, 30).map((x: any) => ({
+          id: cleanStr(x?.id, 24), name: cleanStr(x?.name, 40).replace(/\s+/g, " ").trim(), on: x?.on !== false, auto: x?.auto !== false,
+          pur: (Array.isArray(x?.pur) ? x.pur : []).filter((v: any) => ["24k", "22k", "18k", "14k", "9k", "platinum", "silver"].includes(v)),
+          wBy: x?.wBy === "nw" ? "nw" : "gw", wMin: cleanNum(x?.wMin), wMax: cleanNum(x?.wMax),
+          names: (Array.isArray(x?.names) ? x.names : []).map((v: any) => cleanStr(v, 60).toLowerCase().trim()).filter(Boolean).slice(0, 30),
+          pct: Math.max(0, cleanNum(x?.pct) || 0), pg: Math.max(0, cleanNum(x?.pg) || 0), pc: Math.max(0, cleanNum(x?.pc) || 0),
+        })).filter((x: any) => x.id && x.name) : null,
         promos: (Array.isArray(s?.promos) ? s.promos : []).slice(0, 20).map((x: any) => ({
           id: cleanStr(x?.id, 24), name: cleanStr(x?.name, 60), msg: cleanStr(x?.msg, 300), on: x?.on !== false,
           from: /^\d{4}-\d{2}-\d{2}$/.test(x?.from || "") ? x.from : "", to: /^\d{4}-\d{2}-\d{2}$/.test(x?.to || "") ? x.to : "",
@@ -1302,7 +1310,7 @@ export default async (req: Request) => {
       // Keep the parts this user may not change
       const prev: any = (await st.get("settings", { type: "json" })) || {}
       const keep = (perm: string, keys: string[]) => { if (!roleHas(role, perm)) keys.forEach((k) => { if (k in prev) (out as any)[k] = prev[k] }) }
-      keep("charges", ["gst", "huid"]); keep("mkHelper", ["mkTable", "mkConv", "chkOn", "mkView"]); keep("suppliers", ["suppliers"]); keep("itemCodes", ["cats"]); keep("ratesShown", ["showRates"]); keep("imgShow", ["showImg", "mkEdit"]); keep("theme", ["ui", "accent", "shCard", "rpCard"]); keep("webLinks", ["webLinks", "linkAuto"]); keep("pdRows", ["pdHide"]); keep("footer", ["tabHide", "footHide"]); keep("apprSet", ["apprOn"]); keep("promos", ["promos"]); keep("rules", ["priceRules"])
+      keep("charges", ["gst", "huid"]); keep("mkHelper", ["mkTable", "mkConv", "chkOn", "mkView"]); keep("suppliers", ["suppliers"]); keep("itemCodes", ["cats"]); keep("ratesShown", ["showRates"]); keep("imgShow", ["showImg", "mkEdit"]); keep("theme", ["ui", "accent", "shCard", "rpCard"]); keep("webLinks", ["webLinks", "linkAuto"]); keep("pdRows", ["pdHide"]); keep("footer", ["tabHide", "footHide"]); keep("apprSet", ["apprOn"]); keep("promos", ["promos"]); keep("rules", ["priceRules", "fvaSys"])
       if (role !== "admin") { if ("auditOn" in prev) (out as any).auditOn = prev.auditOn; else delete (out as any).auditOn }
       if (role !== "admin") { if ("quoteView" in prev) (out as any).quoteView = prev.quoteView; else delete (out as any).quoteView }
       if (role !== "admin") { if ("finalAsk" in prev) (out as any).finalAsk = prev.finalAsk; else delete (out as any).finalAsk }
