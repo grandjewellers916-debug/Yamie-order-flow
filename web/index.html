@@ -3145,6 +3145,7 @@ body.final-ask .ct-ia{display:none!important}
 .st-gridv .stg-c>.st-price{flex:1 1 auto;margin:12px 0 0!important;height:40px;border-radius:12px!important;background:var(--maroon)!important;color:var(--maroon-ink)!important;border-color:var(--maroon)!important;font-weight:600!important}
 .st-gridv .stg-c>.st-wa{flex:none;margin:12px 0 0 8px!important;width:40px!important;height:40px!important;border-radius:12px!important;align-self:auto}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .stg-pr.fv .stg-lbl{color:#C9A7EE}:root:not([data-theme="light"]) .stg-pr.fv .stg-now{background:linear-gradient(100deg,#C9A7EE,#F0A6C8 55%,#E9C46A)}:root:not([data-theme="light"]) .stg-save{color:#7FE0A8}}
+.bk-fl9{margin-top:6px;border:1px solid color-mix(in srgb,#C2410C 45%,var(--line));background:linear-gradient(135deg,#FFF4E5,#FDE3CF);color:#9A3412;border-radius:999px;padding:5px 12px;font:600 12.5px/1 var(--body);cursor:pointer}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -4541,7 +4542,8 @@ function missing(t){
 // Nosepins: ₹450 per piece. Diamond nosepins under 1.00 g: the FVA number is a fixed amount.
 // An FVA a manager set (Edit in database, bulk update or a pricing rule: fvaMan) is used as it is, nosepins included.
 const NOSE_PC=450;
-const PETITE9={pct:35,max:0.8};   // V1.9.92 Featherlite 9K fair value system
+const PETITE9={pct:35,max:0.8};
+const FL9_NAME='Featherlite 9K',isFL9=v=>/^\s*feather\s*lite?\s*9\s*k?\s*$/i.test(String(v||''));   // V1.9.92 Featherlite 9K fair value system
 function isNosepin(t){const st=t.stock||{};return /^NSP/i.test(keyOf(t.sku))||/NOSE/i.test(`${st.category||''} ${t.item||''}`)}
 function fvaMaking(t){
   // Special FVA (admin, on this quote only): a customer's special price, as % of gold value or ₹ for the piece
@@ -4549,6 +4551,8 @@ function fvaMaking(t){
     if(!isNaN(x)&&x>=0)return /%/.test(r)?{amt:makingFor(t,'pct',x),label:`Special FVA ${fmtN(x)}%`,special:true}:{amt:x,label:`Special FVA ${inr(x)}`,special:true}}
   const st=t.stock||{},nw=num(t.nw),dia=isDiamond(t)||num(st.dw)>0||num(st.saDia)>0;
   const raw=st.fva==null?'':String(st.fva).trim(),v=num(raw.replace(/[^\d.]/g,''));
+  // V1.9.93 Featherlite 9K given to an item by hand (Bulk update / Edit): 35% of the day's 9K gold rate × net wt, whatever the weight
+  if(isFL9(raw)){const r=rateFor('9k'),w=nw;if(r!=null&&w>0)return {amt:w*r*PETITE9.pct/100,label:`Featherlite 9K · ${PETITE9.pct}% of 9K rate`};return null}
   if(isNosepin(t)&&!(st.fvaMan&&raw)){
     if(dia&&!isNaN(nw)&&nw<1&&raw&&!isNaN(v))return {amt:v,label:`FVA fixed ${inr(v)}`};
     if(!dia){const pc=Math.max(1,num(st.pcs)||1);return {amt:NOSE_PC*pc,label:`${inr(NOSE_PC)} per piece${pc>1?' × '+pc:''}`}}
@@ -9620,8 +9624,8 @@ function bulkFindPass(r,f){
     if(f.mkT==='none'&&mt)return false;
     if(f.mkT&&f.mkT!=='none'&&mt!==f.mkT)return false;
     if((f.mkMin!==''||f.mkMax!=='')&&!(mt&&mt!=='pct'&&(!f.mkT||f.mkT===mt)&&inR(mv,f.mkMin,f.mkMax)))return false;
-    const raw=e.fva==null?'':String(e.fva).trim(),fx=num(raw.replace(/[^\d.]/g,'')),has=!!raw&&!isNaN(fx);
-    if(f.fv==='yes'&&!has)return false;if(f.fv==='no'&&has)return false;if(f.fv==='hand'&&!(has&&r.fvaMan))return false;
+    const raw=e.fva==null?'':String(e.fva).trim(),fx=num(raw.replace(/[^\d.]/g,'')),has=!!raw&&(!isNaN(fx)||isFL9(raw));
+    if(f.fv==='yes'&&!has)return false;if(f.fv==='no'&&has)return false;if(f.fv==='hand'&&!(has&&r.fvaMan))return false;if(f.fv==='fl9'&&!(isFL9(raw)||(caratToPurity(r.carat)==='9k'&&!(/^NSP/i.test(r.key)||/NOSE/i.test(`${r.category||''} ${r.item||''}`))&&!(r.fvaMan&&raw)&&(num(r.gw)>0?num(r.gw):num(r.nw))>0&&(num(r.gw)>0?num(r.gw):num(r.nw))<=PETITE9.max)))return false;
     const fpct=has?(/%/.test(raw)?fx:(typeof e.fva==='number'||/^0?\.\d+$/.test(raw))&&fx<1?fx*100:null):null;
     if(f.fvEq!==''){if(!has)return false;const q=String(f.fvEq),qv=num(q.replace(/[^\d.]/g,''));if(isNaN(qv))return false;
       const asPct=/%/.test(q),asAmt=/₹|rs/i.test(q),okP=fpct!=null&&Math.abs(fpct-qv)<0.005,okA=fpct==null&&Math.abs(fx-qv)<0.005;
@@ -9771,7 +9775,7 @@ function bulkForm(pre){
         <div><label for="bkfMkMin">From ₹</label><input id="bkfMkMin" inputmode="decimal" placeholder="0"></div>
         <div><label for="bkfMkMax">To ₹</label><input id="bkfMkMax" inputmode="decimal" placeholder="any"></div></div></div>
       <div class="bkf-g"><b>FVA</b><div class="bkf-r4">
-        <div><label for="bkfFv">Has</label><select id="bkfFv"><option value="">Any</option><option value="yes">FVA set</option><option value="no">No FVA</option><option value="hand">Set by hand</option></select></div>
+        <div><label for="bkfFv">Has</label><select id="bkfFv"><option value="">Any</option><option value="yes">FVA set</option><option value="no">No FVA</option><option value="hand">Set by hand</option><option value="fl9">Featherlite 9K</option></select></div>
         <div><label for="bkfFvEq">Exactly</label><input id="bkfFvEq" placeholder="9% or ₹450"></div>
         <div><label for="bkfFvMin">From %</label><input id="bkfFvMin" inputmode="decimal" placeholder="0"></div>
         <div><label for="bkfFvMax">To %</label><input id="bkfFvMax" inputmode="decimal" placeholder="any"></div></div></div>
@@ -9785,6 +9789,7 @@ function bulkForm(pre){
       if(t==='date')return `<div>${lab}<input id="${id}" type="date"></div>`;
       if(t==='stt')return `<div class="full">${lab}<input id="${id}" list="bkSttL" placeholder="Keep"><datalist id="bkSttL">${STT_LIST.map(x=>`<option value="${esc(x)}">`).join('')}<option value="none"></datalist></div>`;
       if(t==='mc')return `<div>${lab}<input id="${id}" list="bkMcL" placeholder="Keep"><datalist id="bkMcL">${MC_LIST.map(x=>`<option value="${esc(x[0])}">`).join('')}</datalist></div>`;
+      if(k==='fva')return `<div>${lab}<input id="${id}" list="bkFvaL" placeholder="9%, ₹450 or Featherlite 9K"><datalist id="bkFvaL"><option value="${FL9_NAME}">35% of the day's 9K rate</option></datalist><button type="button" class="bk-fl9" onclick="this.previousElementSibling.previousElementSibling.value='${FL9_NAME}';this.previousElementSibling.previousElementSibling.dispatchEvent(new Event('input',{bubbles:true}))">Use ${FL9_NAME}</button></div>`;
       if(t==='imp')return `<div>${lab}<select id="${id}"><option value="">Keep</option><option value="Yes">Yes · imported</option><option value="No">No</option></select></div>`;
       if(t==='sup')return `<div>${lab}<select id="${id}">${supOptions('','Keep',true).replace('<option value="__new">','<option value="__new">')}</select><input id="${id}_new" class="sf-new" hidden placeholder="Type the new supplier" aria-label="New supplier"></div>`;
       if(t==='rule')return `<div class="full">${lab}<select id="${id}"><option value="">Keep · making / FVA typed here beat the rules</option><option value="follow">Follow the pricing rules again (undo hand-set making / FVA)</option></select></div>`;
@@ -10209,7 +10214,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.92',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.93',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
