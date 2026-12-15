@@ -431,7 +431,7 @@ const handle = async (req: Request) => {
       if (date === today && (me.role === 'admin' || can('accept'))) { const pk = days.filter((k: string) => k < today).slice(-1)[0];
         if (pk) { const pd: any = await s.get(`day/${pk}`, { type: 'json' }); const ev = pd?.summary?.rounds?.evening || null;
           const cr = await listJSON(s, `cash/${pk}/`); const eveCash = cr.filter((r: any) => r.shift !== 'Morning');
-          prevDay = { date: pk, status: pd?.status, autoClosed: !!pd?.autoClosed, ev: ev ? { done: ev.done, locs: ev.locs, off: !!ev.off } : null, late: pd?.late || null,
+          prevDay = { date: pk, status: pd?.status, autoClosed: !!pd?.autoClosed, ev: ev ? { done: ev.done, locs: ev.locs, off: !!ev.off } : null, late: pd?.late || null, dismissed: pd?.lateDismissed || null,
             cashEve: { n: eveCash.length, closed: eveCash.filter((r: any) => r.state === 'closed').length } }; } }
       const [sessions, erp] = await Promise.all([listJSON(s, `ss/${date}/`), s.get(`erp/${date}`, { type: 'json' })]);
       const rpSent = can('share') ? await listJSON(s, `rps/${today}/`) : [];
@@ -865,7 +865,18 @@ const handle = async (req: Request) => {
     // v2.03 admin closes unfinished work that is not needed today (operation override; reason recorded, can be undone)
     if (path === 'waive' && method === 'POST') {
       if (me.role !== 'admin') return err('Only admin can close unfinished work', 403);
-      const date = String(body.date || ''); if (date !== today) return err('Only today can be changed');
+      const date = String(body.date || '');
+      if (body.key === 'prevday') {   // v2.04 dismiss "<day> was not finished" (no late completion needed)
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date >= today) return err('Bad date');
+        const kp = `day/${date}`; const pd: any = await s.get(kp, { type: 'json' }); if (!pd) return err('No record for that day');
+        if (body.undo) delete pd.lateDismissed;
+        else { const reason = String(body.reason || '').trim().slice(0, 200); if (!reason) return err('Give a reason');
+          pd.lateDismissed = { by: me.id, byName: me.name, at: now(), reason };
+          await addAlert(s, { type: 'info', title: `Closed by admin · ${date} unfinished work`, body: `${me.name}: ${reason}`, by: me.id }); }
+        await audit(s, me, body.undo ? 'prevday-reopened' : 'prevday-closed-by-admin', { date, reason: body.reason || '' });
+        await s.setJSON(kp, pd); return J({ ok: true });
+      }
+      if (date !== today) return err('Only today can be changed');
       const key = String(body.key || ''); if (!WAIVE_KEYS.includes(key)) return err('Unknown task');
       const k2 = `day/${date}`; const d: any = await s.get(k2, { type: 'json' }); if (!d) return err('No record for today'); if (d.status === 'closed') return err('The day is closed', 409);
       d.waived ||= {};
