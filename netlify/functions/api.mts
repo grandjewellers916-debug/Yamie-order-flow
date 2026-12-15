@@ -232,6 +232,7 @@ function daySummaryLine(locs: any[], day: any, mvs: any[], counts: any[], settin
   return { opening: sm.total.opening, closing: sm.total.expected, in: sm.total.in, out: sm.total.out, checked: sm.total.locs - sm.total.pending, locs: sm.total.locs, variances: sm.total.var + sm.total.stale, sec: Object.fromEntries(Object.entries(sm.sec).map(([k, v]: any) => [k, { opening: v.opening, closing: v.expected, var: v.var + v.stale, checked: v.locs - v.pending, locs: v.locs, wt: v.wtExpected }])) };
 }
 // v1.74 server-side day-closure readiness: everything that must be true before the business day can be locked
+const WAIVE_KEYS = ['morning', 'cashm', 'movements', 'evening', 'cash', 'erpphoto', 'erp', 'diffs', 'transfers', 'sessions', 'ck:morning', 'ck:evening', 'close'];
 async function dayReadiness(s: any, date: string) {
   const locs = await getLocs(s); const settings = await getSettings(s); const d = await loadDay(s, date, 'evening'); const cc = ccOf(settings);
   const items: any[] = []; const add = (key: string, label: string, ok: boolean, detail: string, extra: any = {}) => items.push({ key, label, ok, detail, ...extra });
@@ -255,6 +256,7 @@ async function dayReadiness(s: any, date: string) {
   add('erpphoto', 'ERP report photo uploaded', !photoReq || (ev.some((c: any) => c.state === 'closed') && !noPhoto.length), noPhoto.length ? `${noPhoto.length} closing without photo` : !photoReq ? 'not required' : ev.some((c: any) => c.state === 'closed') ? 'attached' : 'after the cash closing');
   const erp = await s.get(`erp/${date}`, { type: 'json' }); const ec = erpCmp(erp, locs, d.day, d.mvs, d.counts, settings);
   add('erp', 'ERP stock total matches', !ec.entered || ec.matched, !ec.entered ? 'not entered' : ec.matched ? 'matched' : `difference ${ec.total.diff > 0 ? '+' : ''}${ec.total.diff}`);
+  for (const i of items) { const w = d.day?.waived?.[i.key] || (i.key === 'erpphoto' && d.day?.waived?.cash); if (!i.ok && w) { i.ok = true; i.waived = w; i.detail = `closed by admin (${w.byName}) — ${w.reason}`; } }   // v2.03 admin override
   const blocking = items.filter((i) => !i.ok);
   return { date, ready: blocking.length === 0, items, blocking: blocking.map((i) => i.key) };
 }
@@ -754,7 +756,7 @@ const handle = async (req: Request) => {
     }
     if (path === 'round' && method === 'POST') {
       need('move'); const day = await openDay(body.date);
-      if (body.round === 'evening' && (day.round || 'morning') === 'morning' && !day.mvConfirm && !(me.role === 'admin' && body.force)) return err("Confirm today's stock movements (or declare none) before the evening count.", 409);
+      if (body.round === 'evening' && (day.round || 'morning') === 'morning' && !day.mvConfirm && !day.waived?.movements && !(me.role === 'admin' && body.force)) return err("Confirm today's stock movements (or declare none) before the evening count.", 409);
       const to = body.round === 'evening' ? 'evening' : 'morning';
       if (to === 'morning' && me.role !== 'admin') return err('Only admin can go back to the morning count', 403);
       day.round = to; if (to === 'evening') { day.eveningAt = now(); day.eveningBy = me.id; }
@@ -860,6 +862,21 @@ const handle = async (req: Request) => {
 
     // v1.94 reopen a past day's evening count / evening cash for late completion, and finish it
     // v2.01 count checklist — store in-charge / admin ticks every count of a round (OK / recheck) and signs off
+    // v2.03 admin closes unfinished work that is not needed today (operation override; reason recorded, can be undone)
+    if (path === 'waive' && method === 'POST') {
+      if (me.role !== 'admin') return err('Only admin can close unfinished work', 403);
+      const date = String(body.date || ''); if (date !== today) return err('Only today can be changed');
+      const key = String(body.key || ''); if (!WAIVE_KEYS.includes(key)) return err('Unknown task');
+      const k2 = `day/${date}`; const d: any = await s.get(k2, { type: 'json' }); if (!d) return err('No record for today'); if (d.status === 'closed') return err('The day is closed', 409);
+      d.waived ||= {};
+      if (body.undo) { delete d.waived[key]; await audit(s, me, 'task-reopened', { key }); }
+      else { const reason = String(body.reason || '').trim().slice(0, 200); if (!reason) return err('Give a reason');
+        d.waived[key] = { by: me.id, byName: me.name, at: now(), reason, label: String(body.label || key).slice(0, 60) };
+        await audit(s, me, 'task-closed-by-admin', { key, reason });
+        await addAlert(s, { type: 'info', title: `Closed by admin · ${String(body.label || key).slice(0, 60)}`, body: `${me.name}: ${reason}`, by: me.id }); }
+      await s.setJSON(k2, d);
+      return J({ ok: true, waived: d.waived });
+    }
     if ((path === 'check/mark' || path === 'check/sign') && method === 'POST') {
       if (!isMgr()) return err('Only the store in-charge or admin can verify the count checklist', 403);
       const date = String(body.date || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) return err('Bad date');
