@@ -4568,11 +4568,12 @@ const fvsNorm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 function fvsByName(raw){const k=fvsNorm(raw);if(!k)return null;return fvaSysList().find(x=>x.on!==false&&fvsNorm(x.name)===k)||null}
 function fvsDesc(x){const P=x.pur&&x.pur.length===1?PLABEL[x.pur[0]]:'gold';return [x.pct>0?`${fmtN(x.pct)}% of ${P} rate`:'',x.pg>0?`${inr(x.pg)}/g`:'',x.pc>0?`${inr(x.pc)}/piece`:''].filter(Boolean).join(' + ')||'no charge'}
 function fvsWhere(x){const w=x.wMin!=null&&x.wMax!=null?`${fmtN(x.wMin)}–${fmtN(x.wMax)} g`:x.wMax!=null?`up to ${fmtN(x.wMax)} g`:x.wMin!=null?`from ${fmtN(x.wMin)} g`:'any weight';
-  return [(x.pur||[]).map(p=>PLABEL[p]).join(', ')||'any purity',w+(x.wMin!=null||x.wMax!=null?(x.wBy==='nw'?' net':' gross'):''),(x.names||[]).length?x.names.join(', '):''].filter(Boolean).join(' · ')}
+  return [(x.pur||[]).map(p=>PLABEL[p]).join(', ')||'any purity',w+(x.wMin!=null||x.wMax!=null?(x.wBy==='nw'?' net':' gross'):''),(x.names||[]).length?x.names.join(', '):'',(x.exNames||[]).length?'except '+x.exNames.join(', '):''].filter(Boolean).join(' · ')}
 function fvsAuto(t){const st=t.stock||{},nw=num(t.nw),gw=num(t.gw),nm=`${st.item||''} ${st.category||''} ${t.item||''}`.toLowerCase();
   return fvaSysList().find(x=>{if(x.on===false||x.auto===false)return false;if(x.pur&&x.pur.length&&!x.pur.includes(t.purity))return false;
     const w=x.wBy==='nw'?nw:(gw>0?gw:nw);if(x.wMin!=null||x.wMax!=null){if(!(w>0))return false;if(x.wMin!=null&&w<x.wMin)return false;if(x.wMax!=null&&w>x.wMax)return false}
-    if(x.names&&x.names.length&&!x.names.some(n=>nm.includes(n)))return false;return true})||null}
+    if(x.names&&x.names.length&&!x.names.some(n=>nm.includes(n)))return false;
+    if(x.exNames&&x.exNames.length&&x.exNames.some(n=>nm.includes(n)||(n.endsWith('s')&&nm.includes(n.slice(0,-1)))))return false;return true})||null}
 function fvsApply(t,x){const st=t.stock||{},nw=num(t.nw),r=rateFor(t.purity),pcs=Math.max(1,num(st.pcs)||1);let amt=0;
   if(x.pct>0){if(r==null||!(nw>0))return null;amt+=nw*r*x.pct/100}if(x.pg>0){if(!(nw>0))return null;amt+=x.pg*nw}if(x.pc>0)amt+=x.pc*pcs;
   return amt>0?{amt,label:`${x.name} · ${fvsDesc(x)}`,sys:x.id}:null}
@@ -10249,7 +10250,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.94',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.95',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -12836,7 +12837,7 @@ function paintFvsSet(){const el=$('fvsList');if(!el)return;const L=fvaSysList();
   el.querySelectorAll('[data-fvs-on]').forEach(c=>c.onchange=()=>{const a=L.map(x=>({...x}));a[+c.dataset.fvsOn].on=c.checked;put(a)});
   el.querySelectorAll('[data-fvs-ed]').forEach(b=>b.onclick=()=>fvsEdit(+b.dataset.fvsEd,put));
   $('fvsAdd').onclick=()=>fvsEdit(-1,put)}
-function fvsEdit(i,put){const L=fvaSysList(),x=i>=0?L[i]:{id:'s'+Date.now().toString(36),name:'',on:true,auto:true,pur:[],wBy:'gw',wMin:null,wMax:null,names:[],pct:0,pg:0,pc:0};
+function fvsEdit(i,put){const L=fvaSysList(),x=i>=0?L[i]:{id:'s'+Date.now().toString(36),name:'',on:true,auto:true,pur:[],wBy:'gw',wMin:null,wMax:null,names:[],exNames:[],pct:0,pg:0,pc:0};
   const P=[['24k','24K'],['22k','22K'],['18k','18K'],['14k','14K'],['9k','9K'],['platinum','Platinum']],v=n=>n==null||n===0?'':n;
   $('modalTitle').textContent=i>=0?'Edit '+x.name:'New fair value system';$('modalTitle').classList.remove('price-pop');
   $('modalBody').innerHTML=`<div class="pr-form fvs-form">
@@ -12846,6 +12847,7 @@ function fvsEdit(i,put){const L=fvaSysList(),x=i>=0?L[i]:{id:'s'+Date.now().toSt
     <div><label for="fvWMax">Weight up to (g)</label><input id="fvWMax" inputmode="decimal" value="${v(x.wMax)}" placeholder="any"></div>
     <div class="full"><label for="fvWBy">Weight used</label><select id="fvWBy"><option value="gw"${x.wBy!=='nw'?' selected':''}>Gross weight</option><option value="nw"${x.wBy==='nw'?' selected':''}>Net weight</option></select></div>
     <div class="full"><label for="fvNames">Only these item names / types <small>(comma separated; empty = all)</small></label><input id="fvNames" value="${esc((x.names||[]).join(', '))}" placeholder="e.g. earring, pendant"></div>
+    <div class="full"><label for="fvEx">Except these item names / types <small>(comma separated)</small></label><input id="fvEx" value="${esc((x.exNames||[]).join(', '))}" placeholder="e.g. findings, chain"></div>
     <div><label for="fvPct">% of the day's gold rate</label><input id="fvPct" inputmode="decimal" value="${v(x.pct)}" placeholder="e.g. 35"></div>
     <div><label for="fvPg">+ ₹ per gram (net)</label><input id="fvPg" inputmode="decimal" value="${v(x.pg)}" placeholder="0"></div>
     <div><label for="fvPc">+ ₹ per piece</label><input id="fvPc" inputmode="decimal" value="${v(x.pc)}" placeholder="0"></div>
@@ -12853,7 +12855,7 @@ function fvsEdit(i,put){const L=fvaSysList(),x=i>=0?L[i]:{id:'s'+Date.now().toSt
     <p class="note full" id="fvPrev"></p></div>`;
   const rd=()=>{const n=k=>{const t=$(k).value.trim();if(t==='')return null;const z=num(t.replace(/[^\d.]/g,''));return isNaN(z)?null:z};
     return {...x,name:$('fvN').value.replace(/\s+/g,' ').trim(),pur:[...document.querySelectorAll('.fvs-form [data-pur]:checked')].map(c=>c.dataset.pur),wMin:n('fvWMin'),wMax:n('fvWMax'),wBy:$('fvWBy').value,
-      names:$('fvNames').value.split(',').map(z=>z.trim().toLowerCase()).filter(Boolean),pct:n('fvPct')||0,pg:n('fvPg')||0,pc:n('fvPc')||0,auto:$('fvAuto').checked}};
+      names:$('fvNames').value.split(',').map(z=>z.trim().toLowerCase()).filter(Boolean),exNames:$('fvEx').value.split(',').map(z=>z.trim().toLowerCase()).filter(Boolean),pct:n('fvPct')||0,pg:n('fvPg')||0,pc:n('fvPc')||0,auto:$('fvAuto').checked}};
   const prev=()=>{const y=rd();$('fvPrev').innerHTML=`<b>${esc(y.name||'This system')}</b>: ${esc(fvsDesc(y))} · ${esc(fvsWhere(y))}`};
   $('modalBody').querySelectorAll('input,select').forEach(e=>{e.addEventListener('input',prev);e.addEventListener('change',()=>{const l=e.closest('.stf-r');if(l)l.classList.toggle('on',e.checked);prev()})});prev();
   const a=$('modalActs');a.innerHTML='';const mk=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=f;a.appendChild(b)};
