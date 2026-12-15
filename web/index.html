@@ -3101,6 +3101,14 @@ body.final-ask .ct-ia{display:none!important}
   :root:not(#_) body:not(.tbl)[data-view="home"] #hBar .btn:disabled{opacity:1!important;background:var(--sunk)!important;color:color-mix(in srgb,var(--muted) 75%,transparent)!important;border-color:transparent!important;box-shadow:none!important;filter:none!important}
   :root:not(#_) body:not(.tbl)[data-view="home"] #hbNext:not(:disabled){background:var(--maroon)!important;color:var(--maroon-ink)!important;border-color:var(--maroon)!important}
 }
+/* V1.9.89 item icons beside Filters (website) */
+.stf-cats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px;margin:0;flex:0 1 auto;min-width:0}
+.stf-cats::-webkit-scrollbar{display:none}
+.stf-cat{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;padding:8px 4px 7px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);cursor:pointer;font:500 12px/1.15 var(--body);transition:border-color .15s,background .15s,transform .15s}
+.stf-cat img{width:44px;height:44px;object-fit:contain;display:block}
+.stf-cat span{max-width:100%;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stf-cat:hover{border-color:color-mix(in srgb,var(--maroon) 40%,var(--line));transform:translateY(-1px)}
+.stf-cat.on{border-color:var(--maroon);background:color-mix(in srgb,var(--maroon) 8%,var(--surface));color:var(--maroon);font-weight:600;box-shadow:0 0 0 2px color-mix(in srgb,var(--maroon) 18%,transparent)}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -10161,7 +10169,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.88',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.89',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -12711,6 +12719,25 @@ async function saleEditDone(id){if(seBusy)return;const q=quotes.find(x=>x.id===i
   const bc=card.querySelector('.bc-type .bc');if(bc)bc.after(go);
   const kb=document.createElement('div');kb.className='pc-kb';kb.innerHTML='<kbd>Enter</kbd> check · <kbd>F6</kbd> new cart · <kbd>F7</kbd> cart';card.appendChild(kb);
   $('bcNum').placeholder='e.g. DIA1164'})();
+
+// ===================== V1.9.89 website only: item icons beside Filters on Search (tap to filter, tap again to clear) =====================
+const SF_ICONS=[['set','Jewellery Set',/jewel+e?r?y\s*set|^set$/],['bangle','Bangle',/bangle/],['bracelet','Bracelet',/bracelet/],['chain','Chain',/^chain/],['diamond','Diamond Jewellery',/diamond/],['earring','Earring',/ear\s*ring|stud/],['coin','Gold Coin',/coin/],['necklace','Necklace',/necklace/],['nosepin','Nosepins',/nose\s*pin/],['pendant','Pendant',/pendant/],['ring','Ring',/^rings?$/]];
+function sfIcons(){try{
+  const t=$('stfTog'),bar=$('stFilters');let box=$('stfCats');
+  if(NATIVE||!t||!bar){if(box)box.remove();return}
+  const norm=x=>String(x||'').replace(/\s*\(\d[\d,]*\)\s*$/,'').trim().replace(/^[a-z]\s*-\s*/i,'').toLowerCase();
+  const pick=re=>{for(const k of ['item','cat']){const sel=bar.querySelector(`select[data-f="${k}"]`);if(!sel)continue;const o=[...sel.options].find(o=>o.value&&re.test(norm(o.text)));if(o)return {k,v:o.value}}return null};
+  const SH={set:'Set',diamond:'Diamond',coin:'Coin'};const list=SF_ICONS.map(([id,l,re])=>({id,l,s:SH[id],m:pick(re)})).filter(x=>x.m);
+  if(!list.length){if(box)box.remove();return}
+  if(!box){box=document.createElement('div');box.id='stfCats';box.className='stf-cats';box.setAttribute('role','toolbar');box.setAttribute('aria-label','Item')}
+  const fb=t.querySelector('.stf-tb');if(fb&&fb.nextElementSibling!==box)fb.after(box);
+  const sig=list.map(x=>x.id+':'+x.m.k+'='+x.m.v+(findF[x.m.k]===x.m.v?'*':'')).join('|');if(box.dataset.sig===sig)return;box.dataset.sig=sig;
+  box.innerHTML=list.map(x=>{const on=findF[x.m.k]===x.m.v;return `<button type="button" class="stf-cat${on?' on':''}" data-k="${x.m.k}" data-v="${esc(x.m.v)}" aria-pressed="${on}" title="${esc(x.l)}"><img src="cat/${x.id}.webp" alt="" loading="lazy" width="44" height="44"><span>${esc(x.s||x.l)}</span></button>`}).join('');
+  box.querySelectorAll('.stf-cat').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;const on=findF[k]===v;
+    ['item','cat'].forEach(x=>{if(SF_ICONS.length&&box.querySelector(`.stf-cat[data-k="${x}"][data-v="${CSS.escape(findF[x]||'')}"]`))findF[x]=''});
+    findF[k]=on?'':v;stPage=1;runFindTable();try{paintWtop()}catch(e){}})
+}catch(e){appErr(e,'sfIcons')}}
+{const _sf=sfFold;sfFold=function(){const r=_sf.apply(this,arguments);sfIcons();return r}}
 })();
 </script>
 </body>
