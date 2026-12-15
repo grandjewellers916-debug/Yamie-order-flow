@@ -3122,18 +3122,29 @@ body.final-ask .ct-ia{display:none!important}
 .stg-lbl{font:600 10.5px/1.2 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .stg-pr.fv .stg-lbl{color:var(--fva,#5B2A86)}
 .stg-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
-.stg-now{font:700 22px/1.15 var(--body);color:var(--fg);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.stg-pr.fv .stg-now{color:var(--fva,#5B2A86)}
-.stg-was{font:500 13.5px/1 var(--body);color:var(--muted);text-decoration-thickness:1.5px}
-.stg-off{font:700 11.5px/1 var(--body);color:#fff;background:var(--good);border-radius:6px;padding:4px 6px}
-.stg-save{font:600 12.5px/1.3 var(--body);color:var(--good)}
+.stg-now{font:800 22px/1.15 var(--body);color:var(--fg);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.stg-pr.fv .stg-now{font-size:24px;background:linear-gradient(100deg,#5B2A86 0%,#8F1D5C 55%,#B8862B 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stg-was{font:600 14px/1 var(--body);color:var(--muted);text-decoration-thickness:2px;text-decoration-color:color-mix(in srgb,var(--bad) 70%,transparent)}
+.stg-bal{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+.stg-bal:empty{display:none}
+.stg-off,.stg-mkoff{position:relative;display:inline-flex;align-items:baseline;gap:3px;font:700 11.5px/1 var(--body);color:#fff;border-radius:999px;padding:6px 10px 6px;box-shadow:0 3px 8px rgba(0,0,0,.14);white-space:nowrap}
+.stg-off b,.stg-mkoff b{font:800 14px/1 var(--body)}
+.stg-off::after,.stg-mkoff::after{content:"";position:absolute;left:14px;bottom:-5px;width:10px;height:10px;transform:rotate(45deg);border-radius:2px;background:inherit}
+.stg-off{background:linear-gradient(135deg,#1F9D55 0%,#0E7A43 100%)}
+.stg-mkoff{background:linear-gradient(135deg,#E0A93B 0%,#C2410C 100%)}
+.stg-off::after{background:#0E7A43}.stg-mkoff::after{background:#C9541A}
+.stg-save{align-self:flex-start;margin-top:4px;font:600 12.5px/1.2 var(--body);color:#0E6B3B;background:linear-gradient(90deg,rgba(31,157,85,.16),rgba(31,157,85,.04));border-left:3px solid #1F9D55;border-radius:6px;padding:5px 8px}
+.stg-save b{font-weight:800;font-size:13.5px}
+.stg-x .stg-bal b,.stg-x .stg-save b,.stg-x .stg-bal span{display:inline!important;margin:0!important}
+.stg-x .stg-bal>span{display:inline-flex!important}
+.stg-bal{margin-bottom:9px!important}
 .st-gridv .stg-c{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr auto;align-items:stretch}
 .st-gridv .stg-c>*:not(.st-price):not(.st-wa):not(.stg-ck){grid-column:1/-1}
 .st-gridv .stg-c>.stg-x{min-height:0}
 .st-gridv .stg-c>.st-price,.st-gridv .stg-c>.st-wa{grid-row:3}
 .st-gridv .stg-c>.st-price{flex:1 1 auto;margin:12px 0 0!important;height:40px;border-radius:12px!important;background:var(--maroon)!important;color:var(--maroon-ink)!important;border-color:var(--maroon)!important;font-weight:600!important}
 .st-gridv .stg-c>.st-wa{flex:none;margin:12px 0 0 8px!important;width:40px!important;height:40px!important;border-radius:12px!important;align-self:auto}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .stg-pr.fv .stg-now,:root:not([data-theme="light"]) .stg-pr.fv .stg-lbl{color:#C9A7EE}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .stg-pr.fv .stg-lbl{color:#C9A7EE}:root:not([data-theme="light"]) .stg-pr.fv .stg-now{background:linear-gradient(100deg,#C9A7EE,#F0A6C8 55%,#E9C46A)}:root:not([data-theme="light"]) .stg-save{color:#7FE0A8}}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -8553,7 +8564,7 @@ function stPrice(r){
   // an item that changed (sync / edit) is priced again
   const now=Date.now();if(now-(stPrice.at||0)>400){stPrice.at=now;stPrice.k=JSON.stringify([ratesKey(),gstPct(),settings.huid,curUser?curUser.id+':'+curUser.role:'',can('fva'),JSON.stringify(settings.rules||'').length,JSON.stringify(settings.fvaRules||settings.fva||'').length])}const k=stPrice.k;if(k!==stPriceKey){stPriceMem.clear();stPriceKey=k}
   let o=stPriceMem.get(r.key);if(o&&o.r===r)return o;const t=recItem(r),p=priceTag(t),G=1+gstPct()/100;
-  if(!p.ok)o={lp:NaN,fv:NaN,save:NaN,fl:'',mk:NaN};else{const fv=can('fva')?fvaPrice(t,p):null,lp=r50(p.value*G),fp=fv?r50(fv.value*G):NaN;o={lp,fv:fp,save:fv?lp-fp:NaN,fl:fv?fv.label:'',mk:p.hasMk?p.making:NaN}}
+  if(!p.ok)o={lp:NaN,fv:NaN,save:NaN,fl:'',mk:NaN};else{const fv=can('fva')?fvaPrice(t,p):null,lp=r50(p.value*G),fp=fv?r50(fv.value*G):NaN;o={lp,fv:fp,save:fv?lp-fp:NaN,fl:fv?fv.label:'',mk:p.hasMk?p.making:NaN,fmk:fv?fv.mk:NaN}}
   o.r=r;stPriceMem.set(r.key,o);return o}
 let stSort=(()=>{const v=store.get('stSort',null);return v&&v.k&&(v.d===1||v.d===-1)?v:{k:'key',d:1}})(),stLimit=200;
 function stVal(r,k){
@@ -10194,7 +10205,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.90',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.91',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -12768,8 +12779,8 @@ function sfIcons(){try{
 function stgPrice(r){const o=stPrice(r);if(isNaN(o.lp))return '';
   const fvOk=!isNaN(o.fv)&&o.fv>0&&o.fv<o.lp;
   if(!fvOk)return `<div class="stg-pr"><small class="stg-lbl">Label price</small><div class="stg-row"><b class="stg-now">${inr(o.lp)}</b></div></div>`;
-  const save=o.lp-o.fv,pct=Math.round(save/o.lp*100);
-  return `<div class="stg-pr fv"><small class="stg-lbl">Fair value</small><div class="stg-row"><b class="stg-now">${inr(o.fv)}</b><s class="stg-was" title="Label price">${inr(o.lp)}</s>${pct>0?`<span class="stg-off">${pct}% off</span>`:''}</div><span class="stg-save">You save ${inr(save)}</span></div>`}
+  const save=o.lp-o.fv,pct=Math.round(save/o.lp*100),mo=o.mk>0&&!isNaN(o.fmk)?Math.round((o.mk-o.fmk)/o.mk*100):NaN;
+  return `<div class="stg-pr fv"><div class="stg-bal">${mo>0?`<span class="stg-mkoff" title="Making charges ${inr(o.mk)} → ${inr(o.fmk)} (before GST)"><b>${mo}%</b> off making</span>`:''}${pct>0?`<span class="stg-off"><b>${pct}%</b> off</span>`:''}</div><small class="stg-lbl">Fair value</small><div class="stg-row"><b class="stg-now">${inr(o.fv)}</b><s class="stg-was" title="Label price">${inr(o.lp)}</s></div><span class="stg-save">You save <b>${inr(save)}</b></span></div>`}
 })();
 </script>
 </body>
