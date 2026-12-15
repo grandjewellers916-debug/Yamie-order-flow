@@ -746,7 +746,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.04';
+const VERSION = '2.05';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -2820,6 +2820,20 @@ function rpBuild(P) {
     let cols = keys.map((k) => all.find((c) => c.k === k)).filter(Boolean); const lineOn = P.f.jt.length || P.f.i.length || P.f.p.length;
     const pcs = (l) => lineOn ? L.filter((r) => r.locId === l.id).reduce((a, r) => a + r.exp, 0) : sumLines(expOf(l.id).lines);
     // v1.40 items split into one column per item type (count in each location); turn off with "Items in one column"
+    // v2.05 item-wise: one group per item (ERP order) listing every location that holds it — all rings, all studs…
+    if (P.byItem) { const LL = rpLocs(P); const cntI = (l, it) => lineOn ? L.filter((r) => r.locId === l.id && r.item === it).reduce((a, r) => a + r.exp, 0) : heldOf(l).filter(([k]) => itemOf(k) === it).reduce((a, [, n]) => a + n, 0);
+      const its = rdOrder('item', [...new Set(LL.flatMap((l) => lineOn ? L.filter((r) => r.locId === l.id && r.exp).map((r) => r.item) : heldOf(l).map(([k]) => itemOf(k))))]);
+      const base = cols.filter((c) => c.k !== 'items' && c.k !== 'pcs'); const ni = base.findIndex((c) => c.k === 'name');
+      let cur = ''; const pc = { k: 'pcs', t: 'Pcs', num: true, v: (l) => cntI(l, cur) };
+      const C2 = [...base.slice(0, ni + 1), { k: 'place', t: 'Location', v: (l) => placeOf(l) }, pc, ...base.slice(ni + 1).filter((c) => !['area', 'sub', 'place'].includes(c.k))];
+      const v2 = (c, l) => c.k === 'name' ? (l.sec === 'box' && boxNum(l) ? boxTitle(l) : l.name) : c.v(l);
+      const rows = []; let tot = 0, nl = 0;
+      for (const it of its) { cur = it; const ls = LL.filter((l) => cntI(l, it) > 0).sort(byPlace); if (!ls.length) continue;
+        const sum = ls.reduce((a, l) => a + cntI(l, it), 0); tot += sum; nl += ls.length;
+        rows.push({ cls: 'rgrp', cells: C2.map((c, i) => i === 0 ? `${it} · ${ls.length} location${ls.length === 1 ? '' : 's'}` : c.k === 'pcs' ? sum : c.num && c.k !== 'pcs' ? ls.reduce((a, l) => a + (+c.v(l) || 0), 0) : '') });
+        ls.forEach((l) => rows.push({ cls: 'sub', cells: C2.map((c) => v2(c, l)) })); }
+      rows.push({ cls: 'tot', cells: C2.map((c, i) => i === 0 ? `Total · ${its.length} items` : c.k === 'pcs' ? tot : '') });
+      return T(`Item-wise location list${P.sec !== 'all' ? ' · ' + secLabel(P.sec) : ''}`, C2.map((c) => ({ t: c.t, num: !!c.num, g3: c.k === 'wt' })), rows); }
     if (P.itemCols !== false && cols.some((c) => c.k === 'items')) { const LL = rpLocs(P); const cnt = (l, it) => lineOn ? L.filter((r) => r.locId === l.id && r.item === it).reduce((a, r) => a + r.exp, 0) : heldOf(l).filter(([k]) => itemOf(k) === it).reduce((a, [, n]) => a + n, 0);
       const its = rdOrder('item', [...new Set(LL.flatMap((l) => lineOn ? L.filter((r) => r.locId === l.id && r.exp).map((r) => r.item) : heldOf(l).map(([k]) => itemOf(k))))]);
       const ic = its.map((it) => ({ k: 'it:' + it, t: it, num: true, v: (l) => cnt(l, it) })); const ix = cols.findIndex((c) => c.k === 'items'); cols = [...cols.slice(0, ix), ...ic, ...cols.slice(ix + 1)]; }
@@ -2931,7 +2945,7 @@ function vReports() {
     ${msel('pl', 'Sub location', opts((r) => placeOf(S.locById[r.locId]), (v) => rdOrder('place', v)), F.pl, 'All sub locations')}
     ${msel('i', 'Item', opts((r) => r.item, (v) => rdOrder('item', v)), F.i, 'All items')}
     ${msel('p', 'Purity', opts((r) => r.purity || 'Not set', (v) => rdOrder('purity', v)), F.p, 'All purities')}
-    ${P.type === 'locs' ? `<div class="grow" data-fk="cols"><label class="f" style="margin-top:0">Columns</label>${colsBox}</div><label class="ck" data-fk="grp" style="align-self:flex-end"><input type="checkbox" id="rpGrp" ${P.group ? 'checked' : ''}> Group by main location</label><label class="ck" data-fk="icol" style="align-self:flex-end"><input type="checkbox" id="rpIc" ${P.itemCols !== false ? 'checked' : ''}> Items as columns</label>` : ''}
+    ${P.type === 'locs' ? `<div class="grow" data-fk="cols"><label class="f" style="margin-top:0">Columns</label>${colsBox}</div><label class="ck" data-fk="grp" style="align-self:flex-end"><input type="checkbox" id="rpGrp" ${P.group ? 'checked' : ''} ${P.byItem ? 'disabled' : ''}> Group by main location</label><label class="ck" data-fk="bitem" style="align-self:flex-end"><input type="checkbox" id="rpBi" ${P.byItem ? 'checked' : ''}> <b>Item-wise</b> (all rings, all studs…)</label><label class="ck" data-fk="icol" style="align-self:flex-end"><input type="checkbox" id="rpIc" ${P.itemCols !== false ? 'checked' : ''}> Items as columns</label>` : ''}
     ${P.type === 'place' ? `<div class="grow" data-fk="pcol"><label class="f" style="margin-top:0">Columns</label><select id="rpPcol"><option value="place" ${P.pcol === 'place' ? 'selected' : ''}>Sub locations</option><option value="area" ${P.pcol === 'area' ? 'selected' : ''}>Main locations</option></select></div><label class="ck" data-fk="purs" style="align-self:flex-end"><input type="checkbox" id="rpPurs" ${P.purs === true ? 'checked' : ''}> Show all purities</label><label class="ck" data-fk="jsep" style="align-self:flex-end"><input type="checkbox" id="rpJs" ${P.jsep !== false ? 'checked' : ''}> Gold / Diamond separate</label>${P.jsep !== false ? `<label class="ck" data-fk="jcol" style="align-self:flex-end"><input type="checkbox" id="rpJc" ${(P.jcol || []).length ? 'checked' : ''}> Collapsed (section totals)</label>` : ''}` : ''}
     ${P.type === 'custom' ? `<div class="grow" data-fk="saved"><label class="f" style="margin-top:0">Saved report</label><select id="rpSaved"><option value="">— build below —</option>${saved.map((r, i) => `<option value="${i}" ${P.saved === String(i) ? 'selected' : ''}>★ ${esc(r.name)}</option>`).join('')}</select></div>
       ${P.saved === '' ? ['r', 'r2', 'c'].map((k) => `<div class="grow" data-fk="${k}"><label class="f" style="margin-top:0">${{ r: 'Rows', r2: 'Then by', c: 'Columns' }[k]}</label><select data-cr="${k}">${k !== 'r' ? '<option value="">— none —</option>' : ''}${Object.entries(RDIM).map(([d, n]) => `<option value="${d}" ${P.cr[k] === d ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('') + `<div class="grow" data-fk="m"><label class="f" style="margin-top:0">Show</label><select data-cr="m">${Object.entries(RMEAS).map(([d, n]) => `<option value="${d}" ${P.cr.m === d ? 'selected' : ''}>${n}</option>`).join('')}</select></div><div data-fk="sv" style="align-self:flex-end"><button class="btn ghost" id="rpSave">★ Save</button></div>` : `<div data-fk="upd" style="align-self:flex-end"><button class="btn ghost" id="rpUpd" title="Save the filters shown now into this report">💾 Save filters</button></div><div data-fk="del" style="align-self:flex-end"><button class="btn ghost" id="rpDel" style="color:var(--bad)">🗑 Delete</button></div>`}` : ''}
@@ -2954,6 +2968,7 @@ function vReports() {
   bindMsel($('#main'), (k) => k === 'cols' ? (P.cols || colCfg().order.filter((x) => !colCfg().hidden.includes(x))) : F[k], (k, v) => { if (k === 'cols') P.cols = ['name', ...v.filter((x) => x !== 'name')]; else F[k] = v; re(); });
   $('#rpSec') && ($('#rpSec').onchange = () => { P.sec = $('#rpSec').value; re(); });
   $('#rpGrp') && ($('#rpGrp').onchange = () => { P.group = $('#rpGrp').checked; re(); });
+  $('#rpBi') && ($('#rpBi').onchange = () => { P.byItem = $('#rpBi').checked; re(); });
   $('#rpIc') && ($('#rpIc').onchange = () => { P.itemCols = $('#rpIc').checked; re(); });
   $('#rpPcol') && ($('#rpPcol').onchange = () => { P.pcol = $('#rpPcol').value; re(); });
   $('#rpPurs') && ($('#rpPurs').onchange = () => { P.purs = $('#rpPurs').checked; P.iopen = []; re(); });
