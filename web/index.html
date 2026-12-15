@@ -746,7 +746,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.06';
+const VERSION = '2.07';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -5292,8 +5292,8 @@ async function admUsers() {
 }
 // ---------- v1.27 Admin → Locations table: sortable, customisable columns (per device) ----------
 // v2.06 trays: Slots / tray → No. of trays → Pcs always side by side in that order
-function trayOrd(cols) { const K = ['slots', 'trays', 'pcs']; const ix = cols.map((c, i) => K.includes(c.k) ? i : -1).filter((i) => i >= 0); if (ix.length < 2) return cols;
-  const at = Math.min(...ix); const pick = K.map((k) => cols.find((c) => c.k === k)).filter(Boolean); const rest = cols.filter((c) => !K.includes(c.k)); return [...rest.slice(0, at), ...pick, ...rest.slice(at)]; }
+function trayOrd(cols) { const K = ['slots', 'trays', 'cap', 'empty', 'act', 'pcs']; const ix = cols.map((c, i) => K.includes(c.k) ? i : -1).filter((i) => i >= 0); if (ix.length < 2) return cols;
+  const at = Math.min(...ix); const pick = K.map((k) => cols.find((c) => c.k === k)).filter(Boolean).map((c) => c.k === 'pcs' && cols.some((x) => x.k === 'act') ? { ...c, t: 'Book pcs' } : c); const rest = cols.filter((c) => !K.includes(c.k)); return [...rest.slice(0, at), ...pick, ...rest.slice(at)]; }
 const LCOLS = [
   { k: 'boxNo', t: 'Box no.', v: (l) => l.boxNo || '', secs: ['box'] },
   { k: 'name', t: 'Name', v: (l) => l.name, lock: true },
@@ -5306,6 +5306,9 @@ const LCOLS = [
   { k: 'items', t: 'Items', v: (l) => itemCounts(l) || l.itemType || '' },   // v1.38 count for each item type
   { k: 'slots', t: 'Slots / tray', num: true, v: (l) => +l.insert || 0, secs: ['tray'] },
   { k: 'trays', t: 'No. of trays', num: true, v: (l) => +l.qty || 0, secs: ['tray'] },
+  { k: 'cap', t: 'Total pcs', num: true, v: (l) => (+l.insert || 0) * (+l.qty || 0), secs: ['tray'] },   // v2.07 slots × trays
+  { k: 'empty', t: 'Empty slots', num: true, v: (l) => +l.empty || 0, secs: ['tray'] },
+  { k: 'act', t: 'Actual count', num: true, v: (l) => Math.max(0, (+l.insert || 0) * (+l.qty || 0) - (+l.empty || 0)), secs: ['tray'] },
   { k: 'pcs', t: 'Pcs', num: true, v: (l) => sumLines(expOf(l.id).lines) },
   { k: 'wt', t: 'Weight g', num: true, v: (l) => +expOf(l.id).wt || 0, secs: ['box'] },
   { k: 'status', t: 'Status', v: (l) => STLBL[S.sum.status[l.id]?.state] || '' },
