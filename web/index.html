@@ -639,6 +639,10 @@ button.df.add{font:inherit;cursor:pointer}
 .wvb:hover{background:#FDECEC}
 .pill.wv{background:#EEE;color:#555}
 .wfw{display:flex;align-items:center}.wfw>.wfr{flex:1;min-width:0}
+
+/* v2.08 admin locations: item-wise + bulk */
+.ibh{margin:14px 0 6px;font-size:15px}.ltab tr.lsel td{background:#FFF7E6}
+.bulkbar{position:sticky;bottom:10px;z-index:20;display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line,#e6d9d0);box-shadow:0 6px 22px rgba(0,0,0,.12);border-radius:14px;padding:10px 14px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -746,7 +750,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.07';
+const VERSION = '2.08';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -5334,18 +5338,19 @@ function locTable(sec, ls, lineF, matchPcs) {
       case 'name': return `<td class="b" data-loc="${l.id}" style="cursor:pointer;text-align:left">${l.sec === 'box' && boxNum(l) ? `<span class="chip m bxno">Box ${esc(boxNum(l))}</span> ` : ''}<span style="text-decoration:underline dotted">${esc(l.name)}</span>${l.sec !== 'box' && l.boxNo && !cols.some((x) => x.k === 'boxNo') ? ` <span class="chip m">${esc(l.boxNo)}</span>` : ''}</td>`;
       case 'jt': return `<td style="text-align:left">${jtChips(l) || '—'}</td>`;
       case 'items': return `<td style="text-align:left" class="sm">${esc(c.v(l) || '—')}</td>`;
-      default: if (c.icol) { const n = c.v(l); return `<td class="${n ? '' : 'mut'}">${n ? fmt(n) : '—'}</td>`; }
+      default: { const n = c.v(l); if (c.icol || c.num) return `<td class="${n ? '' : 'mut'}">${n ? fmt(n) : '—'}</td>`; return `<td style="text-align:left">${esc(n || '—')}</td>`; }   // v2.08 every other column shows its own value
       case 'pcs': return `<td>${lineF ? `<b>${fmt(matchPcs(l))}</b> <span class="mut sm">/ ${fmt(sumLines(e.lines))}</span>` : fmt(sumLines(e.lines))}</td>`;
       case 'trays': return `<td>${+l.qty ? `<b>${fmt(+l.qty)}</b>` : '—'}</td>`;
-      case 'slots': return `<td>${+l.insert ? fmt(+l.insert) + (+l.qty ? ` <span class="mut sm">= ${fmt(l.insert * l.qty - (+l.empty || 0))}${+l.empty ? ` (${fmt(+l.empty)} empty)` : ''}</span>` : '') : '—'}</td>`;
+      case 'slots': return `<td>${+l.insert ? fmt(+l.insert) + (+l.qty && !cols.some((x) => x.k === 'cap') ? ` <span class="mut sm">= ${fmt(l.insert * l.qty - (+l.empty || 0))}${+l.empty ? ` (${fmt(+l.empty)} empty)` : ''}</span>` : '') : '—'}</td>`;
       case 'wt': return `<td class="${e.wt || sec !== 'box' ? '' : 'neg'}">${e.wt ? g3(e.wt) : sec === 'box' ? 'not set' : '—'}${can('setup') && editable() ? ` <button class="lnk" data-wtl="${l.id}">${e.wt ? 'edit' : 'add'}</button>` : ''}</td>`;
       case 'status': { const st = S.sum.status[l.id]?.state; return `<td style="text-align:left"><span class="st ${st}">${STLBL[st] || ''}</span></td>`; }
         return `<td style="text-align:left">${esc(c.v(l) || '—')}</td>`; } };
+  const selOn = isAdm() && editable(); const SEL = (S.lsel ||= new Set());
   const th = (c) => `<th class="sortable ${so?.k === c.k ? 'on' : ''}" data-sort="${sec}:${c.k}" style="${c.num ? '' : 'text-align:left'}">${esc(cfg.names[c.k] || c.t)}<span class="sarr">${so?.k === c.k ? (so.dir > 0 ? '▲' : '▼') : '↕'}</span></th>`;
   const tot = (k) => rows.reduce((a, l) => a + (k === 'pcs' && lineF ? matchPcs(l) : cols.find((x) => x.k === k).v(l)), 0);
-  return `<div class="tw"><table class="ltab"><tr>${cols.map(th).join('')}<th></th></tr>${rows.map((l) => `<tr>${cols.map((c) => cell(c, l)).join('')}
+  return `<div class="tw"><table class="ltab"><tr>${selOn ? `<th style="width:34px"><input type="checkbox" class="lsAll" data-ids="${rows.map((l) => l.id).join(',')}" ${rows.length && rows.every((l) => SEL.has(l.id)) ? 'checked' : ''} title="Select all"></th>` : ''}${cols.map(th).join('')}<th></th></tr>${rows.map((l) => `<tr class="${SEL.has(l.id) ? 'lsel' : ''}">${selOn ? `<td><input type="checkbox" class="lsOne" data-id="${l.id}" ${SEL.has(l.id) ? 'checked' : ''}></td>` : ''}${cols.map((c) => cell(c, l)).join('')}
       <td style="white-space:nowrap">${can('setup') && editable() ? `<button class="btn sm ghost" data-edit="${l.id}">✎ Edit</button> <button class="btn sm ghost" data-delloc="${l.id}" style="color:var(--bad)">🗑</button>` : ''}</td></tr>`).join('')}
-    ${rows.length > 1 ? `<tr class="tot">${cols.map((c, i) => i === 0 ? `<td style="text-align:left">Total · ${rows.length}</td>` : c.num ? `<td>${c.k === 'wt' ? (tot('wt') ? g3(tot('wt')) : '—') : c.k === 'slots' ? '' : fmt(tot(c.k))}</td>` : '<td></td>').join('')}<td></td></tr>` : ''}</table></div>`;
+    ${rows.length > 1 ? `<tr class="tot">${selOn ? '<td></td>' : ''}${cols.map((c, i) => i === 0 ? `<td style="text-align:left">Total · ${rows.length}</td>` : c.num ? `<td>${c.k === 'wt' ? (tot('wt') ? g3(tot('wt')) : '—') : c.k === 'slots' ? '' : fmt(tot(c.k))}</td>` : '<td></td>').join('')}<td></td></tr>` : ''}</table></div>`;
 }
 function colPicker() {
   const cfg = colCfg();
@@ -5416,6 +5421,55 @@ function placeOpts(sec, area, sub) {
 }
 function addLoc(sec) { const st = S.D.settings; locEdit({ sec, group: sec === 'counter' && SEL_LAST.counter ? SEL_LAST.counter : '', name: '', cat: '', ...defaultPlace(st, sec), jtype: JTYPES[0], images: [], mode: 'both' }); }
 const SEL_LAST = {};
+// v2.08 Admin → Locations item-wise: one table per item (ERP order) with every location that holds it
+function itemWiseTables(sec, ls, F) {
+  const pur = (l, k) => !F.pur || (purOfLine(l, k) || 'Not set') === F.pur, jt = (l, k) => !F.jt || jtOfLine(l, k) === F.jt;
+  const its = rdOrder('item', [...new Set(ls.flatMap((l) => heldOf(l).filter(([k]) => pur(l, k) && jt(l, k)).map(([k]) => itemOf(k))))]).filter((it) => !F.item || it === F.item);
+  const empty = ls.filter((l) => !heldOf(l).length);
+  return its.map((it) => { const lf = (l, k) => itemOf(k) === it && pur(l, k) && jt(l, k); const mp = (l) => heldOf(l).filter(([k]) => lf(l, k)).reduce((a, [, n]) => a + n, 0);
+    const L = ls.filter((l) => mp(l) > 0); const tot = L.reduce((a, l) => a + mp(l), 0);
+    return `<div class="ibh"><b>${esc(it)}</b> <span class="mut sm">· ${L.length} location${L.length === 1 ? '' : 's'} · <b>${fmt(tot)}</b> pcs</span></div>${locTable(sec, L, lf, mp)}`; }).join('')
+    + (empty.length && !F.item ? `<div class="ibh"><b>Empty</b> <span class="mut sm">· ${empty.length}</span></div>${locTable(sec, empty, null, (l) => 0)}` : '');
+}
+// v2.08 admin: select rows → edit or delete together
+function bulkBar() { const n = (S.lsel ||= new Set()).size; if (!n || !isAdm()) return '';
+  return `<div class="bulkbar"><b>${n} selected</b><button class="btn sm" id="bkEdit">✎ Edit selected</button><button class="btn sm danger" id="bkDel">🗑 Delete selected</button><button class="btn sm ghost" id="bkClr">✕ Clear</button></div>`; }
+function bindBulk() {
+  const SEL = (S.lsel ||= new Set()); const A = $('#adm');
+  A.querySelectorAll('.lsOne').forEach((c) => c.onchange = () => { c.checked ? SEL.add(c.dataset.id) : SEL.delete(c.dataset.id); admLocs(); });
+  A.querySelectorAll('.lsAll').forEach((c) => c.onchange = () => { const ids = c.dataset.ids ? c.dataset.ids.split(',') : []; ids.forEach((i) => c.checked ? SEL.add(i) : SEL.delete(i)); admLocs(); });
+  $('#bkClr') && ($('#bkClr').onclick = () => { SEL.clear(); admLocs(); });
+  $('#bkDel') && ($('#bkDel').onclick = async () => { const L = [...SEL].map((i) => S.locById[i]).filter(Boolean); const stock = L.filter((l) => sumLines(expOf(l.id).lines) || expOf(l.id).wt);
+    const reason = await askText(`🗑 Delete ${L.length} location${L.length === 1 ? '' : 's'}?`, `${L.slice(0, 8).map((l) => l.name).join(', ')}${L.length > 8 ? ` +${L.length - 8} more` : ''}${stock.length ? ` — ${stock.length} still hold stock (${fmt(stock.reduce((a, l) => a + sumLines(expOf(l.id).lines), 0))} pcs), which will be written off to zero.` : ''}`, { ok: 'Delete', ph: stock.length ? 'Reason (required)' : 'Reason (optional)', optional: !stock.length }); if (reason == null) return;
+    let ok = 0; for (const l of L) { try { await api('loc', { loc: { id: l.id, active: false }, reason: reason || 'Bulk delete' }); ok++; SEL.delete(l.id); } catch (e) { fail(e); break; } }
+    toast(`🗑 ${ok} deleted`); await load(true); admLocs(); });
+  $('#bkEdit') && ($('#bkEdit').onclick = () => bulkEdit([...SEL].map((i) => S.locById[i]).filter(Boolean)));
+}
+function bulkEdit(L) {
+  const st = S.D.settings; const secs = [...new Set(L.map((l) => l.sec))]; const one = secs.length === 1 ? secs[0] : null; const K = '— keep —';
+  const opt = (v, t = v) => `<option value="${esc(v)}">${esc(t)}</option>`;
+  modal(`✎ Edit ${L.length} location${L.length === 1 ? '' : 's'}`, 'Only the fields you change are updated — the rest stays as it is', `
+    <div class="row"><div class="grow" style="flex:2"><label class="f">Location</label><select id="bkP"><option value="">${K}</option>${one ? placeOpts(one, '', '').replace(/ selected/g, '') : ''}</select>${one ? '' : '<div class="mut sm">Pick one section to move locations</div>'}</div>
+      <div class="grow"><label class="f">Position</label><input type="text" id="bkSp" list="bkSpL" placeholder="${K}"><datalist id="bkSpL">${[...new Set([...(st.spots || []), ...S.D.locs.map((x) => x.spot).filter(Boolean)])].map((x) => opt(x)).join('')}</datalist></div></div>
+    <div class="row"><div class="grow"><label class="f">Group</label><input type="text" id="bkG" placeholder="${K}" list="bkGL"><datalist id="bkGL">${[...new Set(S.D.locs.map((x) => x.group).filter(Boolean))].map((x) => opt(x)).join('')}</datalist></div>
+      <div class="grow"><label class="f">Purity</label><select id="bkPu"><option value="">${K}</option>${st.purities.map((p) => opt(p)).join('')}</select></div>
+      <div class="grow"><label class="f">Item</label><select id="bkIt"><option value="">${K}</option>${ITYPES().map((x) => opt(x)).join('')}</select></div></div>
+    ${one === 'tray' ? `<div class="row"><div class="grow"><label class="f">Slots / tray</label><input type="number" min="0" id="bkIn" placeholder="${K}"></div><div class="grow"><label class="f">No. of trays</label><input type="number" min="0" id="bkQ" placeholder="${K}"></div><div class="grow"><label class="f">Empty slots</label><input type="number" min="0" id="bkE" placeholder="${K}"></div></div>` : ''}
+    ${one === 'box' ? `<div class="row"><div class="grow"><label class="f">Box check</label><select id="bkM"><option value="">${K}</option>${opt('both', 'Store setting')}${opt('weight', 'Always weight only')}${opt('count', 'Always count only')}</select></div></div>` : ''}
+    <div class="mut sm" style="margin-top:8px">${L.slice(0, 12).map((l) => esc(l.name)).join(', ')}${L.length > 12 ? ` +${L.length - 12} more` : ''}</div>
+    <button class="btn" id="bkGo" style="width:100%;margin-top:12px">✓ Update ${L.length}</button>`, (ov) => {
+    ov.querySelector('#bkGo').onclick = async () => { const q = (id) => ov.querySelector(id); const ch = {};
+      if (q('#bkP').value) { const [a, sb = ''] = q('#bkP').value.split('||'); ch.area = a; ch.sub = sb; }
+      if (q('#bkSp').value.trim()) ch.spot = q('#bkSp').value.trim(); if (q('#bkG').value.trim()) ch.group = q('#bkG').value.trim();
+      if (q('#bkPu').value) ch.purity = q('#bkPu').value; if (q('#bkIt').value) ch.itemType = q('#bkIt').value;
+      for (const [id, f] of [['#bkIn', 'insert'], ['#bkQ', 'qty'], ['#bkE', 'empty']]) if (q(id) && q(id).value !== '') ch[f] = +q(id).value;
+      if (q('#bkM') && q('#bkM').value) ch.mode = q('#bkM').value;
+      if (!Object.keys(ch).length) return toast('Change at least one field');
+      q('#bkGo').disabled = true; let ok = 0;
+      for (const l of L) { try { await api('loc', { loc: { id: l.id, ...ch } }); ok++; } catch (e) { fail(e); break; } }
+      closeModal(); toast(`✓ ${ok} updated`); await load(true); admLocs(); };
+  });
+}
 function admLocs() {
   queueMicrotask(() => { $('#mgOpen') && ($('#mgOpen').onclick = () => mergeForm(null)); bindMergeHint('box'); });
   const st = S.D.settings; S.af ||= { sec: 'all', area: '', sub: '', group: '', jt: '', item: '', pur: '', q: '' }; const F = S.af;
@@ -5448,12 +5502,14 @@ function admLocs() {
       ${sel('area', 'Main location', O.area)}${sel('sub', 'Sub location', O.sub)}${sel('group', F.sec === 'tray' ? 'Item group' : F.sec === 'counter' ? 'Counter' : 'Group', O.group)}
       ${sel('jt', 'Jewellery type', O.jt, (j) => JF_LBL[j] || j)}${sel('item', 'Item', O.item)}${sel('pur', 'Purity', O.pur)}
       <div class="grow"><label class="f">Search</label><input type="search" id="afQ" value="${esc(F.q)}" placeholder="Name, box no., tag…"></div></div>
-    <div class="row sp" style="margin-top:8px;gap:8px;flex-wrap:wrap"><span class="mut sm">Showing <b>${shown.length}</b> of ${activeLocs().length} · ${lineF ? `<b>${fmt(shown.reduce((a, l) => a + matchPcs(l), 0))}</b> matching pcs (${fmt(shown.reduce((a, l) => a + sumLines(expOf(l.id).lines), 0))} in these locations)` : `${fmt(shown.reduce((a, l) => a + sumLines(expOf(l.id).lines), 0))} pcs`}</span><span class="row" style="gap:6px">${active ? '<button class="btn sm ghost" id="afClr">✕ Clear filters</button>' : ''}<button class="btn sm ghost" id="colBtn">⚙ Columns</button><button class="btn sm ghost" id="icBtn" title="Items as one column per item type">${itemColsOn() ? '▦ Items: columns' : '☰ Items: one column'}</button>${can('reports') ? '<button class="btn sm" id="rpBtn">📊 Report · Excel / PDF</button>' : ''}</span></div></div>`;
+    <div class="row sp" style="margin-top:8px;gap:8px;flex-wrap:wrap"><span class="mut sm">Showing <b>${shown.length}</b> of ${activeLocs().length} · ${lineF ? `<b>${fmt(shown.reduce((a, l) => a + matchPcs(l), 0))}</b> matching pcs (${fmt(shown.reduce((a, l) => a + sumLines(expOf(l.id).lines), 0))} in these locations)` : `${fmt(shown.reduce((a, l) => a + sumLines(expOf(l.id).lines), 0))} pcs`}</span><span class="row" style="gap:6px">${active ? '<button class="btn sm ghost" id="afClr">✕ Clear filters</button>' : ''}<button class="btn sm ${S.admByItem ? '' : 'ghost'}" id="ibBtn" title="All rings, all studs… one table per item">▤ Item-wise</button><button class="btn sm ghost" id="colBtn">⚙ Columns</button><button class="btn sm ghost" id="icBtn" title="Items as one column per item type">${itemColsOn() ? '▦ Items: columns' : '☰ Items: one column'}</button>${can('reports') ? '<button class="btn sm" id="rpBtn">📊 Report · Excel / PDF</button>' : ''}</span></div></div>`;
   const filtered = active > 0;
   const addBar = can('setup') && editable() ? `<div class="addbar"><button class="btn" data-addn="counter">＋ Counter tray</button><button class="btn" data-addn="tray">＋ Buffer tray</button><button class="btn" data-addn="box">＋ Box</button></div>` : '';
   $('#adm').innerHTML = `${S.me.role === 'admin' ? '<div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="btn sm sec" id="mgOpen">⇲ Merge locations</button></div>' : ''}${mergeHint('box')}<div class="mut sm" style="margin-bottom:10px">Add, edit or delete counters, trays and boxes. Tap a name to open it (photos, stock). ${editable() ? '' : '<b>Day is closed — reopen today’s day to add or change locations.</b>'}</div>` + addBar + bar + SECTIONS.filter((s) => F.sec === 'all' || F.sec === s.key).filter((s) => !filtered || shown.some((l) => l.sec === s.key) || F.sec === s.key).map((s) => `<div class="grp"><span>${s.label} (${filtered ? `${shown.filter((l) => l.sec === s.key).length} of ` : ''}${activeLocs(s.key).length})</span>${editable() ? `<button class="btn sm sec" data-add="${s.key}">＋ Add ${s.key === 'counter' ? 'counter tray' : s.key === 'tray' ? 'tray' : 'box'}</button>` : ''}</div>
-    ${locTable(s.key, shown.filter((l) => l.sec === s.key), lineF ? (l, k) => (!F.item || itemOf(k) === F.item) && (!F.pur || (purOfLine(l, k) || 'Not set') === F.pur) && (!F.jt || jtOfLine(l, k) === F.jt) : null, matchPcs)}`).join('');
+    ${S.admByItem ? itemWiseTables(s.key, shown.filter((l) => l.sec === s.key), F) : locTable(s.key, shown.filter((l) => l.sec === s.key), lineF ? (l, k) => (!F.item || itemOf(k) === F.item) && (!F.pur || (purOfLine(l, k) || 'Not set') === F.pur) && (!F.jt || jtOfLine(l, k) === F.jt) : null, matchPcs)}`).join('') + bulkBar();
   $('#colBtn').onclick = colPicker;
+  $('#ibBtn').onclick = () => { S.admByItem = !S.admByItem; admLocs(); };
+  bindBulk();
   $('#icBtn') && ($('#icBtn').onclick = () => { try { localStorage.setItem('ysc_itemcols', itemColsOn() ? '0' : '1'); } catch {} admLocs(); });
   $('#rpBtn') && ($('#rpBtn').onclick = () => { const P = rpState(); P.type = 'locs'; P.sec = F.sec; P.cols = null; P.group = true;
     P.f = { jt: F.jt ? [F.jt] : [], a: F.area && F.area !== '—' ? [F.area] : [], pl: F.area && F.sub && F.sub !== '—' ? [`${F.area} › ${F.sub}`] : [], i: F.item ? [F.item] : [], p: F.pur ? [F.pur] : [] }; go('reports'); });
