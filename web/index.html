@@ -740,7 +740,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.01';
+const VERSION = '2.02';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1836,7 +1836,7 @@ function sessionSummary() {
         let pin; if (S.sess.cfg?.auth) { pin = await askText('Submit count', 'Enter your PIN to submit this count', { pin: true, ok: 'Submit' }); if (!pin) return; }   // v1.60 authentication on submit
         const r = await api('session/finish', { date: S.D.date, id: S.sess.id, pin }); S.sess = null; await load(true);
         const wa = S.D.settings.waNumber;
-        modal('Count saved', 'Sent to admin', `<div class="card">${esc(r.text)}</div>
+        modal('✓ Count completed', 'Submitted for verification', `${countDoneMsg()}<div class="card" style="margin-top:10px">${esc(r.text)}</div>
           ${wa ? `<a class="btn ok" style="width:100%;margin-top:12px;text-decoration:none" target="_blank" href="https://wa.me/${wa}?text=${encodeURIComponent('Yamie stock count ' + S.D.date + '\n' + r.text)}">Also send on WhatsApp</a>` : ''}
           <div class="row" style="margin-top:8px">${can('erp') && editable() ? '<button class="btn grow" id="erpGo">Next: match with Yamie ERP ›</button>' : ''}<button class="btn ghost grow" id="okB">Done</button></div>`, () => {
           $('#okB').onclick = () => { closeModal(); render(); };
@@ -1917,6 +1917,26 @@ function ckRows(round) {
   }).sort((a, b) => (b.disc - a.disc) || byPlace(a.l, b.l));
 }
 const ckOf = (round) => S.D.day?.ck?.[round] || { items: {} };
+// v2.02 counting staff: count completed → submitted for verification; managers: popup to verify with ERP
+const countDoneMsg = () => `<div class="banner" style="display:block;background:#E8F5EC;color:#1E6B3A;font-size:15px;line-height:1.45"><b>✓ Count completed — submitted for verification.</b><br>The store in-charge / admin will verify it on the 📋 Count checklist and match it with the ERP.</div>`;
+const ckTodo = (round) => { round ||= S.round === 'evening' ? 'evening' : 'morning'; const C = ckOf(round); return ckRows(round).filter((r) => !C.items[r.l.id] || C.items[r.l.id].cid !== r.c.id); };
+function ckMgrPopup() {
+  if (!isMgr() || !editable() || document.getElementById('ov') || S.view !== 'home') return;
+  const round = S.round === 'evening' ? 'evening' : 'morning'; const T = ckTodo(round); if (!T.length) return;
+  const sessDone = (S.D.sessions || []).some((x) => (x.round || 'morning') === round && x.status === 'done');
+  const secDone = SECTIONS.some((x) => { try { const P = sessProgress(orderFor(x.key)); return P.total && P.done === P.total; } catch { return false; } });
+  if (!sessDone && !secDone) return;
+  const key = `${S.D.date}|${round}|${T.length}|${Math.max(...T.map((r) => r.c.at))}`;
+  try { if (sessionStorage.getItem('ysc_ckpop') === key) return; sessionStorage.setItem('ysc_ckpop', key); } catch {}
+  const dis = T.filter((r) => r.disc).length;
+  try { if (sndDev()) playTone('beep', 80); } catch {}
+  modal('📋 Count completed — verify with ERP', `${round === 'evening' ? '🌙 Evening' : '☀ Morning'} count · ${dt(S.D.date)}`, `<div class="banner ${dis ? 'bad' : ''}" style="display:block;font-size:15px;line-height:1.45"><b>${T.length} count${T.length === 1 ? '' : 's'} waiting for your verification${dis ? ` · ${dis} discrepanc${dis === 1 ? 'y' : 'ies'}` : ''}.</b><br>Check them on the Count checklist and match the stock with the ERP report.</div>
+    ${dis ? `<div class="list" style="margin-top:8px">${T.filter((r) => r.disc).slice(0, 6).map((r) => `<div class="li"><div class="grow"><b>${esc(boxTitle(r.l))}</b><div class="sm neg">${Object.entries(r.d).map(([k, x]) => `${esc(keyText(r.l, k))} ${x > 0 ? '+' : '−'}${Math.abs(x)}`).join(' · ')}${r.wBad ? ` wt ${r.wd > 0 ? '+' : ''}${g3(r.wd)} g` : ''}</div></div></div>`).join('')}</div>` : ''}
+    <div class="row wrap" style="gap:8px;margin-top:12px"><button class="btn grow" id="cpCk">📋 Open count checklist</button>${can('erp') ? '<button class="btn sec grow" id="cpErp">⚖ Match with ERP</button>' : ''}<button class="btn ghost grow" id="cpLater">Later</button></div>`, (ov) => {
+    ov.querySelector('#cpCk').onclick = () => { closeModal(); go('check'); };
+    ov.querySelector('#cpErp') && (ov.querySelector('#cpErp').onclick = () => { closeModal(); S.view = 'total'; S.tab = 'erp'; render(); });
+    ov.querySelector('#cpLater').onclick = closeModal; });
+}
 function ckBanner() {
   if (!isMgr()) return ''; const round = S.round === 'evening' ? 'evening' : 'morning';
   const R = ckRows(round); if (!R.length) return ''; const C = ckOf(round);
@@ -1942,7 +1962,7 @@ function vCheck() {
       <td style="text-align:left;white-space:nowrap">${mgr ? `<button class="btn sm ${st === 'ok' ? '' : 'ghost'}" data-ckok="${r.l.id}">✓ OK</button> <button class="btn sm ${st === 're' ? 'danger' : 'ghost'}" data-ckre="${r.l.id}">↻ Recheck</button>` : ''}
         ${st ? `<div class="sm ${st === 're' ? 'neg' : st === 'new' ? 'warnt' : 'ok'}">${st === 'ok' ? '✓ checked' : st === 're' ? '↻ recheck' : '● recounted — check again'} · ${esc(x.byName || uname(x.by))} ${tm(x.at)}${x.note ? ` · ${esc(x.note)}` : ''}</div>` : '<div class="sm mut">not checked</div>'}</td></tr>`; };
   $('#main').innerHTML = `${viewBanner()}<div class="stwrap"><div class="row sp wrap" style="gap:8px"><div><h1 style="margin:0">📋 Count checklist ${helpBtn('check')}</h1><div class="mut">${dt(S.D.date)} · verified by the store in-charge / admin after every stock count</div></div>
-      <div class="row" style="gap:6px"><div class="seg">${['morning', 'evening'].map((k) => `<button data-ckr="${k}" class="${round === k ? 'on' : ''}">${k === 'morning' ? '☀ Morning' : '🌙 Evening'}</button>`).join('')}</div><button class="btn ghost noprint" id="ckPr">🖨 Print</button></div></div>
+      <div class="row" style="gap:6px"><div class="seg">${['morning', 'evening'].map((k) => `<button data-ckr="${k}" class="${round === k ? 'on' : ''}">${k === 'morning' ? '☀ Morning' : '🌙 Evening'}</button>`).join('')}</div>${can('erp') ? '<button class="btn sec noprint" id="ckErp">⚖ Match with ERP</button>' : ''}<button class="btn ghost noprint" id="ckPr">🖨 Print</button></div></div>
     <div class="kpis" style="grid-template-columns:repeat(4,1fr);margin-top:12px">
       <div class="kpi"><div class="l">Counted</div><div class="v">${R.length}</div>${notCounted > 0 ? `<div class="mut sm">${notCounted} not counted</div>` : ''}</div>
       <div class="kpi"><div class="l">Discrepancies</div><div class="v" style="color:${dis ? 'var(--bad)' : 'var(--ok)'}">${dis}</div></div>
@@ -1966,6 +1986,7 @@ function vCheck() {
   $('#ckSign') && ($('#ckSign').onclick = async () => { const note = await askText('✍ Sign off count checklist', `${R.length} counts · ${dis} discrepancies · ${re} recheck`, { ok: 'Sign off', ph: 'Remarks (optional)', optional: true }); if (note == null) return;
     try { const res = await api('check/sign', { date: S.D.date, round, note, n: R.length, disc: dis }); (S.D.day ||= {}).ck = res.ck; toast('✍ Checklist signed off'); vCheck(); } catch (e) { fail(e); } });
   $('#ckPr').onclick = () => appPrint();
+  $('#ckErp') && ($('#ckErp').onclick = () => { S.view = 'total'; S.tab = 'erp'; render(); });
 }
 // v1.96 in-app help — short, task by task; open with Help in More or any ? button
 const HELP = [
@@ -2218,6 +2239,7 @@ function countFlow(id, ctx) {
       if (mode !== 'weight') rows.forEach((t) => { const a = actual(t) ?? 0; if (a > 0) lines[t] = a; if (v[t]?.ok === false && v[t].reason && a !== (e.lines[t] || 0)) reasons[t] = v[t].reason; });
       $('#nx').disabled = true;
       try {
+        let secWas = null; try { const o = orderFor(l.sec); const P0 = sessProgress(o); secWas = P0.done === P0.total; } catch {}
         const r = await api('count', { test: !!S.testMode, date: S.D.date, locId: id, lines, wt: mode === 'count' ? null : K.wt, mode, note: K.note, reasons, sessionId: S.sess?.id || '', itemNotes: K.notes, photos: K.ph, locPhotos: lphOn ? K.lph : [], verifyAll: !!K.va, slots: slotMode ? K.slots.filter((r) => +r.n > 0).map((r) => ({ f: +r.f, n: +r.n, per: ins })) : null });
         if (r.test) { try { clearInterval(K.sv); } catch {} return testResult(l, r); }   // v1.77 test count: show the outcome, save nothing
         try { localStorage.removeItem(K.dk); clearInterval(K.sv); } catch {}
@@ -2226,6 +2248,7 @@ function countFlow(id, ctx) {
         if (ctx.sess && S.sess) openNext(id);
         else if (ctx.list) { const nx = nextInList(id); if (nx) locSheet(nx, { list: true }); else { resultView(id, { list: true }); toast('✓ All locations in this list are checked', 3000); } }
         else resultView(id, {});
+        if (!ctx.sess && secWas === false) { try { const P1 = sessProgress(orderFor(l.sec)); if (P1.done === P1.total) setTimeout(() => modal('✓ Count completed', `${secLabel(l.sec)} · ${S.round === 'evening' ? 'evening' : 'morning'} count`, `${countDoneMsg()}<button class="btn" id="cdOk" style="width:100%;margin-top:12px">OK</button>`, (ov) => { ov.querySelector('#cdOk').onclick = closeModal; }), 400); } catch {} }
       } catch (er) { $('#nx').disabled = false; fail(er); }
     };
   });
@@ -3547,12 +3570,14 @@ function workflowRows() {
   return rows;
 }
 function vHub() {
+  setTimeout(ckMgrPopup, 900);   // v2.02
   const h = new Date().getHours(); const nt = nextTask(); const closed = S.D.day.status === 'closed';
   const mine = Object.entries(S.sum.last || {}).filter(([id, c]) => c && c.recountAllowed && !c.recountUsed && (c.recountAllowed.spot ? (c.by !== S.me.id && can('count')) : (c.by === S.me.id || can('count'))) && S.locById[id]).map(([id]) => id);
   const mineSpot = mine.filter((id) => S.sum.last[id].recountAllowed.spot).length;
   const rc = rcvList();
   const stT = { ok: 'Completed', av: 'Available', ip: 'In progress', pv: 'Pending verification', ar: 'Action required', up: 'Upcoming' };
-  const ess = [['🔍', 'Find stock', 'data-find="1"', true], ['⇄', 'Stock movement / refill', 'data-qmo="1"', can('move') && editable()], ['🪙', 'Gold coin prices', 'data-go="coins"', (can('coins') || can('coinSet')) && tileOn('coins')], ['📄', 'Documents', 'data-go="docs"', (can('docs') || can('docsEdit')) && tileOn('docs')], ['▣', 'Bullion boxes', 'data-go="sx"', (can('special') || can('grandBul')) && tileOn('sx')], ['📊', 'Reports', 'data-go="reports"', (can('reports')) && tileOn('reports')], ['🖨', 'Daily report', 'data-rpt="1"', can('close') || can('accept') || can('reports')], ['⭐', 'Google review', 'id="hubRv"', (S.D.shopLocs || []).some((d) => d.place?.reviewUrl)], ['📍', 'Share location', 'id="hubLoc"', (S.D.shopLocs || []).length]].filter((x) => x[3]);
+  const ckN = ckTodo().length;
+  const ess = [['📋', `Count checklist${ckN ? ` · ${ckN}` : ''}`, 'data-go="check"', true], ['🔍', 'Find stock', 'data-find="1"', true], ['⇄', 'Stock movement / refill', 'data-qmo="1"', can('move') && editable()], ['🪙', 'Gold coin prices', 'data-go="coins"', (can('coins') || can('coinSet')) && tileOn('coins')], ['📄', 'Documents', 'data-go="docs"', (can('docs') || can('docsEdit')) && tileOn('docs')], ['▣', 'Bullion boxes', 'data-go="sx"', (can('special') || can('grandBul')) && tileOn('sx')], ['📊', 'Reports', 'data-go="reports"', (can('reports')) && tileOn('reports')], ['🖨', 'Daily report', 'data-rpt="1"', can('close') || can('accept') || can('reports')], ['⭐', 'Google review', 'id="hubRv"', (S.D.shopLocs || []).some((d) => d.place?.reviewUrl)], ['📍', 'Share location', 'id="hubLoc"', (S.D.shopLocs || []).length]].filter((x) => x[3]);
   $('#main').innerHTML = `${prevDayBanner()}${cashOpenBanner()}${ckBanner()}<div class="today2">
     <div class="greet"><div><h1>Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, ${esc(String(S.me.name).split(' ')[0])} ${helpBtn('day')}</h1><div class="mut">${dt(S.D.date)}</div></div></div>
     <section class="ntc ${nt.done ? 'calm' : ''}" id="ntCard"><div class="ntk"><span class="nic">${nt.ic}</span><div class="grow"><div class="nt1">${esc(nt.title)}</div><div class="nt2">${esc(nt.desc)}</div>${nt.pct != null ? `<div class="nbar"><i style="width:${nt.pct}%"></i></div>` : ''}</div></div>${nt.done || !nt.label ? '' : `<button class="nbtn" ${nt.nsc ? `data-nsc="${nt.nsc}"` : nt.mvc ? 'data-mvc' : nt.flow ? `data-flow="${nt.flow}"` : `data-go="${nt.go}"`}>${nt.label} ›</button>`}</section>
