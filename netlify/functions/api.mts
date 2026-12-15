@@ -859,6 +859,27 @@ const handle = async (req: Request) => {
     }
 
     // v1.94 reopen a past day's evening count / evening cash for late completion, and finish it
+    // v2.01 count checklist — store in-charge / admin ticks every count of a round (OK / recheck) and signs off
+    if ((path === 'check/mark' || path === 'check/sign') && method === 'POST') {
+      if (!isMgr()) return err('Only the store in-charge or admin can verify the count checklist', 403);
+      const date = String(body.date || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) return err('Bad date');
+      const round = body.round === 'evening' ? 'evening' : 'morning';
+      const key = `day/${date}`; const d: any = await s.get(key, { type: 'json' }); if (!d) return err('No record for that day');
+      const C = ((d.ck ||= {})[round] ||= { items: {} });
+      if (path === 'check/mark') {
+        const locId = String(body.locId || '').slice(0, 60); if (!locId) return err('Location missing');
+        const st = ['ok', 're', ''].includes(body.s) ? body.s : 'ok';
+        if (!st) delete C.items[locId];
+        else C.items[locId] = { s: st, cid: String(body.cid || '').slice(0, 60), note: String(body.note || '').slice(0, 200), by: me.id, byName: me.name, at: now() };
+        if (C.signed && st === 're') delete C.signed;
+        if (st === 're') await addAlert(s, { type: 'warn', title: `Recheck · ${String(body.locName || locId).slice(0, 60)}`, body: `${me.name}: ${C.items[locId].note || 'count needs checking'} (${round} count ${date})`, by: me.id });
+      } else {
+        C.signed = { by: me.id, byName: me.name, at: now(), note: String(body.note || '').slice(0, 200), n: +body.n || 0, disc: +body.disc || 0 };
+        await audit(s, me, 'count-checklist-signed', { date, round, n: C.signed.n, disc: C.signed.disc });
+      }
+      await s.setJSON(key, d);
+      return J({ ok: true, ck: d.ck });
+    }
     if (path === 'late/open' && method === 'POST') {
       if (!isMgr()) return err('Only the admin or a manager can reopen a past evening count / cash', 403);
       const date = String(body.date || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date >= today) return err('Choose a past day');
