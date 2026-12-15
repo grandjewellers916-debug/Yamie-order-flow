@@ -746,7 +746,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.05';
+const VERSION = '2.06';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -2825,7 +2825,7 @@ function rpBuild(P) {
       const its = rdOrder('item', [...new Set(LL.flatMap((l) => lineOn ? L.filter((r) => r.locId === l.id && r.exp).map((r) => r.item) : heldOf(l).map(([k]) => itemOf(k))))]);
       const base = cols.filter((c) => c.k !== 'items' && c.k !== 'pcs'); const ni = base.findIndex((c) => c.k === 'name');
       let cur = ''; const pc = { k: 'pcs', t: 'Pcs', num: true, v: (l) => cntI(l, cur) };
-      const C2 = [...base.slice(0, ni + 1), { k: 'place', t: 'Location', v: (l) => placeOf(l) }, pc, ...base.slice(ni + 1).filter((c) => !['area', 'sub', 'place'].includes(c.k))];
+      const C2 = trayOrd([...base.slice(0, ni + 1), { k: 'place', t: 'Location', v: (l) => placeOf(l) }, pc, ...base.slice(ni + 1).filter((c) => !['area', 'sub', 'place'].includes(c.k))]);
       const v2 = (c, l) => c.k === 'name' ? (l.sec === 'box' && boxNum(l) ? boxTitle(l) : l.name) : c.v(l);
       const rows = []; let tot = 0, nl = 0;
       for (const it of its) { cur = it; const ls = LL.filter((l) => cntI(l, it) > 0).sort(byPlace); if (!ls.length) continue;
@@ -2837,6 +2837,7 @@ function rpBuild(P) {
     if (P.itemCols !== false && cols.some((c) => c.k === 'items')) { const LL = rpLocs(P); const cnt = (l, it) => lineOn ? L.filter((r) => r.locId === l.id && r.item === it).reduce((a, r) => a + r.exp, 0) : heldOf(l).filter(([k]) => itemOf(k) === it).reduce((a, [, n]) => a + n, 0);
       const its = rdOrder('item', [...new Set(LL.flatMap((l) => lineOn ? L.filter((r) => r.locId === l.id && r.exp).map((r) => r.item) : heldOf(l).map(([k]) => itemOf(k))))]);
       const ic = its.map((it) => ({ k: 'it:' + it, t: it, num: true, v: (l) => cnt(l, it) })); const ix = cols.findIndex((c) => c.k === 'items'); cols = [...cols.slice(0, ix), ...ic, ...cols.slice(ix + 1)]; }
+    cols = trayOrd(cols);
     const val = (c, l) => c.k === 'pcs' ? pcs(l) : c.k === 'name' && l.sec === 'box' && boxNum(l) && !keys.includes('boxNo') ? boxTitle(l) : c.k === 'name' && l.boxNo && !keys.includes('boxNo') && !l.name.includes(l.boxNo) ? `${l.name} (${l.boxNo})` : c.v(l);
     const locs = rpLocs(P).sort(byPlace); const rows = [];
     const sumRow = (lab, ls, cls) => ({ cls, cells: cols.map((c, i) => i === 0 ? lab : c.num ? ls.reduce((a, l) => a + (+val(c, l) || 0), 0) : '') });
@@ -5290,6 +5291,9 @@ async function admUsers() {
   $('#adm').querySelectorAll('[data-u]').forEach((b) => b.onclick = () => edit(j.users.find((u) => u.id === b.dataset.u)));
 }
 // ---------- v1.27 Admin → Locations table: sortable, customisable columns (per device) ----------
+// v2.06 trays: Slots / tray → No. of trays → Pcs always side by side in that order
+function trayOrd(cols) { const K = ['slots', 'trays', 'pcs']; const ix = cols.map((c, i) => K.includes(c.k) ? i : -1).filter((i) => i >= 0); if (ix.length < 2) return cols;
+  const at = Math.min(...ix); const pick = K.map((k) => cols.find((c) => c.k === k)).filter(Boolean); const rest = cols.filter((c) => !K.includes(c.k)); return [...rest.slice(0, at), ...pick, ...rest.slice(at)]; }
 const LCOLS = [
   { k: 'boxNo', t: 'Box no.', v: (l) => l.boxNo || '', secs: ['box'] },
   { k: 'name', t: 'Name', v: (l) => l.name, lock: true },
@@ -5300,9 +5304,9 @@ const LCOLS = [
   { k: 'jt', t: 'Jewellery type', v: (l) => jtNames(l) },
   { k: 'pur', t: 'Purity', v: (l) => locPurs(l).join(', ') },
   { k: 'items', t: 'Items', v: (l) => itemCounts(l) || l.itemType || '' },   // v1.38 count for each item type
-  { k: 'pcs', t: 'Pcs', num: true, v: (l) => sumLines(expOf(l.id).lines) },
-  { k: 'trays', t: 'No. of trays', num: true, v: (l) => +l.qty || 0, secs: ['tray'] },
   { k: 'slots', t: 'Slots / tray', num: true, v: (l) => +l.insert || 0, secs: ['tray'] },
+  { k: 'trays', t: 'No. of trays', num: true, v: (l) => +l.qty || 0, secs: ['tray'] },
+  { k: 'pcs', t: 'Pcs', num: true, v: (l) => sumLines(expOf(l.id).lines) },
   { k: 'wt', t: 'Weight g', num: true, v: (l) => +expOf(l.id).wt || 0, secs: ['box'] },
   { k: 'status', t: 'Status', v: (l) => STLBL[S.sum.status[l.id]?.state] || '' },
   { k: 'tag', t: 'Tag', v: (l) => l.cat || '', off: true },
@@ -5318,6 +5322,7 @@ function locTable(sec, ls, lineF, matchPcs) {
   if (itemColsOn() && cols.some((c) => c.k === 'items')) { const cnt = (l, it) => heldOf(l).filter(([k]) => itemOf(k) === it && (!lineF || lineF(l, k))).reduce((a, [, n]) => a + n, 0);
     const its = rdOrder('item', [...new Set(ls.flatMap((l) => heldOf(l).filter(([k]) => !lineF || lineF(l, k)).map(([k]) => itemOf(k))))]);
     const ix = cols.findIndex((c) => c.k === 'items'); cols = [...cols.slice(0, ix), ...its.map((it) => ({ k: 'it:' + it, t: it, num: true, icol: true, v: (l) => cnt(l, it) })), ...cols.slice(ix + 1)]; }
+  cols = trayOrd(cols);
   const so = (S.lsort ||= {})[sec]; const col = so && cols.find((x) => x.k === so.k);
   const rows = sec === 'box' && (!col || col.k === 'name' || col.k === 'boxNo') ? [...ls].sort((a, b) => boxNoCmp(a, b) * (col ? so.dir || 1 : 1)) : col ? [...ls].sort((a, b) => {   // v2.00 boxes: by box number const x = col.k === 'pcs' && lineF ? matchPcs(a) : col.v(a), y = col.k === 'pcs' && lineF ? matchPcs(b) : col.v(b);
     return (col.num ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' })) * (so.dir || 1); }) : ls;
