@@ -4541,6 +4541,7 @@ function missing(t){
 // Nosepins: ₹450 per piece. Diamond nosepins under 1.00 g: the FVA number is a fixed amount.
 // An FVA a manager set (Edit in database, bulk update or a pricing rule: fvaMan) is used as it is, nosepins included.
 const NOSE_PC=450;
+const PETITE9={pct:35,max:0.8};   // V1.9.92 Petite 9K fair value system
 function isNosepin(t){const st=t.stock||{};return /^NSP/i.test(keyOf(t.sku))||/NOSE/i.test(`${st.category||''} ${t.item||''}`)}
 function fvaMaking(t){
   // Special FVA (admin, on this quote only): a customer's special price, as % of gold value or ₹ for the piece
@@ -4552,6 +4553,9 @@ function fvaMaking(t){
     if(dia&&!isNaN(nw)&&nw<1&&raw&&!isNaN(v))return {amt:v,label:`FVA fixed ${inr(v)}`};
     if(!dia){const pc=Math.max(1,num(st.pcs)||1);return {amt:NOSE_PC*pc,label:`${inr(NOSE_PC)} per piece${pc>1?' × '+pc:''}`}}
   }
+  // V1.9.92 "Petite 9K" system: 9K jewellery up to 0.800 g (gross) → fair value making 35% of the day's 9K gold rate × net wt
+  //   (replaces the FVA column; a manager-set FVA and a special FVA still win; nosepins keep their own system)
+  if(t.purity==='9k'&&!(st.fvaMan&&raw)){const w=num(t.gw)>0?num(t.gw):nw;if(w>0&&w<=PETITE9.max){const m=makingFor(t,'pct',PETITE9.pct);if(!isNaN(m))return {amt:m,label:`Petite 9K · ${PETITE9.pct}% of 9K rate`}}}
   if(!raw||isNaN(v))return null;
   // FVA is either a percentage ("5%", or 0.05 from Excel) or a fixed amount
   const pct=/%/.test(raw)?v:(typeof st.fva==='number'||/^0?\.\d+$/.test(raw))&&v<1?v*100:null;
@@ -10205,7 +10209,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.91',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.92',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
