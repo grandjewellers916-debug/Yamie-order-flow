@@ -715,6 +715,13 @@ main:has(.rwr){max-width:none;padding-left:clamp(14px,2.2vw,44px);padding-right:
 .flempty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#8a7766}
 @media(max-width:800px){.flgrid{flex-direction:column;align-items:stretch}.flside{width:auto;flex:none;max-height:none}.fllist{flex-direction:row;flex-wrap:wrap}.flscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}.flmap{width:760px;max-width:none}.flb{font-size:10px;border-radius:6px}.flz{font-size:12px}}
 .flscroll{flex:1;min-width:0}
+
+/* v2.17 floor-map counting: drawer beside the map */
+.ov.drw{background:transparent;backdrop-filter:none;justify-content:flex-end;align-items:stretch;pointer-events:none;padding:0}
+.ov.drw .md{pointer-events:auto;width:min(640px,100vw);max-width:640px;height:100%;max-height:none;border-radius:0;margin:0;box-shadow:-10px 0 30px rgba(0,0,0,.15);overflow:auto;animation:none}
+@media(min-width:1200px){.flwrap.counting{padding-right:640px}.flwrap.counting .flb{font-size:9px}.flwrap.counting .flb .flg{display:none}}
+.flb.cur{outline:3px solid #E8B86A;outline-offset:2px;z-index:5;animation:flpulse 1.4s ease-in-out infinite}
+@keyframes flpulse{50%{box-shadow:0 0 0 6px rgba(232,184,106,.35)}}
 </style>
 </head>
 <body>
@@ -829,7 +836,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.16';
+const VERSION = '2.17';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1802,10 +1809,10 @@ function nextInList(id, pendingOnly = true) {
 // ---------------- modal helpers ----------------
 function modal(title, sub, html, onBind) {
   closeModal(); S.modal = true;
-  const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'ov';
+  const ov = document.createElement('div'); ov.className = 'ov' + (S.view === 'floor' && S.flCount ? ' drw' : ''); ov.id = 'ov';   // v2.17 floor counting: side drawer, map stays visible
   ov.innerHTML = `<div class="md ${title.startsWith('<') ? 'wide' : ''}"><div class="mh"><div class="grow" style="min-width:0">${title.startsWith('<') ? title : `<h2>${title}</h2>`}${sub ? `<div class="mut sm">${sub}</div>` : ''}</div><button class="x" id="xBtn">×</button></div><div class="mb">${html}</div></div>`;
   document.body.appendChild(ov);
-  ov.onclick = (e) => { if (e.target === ov) { closeModal(); render(); } };
+  ov.onclick = (e) => { if (e.target === ov && !ov.classList.contains('drw')) { closeModal(); render(); } };
   $('#xBtn').onclick = () => { closeModal(); render(); };
   onBind && onBind(ov);
   return ov;
@@ -2062,6 +2069,17 @@ function flAuto(cfg, L) {
   cfg.rows = Math.min(90, Math.max(cfg.rows || 30, y)); FH = cfg.rows;
   return n;
 }
+// v2.17 FLOOR-MAP COUNTING (counter display): walk the map — the next counter tray is highlighted, its count opens in a side drawer, Confirm → next tray
+const flNeeds = (id) => ['pending', 'stale'].includes(S.sum.status[id]?.state || 'pending');
+function flSeq() { const pos = floorCfg().pos; const C = activeLocs('counter').filter((l) => l.active !== false);
+  const on = C.filter((l) => pos[l.id]).sort((a, b) => (pos[a.id].y - pos[b.id].y) || (pos[a.id].x - pos[b.id].x));
+  return [...on, ...C.filter((l) => !pos[l.id]).sort(byPlace)]; }
+function flNext(after) { const Q = flSeq(); const i = Q.findIndex((l) => l.id === after); const rot = i < 0 ? Q : [...Q.slice(i + 1), ...Q.slice(0, i + 1)]; return rot.find((l) => l.id !== after && flNeeds(l.id)); }
+function flStart() { if (!countable()) return toast('Counting is closed for today'); S.flCount = true; S.ff = { sec: 'counter', area: '' }; const n = flNext(null); S.flCur = n?.id || null; vFloor(); if (n) { countFlow(n.id, { floor: true }); } else toast('✓ Every counter tray is verified', 3000); }
+function flAfter(id) { const n = flNext(id); S.flCur = n?.id || null; vFloor();
+  if (n) { countFlow(n.id, { floor: true }); }
+  else { S.flCur = null; closeModal(); vFloor(); const Q = flSeq(); const bad = Q.filter((l) => S.sum.status[l.id]?.state === 'var').length;
+    modal('✓ Counter display counted', `${Q.length} counter trays · ${S.round === 'evening' ? 'evening' : 'morning'} count`, `${countDoneMsg()}${bad ? `<div class="banner bad" style="display:block;margin-top:10px">${bad} tray${bad === 1 ? '' : 's'} with a discrepancy — shown in red on the map.</div>` : ''}<button class="btn" id="fdOk" style="width:100%;margin-top:12px">OK</button>`, (ov) => { ov.querySelector('#fdOk').onclick = () => { closeModal(); S.flCount = false; vFloor(); }; }); } }
 function flGuide() {
   modal('🗺 Setting up the floor map', 'Once, by admin — about 15 minutes with the showroom in front of you', `<ol class="hlpol">
     <li>Tap <b>✎ Edit layout</b>.</li>
@@ -2084,10 +2102,10 @@ function vFloor() {
   const areas = [...new Set(locs.map((l) => l.area).filter(Boolean))];
   const canEd = (isAdm() || can('setup'));
   const unplaced = locs.filter((l) => !D.pos[l.id] && (F.sec === 'all' || l.sec === F.sec));
-  $('#main').innerHTML = `${viewBanner()}<div class="flwrap">
+  $('#main').innerHTML = `${viewBanner()}<div class="flwrap ${S.flCount && !E ? 'counting' : ''}">
     <div class="flhead"><div><h1 style="margin:0">🗺 Showroom floor map</h1><div class="mut">${S.round === 'evening' ? '🌙 Evening' : '☀ Morning'} count · ${dt(S.D.date)}</div></div>
       ${!E ? `<div class="flprog"><b>${ok}/${shown.length} verified</b>${bad ? ` · <span class="neg">${bad} discrepanc${bad === 1 ? 'y' : 'ies'}</span>` : ''}${re ? ` · ${re} recount` : ''}<div class="bar"><i style="width:${shown.length ? ok / shown.length * 100 : 0}%"></i></div></div>` : ''}
-      <div class="row" style="gap:6px">${canEd && !E ? '<button class="btn ghost" id="flHelp">❓ How to set up</button>' : ''}${E ? `<button class="btn ghost" id="flCancel">Cancel</button><button class="btn" id="flSave">✓ Save layout</button>` : canEd ? '<button class="btn sec" id="flEdit">✎ Edit layout</button>' : ''}</div></div>
+      <div class="row" style="gap:6px">${!E ? (S.flCount ? '<button class="btn danger" id="flStop">■ Stop counting</button>' : countable() ? '<button class="btn" id="flGo">▶ Count counter display</button>' : '') : ''}${canEd && !E && !S.flCount ? '<button class="btn ghost" id="flHelp">❓ How to set up</button>' : ''}${E ? `<button class="btn ghost" id="flCancel">Cancel</button><button class="btn" id="flSave">✓ Save layout</button>` : canEd ? '<button class="btn sec" id="flEdit">✎ Edit layout</button>' : ''}</div></div>
     <div class="row wrap" style="gap:8px;margin:10px 0"><div class="seg">${[['all', 'All'], ['counter', 'Counters'], ['tray', 'Trays'], ['box', 'Boxes']].map(([k, t]) => `<button data-ffs="${k}" class="${F.sec === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <select id="ffA" style="width:auto"><option value="">All locations</option>${areas.map((a) => `<option ${F.area === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
       ${!E ? '<span class="fleg"><i class="fs-pending"></i>Not checked <i class="fs-ok"></i>Verified <i class="fs-var"></i>Discrepancy <i class="fs-stale"></i>Recount</span>' : '<span class="mut sm">Drag to move · drag the corner to resize · tap a box to select it</span>'}</div>
@@ -2108,7 +2126,13 @@ function vFloor() {
   $('#ffA').onchange = () => { F.area = $('#ffA').value; vFloor(); };
   if (!E) {
     $('#flEdit') && ($('#flEdit').onclick = () => { S.flEdit = { cfg: JSON.parse(JSON.stringify(cfg)) }; vFloor(); }); $('#flHelp') && ($('#flHelp').onclick = flGuide);
-    M.querySelectorAll('[data-fl]').forEach((b) => b.onclick = () => locSheet(b.dataset.fl));
+    $('#flGo') && ($('#flGo').onclick = flStart);
+    $('#flStop') && ($('#flStop').onclick = () => { S.flCount = false; S.flCur = null; closeModal(); vFloor(); });
+    M.querySelectorAll('[data-fl]').forEach((b) => b.onclick = () => { const l = S.locById[b.dataset.fl];
+      if (S.flCount && l?.sec === 'counter') { S.flCur = l.id; vFloor(); countFlow(l.id, { floor: true }); } else locSheet(b.dataset.fl); });
+    if (S.flCur) { const c = M.querySelector(`[data-fl="${S.flCur}"]`); c && c.classList.add('cur'); }
+    if (S.flCount) { const Q = flSeq(); const off = Q.filter((l) => !floorCfg().pos[l.id]); const done = Q.filter((l) => !flNeeds(l.id)).length;
+      const pg = M.querySelector('.flprog'); if (pg) pg.innerHTML = `<b>Counting counter display · ${done}/${Q.length}</b>${off.length ? ` · ${off.length} not on the map (counted last)` : ''}<div class="bar"><i style="width:${Q.length ? done / Q.length * 100 : 0}%"></i></div>`; }
     return;
   }
   $('#flCancel').onclick = () => { S.flEdit = null; vFloor(); };
@@ -2467,10 +2491,11 @@ function countFlow(id, ctx) {
         try { localStorage.removeItem(K.dk); clearInterval(K.sv); } catch {}
         toast(r.queued ? `📴 ${l.name} saved on this phone — will send when online` : r.count.result === 'ok' ? `✓ ${l.name} verified` : `⚠ ${l.name}: discrepancy sent for approval`, 2200);
         await load(true);
-        if (ctx.sess && S.sess) openNext(id);
+        if (ctx.floor && S.view === 'floor') { flAfter(id); }
+        else if (ctx.sess && S.sess) openNext(id);
         else if (ctx.list) { const nx = nextInList(id); if (nx) locSheet(nx, { list: true }); else { resultView(id, { list: true }); toast('✓ All locations in this list are checked', 3000); } }
         else resultView(id, {});
-        if (!ctx.sess && secWas === false) { try { const P1 = sessProgress(orderFor(l.sec)); if (P1.done === P1.total) setTimeout(() => modal('✓ Count completed', `${secLabel(l.sec)} · ${S.round === 'evening' ? 'evening' : 'morning'} count`, `${countDoneMsg()}<button class="btn" id="cdOk" style="width:100%;margin-top:12px">OK</button>`, (ov) => { ov.querySelector('#cdOk').onclick = closeModal; }), 400); } catch {} }
+        if (!ctx.sess && !ctx.floor && secWas === false) { try { const P1 = sessProgress(orderFor(l.sec)); if (P1.done === P1.total) setTimeout(() => modal('✓ Count completed', `${secLabel(l.sec)} · ${S.round === 'evening' ? 'evening' : 'morning'} count`, `${countDoneMsg()}<button class="btn" id="cdOk" style="width:100%;margin-top:12px">OK</button>`, (ov) => { ov.querySelector('#cdOk').onclick = closeModal; }), 400); } catch {} }
       } catch (er) { $('#nx').disabled = false; fail(er); }
     };
   });
