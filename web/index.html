@@ -735,6 +735,29 @@ main:has(.rwr){max-width:none;padding-left:clamp(14px,2.2vw,44px);padding-right:
 
 /* v2.19 section list / floor plan toggle */
 .vtg{margin:10px 0 4px;display:inline-flex}
+
+/* v2.20 refill / transfer wizard */
+#ov.wz .md{max-width:720px;width:min(720px,100%)}
+.wzpg{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:10px}.wzpg i{height:5px;border-radius:9px;background:#E5DDD5}.wzpg i.d{background:var(--m,#7A1518)}.wzpg i.c{background:rgba(122,21,24,.6)}
+.wzcr{display:flex;gap:6px;align-items:center;margin-top:10px;overflow-x:auto;white-space:nowrap;font-size:12.5px}.wzcr>span{color:#9C8F87;font-weight:700}
+.wzc{border:1px solid #E5DDD5;background:#fff;border-radius:9px;padding:5px 9px;font-weight:600;cursor:pointer}.wzc.on{background:var(--m,#7A1518);color:#fff;border-color:var(--m,#7A1518)}.wzc i{font-style:normal;font-size:10px;text-transform:uppercase;opacity:.7;margin-right:4px}
+.wzh{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#786B63;margin:12px 0 6px}
+.wzg,.wzp{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}.wzp{grid-template-columns:1fr}
+.wzt{display:flex;align-items:center;gap:10px;text-align:left;padding:12px 13px;border-radius:14px;border:1px solid #E5DDD5;background:#fff;cursor:pointer;min-height:56px}.wzt:hover{border-color:rgba(122,21,24,.5)}.wzt.on{border-color:var(--m,#7A1518);background:#FDF4F3;box-shadow:0 0 0 2px rgba(122,21,24,.12)}
+.wzt:disabled{opacity:.45;cursor:not-allowed;background:#F6F1EB}.wzt .grow{min-width:0;display:flex;flex-direction:column}.wzt small{font-size:11.5px;color:#786B63;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wzt small.sgb{color:var(--m,#7A1518);font-weight:600}
+.wzt em{font-style:normal;font-weight:800;font-size:12px;background:#F2ECE4;border-radius:9px;padding:3px 9px}.wzt.on em{background:var(--m,#7A1518);color:#fff}.wzav{text-align:right;display:flex;flex-direction:column}.wzav b{font-size:18px}
+.wzsug{background:#F6F0E8;border:1px solid #E5DDD5;border-radius:16px;padding:4px 12px 12px;margin-bottom:10px}
+.wzst{background:#FDF4F3;border:1px solid rgba(122,21,24,.25);border-radius:14px;padding:2px 12px 10px;margin-bottom:6px}
+.wzl{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #E5DDD5;border-radius:12px;background:#fff;margin-top:6px}.wzl span{font-weight:800;color:var(--m,#7A1518);white-space:nowrap}
+.wzqg{display:grid;gap:10px;margin-top:10px}.wzqg.two{grid-template-columns:1fr 1fr}@media(max-width:560px){.wzqg.two{grid-template-columns:1fr}}
+.wzq{background:#fff;border:2px solid #E5DDD5;border-radius:16px;padding:10px 14px;cursor:pointer}.wzq.on{border-color:var(--m,#7A1518);box-shadow:0 0 0 3px rgba(122,21,24,.1)}
+.wzn{font-size:34px;font-weight:800;text-align:center;line-height:1.1}.wzn small{display:block;font-size:11px;color:#786B63;font-weight:500}
+.wzb{width:54px;height:54px;border-radius:16px;border:0;background:#F2ECE4;font-size:26px;font-weight:800;cursor:pointer}.wzb.pl{background:var(--m,#7A1518);color:#fff}.wzb:disabled{opacity:.35}
+.wzchip{flex:1;border:0;border-radius:9px;background:#F2ECE4;padding:6px 4px;font-weight:700;cursor:pointer}.wzchip.on{background:var(--m,#7A1518);color:#fff}
+.wzkp{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px;background:#F6F0E8;border-radius:16px;padding:9px}.wzkp button{height:48px;border-radius:12px;border:1px solid #E5DDD5;background:#fff;font-size:18px;font-weight:700;cursor:pointer}
+.wzbw{margin-top:12px;border:2px solid var(--m,#7A1518);background:#FDF4F3;border-radius:16px;padding:12px}
+.wzfoot{position:sticky;bottom:-1px;background:#F9F6F2;border-top:1px solid #E5DDD5;margin:14px -4px -4px;padding:12px 4px}
+.wzsum{border:2px solid rgba(122,21,24,.2)}
 </style>
 </head>
 <body>
@@ -849,7 +872,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.19';
+const VERSION = '2.20';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1324,6 +1347,103 @@ function resetCountForm() {
   });
 }
 // v1.77 ── refill / transfer: sale happens at the counter, the counter is topped up from a tray or buffer stock ──
+// v2.20 REFILL / TRANSFER WIZARD — 1 From → 2 Product(s) → 3 How many (+ box weight) → 4 To → 5 Confirm (edit / delete lines, Save) → done (edit / delete the saved move)
+const WZ_TABS = [['counter', 'Counters'], ['tray', 'Trays'], ['box', 'Boxes']];
+const wzName = (l) => !l ? '' : l.sec === 'box' ? boxTitle(l) : l.sec === 'counter' && l.group ? `${String(l.group).split('·').pop().trim()} · ${l.name}` : l.name;
+const wzHeld = (l) => Object.entries(expOf(l.id).lines || {}).filter(([, n]) => n > 0);
+function mvWizard(start) {
+  const W = { step: 1, tab: 'counter', q: '', from: null, lines: [], cur: null, qty: 1, wt: '', kt: 'qty', to: null, toWt: '', reason: '', rEd: false, note: '', saved: null };
+  if (start && S.locById[start]) { W.from = start; W.tab = S.locById[start].sec; W.step = 2; }
+  const isBox = (id) => S.locById[id]?.sec === 'box';
+  const autoReason = () => { const f = S.locById[W.from], t = S.locById[W.to]; if (!f || !t) return 'Counter refill'; const fc = f.sec === 'counter', tc = t.sec === 'counter'; return !fc && tc ? 'Counter refill' : fc && !tc ? 'Back to buffer' : fc && tc ? 'Rearrange' : 'Stock rotation'; };
+  const tile = (l, mode) => { const h = wzHeld(l); const n = h.reduce((a, [, x]) => a + x, 0); const off = mode === 'from' && !n; const sel = (mode === 'from' ? W.from : W.to) === l.id;
+    return `<button class="wzt ${sel ? 'on' : ''}" ${off ? 'disabled' : `data-wz${mode}="${l.id}"`}><span class="grow"><b>${esc(wzName(l))}</b><small>${n ? h.slice(0, 2).map(([k, x]) => `${esc(keyText(l, k))} ${x}`).join(' · ') + (h.length > 2 ? ' …' : '') : 'Empty'}</small></span><em>${fmt(n)}</em></button>`; };
+  const picker = (mode) => {
+    const q = W.q.trim().toLowerCase(); let L = activeLocs().filter((l) => l.active !== false && (mode === 'from' || l.id !== W.from));
+    L = q ? L.filter((l) => `${wzName(l)} ${placeOf(l)} ${wzHeld(l).map(([k]) => keyText(l, k)).join(' ')}`.toLowerCase().includes(q)) : L.filter((l) => l.sec === W.tab);
+    let sug = '';
+    if (mode === 'to' && !q) { const its = new Set(W.lines.map((x) => itemOf(x.key))); const last = new Set((S.D.mvs || []).filter((m) => m.kind === 'move' && !m.void && m.legs?.[0]?.locId === W.from).map((m) => m.legs[1].locId));
+      const S2 = activeLocs().filter((l) => l.id !== W.from && l.active !== false && (last.has(l.id) || wzHeld(l).some(([k]) => its.has(itemOf(k))))).sort((a, b) => (last.has(b.id) - last.has(a.id)) || byPlace(a, b)).slice(0, 6);
+      if (S2.length) sug = `<div class="wzsug"><div class="wzh">★ Suggested</div><div class="wzg">${S2.map((l) => tile(l, 'to').replace('<small>', `<small class="sgb">${last.has(l.id) ? 'Refilled from here today' : 'Holds the same product'}</small><small>`)).join('')}</div></div>`; }
+    const grp = {}; for (const l of (W.tab === 'box' && !q ? [...L].sort(boxNoCmp) : [...L].sort(byPlace))) { const g = q ? secLabel(l.sec) + ' · ' + (l.area || '') : l.sec === 'box' ? (l.area || 'Boxes') : l.sec === 'counter' ? (String(l.group || l.area || '').split('·').pop().trim() || 'Counter') : placeOf(l); (grp[g] ||= []).push(l); }
+    return `${sug}<div class="row wrap" style="gap:8px;margin-bottom:10px"><div class="seg">${WZ_TABS.map(([k, t]) => `<button data-wztab="${k}" class="${W.tab === k && !q ? 'on' : ''}">${t}</button>`).join('')}</div><input type="search" id="wzQ" class="grow" placeholder="Search counter, tray, box no. or product…" value="${esc(W.q)}" style="min-width:180px"></div>
+      ${Object.entries(grp).map(([g, ls]) => `<div class="wzh">${esc(g)}</div><div class="wzg">${ls.map((l) => tile(l, mode)).join('')}</div>`).join('') || '<div class="mut" style="padding:16px;text-align:center">Nothing matches</div>'}
+      ${mode === 'to' && W.to && isBox(W.to) && !isBox(W.from) ? `<div class="wzbw"><b>⚖ Weight going into ${esc(wzName(S.locById[W.to]))} (g) · required</b><div class="row" style="gap:8px;margin-top:6px"><input type="number" inputmode="decimal" step="0.001" id="wzTW" value="${esc(W.toWt)}" placeholder="grams" class="grow"><button class="btn" id="wzTWok">Continue →</button></div></div>` : ''}`;
+  };
+  const crumbs = () => { const f = S.locById[W.from], t = S.locById[W.to]; const c = (st, txt, on) => `<button class="wzc ${on ? 'on' : ''}" data-wzgo="${st}">${txt}</button>`;
+    const pc = W.lines.length === 1 ? `${esc(keyText(f, W.lines[0].key))} × ${W.lines[0].n}${W.lines[0].wt ? ` · ${W.lines[0].wt} g` : ''}` : W.lines.length ? `${W.lines.length} products · ${W.lines.reduce((a, x) => a + x.n, 0)} pcs` : '';
+    return `<div class="wzcr">${f ? c(1, `<i>From</i> ${esc(wzName(f))}`, W.step === 1) : c(1, '1 · From where', true)}${f ? '<span>→</span>' + (pc ? c(2, pc, W.step === 2 || W.step === 3) : c(2, '2 · Product', true)) : ''}${t ? '<span>→</span>' + c(4, `<i>To</i> ${esc(wzName(t))}`, W.step === 4) : W.step === 4 ? '<span>→</span>' + c(4, '4 · To where', true) : ''}</div>`; };
+  const TT = { 1: 'From where? Counter, tray or box', 2: 'Which product? Only what is in this place', 3: 'How many?', 4: 'To where?', 5: 'Check and save', 6: 'Saved' };
+  const body = () => { const f = S.locById[W.from];
+    if (W.step === 1) return picker('from');
+    if (W.step === 2) { const H = wzHeld(f); return `${W.lines.length ? `<div class="wzst"><div class="wzh">In this move · ${W.lines.length}</div>${W.lines.map((x, i) => `<div class="wzl"><b class="grow">${esc(keyText(f, x.key))}</b><span>× ${x.n}${x.wt ? ` · ${x.wt} g` : ''}</span><button class="btn sm ghost" data-wzed="${i}">✎</button><button class="btn sm ghost" data-wzdel="${i}" style="color:var(--bad)">🗑</button></div>`).join('')}</div>` : ''}
+      <div class="wzh">Stock in ${esc(wzName(f))}</div><div class="wzp">${H.map(([k, n]) => { const a = W.lines.find((x) => x.key === k); return `<button class="wzt ${a ? 'on' : ''}" data-wzprod="${esc(k)}"><span class="grow"><b>${esc(keyText(f, k))}</b>${a ? `<small class="sgb">Added × ${a.n}</small>` : ''}</span><span class="wzav"><small>Available</small><b>${n}</b></span></button>`; }).join('') || '<div class="mut">Nothing in this place</div>'}</div>`; }
+    if (W.step === 3) { const max = expOf(W.from).lines[W.cur] || 0; const bx = isBox(W.from); const qk = [...new Set([1, 2, 3, 5, max])].filter((x) => x >= 1 && x <= max);
+      return `<div class="wzl" style="background:#fff"><b class="grow">${esc(keyText(f, W.cur))}</b><span class="pill">max ${max}</span></div>
+      <div class="wzqg ${bx ? 'two' : ''}"><div class="wzq ${W.kt === 'qty' ? 'on' : ''}" data-wzkt="qty"><div class="wzh">Quantity</div><div class="row" style="justify-content:space-between;align-items:center"><button class="wzb" data-wzd="-1" ${W.qty <= 1 ? 'disabled' : ''}>−</button><div class="wzn">${W.qty}<small>pieces</small></div><button class="wzb pl" data-wzd="1" ${W.qty >= max ? 'disabled' : ''}>+</button></div>
+        <div class="row" style="gap:6px;margin-top:8px">${qk.map((x) => `<button class="wzchip ${W.qty === x ? 'on' : ''}" data-wzqx="${x}">${x === max && x > 3 ? `All (${x})` : x}</button>`).join('')}</div></div>
+        ${bx ? `<div class="wzq ${W.kt === 'wt' ? 'on' : ''}" data-wzkt="wt"><div class="wzh" style="color:var(--m)">⚖ Box weight (g) · required</div><div class="wzn">${esc(W.wt || '0')}<small>grams taken out</small></div></div>` : ''}</div>
+      <div class="wzkp">${['1', '2', '3', '4', '5', '6', '7', '8', '9', W.kt === 'wt' ? '.' : 'C', '0', '⌫'].map((k) => `<button data-wzk="${k}">${k}</button>`).join('')}</div>`; }
+    if (W.step === 4) return picker('to');
+    if (W.step === 5) { const t = S.locById[W.to]; const tw = W.lines.reduce((a, x) => a + (+x.wt || 0), 0) || +W.toWt || 0;
+      return `<div class="card wzsum"><div class="wzh" style="color:var(--m)">Movement</div><div class="b" style="font-size:16px">${esc(wzName(f))} <span style="color:var(--m)">→</span> ${esc(wzName(t))}</div>
+        ${W.lines.map((x, i) => `<div class="wzl"><b class="grow">${esc(keyText(f, x.key))}</b><span>× ${x.n}${x.wt ? ` · ${x.wt} g` : ''}</span><button class="btn sm ghost" data-wzed="${i}">✎ Edit</button><button class="btn sm ghost" data-wzdel="${i}" style="color:var(--bad)">🗑 Delete</button></div>`).join('')}
+        <div class="row sp" style="margin-top:6px"><span class="mut sm">${W.lines.reduce((a, x) => a + x.n, 0)} pcs${tw ? ` · ${g3(tw)} g` : ''}</span><button class="btn sm ghost" data-wzgo="2">＋ Add product</button></div></div>
+        <div class="row"><div class="grow"><label class="f">Reason <span class="mut sm">${W.rEd ? '' : '· auto'}</span></label><select id="wzR">${['Counter refill', 'Back to buffer', 'Rearrange', 'Stock rotation'].map((r) => `<option ${r === W.reason ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+          <div class="grow"><label class="f">Note (optional)</label><input type="text" id="wzN" value="${esc(W.note)}"></div></div>
+        <div class="mut sm" style="margin-top:8px">Expected stock changes at both ends straight away; the receiving side confirms.</div>`; }
+    const m = W.saved; return `<div style="text-align:center;padding:10px 0"><div style="font-size:42px">✅</div><h3 style="margin:4px 0">Stock moved — waiting for the receiving side to confirm</h3><div class="mut">${esc(wzName(S.locById[m.legs[0].locId]))} → ${esc(wzName(S.locById[m.legs[1].locId]))} · ${esc(m.reason || '')}</div>
+      <div class="card" style="text-align:left;margin-top:10px">${Object.entries(m.legs[0].lines).map(([k, n]) => `<div class="wzl"><b class="grow">${esc(keyText(S.locById[m.legs[0].locId], k))}</b><span>× ${Math.abs(n)}</span></div>`).join('')}</div>
+      <div class="row wrap" style="gap:8px;justify-content:center;margin-top:12px">${isAdm() ? '<button class="btn sec" id="wzEdit">✎ Edit</button>' : ''}<button class="btn ghost" id="wzDel" style="color:var(--bad)">🗑 Delete</button><button class="btn" id="wzNew">＋ Start another move</button><button class="btn ghost" id="wzClose">Close</button></div></div>`;
+  };
+  const foot = () => W.step === 2 && W.lines.length ? `<div class="row" style="gap:8px"><button class="btn ghost" data-wzgo="1">← Back</button><button class="btn grow" data-wzgo="4">Next: To where (${W.lines.length}) →</button></div>`
+    : W.step === 3 ? `<div class="row wrap" style="gap:8px"><button class="btn ghost" id="wzMore">＋ Add another product</button><button class="btn grow" id="wzNext">Next: To where? →</button></div>`
+    : W.step === 5 ? `<div class="row" style="gap:8px"><button class="btn ghost" data-wzgo="4">← Back</button><button class="btn grow" id="wzSave">✓ Save — move stock</button></div>` : '';
+  const commit = () => { const max = expOf(W.from).lines[W.cur] || 0; if (W.qty < 1 || W.qty > max) { toast(`Only ${max} available`); return false; }
+    let wt = null; if (isBox(W.from)) { wt = +W.wt; if (!(wt > 0)) { W.kt = 'wt'; draw(); toast('Enter the box weight taken out (g)'); return false; } }
+    const i = W.lines.findIndex((x) => x.key === W.cur); const ln = { key: W.cur, n: W.qty, wt }; if (i >= 0) W.lines[i] = ln; else W.lines.push(ln); W.cur = null; return true; };
+  const edit = (i) => { const x = W.lines[i]; W.cur = x.key; W.qty = x.n; W.wt = x.wt ? String(x.wt) : ''; W.kt = 'qty'; W.step = 3; draw(); };
+  const draw = () => {
+    const ov = document.getElementById('ov'); if (!ov) return; const md = ov.querySelector('.md');
+    md.querySelector('.mh').innerHTML = `<div class="grow"><h2 style="margin:0">⇄ Refill / Transfer <span class="pill" style="font-size:11px;vertical-align:middle">${W.step <= 5 ? `Step ${W.step} of 5` : 'Saved'}</span></h2><div class="mut sm">${TT[W.step]}</div>
+      <div class="wzpg">${[1, 2, 3, 4, 5].map((i) => `<i class="${i < W.step || W.step === 6 ? 'd' : i === W.step ? 'c' : ''}"></i>`).join('')}</div>${W.step <= 5 ? crumbs() : ''}</div><button class="x" id="wzX">✕</button>`;
+    md.querySelector('.mb').innerHTML = `<div class="wzbody">${body()}</div>${foot() ? `<div class="wzfoot">${foot()}</div>` : ''}`;
+    const $q = (x) => md.querySelector(x), $a = (x) => md.querySelectorAll(x);
+    $q('#wzX').onclick = closeModal;
+    $a('[data-wzgo]').forEach((b) => b.onclick = () => { const st = +b.dataset.wzgo; if (st >= 2 && !W.from) return; if (st === 4 && !W.lines.length) return; W.q = ''; W.step = st; if (st === 4) W.tab = S.locById[W.from].sec === 'counter' ? 'tray' : 'counter'; draw(); });
+    $a('[data-wztab]').forEach((b) => b.onclick = () => { W.tab = b.dataset.wztab; W.q = ''; draw(); });
+    $q('#wzQ') && ($q('#wzQ').oninput = (e) => { W.q = e.target.value; const p = e.target.selectionStart; draw(); const n = $q('#wzQ'); n.focus(); n.setSelectionRange(p, p); });
+    $a('[data-wzfrom]').forEach((b) => b.onclick = () => { if (W.from !== b.dataset.wzfrom) { W.lines = []; W.to = null; W.toWt = ''; } W.from = b.dataset.wzfrom; W.q = ''; W.step = 2; const H = wzHeld(S.locById[W.from]); if (H.length === 1) { W.cur = H[0][0]; W.qty = 1; W.wt = ''; W.kt = 'qty'; W.step = 3; } draw(); });
+    $a('[data-wzprod]').forEach((b) => b.onclick = () => { const k = b.dataset.wzprod; const a = W.lines.find((x) => x.key === k); W.cur = k; W.qty = a ? a.n : 1; W.wt = a?.wt ? String(a.wt) : ''; W.kt = 'qty'; W.step = 3; draw(); });
+    $a('[data-wzed]').forEach((b) => b.onclick = () => edit(+b.dataset.wzed));
+    $a('[data-wzdel]').forEach((b) => b.onclick = () => { W.lines.splice(+b.dataset.wzdel, 1); if (!W.lines.length) W.step = 2; draw(); });
+    $a('[data-wzkt]').forEach((b) => b.onclick = () => { W.kt = b.dataset.wzkt; draw(); });
+    $a('[data-wzd]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); W.qty = Math.max(1, Math.min(expOf(W.from).lines[W.cur] || 1, W.qty + +b.dataset.wzd)); W.kt = 'qty'; draw(); });
+    $a('[data-wzqx]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); W.qty = +b.dataset.wzqx; draw(); });
+    $a('[data-wzk]').forEach((b) => b.onclick = () => { const k = b.dataset.wzk; const max = expOf(W.from).lines[W.cur] || 1;
+      if (W.kt === 'qty') { if (k === 'C') W.qty = 1; else if (k === '⌫') W.qty = Math.max(1, Math.floor(W.qty / 10)); else { const v = +(`${W.qty}${k}`); const one = +k; W.qty = v <= max ? v : one >= 1 && one <= max ? one : max; } }
+      else { let w = W.wt || ''; if (k === '⌫') w = w.slice(0, -1); else if (k === '.') { if (!w.includes('.')) w = (w || '0') + '.'; } else if (!(w.includes('.') && w.split('.')[1].length >= 3) && w.length < 8) w = w === '0' ? k : w + k; W.wt = w; }
+      draw(); });
+    $q('#wzMore') && ($q('#wzMore').onclick = () => { if (commit()) { W.step = 2; draw(); } });
+    $q('#wzNext') && ($q('#wzNext').onclick = () => { if (commit()) { W.step = 4; W.q = ''; W.tab = S.locById[W.from].sec === 'counter' ? 'tray' : 'counter'; draw(); } });
+    $a('[data-wzto]').forEach((b) => b.onclick = () => { W.to = b.dataset.wzto; if (isBox(W.to) && !isBox(W.from)) { draw(); setTimeout(() => md.querySelector('#wzTW')?.focus(), 50); return; } if (!W.rEd) W.reason = autoReason(); W.step = 5; draw(); });
+    $q('#wzTWok') && ($q('#wzTWok').onclick = () => { const v = +$q('#wzTW').value; if (!(v > 0)) return toast('Enter the weight in grams'); W.toWt = String(v); if (!W.rEd) W.reason = autoReason(); W.step = 5; draw(); });
+    $q('#wzR') && ($q('#wzR').onchange = (e) => { W.reason = e.target.value; W.rEd = true; });
+    $q('#wzN') && ($q('#wzN').oninput = (e) => { W.note = e.target.value; });
+    $q('#wzSave') && ($q('#wzSave').onclick = async () => { const lines = Object.fromEntries(W.lines.map((x) => [x.key, x.n])); const fw = W.lines.reduce((a, x) => a + (+x.wt || 0), 0);
+      const wt = isBox(W.from) ? fw : 0; const toWt = isBox(W.to) ? (isBox(W.from) ? fw : +W.toWt || 0) : 0;
+      $q('#wzSave').disabled = true;
+      try { const r = await api('move', { strict: true, kind: 'move', date: S.D.date, locId: W.from, toLocId: W.to, lines, wt, toWt, wtTotal: wt || toWt, reason: W.reason || autoReason(), ref: '', note: W.note }); await load();
+        if (r.queued) { closeModal(); return toast('Saved — will sync when online'); } W.saved = r.mv; W.step = 6; draw(); } catch (e) { $q('#wzSave') && ($q('#wzSave').disabled = false); fail(e); } });
+    $q('#wzNew') && ($q('#wzNew').onclick = () => { Object.assign(W, { step: 1, q: '', from: null, lines: [], cur: null, to: null, toWt: '', reason: '', rEd: false, note: '', saved: null }); draw(); });
+    $q('#wzClose') && ($q('#wzClose').onclick = () => { closeModal(); render(); });
+    $q('#wzEdit') && ($q('#wzEdit').onclick = () => { const id = W.saved.id; closeModal(); mvEdit(id, () => render()); });
+    $q('#wzDel') && ($q('#wzDel').onclick = async () => { const why = await askText('🗑 Delete this move?', 'The pieces go back to where they came from. Recorded in the day log.', { ok: 'Delete', ph: 'Reason, e.g. entered by mistake' }); if (why == null) return;
+      try { await api('move/void', { date: S.D.date, id: W.saved.id, why }); toast('🗑 Move deleted'); await load(); closeModal(); render(); } catch (e) { fail(e); } });
+  };
+  modal('⇄ Refill / Transfer', '', '<div class="wzbody"></div>', () => {});
+  const ov = document.getElementById('ov'); ov.classList.add('wz'); draw();
+}
 function refillForm(keep) {
   const k = keep || { to: '', from: '', q: {}, reason: 'Counter refill', note: '' };
   k.f = k.f || { to: { m: '', s: '', b: '' }, from: { m: '', s: '', b: '' } };
@@ -1390,7 +1510,7 @@ function boxPick(dir) {
     ov.querySelector('#bxQ').oninput = (e) => { q = e.target.value.trim().toLowerCase(); ov.querySelector('#bxL').innerHTML = list(); bind(); }; bind(); setTimeout(() => ov.querySelector('#bxQ').focus(), 50); });
 }
 function bindQuick(root) {
-  root.querySelectorAll('[data-qm]').forEach((b) => b.onclick = () => { const [, , kind, reason] = QUICK[+b.dataset.qm]; if (kind === 'refill') return refillForm(); if (kind === 'boxin' || kind === 'boxout') return boxPick(kind === 'boxin' ? 'in' : 'out'); if (kind === 'rev') return revPick(); moveForm(kind, null, { kind, locId: '', toLocId: '', lines: [{ t: '', n: '' }], wt: '', toWt: '', reason, ref: '', note: '' }); });
+  root.querySelectorAll('[data-qm]').forEach((b) => b.onclick = () => { const [, , kind, reason] = QUICK[+b.dataset.qm]; if (kind === 'refill') return mvWizard(); if (kind === 'boxin' || kind === 'boxout') return boxPick(kind === 'boxin' ? 'in' : 'out'); if (kind === 'rev') return revPick(); moveForm(kind, null, { kind, locId: '', toLocId: '', lines: [{ t: '', n: '' }], wt: '', toWt: '', reason, ref: '', note: '' }); });
   root.querySelectorAll('[data-mvc]').forEach((b) => b.onclick = mvConfirmModal);
 }
 function mvConfirmModal() {
@@ -3996,7 +4116,7 @@ function vHub() {
     <div id="hubRem"></div>
   </div>`;
   $('#main').querySelectorAll('[data-find]').forEach((b) => b.onclick = () => { $('#tq')?.focus(); $('#tq')?.scrollIntoView({ block: 'center' }); });
-  $('#main').querySelectorAll('[data-refill]').forEach((b) => b.onclick = () => refillForm());
+  $('#main').querySelectorAll('[data-refill]').forEach((b) => b.onclick = () => mvWizard());
   $('#main').querySelectorAll('[data-qmo]').forEach((b) => b.onclick = () => modal('⇄ Stock movement / refill', 'Choose what happened — sales, returns, smith, counter refill, box refill', quickActions() + `<div class="row" style="justify-content:flex-end;gap:6px;align-items:center"><span class="mut sm">How it works</span>${helpBtn('move')}</div>`, (ov) => bindQuick(ov)));
   $('#main').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
   $('#main').querySelectorAll('[data-nsc]').forEach((b) => b.onclick = () => startCats(b.dataset.nsc.split(',')));
