@@ -118,10 +118,10 @@ function cleanRow(r: any) {
   return o.key ? o : null
 }
 // Permissions an admin can give to a role (admin always has all)
-const PERMS = ["preDay", "rateEdit", "coins", "coinSet", "plists", "stReport", "shopTab", "webLinks", "webApp", "qPrint", "shareStatus", "quotesList", "qsCust", "qsSale", "qsItems", "qsUrd", "qsSr", "qsAdv", "qsSum", "qsClose", "qsWa", "suppliers", "search", "stFilters", "stRanges", "stSelect", "stExport", "shareItems", "shareAllPh", "sharePdf", "shareUser", "shareFv", "shareCost", "stock", "stockdel", "rates", "mkEdit", "mkDisc", "closeSale", "cancelQuote", "reopen", "delQuote", "images", "imgDel", "imgBulk", "stockList", "share", "addDisc", "round", "reports", "fva", "stockEdit", "stockAdd", "stockBulk", "approve", "leads", "textSize", "imgShow", "ratesShown", "charges", "mkHelper", "itemCodes", "pdRows", "pdHidden", "courier", "addrDel", "courierSet", "sync", "roles", "users", "settings"]
+const PERMS = ["newArr", "preDay", "rateEdit", "coins", "coinSet", "plists", "stReport", "shopTab", "webLinks", "webApp", "qPrint", "shareStatus", "quotesList", "qsCust", "qsSale", "qsItems", "qsUrd", "qsSr", "qsAdv", "qsSum", "qsClose", "qsWa", "suppliers", "search", "stFilters", "stRanges", "stSelect", "stExport", "shareItems", "shareAllPh", "sharePdf", "shareUser", "shareFv", "shareCost", "stock", "stockdel", "rates", "mkEdit", "mkDisc", "closeSale", "cancelQuote", "reopen", "delQuote", "images", "imgDel", "imgBulk", "stockList", "share", "addDisc", "round", "reports", "fva", "stockEdit", "stockAdd", "stockBulk", "approve", "leads", "textSize", "imgShow", "ratesShown", "charges", "mkHelper", "itemCodes", "pdRows", "pdHidden", "courier", "addrDel", "courierSet", "sync", "roles", "users", "settings"]
 const SETTINGS_PERMS = ["webLinks", "suppliers", "imgShow", "ratesShown", "charges", "mkHelper", "itemCodes", "pdRows"]
 const DEFAULT_ROLES = [
-  { id: "manager", name: "Manager", perms: ["rates", "mkEdit", "mkDisc", "closeSale", "cancelQuote", "reopen", "images", "imgDel", "imgBulk", "stockList", "approve", "leads", "share", "pdHidden", "addDisc", "round", "reports", "fva", "stockEdit", "stockAdd", "stockBulk", "suppliers", "quotesList", "qsCust", "qsSale", "qsItems", "qsUrd", "qsSr", "qsAdv", "qsSum", "qsClose", "qsWa", "search", "stFilters", "stRanges", "stSelect", "stExport", "shareItems", "shareAllPh", "sharePdf", "shareUser", "shareFv", "shareCost", "webApp", "qPrint", "shareStatus", "shopTab", "webLinks", "courier", "addrDel"] },
+  { id: "manager", name: "Manager", perms: ["newArr", "rates", "mkEdit", "mkDisc", "closeSale", "cancelQuote", "reopen", "images", "imgDel", "imgBulk", "stockList", "approve", "leads", "share", "pdHidden", "addDisc", "round", "reports", "fva", "stockEdit", "stockAdd", "stockBulk", "suppliers", "quotesList", "qsCust", "qsSale", "qsItems", "qsUrd", "qsSr", "qsAdv", "qsSum", "qsClose", "qsWa", "search", "stFilters", "stRanges", "stSelect", "stExport", "shareItems", "shareAllPh", "sharePdf", "shareUser", "shareFv", "shareCost", "webApp", "qPrint", "shareStatus", "shopTab", "webLinks", "courier", "addrDel"] },
   { id: "staff", name: "Staff", perms: ["rates", "closeSale", "cancelQuote", "share", "fva", "stockList", "quotesList", "qsCust", "qsSale", "qsItems", "qsUrd", "qsSr", "qsAdv", "qsSum", "qsClose", "qsWa", "search", "stFilters", "stRanges", "stSelect", "shareItems", "shareAllPh", "sharePdf", "shareUser", "shareFv", "qPrint", "shareStatus", "shopTab", "courier"] },
 ]
 // A quote as the app keeps it, minus anything large (photos stay on the phone that took them)
@@ -351,6 +351,13 @@ export default async (req: Request) => {
     if (ch && (await st.get("roles"))) { await st.setJSON("roles", roles); meta.users = Date.now() }
     ;(meta as any).v182 = 1; await saveMeta()
   }
+  // V1.10.10 new permission "Publish new arrivals": the Manager role gets it (once)
+  if (!(meta as any).v11010) {
+    let ch = false
+    for (const r of roles) if (r?.id === "manager" && Array.isArray(r.perms) && !r.perms.includes("newArr")) { r.perms.push("newArr"); ch = true }
+    if (ch && (await st.get("roles"))) { await st.setJSON("roles", roles); meta.users = Date.now() }
+    ;(meta as any).v11010 = 1; await saveMeta()
+  }
   // Adding new items became its own permission: roles that edit stock items keep it (once)
   if (!(meta as any).v1772) {
     let ch = false
@@ -414,6 +421,8 @@ export default async (req: Request) => {
       // V1.9.46 staff incentive rules: admins only
       if (op === "incent") { if ((await callerRole()) !== "admin") return json(req, { error: "bad_pin" }, 403); return json(req, { rules: (await st.get("incent", { type: "json" })) || null }) }
       if (op === "ilists") return json(req, { lists: (await st.get("ilists", { type: "json" })) || [] })
+      // V1.10.10 new arrivals published by management
+      if (op === "arrivals") return json(req, { v: (meta as any).arrivals || 0, drops: (await st.get("arrivals", { type: "json" })) || [] })
       if (op === "colget") {   // V1.9.64 one live customer link in full, to edit it
         const c: any = await st.get("col/" + cleanStr(new URL(req.url).searchParams.get("id"), 32), { type: "json" })
         if (!c) return json(req, { error: "not_found" }, 404)   // V1.9.73 expired links can be opened to renew
@@ -798,7 +807,7 @@ export default async (req: Request) => {
       return json(req, { error: "busy" }, 409)
     }
 
-    const OP_PERM: Record<string, string> = { audit: "audit", staffset: "audit", addrdel: "addrDel", courierset: "courierSet", imgmany: "images", plists: "plists", coins: "coins", coindel: "coinSet", coinset: "coinSet", unsell: "stock", release: "approve", img: "images", quotedel: "delQuote", stock: "stock", stockdel: "stockdel", ratelog: "rates", pubrates: "rates", stockrow: "stockEdit", stocksold: "closeSale", pname: "images", pattr: "images" }
+    const OP_PERM: Record<string, string> = { arrivals: "newArr", audit: "audit", staffset: "audit", addrdel: "addrDel", courierset: "courierSet", imgmany: "images", plists: "plists", coins: "coins", coindel: "coinSet", coinset: "coinSet", unsell: "stock", release: "approve", img: "images", quotedel: "delQuote", stock: "stock", stockdel: "stockdel", ratelog: "rates", pubrates: "rates", stockrow: "stockEdit", stocksold: "closeSale", pname: "images", pattr: "images" }
     const role = await callerRole()
     if (op === "settings") { if (!role || ![...SETTINGS_PERMS, "theme", "footer", "apprSet", "promos", "rules"].some((p) => roleHas(role, p))) return json(req, { error: "bad_pin" }, 403) }
     else if (op === "incent") { if (role !== "admin") return json(req, { error: "bad_pin" }, 403) }
@@ -808,6 +817,23 @@ export default async (req: Request) => {
     else if (op === "pname") { if (!(await permOk("images")) && !(await permOk("stockEdit")) && !(await permOk("stockAdd")) && !(await permOk("stockBulk"))) return json(req, { error: "bad_pin" }, 403) }
     else if (op === "stockrow") { if (!(await permOk("stockEdit")) && !(await permOk("stockAdd")) && !(await permOk("stockBulk"))) return json(req, { error: "bad_pin" }, 403) }
     else if (!(await permOk(OP_PERM[op] || "users"))) return json(req, { error: "bad_pin" }, 403)
+
+    if (op === "arrivals") {
+      // V1.10.10 new arrivals: management publishes a list of labels with a title and a note; {drop} adds / edits, {del} removes
+      const all: any[] = ((await st.get("arrivals", { type: "json" })) as any[]) || []
+      const me = (req.headers.get("x-user") || "").slice(0, 40)
+      let next = all
+      if (body?.del) next = all.filter((x) => x.id !== cleanStr(body.del, 24))
+      else if (body?.drop && typeof body.drop.id === "string") {
+        const D = body.drop, old = all.find((x) => x.id === cleanStr(D.id, 24))
+        const keys = Array.isArray(D.keys) ? [...new Set(D.keys.slice(0, 600).map((k: any) => cleanStr(k, 40).toUpperCase().replace(/[^A-Z0-9]/g, "")).filter(Boolean))] : []
+        const it = { id: cleanStr(D.id, 24), title: cleanStr(D.title, 70) || "New arrivals", note: cleanStr(D.note, 300), keys, at: old ? old.at : Date.now(), ed: old ? Date.now() : 0, by: old ? old.by : cleanStr(D.by, 40) || me, pin: !!D.pin }
+        if (!it.id || !it.keys.length) return json(req, { error: "bad_drop" }, 400)
+        next = [it, ...all.filter((x) => x.id !== it.id)].sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || b.at - a.at).slice(0, 40)
+      } else return json(req, { error: "bad_request" }, 400)
+      await st.setJSON("arrivals", next); (meta as any).arrivals = Date.now(); await saveMeta()
+      return json(req, { v: (meta as any).arrivals, drops: next })
+    }
 
     if (op === "incent") {
       // V1.9.46 how staff incentives are worked out: per kind (diamond, gold, online) a basis, a rate and a level it is paid above
