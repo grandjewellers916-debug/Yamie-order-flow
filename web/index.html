@@ -758,6 +758,10 @@ main:has(.rwr){max-width:none;padding-left:clamp(14px,2.2vw,44px);padding-right:
 .wzbw{margin-top:12px;border:2px solid var(--m,#7A1518);background:#FDF4F3;border-radius:16px;padding:12px}
 .wzfoot{position:sticky;bottom:-1px;background:#F9F6F2;border-top:1px solid #E5DDD5;margin:14px -4px -4px;padding:12px 4px}
 .wzsum{border:2px solid rgba(122,21,24,.2)}
+
+/* v2.21 box number badge */
+.lcbn{display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:20px;line-height:1;color:var(--m,#7A1518)}.lcbn small{font-size:8.5px;letter-spacing:.1em;opacity:.75;margin-bottom:2px}
+.wzbn{flex:0 0 46px;height:46px;border-radius:12px;background:var(--m,#7A1518);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:18px;line-height:1}.wzbn small{font-size:8.5px;letter-spacing:.1em;opacity:.8;margin-bottom:2px}.wzbn.lg,.lcbn.lg{font-size:11px}.wzbn{padding:0 3px;overflow:hidden}.wzbn.no{background:#E5DDD5;color:#786B63}
 </style>
 </head>
 <body>
@@ -872,7 +876,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.20';
+const VERSION = '2.21';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1357,7 +1361,8 @@ function mvWizard(start) {
   const isBox = (id) => S.locById[id]?.sec === 'box';
   const autoReason = () => { const f = S.locById[W.from], t = S.locById[W.to]; if (!f || !t) return 'Counter refill'; const fc = f.sec === 'counter', tc = t.sec === 'counter'; return !fc && tc ? 'Counter refill' : fc && !tc ? 'Back to buffer' : fc && tc ? 'Rearrange' : 'Stock rotation'; };
   const tile = (l, mode) => { const h = wzHeld(l); const n = h.reduce((a, [, x]) => a + x, 0); const off = mode === 'from' && !n; const sel = (mode === 'from' ? W.from : W.to) === l.id;
-    return `<button class="wzt ${sel ? 'on' : ''}" ${off ? 'disabled' : `data-wz${mode}="${l.id}"`}><span class="grow"><b>${esc(wzName(l))}</b><small>${n ? h.slice(0, 2).map(([k, x]) => `${esc(keyText(l, k))} ${x}`).join(' · ') + (h.length > 2 ? ' …' : '') : 'Empty'}</small></span><em>${fmt(n)}</em></button>`; };
+    const bn = l.sec === 'box' ? `<span class="wzbn ${boxNum(l) ? '' : 'no'} ${String(boxNum(l)).length > 3 ? 'lg' : ''}"><small>BOX</small>${esc(boxNum(l) || '—')}</span>` : '';   // v2.21 box number badge
+    return `<button class="wzt ${sel ? 'on' : ''}" ${off ? 'disabled' : `data-wz${mode}="${l.id}"`}>${bn}<span class="grow"><b>${esc(l.sec === 'box' ? l.name : wzName(l))}</b><small>${n ? h.slice(0, 2).map(([k, x]) => `${esc(keyText(l, k))} ${x}`).join(' · ') + (h.length > 2 ? ' …' : '') : 'Empty'}</small></span><em>${fmt(n)}</em></button>`; };
   const picker = (mode) => {
     const q = W.q.trim().toLowerCase(); let L = activeLocs().filter((l) => l.active !== false && (mode === 'from' || l.id !== W.from));
     L = q ? L.filter((l) => `${wzName(l)} ${placeOf(l)} ${wzHeld(l).map(([k]) => keyText(l, k)).join(' ')}`.toLowerCase().includes(q)) : L.filter((l) => l.sec === W.tab);
@@ -1953,7 +1958,7 @@ function slotRows(ins, q, e) {
 }
 function locCard(l) {
   const e = expOf(l.id); const st = S.sum.status[l.id]; const c = S.sum.last[l.id];
-  const thumb = l.images?.[0] ? `<img loading="lazy" src="${img(l.images[0].key)}" alt="">` : svg(l.sec, 26);
+  const thumb = l.images?.[0] ? `<img loading="lazy" src="${img(l.images[0].key)}" alt="">` : l.sec === 'box' && boxNum(l) ? `<span class="lcbn ${String(boxNum(l)).length > 3 ? 'lg' : ''}"><small>BOX</small>${esc(boxNum(l))}</span>` : svg(l.sec, 26);   // v2.21 box number instead of the icon
   const chips = [l.boxNo && l.sec !== 'box' ? `<span class="chip m">Box ${esc(l.boxNo)}</span>` : '', l.purity ? `<span class="chip m">${esc(l.purity)}</span>` : '', jtChips(l), l.cat && !['Gold', 'Diamond', 'Platinum', 'Mixed', 'Silver', 'Lab-grown', l.jtype].includes(l.cat) ? `<span class="chip">${esc(l.cat)}</span>` : '', l.itemType ? `<span class="chip">${esc(l.itemType)}</span>` : ''].join('');
   const slotsHtml = l.sec === 'tray' && +l.insert > 0 ? (() => {
     const rowsS = c?.slots?.length ? c.slots.map((r) => ({ f: r.f, n: r.n })) : hideExp() ? null : planSlots(l).map((r) => ({ ...r, plan: true }));
