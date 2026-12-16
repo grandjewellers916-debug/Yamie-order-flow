@@ -696,6 +696,25 @@ main:has(.rwr){max-width:none;padding-left:clamp(14px,2.2vw,44px);padding-right:
 @media(min-width:768px) and (max-width:1279px){.rstage{width:100%}.etls{grid-template-columns:repeat(5,minmax(0,1fr))}}
 /* v2.14 splash with CORE lockup */
 .splash{background:#FAF7F2}.splash .in .clk{height:auto;width:min(420px,78vw)}
+
+/* v2.15 showroom floor map */
+.flwrap{max-width:1400px;margin:0 auto}.flhead{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.flprog{flex:1;min-width:220px;max-width:420px;background:var(--m,#7A1020);color:#fff;border-radius:12px;padding:10px 14px}.flprog .neg{color:#FFD2D2}.flprog .bar{height:6px;background:rgba(255,255,255,.25);border-radius:9px;margin-top:6px;overflow:hidden}.flprog .bar i{display:block;height:100%;background:#E8B86A}
+.fleg{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mut,#777)}.fleg i{width:12px;height:12px;border-radius:3px;display:inline-block;margin-left:6px;border:1px solid #d8c9bd}
+.flgrid{display:flex;gap:12px;align-items:flex-start}.flside{width:230px;flex:0 0 230px;background:#fff;border:1px solid #eadfd6;border-radius:14px;padding:10px;max-height:72vh;overflow:auto}
+.fllist{display:flex;flex-direction:column;gap:6px}.flu{text-align:left;border:1px solid #eadfd6;background:#FBF7F3;border-radius:10px;padding:7px 9px;display:flex;flex-direction:column;cursor:pointer}.flu.on{border-color:var(--m,#7A1020);background:#FDECEC}
+.flmap{position:relative;flex:1;min-width:0;background:#FBF6F0;border:1.5px solid #E7D9CB;border-radius:16px;background-image:radial-gradient(#e9ddd0 1px,transparent 1px);background-size:calc(100%/48) calc(100%/30);overflow:hidden}
+.flmap.edit{touch-action:none;background-image:linear-gradient(#efe4d9 1px,transparent 1px),linear-gradient(90deg,#efe4d9 1px,transparent 1px)}.flmap.arm{cursor:crosshair}
+.flb{position:absolute;box-sizing:border-box;border:1.5px solid #D9C7B5;background:#F6EEE5;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:3px;cursor:pointer;overflow:hidden;font-size:clamp(9px,.9vw,13px);line-height:1.15;color:#4A3426;transition:box-shadow .15s}
+.flb:hover{box-shadow:0 3px 12px rgba(0,0,0,.12);z-index:3}.flb .fln{font-weight:600;text-transform:uppercase;letter-spacing:.02em;word-break:break-word}.flb .fls{font-size:.85em;margin-top:2px;opacity:.8}
+.flb .flg{font-size:.78em;opacity:.7;text-transform:uppercase}.flb.vt{flex-direction:row}.flb.vt .flg,.flb.vt .fln{writing-mode:vertical-rl;transform:rotate(180deg)}.flb.vt .fln{writing-mode:vertical-rl;transform:rotate(180deg)}.flb.dim{opacity:.25}
+.flb.fs-ok,.fleg .fs-ok{background:#E6F4EA;border-color:#8CCB9E;color:#1E6B3A}.flb.fs-var,.fleg .fs-var{background:#FDE8E8;border-color:#E59A9A;color:#A12A2A}.flb.fs-stale,.fleg .fs-stale{background:#FFF3DC;border-color:#E7BE6C;color:#8A5A00}.fleg .fs-pending{background:#F6EEE5}
+.flb.ed,.flz.ed{cursor:move}.flb.sel,.flz.sel{outline:2.5px solid var(--m,#7A1020);outline-offset:1px;z-index:4}
+.flz{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:700;letter-spacing:.06em;color:#3A2A20;font-size:clamp(10px,1.1vw,16px);text-transform:uppercase;border:1px dashed transparent;border-radius:8px}.flz.ed{border-color:#C9B6A4;background:rgba(255,255,255,.5)}
+.flr{position:absolute;right:0;bottom:0;width:14px;height:14px;background:var(--m,#7A1020);border-radius:4px 0 6px 0;cursor:nwse-resize}
+.flempty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#8a7766}
+@media(max-width:800px){.flgrid{flex-direction:column;align-items:stretch}.flside{width:auto;flex:none;max-height:none}.fllist{flex-direction:row;flex-wrap:wrap}.flscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}.flmap{width:760px;max-width:none}.flb{font-size:10px;border-radius:6px}.flz{font-size:12px}}
+.flscroll{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -810,7 +829,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.14';
+const VERSION = '2.15';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -825,6 +844,7 @@ const ICON = {
   tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  map: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/>',
   warn: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -1111,7 +1131,7 @@ function render() {
   $('#app').querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => go(b.dataset.nav));
   renderTop(); setTestMode(S.testMode);
   S.cardF = null;   // section filters only shape the cards on their own page
-  const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, items: vItems, rptacc: vRptAccess, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt, help: vHelp, check: vCheck }[S.view] || vHome;
+  const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, items: vItems, rptacc: vRptAccess, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt, help: vHelp, check: vCheck, floor: vFloor }[S.view] || vHome;
   v();
 }
 // v1.16: version on screen — web app version, plus the APK version inside the Android app
@@ -1121,7 +1141,7 @@ const verText = () => `App v${VERSION}${apkVer() ? ` · APK ${apkVer()}` : ''}`;
 // v1.76 Penn Red shell: the section a screen belongs to, and the sidebar that lists ONLY that section's screens (none on Today)
 // v1.86 which top / bottom nav item is lit (Items and Reports are their own items)
 // v2.10 customisable top bar: the person picks which buttons show and in what order (kept on this device)
-const TOP_CAT = [['home', 'Today', 'home'], ['stock', 'Stock', 'stock'], ['items', 'Items', 'total'], ['cash', 'Cash', 'cash'], ['reports', 'Reports', 'rep'], ['sx', 'Bullion', 'gold'], ['check', 'Count checklist', 'list'], ['coins', 'Gold coins', 'coin'], ['docs', 'Documents', 'doc'], ['total', 'Consolidated', 'total'], ['counter', 'Counter', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['mgmt', 'Manage', 'rep'], ['more', 'More', 'gear']];
+const TOP_CAT = [['floor', 'Floor map', 'map'], ['home', 'Today', 'home'], ['stock', 'Stock', 'stock'], ['items', 'Items', 'total'], ['cash', 'Cash', 'cash'], ['reports', 'Reports', 'rep'], ['sx', 'Bullion', 'gold'], ['check', 'Count checklist', 'list'], ['coins', 'Gold coins', 'coin'], ['docs', 'Documents', 'doc'], ['total', 'Consolidated', 'total'], ['counter', 'Counter', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['mgmt', 'Manage', 'rep'], ['more', 'More', 'gear']];
 const TOP_DEF = ['home', 'stock', 'items', 'cash', 'reports', 'more'];
 const topAvail = (k) => { if (k === 'more' || k === 'home' || k === 'stock' || k === 'cash') return true; if (k === 'items') return can('reports') || can('accept') || can('count'); const f = moreGroups().flatMap((g) => g[1]).find((x) => x[0] === k);
   if (f) return f[4] !== false && tileOn(k); if (k === 'counter' || k === 'tray' || k === 'box') return can('count') || can('reports') || can('accept'); return false; };
@@ -2010,6 +2030,77 @@ function ckRows(round) {
   }).sort((a, b) => (b.disc - a.disc) || byPlace(a.l, b.l));
 }
 const ckOf = (round) => S.D.day?.ck?.[round] || { items: {} };
+// v2.15 SHOWROOM FLOOR MAP — every counter / shelf / tray / box placed on a grid by admin; coloured by today's count status; tap to open & count.
+// settings.floor = { zones: [{t, x, y, w, h}], pos: { locId: {x, y, w, h, v} } } on a FW × FH grid (v = vertical text)
+const FW = 48, FH = 30;
+const floorCfg = () => { const f = S.D.settings.floor || {}; return { zones: Array.isArray(f.zones) ? f.zones : [], pos: f.pos && typeof f.pos === 'object' ? f.pos : {} }; };
+const FL_DEF = { counter: [6, 3], tray: [5, 3], box: [4, 3] };
+function flBox(l, p, edit, sel) {
+  const st = S.sum.status[l.id]?.state || 'pending'; const vert = p.v ?? (p.h > p.w * 1.4);
+  const pcs = sumLines(expOf(l.id).lines);
+  return `<div class="flb fs-${st} ${edit ? 'ed' : ''} ${sel ? 'sel' : ''} ${vert ? 'vt' : ''}" data-fl="${l.id}" style="left:${p.x / FW * 100}%;top:${p.y / FH * 100}%;width:${p.w / FW * 100}%;height:${p.h / FH * 100}%">
+    ${l.sec === 'counter' && l.group ? `<span class="flg">${esc(String(l.group).split("·").pop().trim())}</span>` : ''}<span class="fln">${esc(boxTitle(l))}</span>${edit ? '' : `<span class="fls">${st === 'ok' ? '✓' : st === 'var' ? '!' : st === 'stale' ? '↻' : ''}${pcs ? ` ${fmt(pcs)}` : ''}</span>`}${edit ? '<i class="flr" data-flr="1"></i>' : ''}</div>`;
+}
+function vFloor() {
+  const F = (S.ff ||= { sec: 'all', area: '' }); const cfg = floorCfg(); const E = S.flEdit; const D = E ? E.cfg : cfg;
+  const locs = activeLocs(); const placed = locs.filter((l) => D.pos[l.id]);
+  const match = (l) => (F.sec === 'all' || l.sec === F.sec) && (!F.area || (l.area || '') === F.area);
+  const shown = placed.filter(match); const st = (l) => S.sum.status[l.id]?.state || 'pending';
+  const ok = shown.filter((l) => st(l) === 'ok').length, bad = shown.filter((l) => st(l) === 'var').length, re = shown.filter((l) => st(l) === 'stale').length;
+  const areas = [...new Set(locs.map((l) => l.area).filter(Boolean))];
+  const canEd = (isAdm() || can('setup'));
+  const unplaced = locs.filter((l) => !D.pos[l.id] && (F.sec === 'all' || l.sec === F.sec));
+  $('#main').innerHTML = `${viewBanner()}<div class="flwrap">
+    <div class="flhead"><div><h1 style="margin:0">🗺 Showroom floor map</h1><div class="mut">${S.round === 'evening' ? '🌙 Evening' : '☀ Morning'} count · ${dt(S.D.date)}</div></div>
+      ${!E ? `<div class="flprog"><b>${ok}/${shown.length} verified</b>${bad ? ` · <span class="neg">${bad} discrepanc${bad === 1 ? 'y' : 'ies'}</span>` : ''}${re ? ` · ${re} recount` : ''}<div class="bar"><i style="width:${shown.length ? ok / shown.length * 100 : 0}%"></i></div></div>` : ''}
+      <div class="row" style="gap:6px">${E ? `<button class="btn ghost" id="flCancel">Cancel</button><button class="btn" id="flSave">✓ Save layout</button>` : canEd ? '<button class="btn sec" id="flEdit">✎ Edit layout</button>' : ''}</div></div>
+    <div class="row wrap" style="gap:8px;margin:10px 0"><div class="seg">${[['all', 'All'], ['counter', 'Counters'], ['tray', 'Trays'], ['box', 'Boxes']].map(([k, t]) => `<button data-ffs="${k}" class="${F.sec === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <select id="ffA" style="width:auto"><option value="">All locations</option>${areas.map((a) => `<option ${F.area === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
+      ${!E ? '<span class="fleg"><i class="fs-pending"></i>Not checked <i class="fs-ok"></i>Verified <i class="fs-var"></i>Discrepancy <i class="fs-stale"></i>Recount</span>' : '<span class="mut sm">Drag to move · drag the corner to resize · tap a box to select it</span>'}</div>
+    <div class="flgrid">
+      ${E ? `<div class="flside"><div class="b" style="margin-bottom:6px">Not on the map · ${unplaced.length}</div><div class="mut sm" style="margin-bottom:6px">Tap one, then tap the map to place it.</div>
+        <button class="btn sm sec" id="flZone" style="width:100%;margin-bottom:8px">＋ Area label</button>
+        <div class="fllist">${unplaced.map((l) => `<button class="flu ${E.arm === l.id ? 'on' : ''}" data-flu="${l.id}"><b>${l.sec === 'counter' && l.group ? esc(l.group) + ' · ' : ''}${esc(boxTitle(l))}</b><span class="mut sm">${esc(placeOf(l))}</span></button>`).join('') || '<div class="mut sm">All placed ✓</div>'}</div></div>` : ''}
+      <div class="flscroll"><div class="flmap ${E ? 'edit' : ''} ${E?.arm || E?.armZ ? 'arm' : ''}" id="flMap" style="aspect-ratio:${FW}/${FH}">
+        ${D.zones.map((z, i) => `<div class="flz ${E ? 'ed' : ''} ${E?.sel === 'z' + i ? 'sel' : ''}" data-flz="${i}" style="left:${z.x / FW * 100}%;top:${z.y / FH * 100}%;width:${z.w / FW * 100}%;height:${z.h / FH * 100}%"><span>${esc(z.t)}</span>${E ? '<i class="flr" data-flr="1"></i>' : ''}</div>`).join('')}
+        ${(E ? placed : placed).map((l) => E || match(l) ? flBox(l, D.pos[l.id], !!E, E?.sel === l.id) : flBox(l, D.pos[l.id], false, false).replace('class="flb ', 'class="flb dim ')).join('')}
+        ${!placed.length && !E ? `<div class="flempty">${canEd ? 'No locations on the map yet — tap <b>✎ Edit layout</b> to place your counters, shelves and trays.' : 'The admin has not drawn the showroom map yet.'}</div>` : ''}
+      </div></div></div>
+    ${E && E.sel ? `<div class="row" style="gap:6px;margin-top:8px"><b class="grow">${E.sel[0] === 'z' && !S.locById[E.sel] ? '🏷 ' + esc(D.zones[+E.sel.slice(1)]?.t || '') : esc(S.locById[E.sel]?.name || '')}</b>${E.sel[0] === 'z' && !S.locById[E.sel] ? '<button class="btn sm ghost" id="flRen">✎ Rename</button>' : '<button class="btn sm ghost" id="flRot">⟲ Text direction</button>'}<button class="btn sm ghost" id="flDel" style="color:var(--bad)">✕ Remove from map</button></div>` : ''}
+  </div>`;
+  const M = $('#main'); const map = $('#flMap');
+  M.querySelectorAll('[data-ffs]').forEach((b) => b.onclick = () => { F.sec = b.dataset.ffs; vFloor(); });
+  $('#ffA').onchange = () => { F.area = $('#ffA').value; vFloor(); };
+  if (!E) {
+    $('#flEdit') && ($('#flEdit').onclick = () => { S.flEdit = { cfg: JSON.parse(JSON.stringify(cfg)) }; vFloor(); });
+    M.querySelectorAll('[data-fl]').forEach((b) => b.onclick = () => locSheet(b.dataset.fl));
+    return;
+  }
+  $('#flCancel').onclick = () => { S.flEdit = null; vFloor(); };
+  $('#flSave').onclick = async () => { try { await api('settings', { settings: { floor: E.cfg } }); S.flEdit = null; toast('✓ Floor map saved'); await load(true); vFloor(); } catch (e) { fail(e); } };
+  M.querySelectorAll('[data-flu]').forEach((b) => b.onclick = () => { E.arm = E.arm === b.dataset.flu ? null : b.dataset.flu; E.armZ = false; vFloor(); });
+  $('#flZone').onclick = async () => { const t = await askText('🏷 Area label', 'e.g. CASH COUNTER SIDE, LOCKER SIDE, Main shelf', { ok: 'Add', ph: 'Label' }); if (!t) return; E.armZ = t; E.arm = null; toast('Tap the map to place the label'); vFloor(); };
+  $('#flRot') && ($('#flRot').onclick = () => { const p = E.cfg.pos[E.sel]; p.v = !(p.v ?? (p.h > p.w * 1.4)); vFloor(); });
+  $('#flRen') && ($('#flRen').onclick = async () => { const z = E.cfg.zones[+E.sel.slice(1)]; const t = await askText('✎ Rename label', '', { ok: 'Save', ph: z.t }); if (t) { z.t = t; vFloor(); } });
+  $('#flDel') && ($('#flDel').onclick = () => { if (E.sel[0] === 'z' && !S.locById[E.sel]) E.cfg.zones.splice(+E.sel.slice(1), 1); else delete E.cfg.pos[E.sel]; E.sel = null; vFloor(); });
+  const cell = (ev) => { const r = map.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * FW, (ev.clientY - r.top) / r.height * FH]; };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  map.onclick = (ev) => { if (ev.target !== map && !E.arm && !E.armZ) return; const [cx, cy] = cell(ev);
+    if (E.arm) { const l = S.locById[E.arm]; const [w, h] = FL_DEF[l.sec] || [5, 3]; E.cfg.pos[l.id] = { x: clamp(Math.round(cx - w / 2), 0, FW - w), y: clamp(Math.round(cy - h / 2), 0, FH - h), w, h }; E.sel = l.id;
+      const nxt = locs.find((x) => !E.cfg.pos[x.id] && x.id !== l.id && (F.sec === 'all' || x.sec === F.sec)); E.arm = nxt ? nxt.id : null; vFloor(); return; }
+    if (E.armZ) { E.cfg.zones.push({ t: E.armZ, x: clamp(Math.round(cx - 6), 0, FW - 12), y: clamp(Math.round(cy - 1), 0, FH - 2), w: 12, h: 2 }); E.sel = 'z' + (E.cfg.zones.length - 1); E.armZ = false; vFloor(); return; }
+    E.sel = null; vFloor(); };
+  // drag to move / resize (pointer events — mouse, touch and pen)
+  map.querySelectorAll('[data-fl],[data-flz]').forEach((el) => el.onpointerdown = (ev) => {
+    ev.preventDefault(); const isZ = el.dataset.flz != null; const key = isZ ? 'z' + el.dataset.flz : el.dataset.fl;
+    const o = isZ ? E.cfg.zones[+el.dataset.flz] : E.cfg.pos[key]; const rs = !!ev.target.dataset.flr; const [sx, sy] = cell(ev); const b0 = { ...o }; let moved = false;
+    el.setPointerCapture(ev.pointerId);
+    el.onpointermove = (e2) => { const [cx, cy] = cell(e2); const dx = Math.round(cx - sx), dy = Math.round(cy - sy); if (!dx && !dy && !moved) return; moved = true;
+      if (rs) { o.w = clamp(b0.w + dx, 1, FW - o.x); o.h = clamp(b0.h + dy, 1, FH - o.y); } else { o.x = clamp(b0.x + dx, 0, FW - o.w); o.y = clamp(b0.y + dy, 0, FH - o.h); }
+      el.style.left = o.x / FW * 100 + '%'; el.style.top = o.y / FH * 100 + '%'; el.style.width = o.w / FW * 100 + '%'; el.style.height = o.h / FH * 100 + '%'; };
+    el.onpointerup = () => { el.onpointermove = el.onpointerup = null; E.sel = key; vFloor(); };
+  });
+}
 // v2.02 counting staff: count completed → submitted for verification; managers: popup to verify with ERP
 const countDoneMsg = () => `<div class="banner" style="display:block;background:#E8F5EC;color:#1E6B3A;font-size:15px;line-height:1.45"><b>✓ Count completed — submitted for verification.</b><br>The store in-charge / admin will verify it on the 📋 Count checklist and match it with the ERP.</div>`;
 const ckTodo = (round) => { round ||= S.round === 'evening' ? 'evening' : 'morning'; if (wv('ck:' + round)) return []; const C = ckOf(round); return ckRows(round).filter((r) => !C.items[r.l.id] || C.items[r.l.id].cid !== r.c.id); };
@@ -5090,7 +5181,7 @@ const tileOn = (k) => !S.me || S.me.role === 'admin' || !(S.me.settingsOff || []
 function moreGroups() {
   const adm = (tab, focus) => `adm:${tab}:${focus || ''}`;
   return [
-    ['Daily work', [['check', 'list', 'Count checklist', 'Verify every count · find discrepancies fast', true], ['help', 'help', 'Help', 'How to count, move stock, close cash', true], ['eod', 'clip', 'End-of-day entries', 'Sales, returns, smith, samples', can('move')], ['log', 'list', 'Day log', 'Movements and checks today', true], ['alerts', 'warn', 'Alerts', 'Variances and reports', can('alerts')], ['history', 'clock', 'History', 'Past days, closing stock', can('reports')]]],
+    ['Daily work', [['check', 'list', 'Count checklist', 'Verify every count · find discrepancies fast', true], ['floor', 'map', 'Showroom floor map', 'Every counter, shelf and tray on the map · tap to count', true], ['help', 'help', 'Help', 'How to count, move stock, close cash', true], ['eod', 'clip', 'End-of-day entries', 'Sales, returns, smith, samples', can('move')], ['log', 'list', 'Day log', 'Movements and checks today', true], ['alerts', 'warn', 'Alerts', 'Variances and reports', can('alerts')], ['history', 'clock', 'History', 'Past days, closing stock', can('reports')]]],
     ['Stock & reports', [['total', 'total', 'Consolidated', 'Item count by location', can('reports')], ['reports', 'rep', 'Reports', 'Excel · PDF · WhatsApp', can('reports')], ['boxwt', 'box', 'Box weights', 'Box weight tracker', true]]],
     ['Gold & bullion', [['coins', 'coin', 'Gold coins', 'Our price vs Bhima, rate card', can('coins') || can('coinSet')], ['sx', 'gold', 'Bullion & Grand', 'Bullion boxes, Grand stock', can('special') || can('grandBul')]]],
     ['Reports', [['rptacc', 'rep', 'Report access', 'Choose which reports each person can open', S.me.role === 'admin']]],
