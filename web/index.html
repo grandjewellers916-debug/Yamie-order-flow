@@ -722,6 +722,16 @@ main:has(.rwr){max-width:none;padding-left:clamp(14px,2.2vw,44px);padding-right:
 @media(min-width:1200px){.flwrap.counting{padding-right:640px}.flwrap.counting .flb{font-size:9px}.flwrap.counting .flb .flg{display:none}}
 .flb.cur{outline:3px solid #E8B86A;outline-offset:2px;z-index:5;animation:flpulse 1.4s ease-in-out infinite}
 @keyframes flpulse{50%{box-shadow:0 0 0 6px rgba(232,184,106,.35)}}
+
+/* v2.18 Stock hub */
+.qa2{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))!important}.qa2 .qab{flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:10px;padding:10px 12px;min-height:60px}
+.qa2 .qi{width:36px;height:36px;flex:0 0 36px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#F6EEE5;font-size:17px}.qa2 .qi.in{background:#E6F4EA}.qa2 .qi.out{background:#FDECEC}.qa2 .qi.mv{background:#FFF3DC}
+.qa2 .qt{flex:1;min-width:0;display:flex;flex-direction:column}.qa2 .qt b{font-size:14px}.qa2 .qt small{font-size:11.5px;color:var(--mut,#7a6a5e);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qa2 .qbd{font-style:normal;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:7px;background:#F1EBE4;color:#6E655C;white-space:nowrap}.qa2 .qbd.in{background:#E6F4EA;color:#15803D}.qa2 .qbd.out{background:#FDECEC;color:#7A1518}.qa2 .qbd.mv{background:#FFF3DC;color:#A16207}
+.coach{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #E8D8BC;border-radius:16px;padding:12px 16px;margin:0 0 12px;flex-wrap:wrap}.coach .ci{width:36px;height:36px;border-radius:10px;background:#FAF3E6;display:flex;align-items:center;justify-content:center;font-size:18px}
+.gtog.on{background:#FAF3E6;color:#A16207;border-color:#E8D8BC}
+.sfc{margin-top:14px}.sfp{background:#F4E6E6;color:#7A1518;font-size:10px;font-weight:800;letter-spacing:.06em}
+.sfc .flmap .flb{font-size:clamp(8px,.75vw,11px)}
 </style>
 </head>
 <body>
@@ -836,7 +846,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.17';
+const VERSION = '2.18';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1355,9 +1365,13 @@ function refillForm(keep) {
   });
 }
 const QUICK = [['🧾', 'Sale', 'out', 'Sales'], ['↩', 'Return', 'in', 'Sales returns'], ['⚒', 'To smith', 'out', 'Smith issues'], ['⚒', 'From smith', 'in', 'Smith receipts'], ['🔄', 'Refill counter / Transfer', 'refill', 'Counter refill'], ['⚖', 'Box refill (weight in)', 'boxin', ''], ['⚖', 'Box weight out', 'boxout', ''], ['＋', 'Other', 'in', 'New stock in'], ['↩', 'Reverse a refill', 'rev', '']];   // v1.96 one place for movements, counter refills and box refills
+// v2.18 movement tiles: plain-English helper (Staff guide) + In / Out badge
+const QHELP = [['Sold to a customer at billing', '− Out', 'out'], ['Customer exchange or return', '+ In', 'in'], ['Sent for sizing or polish', '− Out', 'out'], ['Back from the workshop', '+ In', 'in'], ['Pieces moved into a showroom tray', '⇄ Move', 'mv'], ['Weighed stock added to a box', '+ In g', 'in'], ['Taken out of a weighed box', '− Out g', 'out'], ['New stock or any other entry', '± Log', ''], ['Undo a refill — back to where it came from', '↩ Undo', 'out']];
+const guideOn = () => { try { return localStorage.getItem('ysc_guide') !== '0'; } catch { return true; } };
 function quickActions() {
   if (!can('move') || !editable() || S.D.day.status === 'closed') return '';
-  return `<div class="qa">${QUICK.map(([i, l], n) => `<button class="qab" data-qm="${n}"><span>${i}</span>${l}</button>`).join('')}</div>`;
+  const g = guideOn();
+  return `<div class="qa qa2">${QUICK.map(([i, l, k], n) => { const [h, b, c] = QHELP[n] || ['', '', '']; return `<button class="qab" data-qm="${n}"><span class="qi ${c}">${i}</span><span class="qt"><b>${l}</b>${g && h ? `<small>${h}</small>` : ''}</span>${b ? `<em class="qbd ${c}">${b}</em>` : ''}</button>`; }).join('')}</div>`;
 }
 // v1.96 box refill from the movement chooser: pick the box, then the weight entry
 // v1.98 today's refills / transfers → pick one to reverse
@@ -1514,12 +1528,34 @@ function mainLocPanel() {
     return `<div class="card mlc"><button class="mlh2" data-mlgo="${secs[0] || m.kind}||${esc(m.name)}||"><span class="mlno">${String(i + 1).padStart(2, '0')}</span><span class="grow b">${esc(m.name)}</span>${chip(X)}</button>
       ${(m.subs || []).map((x) => { const sl = ls.filter((l) => l.sub === x.name); const Y = info(sl); return `<button class="mls" data-mlgo="${x.kind || m.kind}||${esc(m.name)}||${esc(x.name)}"><span class="grow">${esc(x.name)}</span>${sl.length ? chip(Y) : '<span class="mut sm">empty</span>'}<span class="mut">›</span></button>`; }).join('')}</div>`; }).join('')}</div>`;
 }
+// v2.18 Stock hub: 4-step coach (Staff guide), floor-map card for the counter display
+function stockCoach(varLocs) {
+  const R = S.rounds || {}; const ev = S.round === 'evening'; const m = R.morning || {}; const e = R.evening || {};
+  const s1 = varLocs.length ? `fix the <b>${varLocs.length} mismatch${varLocs.length === 1 ? '' : 'es'}</b>` : m.off ? 'morning count (off today)' : `morning count <b>${m.done || 0}/${m.locs || 0}</b>`;
+  return `<div class="coach"><div class="ci">👋</div><div class="grow"><b>New to stock? Follow the 4 steps in order:</b>
+    <div class="sm mut" style="margin-top:2px"><b>1)</b> ${s1} → <b>2)</b> record every sale, return, smith and refill below → <b>3)</b> evening count${ev ? ` <b>${e.done || 0}/${e.locs || 0}</b>` : ''} → <b>4)</b> close the day.</div></div>
+    ${varLocs.length ? `<button class="btn sm sec" id="scFix">Fix ${esc(varLocs[0].name)} →</button>` : ''}</div>`;
+}
+function stockFloorCard() {
+  const pos = floorCfg().pos; const C = activeLocs('counter').filter((l) => pos[l.id]); if (!C.length) return '';
+  const st = (l) => S.sum.status[l.id]?.state || 'pending'; const ok = C.filter((l) => st(l) === 'ok').length, bad = C.filter((l) => st(l) === 'var').length;
+  FH = floorCfg().rows || 30; const ys = C.map((l) => pos[l.id].y), y0 = Math.min(...ys), y1 = Math.max(...C.map((l) => pos[l.id].y + pos[l.id].h)); const H = Math.max(6, y1 - y0);
+  const zs = floorCfg().zones.filter((z) => z.y >= y0 && z.y + z.h <= y1);
+  const box = (l) => { const p = pos[l.id]; return flBox(l, { ...p, y: p.y - y0 }, false, false).replace('data-fl=', 'data-sfl='); };
+  const keep = FH; FH = H; const html = `<div class="card sfc"><div class="row sp wrap" style="gap:8px"><div><span class="pill sfp">FLOOR MAP COUNT</span> <b style="font-size:16px">Counter display on the showroom map</b>
+      <div class="mut sm">${S.round === 'evening' ? '🌙 Evening' : '☀ Morning'} count · <b>${ok}/${C.length}</b> verified${bad ? ` · <span style="color:var(--bad)">${bad} discrepanc${bad === 1 ? 'y' : 'ies'}</span>` : ''} · tap a tray to count it</div></div>
+      <div class="row" style="gap:6px">${countable() && ok < C.length ? '<button class="btn sm" id="sfNext">▶ Next tray to count</button>' : ''}<button class="btn sm ghost" data-go="floor">Open floor map →</button></div></div>
+    <div class="flscroll" style="margin-top:10px"><div class="flmap" style="aspect-ratio:${FW}/${H};background-size:calc(100%/${FW}) calc(100%/${H})">${zs.map((z) => `<div class="flz" style="left:${z.x / FW * 100}%;top:${Math.max(0, z.y - y0) / H * 100}%;width:${z.w / FW * 100}%;height:${z.h / H * 100}%"><span>${esc(z.t)}</span></div>`).join('')}${C.map(box).join('')}</div></div>
+    <div class="fleg" style="margin-top:6px"><i class="fs-pending"></i>Not checked <i class="fs-ok"></i>Verified <i class="fs-var"></i>Discrepancy <i class="fs-stale"></i>Recount</div></div>`; FH = keep; return html;
+}
 function vHome() {
   const { sum: sm, D } = S; const T = sm.total;
   const ins = T.in, outs = T.out;
   const varLocs = activeLocs().filter((l) => ['var', 'stale'].includes(sm.status[l.id].state));
   $('#main').innerHTML = `${viewBanner()}${prevDayBanner()}
-  <div class="row sp wrap" style="margin-bottom:12px"><div><div class="mut sm" style="letter-spacing:2px">01 · STOCK</div><h1>Stock</h1><div class="mut">${dt(D.date)} · ${esc(S.me.name)}</div></div></div>
+  <div class="row sp wrap" style="margin-bottom:12px;gap:10px"><div><div class="mut sm" style="letter-spacing:2px">01 · STOCK</div><h1>Stock</h1><div class="mut">${dt(D.date)} · ${esc(S.me.name)}</div></div>
+    <div class="row wrap" style="gap:8px"><button class="btn sm ghost gtog ${guideOn() ? 'on' : ''}" id="gTog" title="Plain-English step hints for new staff">💡 Staff guide: ${guideOn() ? 'ON' : 'OFF'}</button></div></div>
+  ${guideOn() && editable() ? stockCoach(varLocs) : ''}
   <div class="kpis">
     <div class="kpi"><div class="l">Opening</div><div class="v">${fmt(T.opening)}</div><div class="mut sm">pcs carried forward</div></div>
     <div class="kpi"><div class="l">In / Out today</div><div class="v"><span style="color:var(--ok)">+${fmt(ins)}</span> <span style="color:var(--bad)">−${fmt(outs)}</span></div><div class="mut sm">${S.D.mvs.filter((m) => !m.void).length} entries</div></div>
@@ -1529,6 +1565,7 @@ function vHome() {
   ${dayFlow()}
   ${quickActions()}
   ${countBoard()}
+  ${stockFloorCard()}
   <div class="secs">${SECTIONS.map((s) => secCard(s)).join('')}</div>
   ${mainLocPanel()}
   ${editable() && (can('move') || can('close') || can('setup')) ? `<div class="acts">
@@ -1537,6 +1574,11 @@ function vHome() {
   ${varLocs.length ? `<h3 style="margin:20px 0 8px">Needs attention</h3><div class="locs">${varLocs.map(locCard).join('')}</div>` : ''}
   `;
   bindBanner();
+  $('#gTog').onclick = () => { try { localStorage.setItem('ysc_guide', guideOn() ? '0' : '1'); } catch {} vHome(); };
+  $('#main').querySelectorAll('.nsx[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
+  $('#scFix') && ($('#scFix').onclick = () => locSheet(varLocs[0].id));
+  $('#sfNext') && ($('#sfNext').onclick = () => { go('floor'); flStart(); });
+  $('#main').querySelectorAll('[data-sfl]').forEach((b) => b.onclick = () => { const id = b.dataset.sfl; if (countable() && S.locById[id]?.sec === 'counter') { S.flCount = true; S.ff = { sec: 'counter', area: '' }; S.flCur = id; go('floor'); countFlow(id, { floor: true }); } else locSheet(id); });
   $('#main').querySelectorAll('[data-sec]').forEach((b) => b.onclick = () => go(b.dataset.sec));
   $('#main').querySelectorAll('[data-mlgo]').forEach((b) => b.onclick = () => { const [sec, a, sb] = b.dataset.mlgo.split('||'); const SEL = ((S.sel ||= {})[sec] ||= {}); for (const k of Object.keys(SEL)) SEL[k] = ['j', 'i', 'p'].includes(k) ? [] : ''; SEL.m = a; if (sb) SEL[sec === 'tray' ? 's' : 'b'] = sb; go(sec); });
   $('#main').querySelectorAll('[data-mv]').forEach((b) => b.onclick = () => moveForm(b.dataset.mv));
@@ -2046,7 +2088,7 @@ function flBox(l, p, edit, sel) {
   const st = S.sum.status[l.id]?.state || 'pending'; const vert = p.v ?? (p.h > p.w * 1.4);
   const pcs = sumLines(expOf(l.id).lines);
   return `<div class="flb fs-${st} ${edit ? 'ed' : ''} ${sel ? 'sel' : ''} ${vert ? 'vt' : ''}" data-fl="${l.id}" style="left:${p.x / FW * 100}%;top:${p.y / FH * 100}%;width:${p.w / FW * 100}%;height:${p.h / FH * 100}%">
-    ${l.sec === 'counter' && l.group ? `<span class="flg">${esc(String(l.group).split("·").pop().trim())}</span>` : ''}<span class="fln">${esc(boxTitle(l))}</span>${edit ? '' : `<span class="fls">${st === 'ok' ? '✓' : st === 'var' ? '!' : st === 'stale' ? '↻' : ''}${pcs ? ` ${fmt(pcs)}` : ''}</span>`}${edit ? '<i class="flr" data-flr="1"></i>' : ''}</div>`;
+    ${l.sec === 'counter' && l.group ? `<span class="flg">${esc(String(l.group).split("·").pop().trim())}</span>` : ''}<span class="fln">${esc(boxTitle(l))}</span>${edit ? '' : `<span class="fls">${st === 'ok' ? '✓ Verified' : st === 'var' ? '! Mismatch' : st === 'stale' ? '↻ Recount' : 'Pending'}${pcs && !hideExp() ? ` · ${fmt(pcs)}` : ''}</span>`}${edit ? '<i class="flr" data-flr="1"></i>' : ''}</div>`;
 }
 // v2.16 starter layout: one labelled block per main location (Counter display, Shelf display, Buffer trays, Locker…); counters grouped by counter (its trays side by side), then the rest; placed below anything already on the map
 function flAuto(cfg, L) {
