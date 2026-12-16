@@ -82,7 +82,7 @@ label.ck{display:flex;gap:6px;align-items:center;font-size:14px;min-height:44px;
 @media (max-width:500px){.rvprev{grid-template-columns:110px 1fr}}
 .pbk{min-width:46px;padding:0 10px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chipb{border:1px solid var(--ln);background:#fff;border-radius:99px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
 .selbar .seg button{white-space:nowrap}.btbl td,.btbl th{padding:6px 8px}.decard.ok{border-color:#9CCB9F;background:#F3FAF3}.decard.bad{border-color:#E7A3A3;background:#FDF3F3}.decard.wait{border-color:#E8C766;background:#FFF8E7}
-.bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.bcard h3{margin:0 0 6px}.bk{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--ln);font-size:14px}.bk span{color:var(--mut)}.bk.in b{color:var(--ok)}.bk.out b{color:var(--bad)}.bk.cl b{font-size:17px;color:var(--m)}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:10px}.bcard .tw{overflow-x:auto}.btbl th,.btbl td{white-space:nowrap}.bcard h3{margin:0 0 6px}.bk{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--ln);font-size:14px}.bk span{color:var(--mut)}.bk.in b{color:var(--ok)}.bk.out b{color:var(--bad)}.bk.cl b{font-size:17px;color:var(--m)}
 tr.voided td{opacity:.5;text-decoration:line-through}tr.voided td:nth-child(8){text-decoration:none;opacity:1}.rrow select,.rrow input{min-height:36px;padding:4px 6px}
 @media (max-width:700px){.bcard[style*="span 2"]{grid-column:auto!important}}
 .ptbl tr.jhead td{background:#F3ECF8;font-weight:700}.ptbl tr.jhead{cursor:pointer}.jcnt{margin-left:6px;font-size:12px;font-weight:600;color:#6B3FA0;background:#fff;border-radius:99px;padding:1px 8px}.mixflag{margin-top:6px;font-size:12px;color:#8A5A00;background:#FFF4CF;border-radius:8px;padding:4px 8px}.mixrow td{background:#FFF8E1}.spg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-top:8px}.spg label{display:flex;align-items:center;gap:6px;font-size:13px}.spg label span{flex:1}.spg input{width:70px;min-height:36px;padding:4px 6px}
@@ -643,6 +643,9 @@ button.df.add{font:inherit;cursor:pointer}
 /* v2.08 admin locations: item-wise + bulk */
 .ibh{margin:14px 0 6px;font-size:15px}.ltab tr.lsel td{background:#FFF7E6}
 .bulkbar{position:sticky;bottom:10px;z-index:20;display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line,#e6d9d0);box-shadow:0 6px 22px rgba(0,0,0,.12);border-radius:14px;padding:10px 14px;margin-top:12px}
+.btbl th:not(:first-child),.btbl td:not(:first-child){text-align:right}.rep th.cmb,.rep td.cmb{background:#faf3ef}
+.tnav{overflow-x:auto;scrollbar-width:none}.tnav::-webkit-scrollbar{display:none}.tnav button{white-space:nowrap;display:inline-flex;align-items:center;gap:6px}.tnav .ti svg{width:16px;height:16px;display:block}.tnav .tcus{padding:0 12px;min-width:44px;justify-content:center;font-size:18px;opacity:.55}.tnav .tcus:hover{opacity:1}
+@media(max-width:1250px){.tnav .ti{display:none}}
 </style>
 </head>
 <body>
@@ -750,7 +753,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.08';
+const VERSION = '2.10';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1047,7 +1050,7 @@ function render() {
   document.title = `Yamie Core · ${S.D.date}`;
   const navOn = (k) => S.view === k || (k === 'more' && (MORE_VIEWS.includes(S.view) || (innerWidth < 900 && ['docs', 'coins', 'sx', 'reports'].includes(S.view)))) || (k === 'box' && S.view === 'boxwt') || (k === 'stock' && ['counter', 'tray', 'box', 'boxwt', 'total'].includes(S.view));
   const mod = modOf(S.view); const SD = sideItems(mod); document.body.classList.toggle('hasside', !!SD.length);
-  $('#app').innerHTML = `<header class="top" id="top"></header><div id="tbar" class="tbar hidden">🧪 TEST COUNT MODE — counts you submit are checked but NOT saved <button class="btn sm" id="tbOff">Turn off</button></div><div id="rbar" class="rbar hidden"></div><aside class="side" id="side">${SD.length ? `<div class="sidh">${mod === 'stock' ? 'Stock' : mod === 'cash' ? 'Cash' : 'More'}</div>` + SD.map(([k, l, i]) => `<button data-nav="${k}" class="${S.view === k ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('') : ''}</aside><main id="main"></main><nav class="nav">${['home', 'stock', 'items', 'cash', 'reports', 'more'].filter((k) => (k !== 'items' || can('reports') || can('accept') || can('count')) && (k !== 'reports' || (can('reports') && tileOn('reports')))).map((k) => NAV.find((x) => x[0] === k)).map(([k, l, i]) => `<button data-nav="${k}" class="${navLit(k, mod) ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('')}</nav>`;
+  $('#app').innerHTML = `<header class="top" id="top"></header><div id="tbar" class="tbar hidden">🧪 TEST COUNT MODE — counts you submit are checked but NOT saved <button class="btn sm" id="tbOff">Turn off</button></div><div id="rbar" class="rbar hidden"></div><aside class="side" id="side">${SD.length ? `<div class="sidh">${mod === 'stock' ? 'Stock' : mod === 'cash' ? 'Cash' : 'More'}</div>` + SD.map(([k, l, i]) => `<button data-nav="${k}" class="${S.view === k ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('') : ''}</aside><main id="main"></main><nav class="nav">${['home', 'stock', 'items', 'cash', 'reports', 'more'].filter((k) => (k !== 'items' || can('reports') || can('accept') || can('count')) && (k !== 'reports' || (can('reports') && tileOn('reports')))).map((k) => NAV.find((x) => x[0] === k)).map(([k, l, i]) => `<button data-nav="${k}" class="${navLit(k, mod, ['home', 'stock', 'items', 'cash', 'reports', 'more']) ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('')}</nav>`;
   $('#app').querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => go(b.dataset.nav));
   renderTop(); setTestMode(S.testMode);
   S.cardF = null;   // section filters only shape the cards on their own page
@@ -1060,7 +1063,26 @@ const verText = () => `App v${VERSION}${apkVer() ? ` · APK ${apkVer()}` : ''}`;
 
 // v1.76 Penn Red shell: the section a screen belongs to, and the sidebar that lists ONLY that section's screens (none on Today)
 // v1.86 which top / bottom nav item is lit (Items and Reports are their own items)
-const navLit = (k, mod) => k === 'items' ? S.view === 'items' : k === 'reports' ? S.view === 'reports' : (mod === (k === 'home' ? 'today' : k) && !['items', 'reports'].includes(S.view));
+// v2.10 customisable top bar: the person picks which buttons show and in what order (kept on this device)
+const TOP_CAT = [['home', 'Home', 'home'], ['stock', 'Stock', 'stock'], ['items', 'Items', 'total'], ['cash', 'Cash', 'cash'], ['reports', 'Reports', 'rep'], ['sx', 'Bullion', 'gold'], ['check', 'Count checklist', 'list'], ['coins', 'Gold coins', 'coin'], ['docs', 'Documents', 'doc'], ['total', 'Consolidated', 'total'], ['counter', 'Counter', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['mgmt', 'Manage', 'rep'], ['more', 'More', 'gear']];
+const TOP_DEF = ['home', 'stock', 'items', 'cash', 'reports', 'sx', 'check', 'more'];
+const topAvail = (k) => { if (k === 'more' || k === 'home' || k === 'stock' || k === 'cash') return true; if (k === 'items') return can('reports') || can('accept') || can('count'); const f = moreGroups().flatMap((g) => g[1]).find((x) => x[0] === k);
+  if (f) return f[4] !== false && tileOn(k); if (k === 'counter' || k === 'tray' || k === 'box') return can('count') || can('reports') || can('accept'); return false; };
+const topKeys = () => { let a; try { a = JSON.parse(localStorage.ysc_tabs || 'null'); } catch {} if (!Array.isArray(a)) a = TOP_DEF; a = a.filter((k) => TOP_CAT.some((c) => c[0] === k) && topAvail(k)); a = [...new Set(a)].filter((k) => k !== 'more'); return [...a, 'more']; };
+const navLit = (k, mod, keys) => { keys = keys || topKeys(); if (S.view === k) return true; if (keys.includes(S.view)) return false; if (k === 'stock') return mod === 'stock'; if (k === 'cash') return mod === 'cash'; if (k === 'more') return mod === 'more'; return false; };
+function topCustomise() {
+  let cur = topKeys().filter((k) => k !== 'more'); const rest = () => TOP_CAT.filter((c) => c[0] !== 'more' && topAvail(c[0]) && !cur.includes(c[0])).map((c) => c[0]);
+  const body = () => `<div class="mut sm" style="margin-bottom:8px">Tick the buttons you want on the top bar and move them up or down. <b>More</b> always stays at the end. Saved on this device.</div>
+    ${[...cur, ...rest()].map((k) => { const c = TOP_CAT.find((x) => x[0] === k), on = cur.includes(k), i = cur.indexOf(k); return `<div class="row sp" style="padding:6px 0;border-top:1px solid var(--ln);align-items:center"><label class="chk" style="flex:1"><input type="checkbox" data-tk="${k}" ${on ? 'checked' : ''}> ${esc(c[1])}</label>${on ? `<span><button class="btn sm ghost" data-tu="${k}" ${i === 0 ? 'disabled' : ''}>▲</button> <button class="btn sm ghost" data-td="${k}" ${i === cur.length - 1 ? 'disabled' : ''}>▼</button></span>` : ''}</div>`; }).join('')}
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn" id="tkSave" style="flex:1">Save</button><button class="btn ghost" id="tkReset">Reset to default</button></div>`;
+  const bind = () => { const ov = document.querySelector('.modal, .ov, #ov') || document; document.querySelectorAll('[data-tk]').forEach((x) => x.onchange = () => { cur = x.checked ? [...cur, x.dataset.tk] : cur.filter((k) => k !== x.dataset.tk); redraw(); });
+    document.querySelectorAll('[data-tu]').forEach((x) => x.onclick = () => { const i = cur.indexOf(x.dataset.tu); [cur[i - 1], cur[i]] = [cur[i], cur[i - 1]]; redraw(); });
+    document.querySelectorAll('[data-td]').forEach((x) => x.onclick = () => { const i = cur.indexOf(x.dataset.td); [cur[i + 1], cur[i]] = [cur[i], cur[i + 1]]; redraw(); });
+    $('#tkReset').onclick = () => { cur = TOP_DEF.filter((k) => k !== 'more' && topAvail(k)); redraw(); };
+    $('#tkSave').onclick = () => { try { localStorage.ysc_tabs = JSON.stringify(cur); } catch {} closeModal(); renderTop(); toast('✓ Top bar saved'); }; };
+  const redraw = () => { const h = $('#tkBody'); if (h) { h.innerHTML = body(); bind(); } };
+  modal('Customise top bar', '', `<div id="tkBody">${body()}</div>`, bind);
+}
 const modOf = (v) => v === 'home' ? 'today' : ['stock', 'counter', 'tray', 'box', 'boxwt', 'total', 'items', 'eod'].includes(v) ? 'stock' : v === 'cash' ? 'cash' : 'more';
 function sideItems(mod) {
   if (mod === 'stock') return [['stock', 'Overview', 'stock'], ['counter', 'Counters', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['boxwt', 'Box weights', 'box'], ['items', 'By item', 'total'], ['total', 'Consolidated', 'total'], ['eod', 'Movements', 'clip']].filter(([k]) => k === 'eod' ? can('move') : k === 'total' ? can('reports') : k === 'items' ? (can('reports') || can('accept') || can('count')) : true);
@@ -1082,7 +1104,7 @@ function renderTop() {
   const t = $('#top'); if (!t) return;
   const d = S.D; const mod = modOf(S.view); const ini = String(S.me.name || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   t.innerHTML = `<button class="logo" id="logoBtn" aria-label="Yamie Core — Today"><img src="brand/yamie/logo-core.png" alt="Yamie" height="44"><span class="lt"><b>CORE</b><small class="vtag" title="${esc(verText())}">v${VERSION} · ${esc(S.me.name)}</small></span></button>
-    <nav class="tnav" aria-label="Main">${[['home', 'Today'], ['stock', 'Stock'], ['items', 'Items'], ['cash', 'Cash'], ['reports', 'Reports'], ['more', 'More']].filter(([k]) => (k !== 'items' || can('reports') || can('accept') || can('count')) && (k !== 'reports' || (can('reports') && tileOn('reports')))).map(([k, l]) => `<button data-tn="${k}" class="${navLit(k, mod) ? 'on' : ''}">${l}</button>`).join('')}</nav>
+    <nav class="tnav" aria-label="Main">${topKeys().map((k) => { const c = TOP_CAT.find((x) => x[0] === k); return `<button data-tn="${k}" class="${navLit(k, mod) ? 'on' : ''}">${k === 'home' ? '' : ''}<span class="ti">${svg(c[2])}</span>${c[1]}</button>`; }).join('')}<button data-tn="__cust" class="tcus" title="Customise top bar" aria-label="Customise top bar">⚙︎</button></nav>
     <div class="tright"><button class="date" id="dateBtn">${isToday() ? 'Today' : '📅'} ${new Date(d.date + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · ${holidayOf(d.settings, d.date) ? '🗓 ' + esc(holidayOf(d.settings, d.date)) : d.day.status === 'closed' ? 'Closed' : 'Open'}</button>
     <span class="sync" id="syncChip"></span>
     ${can('alerts') ? `<button class="bell" id="bellBtn" title="Alerts" aria-label="Alerts">${svg('bell')}${d.alerts.unread ? `<i>${d.alerts.unread}</i>` : ''}</button>` : ''}
@@ -1091,7 +1113,7 @@ function renderTop() {
     <button class="bell lockb" id="lockBtn" title="Lock / switch user" aria-label="Lock / switch user">${svg('lock')}</button></div>`;
   updateSync(); rateBar();
   $('#logoBtn').onclick = () => go('home');
-  t.querySelectorAll('[data-tn]').forEach((b) => b.onclick = () => go(b.dataset.tn));
+  t.querySelectorAll('[data-tn]').forEach((b) => b.onclick = () => b.dataset.tn === '__cust' ? topCustomise() : go(b.dataset.tn));
   $('#moreBtn').onclick = () => go('more');
   $('#profBtn').onclick = () => go('more');
   $('#lockBtn').onclick = logout;
@@ -4141,6 +4163,12 @@ const BUL_IN = ['Purchase', 'From customer (old gold)', 'From Grand', 'From Yami
 const BUL_OUT = ['To smith / making', 'Sale', 'To Grand', 'To Yamie', 'To refinery', 'Other'];
 function bulCalc(b, ents, side) { const out = {}; const opn = side === 'grand' ? b.openingG || {} : b.opening || {}; for (const p of b.purities) { const E = ents.filter((e) => e.boxId === b.id && e.purity === p && !e.void && (!b.sides || (e.side || 'yamie') === (side || 'yamie'))); const op = opn[p]?.wt || 0; const inw = E.filter((e) => e.dir === 'in').reduce((a, e) => a + e.wt, 0); const ow = E.filter((e) => e.dir === 'out').reduce((a, e) => a + e.wt, 0); out[p] = { op, in: inw, out: ow, close: op + inw - ow, n: E.length, opDate: opn[p]?.date }; } return out; }
 const SIDE_LBL = { yamie: '🏪 At Yamie', grand: '🏛 At Grand' };
+// v2.09 Bullion periods: a month ('2026-12'), a financial year Apr–Mar ('fy:2026' = 1 Apr 2026 – 31 Mar 2027) or all dates
+const fyOfD = (d) => { const y = +d.slice(0, 4), m = +d.slice(5, 7); return m >= 4 ? y : y - 1; };
+const fyLbl = (y) => `FY ${y}–${String(y + 1).slice(2)}`;
+const sxRange = (m) => m === 'all' ? ['0000-00-00', '9999-12-31'] : String(m).startsWith('fy:') ? [`${m.slice(3)}-04-01`, `${+m.slice(3) + 1}-03-31`] : [m + '-01', m + '-31'];
+const sxIn = (d) => { const [a, z] = sxRange(S.sxMon); return d >= a && d <= z; };
+const sxPerLbl = (m) => m === 'all' ? 'All dates' : String(m).startsWith('fy:') ? fyLbl(+m.slice(3)) + ' (Apr–Mar)' : new Date(m + '-01T12:00').toLocaleString('en-IN', { month: 'long', year: 'numeric' });
 const canSide = (side) => side === 'grand' ? S.me.role === 'admin' || can('grandBul') : can('special');
 // label ranges: "GY1001" → "GY1020" keeps the prefix and zero padding
 function labelRange(a, b) {
@@ -4176,10 +4204,11 @@ function sxBullionHtml(b) {
   const X = S.sx; S.sxMon ||= S.D.today.slice(0, 7); const sides = b.sides || ['yamie']; S.sxSide ||= 'all';
   const C = Object.fromEntries(sides.map((sd) => [sd, bulCalc(b, X.entries, sd)]));
   const tot = (p) => sides.reduce((a, sd) => a + C[sd][p].close, 0);
+  const tsd = (sd, k) => b.purities.reduce((a, p) => a + C[sd][p][k], 0);
   const sideCard = (sd) => `<div class="card bcard"><div class="row sp"><h3>${b.sides ? SIDE_LBL[sd] : esc(b.name)}</h3><span class="mut sm">${b.sides ? (sd === 'grand' ? 'Grand staff' : 'Yamie') : ''}</span></div>
-    <div class="tw"><table class="rep btbl"><tr><th style="text-align:left"></th>${b.purities.map((p) => `<th>${p}</th>`).join('')}</tr>
-    <tr><td style="text-align:left">Opening</td>${b.purities.map((p) => `<td>${g3s(C[sd][p].op)}</td>`).join('')}</tr><tr><td style="text-align:left">＋ Inward</td>${b.purities.map((p) => `<td class="pos">${g3s(C[sd][p].in)}</td>`).join('')}</tr>
-    <tr><td style="text-align:left">− Outward</td>${b.purities.map((p) => `<td class="neg">${g3s(C[sd][p].out)}</td>`).join('')}</tr><tr class="tot"><td style="text-align:left">Closing</td>${b.purities.map((p) => `<td>${g3s(C[sd][p].close)}</td>`).join('')}</tr></table></div>
+    <div class="tw"><table class="rep btbl"><tr><th style="text-align:left"></th>${b.purities.map((p) => `<th>${p}</th>`).join('')}<th>Total</th></tr>
+    <tr><td style="text-align:left">Opening</td>${b.purities.map((p) => `<td>${g3s(C[sd][p].op)}</td>`).join('')}<td class="b">${g3s(tsd(sd, 'op'))}</td></tr><tr><td style="text-align:left">＋ Inward</td>${b.purities.map((p) => `<td class="pos">${g3s(C[sd][p].in)}</td>`).join('')}<td class="pos b">${g3s(tsd(sd, 'in'))}</td></tr>
+    <tr><td style="text-align:left">− Outward</td>${b.purities.map((p) => `<td class="neg">${g3s(C[sd][p].out)}</td>`).join('')}<td class="neg b">${g3s(tsd(sd, 'out'))}</td></tr><tr class="tot"><td style="text-align:left">Closing</td>${b.purities.map((p) => `<td>${g3s(C[sd][p].close)}</td>`).join('')}<td>${g3s(tsd(sd, 'close'))}</td></tr></table></div>
     ${canSide(sd) ? `<div class="row wrap" style="gap:6px;margin-top:8px"><button class="btn sm ok" data-bin="${sd}">＋ Inward</button><button class="btn sm" data-bout="${sd}">− Outward</button>${can('setup') ? `<button class="btn sm ghost" data-bop="${sd}">Opening</button>` : ''}</div>` : `<div class="mut sm" style="margin-top:8px">🔒 Entered by ${sd === 'grand' ? 'Grand staff' : 'Yamie'}</div>`}
     <div class="mut sm" style="margin-top:4px">${b.purities.map((p) => C[sd][p].opDate ? `${p} opening as on ${dt(C[sd][p].opDate)}` : `${p} opening not set`).join(' · ')}</div></div>`;
   // day-end balance from Grand staff
@@ -4190,27 +4219,48 @@ function sxBullionHtml(b) {
       <tr class="tot"><td style="text-align:left">Difference</td>${b.purities.map((p) => { const d = today.bal[p] - today.book[p]; return `<td class="${Math.abs(d) < 0.0005 ? 'pos' : 'neg'}">${Math.abs(d) < 0.0005 ? '✓ 0.000' : (d > 0 ? '+' : '') + g3s(d)}</td>`; }).join('')}</tr></table></div>${today.note ? `<div class="sm" style="margin-top:4px">📝 ${esc(today.note)}</div>` : ''}`
     : `<div class="${holidayOf(S.D.settings, S.D.today) ? 'mut' : 'neg'} b" style="margin-top:6px">${holidayOf(S.D.settings, S.D.today) ? 'Holiday — no balance needed' : 'Not received today'}</div>${last ? `<div class="mut sm">Last: ${dt(last.date)} · ${b.purities.map((p) => `${p} ${g3s(last.bal[p])} g`).join(' · ')} · ${esc(last.byName || '')}</div>` : ''}`}</div>` : '';
   const ents = X.entries.filter((e) => e.boxId === b.id); const run = {}; sides.forEach((sd) => b.purities.forEach((p) => { run[sd + p] = C[sd][p].op; }));
-  const rows = ents.map((e) => { const sd = e.side || 'yamie'; if (!e.void) run[sd + e.purity] += e.dir === 'in' ? e.wt : -e.wt; return { e, sd, bal: run[sd + e.purity] }; })
-    .filter((r) => (S.sxMon === 'all' || r.e.date.startsWith(S.sxMon)) && (S.sxSide === 'all' || r.sd === S.sxSide)).reverse();
+  const rows = ents.map((e) => { const sd = e.side || 'yamie'; if (!e.void) run[sd + e.purity] += e.dir === 'in' ? e.wt : -e.wt; return { e, sd, bal: run[sd + e.purity], snap: { ...run } }; })
+    .filter((r) => sxIn(r.e.date) && (S.sxSide === 'all' || r.sd === S.sxSide)).reverse();
   const mons = [...new Set([S.D.today.slice(0, 7), ...ents.map((e) => e.date.slice(0, 7))])].sort().reverse();
+  const fys = [...new Set([fyOfD(S.D.today), ...ents.map((e) => fyOfD(e.date))])].sort().reverse();
+  // running balance columns: each side by purity, then combined (all sides) by purity and in total
+  const rcols = [...sides.flatMap((sd) => b.purities.map((p) => ({ sd, p, t: `${b.sides ? SIDE_LBL[sd].slice(2).trim().replace('At ', '') : ''} ${p}`.trim() }))), ...(b.sides ? b.purities.map((p) => ({ all: true, p, t: `Combined ${p}` })) : []), { tot: true, t: b.sides ? 'Combined total' : 'Total' }];
+  const rv = (snap, c) => c.tot ? sides.reduce((a, sd) => a + b.purities.reduce((x, p) => x + snap[sd + p], 0), 0) : c.all ? sides.reduce((a, sd) => a + snap[sd + c.p], 0) : snap[c.sd + c.p];
+  // summary for the chosen period: opening (balance carried in), inward, outward, closing
+  const [pf, pt] = sxRange(S.sxMon);
+  const sm = (sdl, p) => { const E = ents.filter((e) => !e.void && e.purity === p && sdl.includes(e.side || 'yamie')); const op0 = sdl.reduce((a, sd) => a + C[sd][p].op, 0); const bef = E.filter((e) => e.date < pf).reduce((a, e) => a + (e.dir === 'in' ? e.wt : -e.wt), 0); const inw = E.filter((e) => e.date >= pf && e.date <= pt && e.dir === 'in').reduce((a, e) => a + e.wt, 0), ow = E.filter((e) => e.date >= pf && e.date <= pt && e.dir === 'out').reduce((a, e) => a + e.wt, 0); return { op: op0 + bef, in: inw, out: ow, cl: op0 + bef + inw - ow }; };
+  const grpRows = (lbl, sdl) => { const R = b.purities.map((p) => ({ l: `${lbl} ${p}`, ...sm(sdl, p) })); const T = { l: `${lbl} total`, op: 0, in: 0, out: 0, cl: 0, cls: 'tot' }; R.forEach((r) => ['op', 'in', 'out', 'cl'].forEach((k) => T[k] += r[k])); return [...R, T]; };
+  const sumRows = b.sides ? [...grpRows('At Yamie', ['yamie']), ...grpRows('At Grand', ['grand']), ...grpRows('Combined', ['yamie', 'grand'])] : grpRows(b.name, ['yamie']);
+  const sumCard = `<div class="card bcard" style="margin-top:14px"><div class="row sp wrap"><h3>Summary · ${esc(sxPerLbl(S.sxMon))}</h3><span class="mut sm">Opening → inward − outward → closing (g)</span></div>
+    <div class="tw"><table class="rep btbl"><tr><th style="text-align:left"></th><th>Opening</th><th>Inward</th><th>Outward</th><th>Closing</th></tr>${sumRows.map((r) => `<tr class="${r.cls || ''}"><td style="text-align:left">${esc(r.l)}</td><td>${g3s(r.op)}</td><td class="pos">${g3s(r.in)}</td><td class="neg">${g3s(r.out)}</td><td class="b">${g3s(r.cl)}</td></tr>`).join('')}</table></div></div>`;
   return `<div class="bgrid">${sides.map(sideCard).join('')}
-    ${b.sides ? `<div class="card bcard"><h3>${esc(b.name)} — total</h3><div class="mut sm" style="margin-bottom:6px">At Yamie + At Grand</div>${b.purities.map((p) => `<div class="bk cl"><span>${p}</span><b>${g3s(tot(p))} g</b></div>`).join('')}<div class="bk"><span>Total ${b.purities.join(' + ')}</span><b>${g3s(b.purities.reduce((a, p) => a + tot(p), 0))} g</b></div></div>` : `<div class="card bcard"><h3>Total</h3>${b.purities.map((p) => `<div class="bk cl"><span>${p}</span><b>${g3s(tot(p))} g</b></div>`).join('')}${b.boxWt ? `<div class="bk"><span>Box weight</span><b>${g3s(b.boxWt)} g</b></div><div class="bk"><span>With box</span><b>${g3s(b.purities.reduce((a, p) => a + tot(p), 0) + b.boxWt)} g</b></div>` : ''}</div>`}
+    ${b.sides ? `<div class="card bcard"><h3>${esc(b.name)} — total</h3><div class="mut sm" style="margin-bottom:6px">Closing balance · At Yamie + At Grand · by purity</div><div class="tw"><table class="rep btbl"><tr><th style="text-align:left"></th><th>At Yamie</th><th>At Grand</th><th>Total</th></tr>${b.purities.map((p) => `<tr><td style="text-align:left">${p}</td><td>${g3s(C.yamie[p].close)}</td><td>${g3s(C.grand[p].close)}</td><td class="b">${g3s(tot(p))}</td></tr>`).join('')}<tr class="tot"><td style="text-align:left">Total ${b.purities.join(' + ')}</td><td>${g3s(tsd('yamie', 'close'))}</td><td>${g3s(tsd('grand', 'close'))}</td><td>${g3s(b.purities.reduce((a, p) => a + tot(p), 0))} g</td></tr></table></div></div>` : `<div class="card bcard"><h3>Total</h3>${b.purities.map((p) => `<div class="bk cl"><span>${p}</span><b>${g3s(tot(p))} g</b></div>`).join('')}${b.boxWt ? `<div class="bk"><span>Box weight</span><b>${g3s(b.boxWt)} g</b></div><div class="bk"><span>With box</span><b>${g3s(b.purities.reduce((a, p) => a + tot(p), 0) + b.boxWt)} g</b></div>` : ''}</div>`}
     ${deCard}</div>
   <div class="row wrap" style="gap:8px;margin:12px 0">${!b.sides && can('special') ? '<button class="btn ghost" id="sxBw">⚖ Box weight</button>' : ''}${b.sides ? `<div class="seg" style="width:auto">${[['all', 'All'], ['yamie', 'At Yamie'], ['grand', 'At Grand']].map(([k, t]) => `<button data-sd="${k}" class="${S.sxSide === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}<span class="grow"></span>
-    <select id="sxMon" style="width:auto">${[...mons, 'all'].map((m) => `<option value="${m}" ${S.sxMon === m ? 'selected' : ''}>${m === 'all' ? 'All dates' : new Date(m + '-01T12:00').toLocaleString('en-IN', { month: 'long', year: 'numeric' })}</option>`).join('')}</select>${can('share') ? '<button class="btn sec" id="sxX">⬇ Excel</button><button class="btn sec" id="sxP">⬇ PDF</button>' : ''}</div>
-  <div class="tw"><table class="rep"><tr><th style="text-align:left">Date</th>${b.sides ? '<th style="text-align:left">Where</th>' : ''}<th style="text-align:left">Type</th><th>Purity</th><th>Inward g</th><th>Outward g</th><th>Balance g</th><th style="text-align:left">Smith</th><th style="text-align:left">Party</th><th style="text-align:left">Doc no.</th><th style="text-align:left">Reason · note</th><th style="text-align:left">By</th><th></th></tr>
-  ${rows.map(({ e, sd, bal }) => `<tr class="${e.void ? 'voided' : ''}"><td style="text-align:left">${dt(e.date)}</td>${b.sides ? `<td style="text-align:left" class="sm">${SIDE_LBL[sd]}</td>` : ''}<td style="text-align:left">${e.dir === 'in' ? '<span class="pos">Inward</span>' : '<span class="neg">Outward</span>'}</td><td>${e.purity}</td><td>${e.dir === 'in' ? g3s(e.wt) : ''}</td><td>${e.dir === 'out' ? g3s(e.wt) : ''}</td><td class="b">${e.void ? '—' : g3s(bal)}</td>
+    <select id="sxMon" style="width:auto"><optgroup label="Financial year (Apr–Mar)">${fys.map((y) => `<option value="fy:${y}" ${S.sxMon === 'fy:' + y ? 'selected' : ''}>${fyLbl(y)} · Apr ${y} – Mar ${y + 1}</option>`).join('')}</optgroup><optgroup label="Month">${mons.map((m) => `<option value="${m}" ${S.sxMon === m ? 'selected' : ''}>${sxPerLbl(m)}</option>`).join('')}</optgroup><option value="all" ${S.sxMon === 'all' ? 'selected' : ''}>All dates</option></select>${can('share') ? '<button class="btn sec" id="sxX">⬇ Excel</button><button class="btn sec" id="sxP">⬇ PDF</button>' : ''}</div>
+  <div class="tw"><table class="rep"><tr><th style="text-align:left">Date</th>${b.sides ? '<th style="text-align:left">Where</th>' : ''}<th style="text-align:left">Type</th><th>Purity</th><th>Inward g</th><th>Outward g</th>${rcols.map((c) => `<th class="${c.all || c.tot ? 'cmb' : ''}">${esc(c.t)}</th>`).join('')}<th style="text-align:left">Smith</th><th style="text-align:left">Party</th><th style="text-align:left">Doc no.</th><th style="text-align:left">Reason · note</th><th style="text-align:left">By</th><th></th></tr>
+  ${rows.map(({ e, sd, snap }) => `<tr class="${e.void ? 'voided' : ''}"><td style="text-align:left">${dt(e.date)}</td>${b.sides ? `<td style="text-align:left" class="sm">${SIDE_LBL[sd]}</td>` : ''}<td style="text-align:left">${e.dir === 'in' ? '<span class="pos">Inward</span>' : '<span class="neg">Outward</span>'}</td><td>${e.purity}</td><td>${e.dir === 'in' ? g3s(e.wt) : ''}</td><td>${e.dir === 'out' ? g3s(e.wt) : ''}</td>${rcols.map((c) => `<td class="${c.all || c.tot ? 'cmb' : ''} ${!e.void && !c.tot && (c.all ? c.p === e.purity : c.sd === sd && c.p === e.purity) ? 'b' : ''}">${e.void ? '—' : g3s(rv(snap, c))}</td>`).join('')}
     <td style="text-align:left">${esc(e.smith || '')}</td><td style="text-align:left">${esc(e.party)}</td><td style="text-align:left">${esc(e.ref || '')}</td><td style="text-align:left">${esc([e.mode, e.note].filter(Boolean).join(' · '))}${e.void ? `<div class="neg sm">Cancelled: ${esc(e.void.reason)}</div>` : ''}</td><td style="text-align:left" class="mut sm">${esc(X.userNames[e.by] || '')}</td>
-    <td>${S.me.role === 'admin' && !e.void ? `<button class="btn sm ghost" data-void="${e.id}" title="Cancel entry">✕</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="${b.sides ? 13 : 12}" class="mut">No entries</td></tr>`}</table></div>`;
+    <td>${S.me.role === 'admin' && !e.void ? `<button class="btn sm ghost" data-void="${e.id}" title="Cancel entry">✕</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="${(b.sides ? 12 : 11) + rcols.length}" class="mut">No entries</td></tr>`}</table></div>${sumCard}`;
 }
 function bullionReport(b) {
+  // v2.09 ledger with running balances: each side by purity + side total, then combined by purity + combined total
   const X = S.sx; const sides = b.sides || ['yamie']; const C = Object.fromEntries(sides.map((sd) => [sd, bulCalc(b, X.entries, sd)])); const run = {}; const rows = [];
-  sides.forEach((sd) => b.purities.forEach((p) => { run[sd + p] = C[sd][p].op; rows.push({ cls: 'rgrp', cells: [C[sd][p].opDate || '', b.sides ? SIDE_LBL[sd].slice(2).trim() : '', 'Opening', p, '', '', C[sd][p].op, '', '', '', '', ''] }); }));
-  X.entries.filter((e) => e.boxId === b.id && !e.void).forEach((e) => { const sd = e.side || 'yamie'; run[sd + e.purity] += e.dir === 'in' ? e.wt : -e.wt; if ((S.sxMon === 'all' || e.date.startsWith(S.sxMon)) && (S.sxSide === 'all' || !b.sides || sd === S.sxSide)) rows.push({ cells: [e.date, b.sides ? SIDE_LBL[sd].slice(2).trim() : '', e.dir === 'in' ? 'Inward' : 'Outward', e.purity, e.dir === 'in' ? e.wt : '', e.dir === 'out' ? e.wt : '', run[sd + e.purity], e.smith || '', e.party, e.ref || '', [e.mode, e.note].filter(Boolean).join(' · '), X.userNames[e.by] || ''] }); });
-  sides.forEach((sd) => b.purities.forEach((p) => rows.push({ cls: 'tot', cells: ['', b.sides ? SIDE_LBL[sd].slice(2).trim() : '', 'Closing', p, C[sd][p].in, C[sd][p].out, C[sd][p].close, '', '', '', '', ''] })));
-  if (b.sides) b.purities.forEach((p) => rows.push({ cls: 'tot', cells: ['', 'Total', 'Grand Bullion', p, '', '', sides.reduce((a, sd) => a + C[sd][p].close, 0), '', '', '', '', ''] }));
-  return { title: `${b.name} — ledger`, hl: b.sides ? b.purities.map((p) => [`TOTAL ${p}`, `${g3s(sides.reduce((a, sd) => a + C[sd][p].close, 0))} g (Yamie ${g3s(C.yamie[p].close)} + Grand ${g3s(C.grand[p].close)})`]) : null,
-    cols: [{ t: 'Date' }, { t: 'Where' }, { t: 'Type' }, { t: 'Purity' }, { t: 'Inward g', num: true, g3: true }, { t: 'Outward g', num: true, g3: true }, { t: 'Balance g', num: true, g3: true }, { t: 'Smith' }, { t: 'Party' }, { t: 'Doc no.' }, { t: 'Reason · note' }, { t: 'By' }], rows };
+  const sl = (sd) => b.sides ? SIDE_LBL[sd].slice(2).trim().replace('At ', '') : '';
+  const bcols = [...sides.flatMap((sd) => [...b.purities.map((p) => ({ sd, p, t: `${sl(sd)} ${p}`.trim() })), ...(b.sides ? [{ sd, tot: 1, t: `${sl(sd)} total` }] : [])]), ...(b.sides ? [...b.purities.map((p) => ({ all: 1, p, t: `Combined ${p}` })), { all: 1, tot: 1, t: 'Combined total' }] : [{ all: 1, tot: 1, t: 'Total' }])];
+  const bv = (snap) => bcols.map((c) => { const ss = c.all ? sides : [c.sd], ps = c.tot ? b.purities : [c.p]; return ss.reduce((a, sd) => a + ps.reduce((x, p) => x + snap[sd + p], 0), 0); });
+  const blank = (n) => Array(n).fill('');
+  sides.forEach((sd) => b.purities.forEach((p) => { run[sd + p] = C[sd][p].op; }));
+  rows.push({ cls: 'rgrp', cells: ['', '', 'Opening balance', '', '', '', ...bv(run), '', '', '', '', ''] });
+  let inT = 0, outT = 0;
+  X.entries.filter((e) => e.boxId === b.id && !e.void).forEach((e) => { const sd = e.side || 'yamie'; run[sd + e.purity] += e.dir === 'in' ? e.wt : -e.wt;
+    if (sxIn(e.date) && (S.sxSide === 'all' || !b.sides || sd === S.sxSide)) { if (e.dir === 'in') inT += e.wt; else outT += e.wt;
+      rows.push({ cells: [e.date, b.sides ? SIDE_LBL[sd].slice(2).trim() : '', e.dir === 'in' ? 'Inward' : 'Outward', e.purity, e.dir === 'in' ? e.wt : '', e.dir === 'out' ? e.wt : '', ...bv(run), e.smith || '', e.party, e.ref || '', [e.mode, e.note].filter(Boolean).join(' · '), X.userNames[e.by] || ''] }); } });
+  rows.push({ cls: 'tot', cells: ['', '', 'Period total', '', inT, outT, ...blank(bcols.length), '', '', '', '', ''] });
+  rows.push({ cls: 'tot', cells: ['', '', 'Closing balance', '', '', '', ...bv(run), '', '', '', '', ''] });
+  const tot = (p) => sides.reduce((a, sd) => a + C[sd][p].close, 0);
+  return { title: `${b.name} — ledger · ${sxPerLbl(S.sxMon)}`, hl: b.sides ? [...b.purities.map((p) => [`TOTAL ${p}`, `${g3s(tot(p))} g (Yamie ${g3s(C.yamie[p].close)} + Grand ${g3s(C.grand[p].close)})`]), ['TOTAL 999 + 995', `${g3s(b.purities.reduce((a, p) => a + tot(p), 0))} g (Yamie ${g3s(b.purities.reduce((a, p) => a + C.yamie[p].close, 0))} + Grand ${g3s(b.purities.reduce((a, p) => a + C.grand[p].close, 0))})`]] : null,
+    cols: [{ t: 'Date' }, { t: 'Where' }, { t: 'Type' }, { t: 'Purity' }, { t: 'Inward g', num: true, g3: true }, { t: 'Outward g', num: true, g3: true }, ...bcols.map((c) => ({ t: c.t, num: true, g3: true })), { t: 'Smith' }, { t: 'Party' }, { t: 'Doc no.' }, { t: 'Reason · note' }, { t: 'By' }], rows };
 }
 function bindBullion(b) {
   const smiths = [...new Set(S.sx.entries.map((e) => e.smith).filter(Boolean))], parties = [...new Set(S.sx.entries.map((e) => e.party).filter(Boolean))];
