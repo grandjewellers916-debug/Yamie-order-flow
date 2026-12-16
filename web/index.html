@@ -703,7 +703,7 @@ main:has(.rwr){max-width:none;padding-left:clamp(14px,2.2vw,44px);padding-right:
 .fleg{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mut,#777)}.fleg i{width:12px;height:12px;border-radius:3px;display:inline-block;margin-left:6px;border:1px solid #d8c9bd}
 .flgrid{display:flex;gap:12px;align-items:flex-start}.flside{width:230px;flex:0 0 230px;background:#fff;border:1px solid #eadfd6;border-radius:14px;padding:10px;max-height:72vh;overflow:auto}
 .fllist{display:flex;flex-direction:column;gap:6px}.flu{text-align:left;border:1px solid #eadfd6;background:#FBF7F3;border-radius:10px;padding:7px 9px;display:flex;flex-direction:column;cursor:pointer}.flu.on{border-color:var(--m,#7A1020);background:#FDECEC}
-.flmap{position:relative;flex:1;min-width:0;background:#FBF6F0;border:1.5px solid #E7D9CB;border-radius:16px;background-image:radial-gradient(#e9ddd0 1px,transparent 1px);background-size:calc(100%/48) calc(100%/30);overflow:hidden}
+.flmap{position:relative;flex:1;min-width:0;background:#FBF6F0;border:1.5px solid #E7D9CB;border-radius:16px;background-image:radial-gradient(#e9ddd0 1px,transparent 1px);overflow:hidden}
 .flmap.edit{touch-action:none;background-image:linear-gradient(#efe4d9 1px,transparent 1px),linear-gradient(90deg,#efe4d9 1px,transparent 1px)}.flmap.arm{cursor:crosshair}
 .flb{position:absolute;box-sizing:border-box;border:1.5px solid #D9C7B5;background:#F6EEE5;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:3px;cursor:pointer;overflow:hidden;font-size:clamp(9px,.9vw,13px);line-height:1.15;color:#4A3426;transition:box-shadow .15s}
 .flb:hover{box-shadow:0 3px 12px rgba(0,0,0,.12);z-index:3}.flb .fln{font-weight:600;text-transform:uppercase;letter-spacing:.02em;word-break:break-word}.flb .fls{font-size:.85em;margin-top:2px;opacity:.8}
@@ -829,7 +829,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.15';
+const VERSION = '2.16';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -2032,8 +2032,8 @@ function ckRows(round) {
 const ckOf = (round) => S.D.day?.ck?.[round] || { items: {} };
 // v2.15 SHOWROOM FLOOR MAP — every counter / shelf / tray / box placed on a grid by admin; coloured by today's count status; tap to open & count.
 // settings.floor = { zones: [{t, x, y, w, h}], pos: { locId: {x, y, w, h, v} } } on a FW × FH grid (v = vertical text)
-const FW = 48, FH = 30;
-const floorCfg = () => { const f = S.D.settings.floor || {}; return { zones: Array.isArray(f.zones) ? f.zones : [], pos: f.pos && typeof f.pos === 'object' ? f.pos : {} }; };
+const FW = 48; let FH = 30;   // v2.16 height grows with the showroom (settings.floor.rows, 30–90)
+const floorCfg = () => { const f = S.D.settings.floor || {}; return { rows: +f.rows || 30, zones: Array.isArray(f.zones) ? f.zones : [], pos: f.pos && typeof f.pos === 'object' ? f.pos : {} }; };
 const FL_DEF = { counter: [6, 3], tray: [5, 3], box: [4, 3] };
 function flBox(l, p, edit, sel) {
   const st = S.sum.status[l.id]?.state || 'pending'; const vert = p.v ?? (p.h > p.w * 1.4);
@@ -2041,8 +2041,42 @@ function flBox(l, p, edit, sel) {
   return `<div class="flb fs-${st} ${edit ? 'ed' : ''} ${sel ? 'sel' : ''} ${vert ? 'vt' : ''}" data-fl="${l.id}" style="left:${p.x / FW * 100}%;top:${p.y / FH * 100}%;width:${p.w / FW * 100}%;height:${p.h / FH * 100}%">
     ${l.sec === 'counter' && l.group ? `<span class="flg">${esc(String(l.group).split("·").pop().trim())}</span>` : ''}<span class="fln">${esc(boxTitle(l))}</span>${edit ? '' : `<span class="fls">${st === 'ok' ? '✓' : st === 'var' ? '!' : st === 'stale' ? '↻' : ''}${pcs ? ` ${fmt(pcs)}` : ''}</span>`}${edit ? '<i class="flr" data-flr="1"></i>' : ''}</div>`;
 }
+// v2.16 starter layout: one labelled block per main location (Counter display, Shelf display, Buffer trays, Locker…); counters grouped by counter (its trays side by side), then the rest; placed below anything already on the map
+function flAuto(cfg, L) {
+  const W = { counter: [4, 3], tray: [4, 2], box: [3, 2] }; let y = Math.max(0, ...Object.values(cfg.pos).map((p) => p.y + p.h), ...cfg.zones.map((z) => z.y + z.h)); if (y) y += 1;
+  const byArea = {}; for (const l of [...L].sort(byPlace)) (byArea[l.area || 'Other'] ||= []).push(l);
+  let n = 0;
+  for (const [area, ls] of Object.entries(byArea)) {
+    cfg.zones.push({ t: area.toUpperCase(), x: 0, y, w: FW, h: 2 }); y += 2;
+    const groups = {}; for (const l of ls) (groups[l.sec === 'counter' ? l.group || l.sub || '' : l.sub || ''] ||= []).push(l);
+    let x = 0, rowH = 0;
+    for (const g of Object.values(groups)) {
+      const gw = g.reduce((a, l) => a + (W[l.sec] || [4, 2])[0], 0);
+      if (x && x + Math.min(gw, FW) > FW) { x = 0; y += rowH; rowH = 0; }
+      for (const l of g) { const [w, h] = W[l.sec] || [4, 2]; if (x + w > FW) { x = 0; y += rowH; rowH = 0; }
+        cfg.pos[l.id] = { x, y, w, h }; x += w; rowH = Math.max(rowH, h); n++; }
+      x += 1;   // gap between counters
+    }
+    y += rowH + 1;
+  }
+  cfg.rows = Math.min(90, Math.max(cfg.rows || 30, y)); FH = cfg.rows;
+  return n;
+}
+function flGuide() {
+  modal('🗺 Setting up the floor map', 'Once, by admin — about 15 minutes with the showroom in front of you', `<ol class="hlpol">
+    <li>Tap <b>✎ Edit layout</b>.</li>
+    <li>Tap <b>⚡ Auto-arrange</b> — every location is put on the map in blocks (Counter display, Shelf display, Buffer trays, Boxes…), counters with their trays side by side.</li>
+    <li>Walk the showroom. <b>Drag</b> each block to where it really stands (cash counter side, locker side…). Drag the <b>red corner</b> to make it longer or taller.</li>
+    <li>Tall narrow counters (e.g. Kids counter, CVD counter): make them tall — the text turns sideways. ⟲ Text direction changes it.</li>
+    <li>Use <b>＋ Area label</b> for walls / sides (CASH COUNTER SIDE, LOCKER SIDE, ENTRANCE). Tap a label → ✎ Rename. Auto-arrange's block labels can be moved, renamed or removed.</li>
+    <li>Use the <b>Counters / Trays / Boxes</b> tabs to work on one kind at a time; <b>＋ Taller map</b> if you need more room.</li>
+    <li>Not needed on the map (e.g. locker boxes)? Select it → <b>✕ Remove from map</b>.</li>
+    <li>Tap <b>✓ Save layout</b>. Everyone sees it at once; staff tap a counter on the map to count it.</li></ol>
+    <div class="mut sm" style="margin-top:8px">Tip: do it on a laptop or tablet. Cancel throws away changes since the last save.</div>
+    <button class="btn" id="flgOk" style="width:100%;margin-top:12px">Start — ✎ Edit layout</button>`, (ov) => { ov.querySelector('#flgOk').onclick = () => { closeModal(); S.flEdit = { cfg: JSON.parse(JSON.stringify(floorCfg())) }; vFloor(); }; });
+}
 function vFloor() {
-  const F = (S.ff ||= { sec: 'all', area: '' }); const cfg = floorCfg(); const E = S.flEdit; const D = E ? E.cfg : cfg;
+  const F = (S.ff ||= { sec: 'all', area: '' }); const cfg = floorCfg(); const E = S.flEdit; const D = E ? E.cfg : cfg; FH = D.rows || 30;
   const locs = activeLocs(); const placed = locs.filter((l) => D.pos[l.id]);
   const match = (l) => (F.sec === 'all' || l.sec === F.sec) && (!F.area || (l.area || '') === F.area);
   const shown = placed.filter(match); const st = (l) => S.sum.status[l.id]?.state || 'pending';
@@ -2053,18 +2087,19 @@ function vFloor() {
   $('#main').innerHTML = `${viewBanner()}<div class="flwrap">
     <div class="flhead"><div><h1 style="margin:0">🗺 Showroom floor map</h1><div class="mut">${S.round === 'evening' ? '🌙 Evening' : '☀ Morning'} count · ${dt(S.D.date)}</div></div>
       ${!E ? `<div class="flprog"><b>${ok}/${shown.length} verified</b>${bad ? ` · <span class="neg">${bad} discrepanc${bad === 1 ? 'y' : 'ies'}</span>` : ''}${re ? ` · ${re} recount` : ''}<div class="bar"><i style="width:${shown.length ? ok / shown.length * 100 : 0}%"></i></div></div>` : ''}
-      <div class="row" style="gap:6px">${E ? `<button class="btn ghost" id="flCancel">Cancel</button><button class="btn" id="flSave">✓ Save layout</button>` : canEd ? '<button class="btn sec" id="flEdit">✎ Edit layout</button>' : ''}</div></div>
+      <div class="row" style="gap:6px">${canEd && !E ? '<button class="btn ghost" id="flHelp">❓ How to set up</button>' : ''}${E ? `<button class="btn ghost" id="flCancel">Cancel</button><button class="btn" id="flSave">✓ Save layout</button>` : canEd ? '<button class="btn sec" id="flEdit">✎ Edit layout</button>' : ''}</div></div>
     <div class="row wrap" style="gap:8px;margin:10px 0"><div class="seg">${[['all', 'All'], ['counter', 'Counters'], ['tray', 'Trays'], ['box', 'Boxes']].map(([k, t]) => `<button data-ffs="${k}" class="${F.sec === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <select id="ffA" style="width:auto"><option value="">All locations</option>${areas.map((a) => `<option ${F.area === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
       ${!E ? '<span class="fleg"><i class="fs-pending"></i>Not checked <i class="fs-ok"></i>Verified <i class="fs-var"></i>Discrepancy <i class="fs-stale"></i>Recount</span>' : '<span class="mut sm">Drag to move · drag the corner to resize · tap a box to select it</span>'}</div>
     <div class="flgrid">
       ${E ? `<div class="flside"><div class="b" style="margin-bottom:6px">Not on the map · ${unplaced.length}</div><div class="mut sm" style="margin-bottom:6px">Tap one, then tap the map to place it.</div>
-        <button class="btn sm sec" id="flZone" style="width:100%;margin-bottom:8px">＋ Area label</button>
+        ${unplaced.length ? `<button class="btn sm" id="flAuto" style="width:100%;margin-bottom:6px">⚡ Auto-arrange ${unplaced.length}</button>` : ''}<button class="btn sm sec" id="flZone" style="width:100%;margin-bottom:6px">＋ Area label</button>
+        <div class="row" style="gap:6px;margin-bottom:8px"><button class="btn sm ghost grow" id="flTall">＋ Taller map</button><button class="btn sm ghost grow" id="flShort">− Shorter</button></div>
         <div class="fllist">${unplaced.map((l) => `<button class="flu ${E.arm === l.id ? 'on' : ''}" data-flu="${l.id}"><b>${l.sec === 'counter' && l.group ? esc(l.group) + ' · ' : ''}${esc(boxTitle(l))}</b><span class="mut sm">${esc(placeOf(l))}</span></button>`).join('') || '<div class="mut sm">All placed ✓</div>'}</div></div>` : ''}
-      <div class="flscroll"><div class="flmap ${E ? 'edit' : ''} ${E?.arm || E?.armZ ? 'arm' : ''}" id="flMap" style="aspect-ratio:${FW}/${FH}">
+      <div class="flscroll"><div class="flmap ${E ? 'edit' : ''} ${E?.arm || E?.armZ ? 'arm' : ''}" id="flMap" style="aspect-ratio:${FW}/${FH};background-size:calc(100%/${FW}) calc(100%/${FH})">
         ${D.zones.map((z, i) => `<div class="flz ${E ? 'ed' : ''} ${E?.sel === 'z' + i ? 'sel' : ''}" data-flz="${i}" style="left:${z.x / FW * 100}%;top:${z.y / FH * 100}%;width:${z.w / FW * 100}%;height:${z.h / FH * 100}%"><span>${esc(z.t)}</span>${E ? '<i class="flr" data-flr="1"></i>' : ''}</div>`).join('')}
         ${(E ? placed : placed).map((l) => E || match(l) ? flBox(l, D.pos[l.id], !!E, E?.sel === l.id) : flBox(l, D.pos[l.id], false, false).replace('class="flb ', 'class="flb dim ')).join('')}
-        ${!placed.length && !E ? `<div class="flempty">${canEd ? 'No locations on the map yet — tap <b>✎ Edit layout</b> to place your counters, shelves and trays.' : 'The admin has not drawn the showroom map yet.'}</div>` : ''}
+        ${!placed.length && !E ? `<div class="flempty">${canEd ? 'No locations on the map yet — tap <b>❓ How to set up</b>, then <b>✎ Edit layout</b> → <b>⚡ Auto-arrange</b>.' : 'The admin has not drawn the showroom map yet.'}</div>` : ''}
       </div></div></div>
     ${E && E.sel ? `<div class="row" style="gap:6px;margin-top:8px"><b class="grow">${E.sel[0] === 'z' && !S.locById[E.sel] ? '🏷 ' + esc(D.zones[+E.sel.slice(1)]?.t || '') : esc(S.locById[E.sel]?.name || '')}</b>${E.sel[0] === 'z' && !S.locById[E.sel] ? '<button class="btn sm ghost" id="flRen">✎ Rename</button>' : '<button class="btn sm ghost" id="flRot">⟲ Text direction</button>'}<button class="btn sm ghost" id="flDel" style="color:var(--bad)">✕ Remove from map</button></div>` : ''}
   </div>`;
@@ -2072,13 +2107,16 @@ function vFloor() {
   M.querySelectorAll('[data-ffs]').forEach((b) => b.onclick = () => { F.sec = b.dataset.ffs; vFloor(); });
   $('#ffA').onchange = () => { F.area = $('#ffA').value; vFloor(); };
   if (!E) {
-    $('#flEdit') && ($('#flEdit').onclick = () => { S.flEdit = { cfg: JSON.parse(JSON.stringify(cfg)) }; vFloor(); });
+    $('#flEdit') && ($('#flEdit').onclick = () => { S.flEdit = { cfg: JSON.parse(JSON.stringify(cfg)) }; vFloor(); }); $('#flHelp') && ($('#flHelp').onclick = flGuide);
     M.querySelectorAll('[data-fl]').forEach((b) => b.onclick = () => locSheet(b.dataset.fl));
     return;
   }
   $('#flCancel').onclick = () => { S.flEdit = null; vFloor(); };
   $('#flSave').onclick = async () => { try { await api('settings', { settings: { floor: E.cfg } }); S.flEdit = null; toast('✓ Floor map saved'); await load(true); vFloor(); } catch (e) { fail(e); } };
   M.querySelectorAll('[data-flu]').forEach((b) => b.onclick = () => { E.arm = E.arm === b.dataset.flu ? null : b.dataset.flu; E.armZ = false; vFloor(); });
+  $('#flAuto') && ($('#flAuto').onclick = () => { const n = flAuto(E.cfg, unplaced); toast(`⚡ ${n} placed — now drag them to where they really are`, 3500); vFloor(); });
+  $('#flTall').onclick = () => { E.cfg.rows = Math.min(90, (E.cfg.rows || 30) + 6); vFloor(); };
+  $('#flShort').onclick = () => { const need = Math.max(0, ...Object.values(E.cfg.pos).map((p) => p.y + p.h), ...E.cfg.zones.map((z) => z.y + z.h)); E.cfg.rows = Math.max(30, need, (E.cfg.rows || 30) - 6); vFloor(); };
   $('#flZone').onclick = async () => { const t = await askText('🏷 Area label', 'e.g. CASH COUNTER SIDE, LOCKER SIDE, Main shelf', { ok: 'Add', ph: 'Label' }); if (!t) return; E.armZ = t; E.arm = null; toast('Tap the map to place the label'); vFloor(); };
   $('#flRot') && ($('#flRot').onclick = () => { const p = E.cfg.pos[E.sel]; p.v = !(p.v ?? (p.h > p.w * 1.4)); vFloor(); });
   $('#flRen') && ($('#flRen').onclick = async () => { const z = E.cfg.zones[+E.sel.slice(1)]; const t = await askText('✎ Rename label', '', { ok: 'Save', ph: z.t }); if (t) { z.t = t; vFloor(); } });
