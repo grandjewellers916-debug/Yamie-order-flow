@@ -3372,6 +3372,47 @@ body.pcs-svS .pc-chip{background:color-mix(in srgb,var(--pc-sv1) 14%,var(--surfa
 body.pcs-fpS .pc-fp{background:linear-gradient(135deg,color-mix(in srgb,var(--pc-fp1) 20%,var(--surface)),color-mix(in srgb,var(--pc-fp1) 7%,var(--surface)));color:var(--pc-fp2);border:1px solid color-mix(in srgb,var(--pc-fp1) 50%,var(--line));box-shadow:0 6px 18px color-mix(in srgb,var(--pc-fp1) 18%,transparent);text-align:left}
 body.pcs-fpS .pc-fp-h{opacity:.85}body.pcs-fpS .pc-fp-c{display:none}body.pcs-fpS .pc-orig{display:block;color:var(--muted)}body.pcs-fpS .pc-orig b{color:var(--good)}
 .pct-s select{margin-left:auto;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:500 13px var(--body)}
+/* V1.10.6 customisable computer Price Check layout */
+@media (min-width:1280px) and (pointer:fine) and (min-height:640px){
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"] .h-grid{grid-template-columns:var(--pcl-a,minmax(330px,1fr)) minmax(0,1fr) var(--pcl-b,minmax(0,1.05fr))!important}
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"].pcl-r .h-grid{grid-template-areas:"band scan scan" "calc calc prod" "bar bar bar"!important}
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"].pcl-nob .h-grid{grid-template-areas:"scan scan scan" "prod calc calc" "bar bar bar"!important}
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"].pcl-nob.pcl-r .h-grid{grid-template-areas:"scan scan scan" "calc calc prod" "bar bar bar"!important}
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"].pcl-nob .h-grid #band{display:none!important}
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"] #hcBody{grid-template-columns:minmax(0,var(--pcl-s,47%)) minmax(0,1fr)!important}
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"] .h-grid #prodCard:not(.no-img) .prod-body{grid-template-columns:var(--pcl-ph,104px) minmax(0,1fr)!important}
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"] .h-grid #prodCard .prod-tcol{width:var(--pcl-ph,104px)!important}
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"] .h-grid #prodCard .prod-tile{width:var(--pcl-ph,104px)!important;height:var(--pcl-ph,104px)!important;max-width:none!important}
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"].pcl-pt .h-grid #prodCard:not(.no-img) .prod-body{grid-template-columns:minmax(0,1fr)!important}
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"].pcl-pt .h-grid #prodCard .prod-tcol{width:100%!important;align-items:stretch}
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"].pcl-pt .h-grid #prodCard .prod-tcol>:not(.prod-tile){align-self:center}
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"].pcl-pt .h-grid #prodCard .prod-tile{width:100%!important;height:var(--pcl-ph,104px)!important;background:#fff!important}
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"].pcl-pt .h-grid #prodCard .prod-tile.photo img{object-fit:contain}
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"] .h-grid #prodCard,:root:not(#_) body.pcl:not(.tbl)[data-view="home"] .h-grid #hCalc{zoom:var(--pcl-z,1)}
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"].pcl-ed .h-grid>*,:root:not(#_) body.pcl:not(.tbl)[data-view="home"].pcl-ed .h-grid>.h-col>*{outline:2px dashed color-mix(in srgb,#C9A24A 70%,transparent);outline-offset:3px}
+  :root:not(#_) body.pcl:not(.tbl)[data-view="home"].pcl-ed .h-grid #hBar{outline:0}
+}
+.pcl-h{position:fixed;z-index:9990;display:none;touch-action:none}
+body.pcl-ed[data-view="home"] .pcl-h.on{display:block}
+.pcl-h.v{width:14px;cursor:col-resize}
+.pcl-h.v::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:4px;border-radius:4px;background:#C9A24A;box-shadow:0 0 0 3px color-mix(in srgb,#C9A24A 25%,transparent)}
+.pcl-h.v::after{content:"⋮";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:44px;border-radius:11px;background:#C9A24A;color:#fff;display:grid;place-items:center;font:800 18px/1 system-ui;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.pcl-h.c{width:26px;height:26px;border-radius:50%;background:#C9A24A;cursor:nwse-resize;box-shadow:0 0 0 3px #fff,0 4px 12px rgba(0,0,0,.25)}
+.pcl-h.c::after{content:"⤡";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:800 15px/1 system-ui}
+.pcl-h:hover::before,.pcl-h.dr::before{background:#A8822E}
+.pcl-tip{position:fixed;z-index:9991;pointer-events:none;background:#1F1A17;color:#fff;font:700 12px/1 system-ui;padding:6px 9px;border-radius:8px;display:none}
+.pcl-bar{position:fixed;z-index:9992;left:50%;top:10px;transform:translateX(-50%);display:none;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 40px);padding:8px 10px;border-radius:16px;background:#1F1A17;color:#fff;box-shadow:0 12px 32px rgba(0,0,0,.3);font:600 13px/1.2 var(--body,system-ui)}
+body.pcl-ed[data-view="home"] .pcl-bar{display:flex}
+.pcl-bar .pt{display:flex;align-items:center;gap:6px;padding:0 6px 0 2px;font-weight:800}
+.pcl-bar .pt i{width:9px;height:9px;border-radius:50%;background:#C9A24A;display:inline-block}
+.pcl-bar .g{display:flex;align-items:center;gap:2px;padding:2px;border-radius:10px;background:rgba(255,255,255,.1)}
+.pcl-bar .g>span{padding:0 6px;color:#d9cfc8;font-weight:600;font-size:12px}
+.pcl-bar button{border:0;background:transparent;color:#fff;font:600 12.5px/1 var(--body,system-ui);padding:7px 9px;border-radius:8px;cursor:pointer}
+.pcl-bar button:hover{background:rgba(255,255,255,.14)}
+.pcl-bar button.on{background:#C9A24A;color:#1F1A17}
+.pcl-bar button.done{background:#fff;color:#1F1A17;font-weight:800;padding:8px 14px}
+.pcl-bar label{display:flex;align-items:center;gap:5px;padding:0 6px;cursor:pointer}
+.pcl-sb{display:flex;gap:8px;flex-wrap:wrap}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -3895,6 +3936,11 @@ body.pcs-fpS .pc-fp-h{opacity:.85}body.pcs-fpS .pc-fp-c{display:none}body.pcs-fp
       <div class="pct-g" id="pctG"></div>
       <div class="pct-x"><label for="pctEmoji">Savings emoji</label><input id="pctEmoji" maxlength="8" placeholder="🎉"><label class="pct-sp"><input type="checkbox" id="pctSpark"> Sparkles ✨ on the savings card</label></div>
       <div class="pct-prev" id="pctPrev"></div>
+  </details>
+  <details class="card datacard setcard" id="setPcLay" data-pane="settings" data-perm="textSize">
+    <summary><span class="dc-t">Price Check layout</span><span class="dc-s" id="setPclMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>
+      <p class="note" style="margin-block:4px 10px">Arrange the computer Price Check page: drag the gold handles to make sections wider or narrower, make the product photo bigger, move the product to the left or right, change text size and hide the gold rates panel. Saved on this computer only, so each screen can have its own layout.</p>
+      <div class="pcl-sb"><button class="btn primary" type="button" id="pclGo">Customise layout</button><button class="btn" type="button" id="pclBig">Big photo layout</button><button class="btn" type="button" id="pclStd">Reset to standard</button></div>
   </details>
   <details class="card datacard setcard" id="setRules" data-pane="settings" data-perm="rules">
     <summary><span class="dc-t">Pricing rules (making conventions)</span><span class="dc-s" id="setRulesMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>
@@ -10492,7 +10538,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.10.5',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.6',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -13304,6 +13350,109 @@ addEventListener('resize',()=>{clearTimeout(pcFit.t);pcFit.t=setTimeout(pcFit,12
 
 function pcSteps(){try{const e=document.querySelector('#hcBody .hc-empty');if(e&&!e.querySelector('.hc-steps'))e.insertAdjacentHTML('beforeend',`<div class="hc-steps"><div><b style="background:var(--pc-cta)">1</b>Scan the barcode or type the label number</div><div><b style="background:var(--pc-sv1)">2</b>See the price and the customer's saving</div><div><b style="background:var(--pc-add)">3</b>Add to cart, or Save &amp; next</div></div>`)}catch(e){}}
 try{new MutationObserver(pcSteps).observe($('hcBody'),{childList:true});pcSteps()}catch(e){}
+
+// V1.10.6 customisable computer Price Check layout (saved on this computer)
+{
+const PCL_K='ypc_pcLayout';
+const pclGet=()=>{try{return JSON.parse(localStorage.getItem(PCL_K)||'null')}catch(e){return null}};
+let pcl=pclGet();
+const pclSave=()=>{try{pcl?localStorage.setItem(PCL_K,JSON.stringify(pcl)):localStorage.removeItem(PCL_K)}catch(e){}};
+const R=document.documentElement.style,B=document.body;
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+function pclApply(){
+  B.classList.toggle('pcl',!!pcl);['pcl-r','pcl-nob','pcl-pt'].forEach(c=>B.classList.remove(c));
+  ['--pcl-a','--pcl-b','--pcl-s','--pcl-ph','--pcl-z'].forEach(k=>R.removeProperty(k));
+  if(pcl){const r=pcl.side==='r';B.classList.toggle('pcl-r',r);B.classList.toggle('pcl-nob',!!pcl.noBand);B.classList.toggle('pcl-pt',pcl.photo==='top');
+    const pw=pcl.prod+'px',bw=pcl.noBand?'0px':pcl.band+'px';
+    R.setProperty('--pcl-a',r?(pcl.noBand?'0px':bw):pw);R.setProperty('--pcl-b',r?pw:bw);
+    if(pcl.noBand)R.setProperty(r?'--pcl-a':'--pcl-b','0px');
+    R.setProperty('--pcl-s',pcl.split+'%');R.setProperty('--pcl-ph',pcl.ph+'px');R.setProperty('--pcl-z',String(pcl.z||1))}
+  try{const m=$('setPclMini');if(m)m.textContent=pcl?'Custom':'Standard'}catch(e){}
+  try{pcFit()}catch(e){}
+  requestAnimationFrame(pclPos);
+}
+function pclFromScreen(){
+  const g=document.querySelector('.h-grid'),pc=$('prodCard'),bd=$('band'),hb=$('hcBody');
+  const gw=g?g.getBoundingClientRect().width:1300;
+  const pr=pc&&!pc.hidden?pc.getBoundingClientRect().width:Math.round(gw*.32);
+  const bw=bd?bd.getBoundingClientRect().width:Math.round(gw*.34);
+  let sp=47;try{const st=hb&&hb.querySelector('.pc-stack');if(st)sp=Math.round(st.getBoundingClientRect().width/hb.getBoundingClientRect().width*100)}catch(e){}
+  return {prod:Math.round(pr),band:Math.round(bw),split:cl(sp,28,72),ph:104,photo:'side',side:'l',noBand:false,z:1};
+}
+function pclEnsure(){if(!pcl){pcl=pclFromScreen();pclSave()}}
+// handles
+const mk=(c)=>{const e=document.createElement('div');e.className='pcl-h '+c;document.body.appendChild(e);return e};
+const hA=mk('v'),hB=mk('v'),hC=mk('v'),hD=mk('c');hA.title='Drag: product width';hB.title='Drag: gold rates width';hC.title='Drag: price cards / breakdown';hD.title='Drag: photo size';
+const tip=document.createElement('div');tip.className='pcl-tip';document.body.appendChild(tip);
+const bar=document.createElement('div');bar.className='pcl-bar';document.body.appendChild(bar);
+function place(h,x,y,w,hh){if(!(hh>0)){h.classList.remove('on');return}h.classList.add('on');h.style.left=x+'px';h.style.top=y+'px';if(w!=null)h.style.width=w+'px';if(hh!=null&&h.classList.contains('v'))h.style.height=hh+'px'}
+function pclPos(){
+  if(!B.classList.contains('pcl-ed')||B.dataset.view!=='home'||!DESK.matches){[hA,hB,hC,hD].forEach(h=>h.classList.remove('on'));return}
+  const r=pcl&&pcl.side==='r';const pc=$('prodCard'),ca=$('hCalc'),sc=document.querySelector('.h-grid .scan-card'),bd=$('band');
+  const pv=pc&&!pc.hidden?pc.getBoundingClientRect():null,cv=ca?ca.getBoundingClientRect():null;
+  if(pv&&cv){const x=r?(cv.right+pv.left)/2:(pv.right+cv.left)/2;place(hA,x-7,pv.top,null,pv.height)}else place(hA,0,0,null,0);
+  if(sc&&bd&&!(pcl&&pcl.noBand)){const sv=sc.getBoundingClientRect(),bv=bd.getBoundingClientRect();const x=r?(bv.right+sv.left)/2:(sv.right+bv.left)/2;place(hB,x-7,Math.min(sv.top,bv.top),null,Math.max(sv.height,bv.height))}else place(hB,0,0,null,0);
+  const hb=$('hcBody'),st=hb&&hb.querySelector('.pc-stack');
+  if(st&&st.offsetParent){const sv=st.getBoundingClientRect(),hv=hb.getBoundingClientRect();place(hC,sv.right+(parseFloat(getComputedStyle(hb).columnGap)||12)/2-7,hv.top,null,hv.height)}else place(hC,0,0,null,0);
+  const t=$('pdTile');if(t&&pv&&!t.hidden&&t.offsetParent){const tv=t.getBoundingClientRect();place(hD,tv.right-14,tv.bottom-14,null,1)}else place(hD,0,0,null,0);
+}
+function drag(h,fn){h.addEventListener('pointerdown',e=>{e.preventDefault();pclEnsure();h.setPointerCapture(e.pointerId);h.classList.add('dr');tip.style.display='block';
+  const mv=ev=>{const t=fn(ev);pclApply();tip.textContent=t;tip.style.left=(ev.clientX+16)+'px';tip.style.top=(ev.clientY+12)+'px'};
+  const up=()=>{h.classList.remove('dr');tip.style.display='none';h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);pclSave();pclBar()};
+  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)})}
+const gr=()=>document.querySelector('.h-grid').getBoundingClientRect();
+drag(hA,e=>{const g=gr(),r=pcl.side==='r';pcl.prod=Math.round(cl(r?g.right-e.clientX-7:e.clientX-g.left-7,240,g.width*.62));if(pcl.photo!=='top')pcl.ph=Math.min(pcl.ph,pcl.prod-150);pcl.ph=Math.max(80,pcl.ph);return 'Product '+pcl.prod+' px'});
+drag(hB,e=>{const g=gr(),r=pcl.side==='r';pcl.band=Math.round(cl(r?e.clientX-g.left-7:g.right-e.clientX-7,260,g.width*.6));return 'Gold rates '+pcl.band+' px'});
+drag(hC,e=>{const hv=$('hcBody').getBoundingClientRect();pcl.split=Math.round(cl((e.clientX-hv.left)/hv.width*100,28,72));return 'Price cards '+pcl.split+'%'});
+drag(hD,e=>{const tv=$('pdTile').getBoundingClientRect(),pv=$('prodCard').getBoundingClientRect();
+  if(pcl.photo==='top'){pcl.ph=Math.round(cl(e.clientY-tv.top,120,Math.max(140,pv.height*.75)))}else{pcl.ph=Math.round(cl(Math.max(e.clientX-tv.left,e.clientY-tv.top),80,Math.max(90,pv.width-170)))}
+  return 'Photo '+pcl.ph+' px'});
+// toolbar
+function pclBar(){if(!pcl)return;const z=Math.round((pcl.z||1)*100);
+  bar.innerHTML=`<span class="pt"><i></i>Customise layout</span><span class="g"><span>Preset</span><button data-a="std">Standard</button><button data-a="big">Big photo</button><button data-a="wide">Wide price</button></span>
+  <span class="g"><span>Photo</span><button data-a="side" class="${pcl.photo!=='top'?'on':''}">Beside</button><button data-a="top" class="${pcl.photo==='top'?'on':''}">Above</button></span>
+  <span class="g"><span>Product</span><button data-a="l" class="${pcl.side!=='r'?'on':''}">Left</button><button data-a="r" class="${pcl.side==='r'?'on':''}">Right</button></span>
+  <span class="g"><span>Text</span><button data-a="zm" title="Smaller">A−</button><span>${z}%</span><button data-a="zp" title="Bigger">A+</button></span>
+  <label><input type="checkbox" data-a="band" ${pcl.noBand?'':'checked'}> Gold rates</label>
+  <button data-a="reset">Reset</button><button data-a="done" class="done">Done</button>`;
+  bar.querySelectorAll('[data-a]').forEach(b=>{const f=()=>pclAct(b.dataset.a,b);if(b.tagName==='INPUT')b.onchange=f;else b.onclick=f})}
+function preset(k){const g=document.querySelector('.h-grid');const gw=g?g.getBoundingClientRect().width:1300;
+  const keep={side:pcl?pcl.side:'l',noBand:pcl?pcl.noBand:false,z:pcl?pcl.z:1};
+  if(k==='big')pcl=Object.assign({prod:Math.round(gw*.36),band:Math.round(gw*.32),split:50,ph:Math.round(Math.min(320,innerHeight*.3)),photo:'top'},keep);
+  else if(k==='wide')pcl=Object.assign({prod:Math.round(gw*.26),band:Math.round(gw*.3),split:42,ph:96,photo:'side'},keep);
+  else{pcl=null;pclApply();pcl=Object.assign(pclFromScreen(),keep)}}
+function pclAct(a,el){pclEnsure();
+  if(a==='done'){pclEdit(false);return}
+  if(a==='reset'){pcl=null;pclSave();pclApply();pclEnsure();pclBar();toast('Price Check layout reset to standard');return}
+  if(a==='std'||a==='big'||a==='wide')preset(a);
+  if(a==='side'){pcl.photo='side';pcl.ph=Math.min(pcl.ph,Math.max(80,pcl.prod-170))}
+  if(a==='top'){pcl.photo='top';pcl.ph=Math.max(pcl.ph,Math.round(Math.min(300,innerHeight*.28)))}
+  if(a==='l'||a==='r')pcl.side=a;
+  if(a==='zm')pcl.z=Math.max(.8,Math.round(((pcl.z||1)-.05)*100)/100);
+  if(a==='zp')pcl.z=Math.min(1.3,Math.round(((pcl.z||1)+.05)*100)/100);
+  if(a==='band')pcl.noBand=!el.checked;
+  pclSave();pclApply();pclBar()}
+function pclEdit(on){
+  if(on&&!DESK.matches){toast('Open Price Check on a computer screen to change its layout',0,1);return}
+  if(on){if(B.dataset.view!=='home')setView('home');pclEnsure();pclApply();pclBar()}
+  B.classList.toggle('pcl-ed',!!on);if(!on){pclSave();toast('Layout saved on this computer')}
+  requestAnimationFrame(()=>requestAnimationFrame(pclPos));
+}
+window.pclEdit=pclEdit;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&B.classList.contains('pcl-ed')){e.preventDefault();e.stopImmediatePropagation();pclEdit(false)}},true);
+addEventListener('resize',()=>requestAnimationFrame(pclPos));addEventListener('scroll',()=>requestAnimationFrame(pclPos),true);
+try{new MutationObserver(()=>requestAnimationFrame(pclPos)).observe(document.querySelector('.h-grid')||B,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class']})}catch(e){}
+{const _sv=setView;setView=function(v){const r=_sv.apply(this,arguments);if(v!=='home'&&B.classList.contains('pcl-ed'))pclEdit(false);requestAnimationFrame(pclPos);return r}}
+// header button
+try{const k=$('dkKeys');if(k&&!$('dkLay')){k.insertAdjacentHTML('beforebegin',`<button class="dk-more dk-wide" type="button" id="dkLay" aria-label="Customise layout" title="Customise layout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M9 11h12"/></svg></button>`);$('dkLay').onclick=()=>pclEdit(!B.classList.contains('pcl-ed'))}}catch(e){}
+// settings
+try{SET_ICO.setPcLay='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M9 11h12"/></svg>';SET_DESC.setPcLay='Drag to resize sections, bigger photo';
+  const g=SET_GROUPS.find(x=>x[2].includes('setPcTheme'));if(g&&!g[2].includes('setPcLay'))g[2].splice(g[2].indexOf('setPcTheme')+1,0,'setPcLay')}catch(e){}
+$('pclGo').onclick=()=>pclEdit(true);
+$('pclBig').onclick=()=>{pclEnsure();preset('big');pclSave();pclEdit(true)};
+$('pclStd').onclick=()=>{pcl=null;pclSave();pclApply();toast('Price Check layout reset to standard')};
+pclApply();
+}
 })();
 </script>
 </body>
