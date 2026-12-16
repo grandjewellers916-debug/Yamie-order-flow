@@ -7579,7 +7579,7 @@ function paintSetGrid(){
   const secs=SET_GROUPS.map(([t,ico,ids])=>{const cs=ids.map(i=>byId.get(i)).filter(Boolean);cs.forEach(c=>used.add(c.id));return [t,ico,cs]});
   const rest=cards.filter(c=>!used.has(c.id));if(rest.length)secs.push(['More',SET_GICO.more,rest]);
   gd.innerHTML=secs.filter(x=>x[2].length).map(([t,ico,cs])=>`<section class="sg-sec"><h3 class="sg-h">${ico}<span>${esc(t)}</span></h3><div class="sg-g">${cs.map(tile).join('')}</div></section>`).join('');
-  gd.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>openSetCard(b.dataset.sc));
+  gd.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{if(b.dataset.sc==='setRules')try{paintRulesSet()}catch(e){appErr(e,'paintRulesSet')}openSetCard(b.dataset.sc)});
 }
 function openSetCard(id){
   if(id==='setReports'){setView('reports');return}
@@ -9049,7 +9049,7 @@ function paintApprSet(){const el=$('apprPick');if(!el)return;const on=settings.a
   [...el.children].forEach(b=>{b.setAttribute('aria-pressed',String((b.dataset.v==='on')===on));b.onclick=()=>withPerm('apprSet','Only an admin can change quote approval.',()=>{settings.apprOn=b.dataset.v==='on';saveSettings();paintApprSet();renderBill(true);toast(settings.apprOn?'Quote approval is on':'Quote approval is off')},true)});
   $('setApprMini').textContent=on?'On':'Off'}
 function paintAdminExtras(){
-  try{paintRulesSet()}catch(e){}
+  try{paintRulesSet()}catch(e){appErr(e,'paintRulesSet')}
   try{paintPromoSet();paintPromoBar()}catch(e){}
   try{paintApprSet()}catch(e){}
   try{paintPdRowsSet()}catch(e){}try{paintFooterSet()}catch(e){}
@@ -9315,9 +9315,9 @@ function applyRules(rec){
   return o;
 }
 function ruleText(r){
-  const c=[];if(r.pur&&r.pur.length)c.push(r.pur.map(p=>p.toUpperCase().replace('PLATINUM','Pt')).join('/'));
+  const c=[];if(Array.isArray(r.pur)&&r.pur.length)c.push(r.pur.map(p=>String(p).toUpperCase().replace('PLATINUM','Pt')).join('/'));
   if(r.wMin!=null&&r.wMin!==''||r.wMax!=null&&r.wMax!=='')c.push(`${r.wMin!=null&&r.wMin!==''?fmtN(r.wMin):'0'}–${r.wMax!=null&&r.wMax!==''?fmtN(r.wMax):'∞'} g`);
-  if(r.cats&&r.cats.length)c.push(r.cats.map(k=>CAT[k]?String(CAT[k]).replace(/\s*\(.*?\)/g,''):k).join(', '));if(r.names&&r.names.length)c.push(r.names.length>3?`${r.names.length} item names`:r.names.map(n=>n.replace(/\b\w/g,m=>m.toUpperCase())).join(', '));if(r.subs&&r.subs.length)c.push(r.subs.length>3?`${r.subs.length} sub types`:r.subs.map(n=>n.replace(/\b\w/g,m=>m.toUpperCase())).join(', '));if(r.imp)c.push(r.imp==='yes'?'imported':'not imported');if(r.mkt)c.push(r.mkt==='none'?'no making in sheet':MKT_TXT[r.mkt]+' in sheet');
+  if(Array.isArray(r.cats)&&r.cats.length)c.push(r.cats.map(k=>CAT[k]?String(CAT[k]).replace(/\s*\(.*?\)/g,''):String(k)).join(', '));if(Array.isArray(r.names)&&r.names.length)c.push(r.names.length>3?`${r.names.length} item names`:r.names.map(n=>String(n??'').replace(/\b\w/g,m=>m.toUpperCase())).join(', '));if(Array.isArray(r.subs)&&r.subs.length)c.push(r.subs.length>3?`${r.subs.length} sub types`:r.subs.map(n=>String(n??'').replace(/\b\w/g,m=>m.toUpperCase())).join(', '));if(r.imp)c.push(r.imp==='yes'?'imported':'not imported');if(r.mkt)c.push(r.mkt==='none'?'no making in sheet':MKT_TXT[r.mkt]+' in sheet');
   if(r.sup)c.push('supplier '+r.sup);if(r.nlcMin!=null&&r.nlcMin!==''||r.nlcMax!=null&&r.nlcMax!=='')c.push(`NLC ${r.nlcMin?inr(r.nlcMin):'₹0'}–${r.nlcMax?inr(r.nlcMax):'∞'}`);
   if(r.dia)c.push(r.dia==='yes'?'diamond':'plain gold');if(r.pre)c.push('label '+r.pre+'…');
   const t=[];if(r.mkType)t.push(r.mkType==='pct'?`VA ${fmtN(r.mkVal)}%`:r.mkType==='pergram'?`Labour ${inr(r.mkVal)}/g`:`Labour ${inr(r.mkVal)}`);
@@ -9327,7 +9327,7 @@ function ruleText(r){
 function paintRulesSet(){
   const el=$('ruleList');if(!el)return;const rs=settings.priceRules||[];
   $('setRulesMini').textContent=rs.length?`${rs.filter(r=>r.on!==false).length} active`:'None';
-  el.innerHTML=rs.length?rs.map((r,i)=>{const t=ruleText(r);return `<div class="pr-row"><div class="pr-m"><b>${i+1}. ${esc(r.name)}</b><small>When: ${esc(t.when)}</small><small>Then: <b style="display:inline">${esc(t.then)}</b> · ${r.mode==='fill'?'fills empty':'overrides database'} · <span class="${r.on!==false?'live':'off'}">${r.on!==false?'On':'Off'}</span></small></div>
+  el.innerHTML=rs.length?rs.map((r,i)=>{let t;try{t=ruleText(r)}catch(e){appErr(e,'ruleText');t={when:'(could not read this rule — open Edit to fix or delete it)',then:'—'}}r=r||{};return `<div class="pr-row"><div class="pr-m"><b>${i+1}. ${esc(r.name)}</b><small>When: ${esc(t.when)}</small><small>Then: <b style="display:inline">${esc(t.then)}</b> · ${r.mode==='fill'?'fills empty':'overrides database'} · <span class="${r.on!==false?'live':'off'}">${r.on!==false?'On':'Off'}</span></small></div>
     <div class="rl-b"><button class="btn sm" type="button" data-ru="${i}" aria-label="Move up"${i?'':' disabled'}>↑</button><button class="btn sm" type="button" data-re="${esc(r.id)}">Edit</button></div></div>`}).join(''):'<p class="note">No rules yet. Database values are used as they are.</p>';
   el.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>ruleForm(b.dataset.re));
   el.querySelectorAll('[data-ru]').forEach(b=>b.onclick=()=>withPerm('rules','Only an admin can change pricing rules.',()=>{const i=+b.dataset.ru,a=settings.priceRules.slice();[a[i-1],a[i]]=[a[i],a[i-1]];settings.priceRules=a;saveSettings();paintRulesSet()}));
@@ -10325,7 +10325,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.10.0',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.1',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
