@@ -7,7 +7,7 @@ import type { Config } from "@netlify/functions"
 // Stored in one site-wide Blobs store: meta, stock, rates, settings, users, auth (legacy admin PIN).
 
 const APP_ORIGINS = ["https://appassets.androidplatform.net", "https://yamie-price-check.netlify.app"]
-const STOCK_FIELDS = ["key", "barcode", "item", "category", "carat", "gw", "nw", "sw", "dw", "dq", "sa", "serial", "label", "location", "pcs", "sq", "supplier", "mk", "mkType", "huid", "huidNo", "cw", "stoneName", "saDia", "saClr", "labelDate", "size", "model", "nlc", "fva", "fvaMan", "mkMan", "imp", "pname", "design", "scol", "mcol", "stype", "at"]
+const STOCK_FIELDS = ["key", "barcode", "item", "category", "carat", "gw", "nw", "sw", "dw", "dq", "sa", "serial", "label", "location", "pcs", "sq", "supplier", "mk", "mkType", "huid", "huidNo", "cw", "stoneName", "saDia", "saClr", "labelDate", "size", "model", "nlc", "fva", "fvaMan", "mkMan", "imp", "pname", "design", "scol", "mcol", "stype", "jw", "at"]
 const RATE_KEYS = ["22k", "18k", "14k", "9k", "platinum", "silver"]
 
 type Meta = { stock: number; rates: number; settings: number; users: number; quotes: number; leads?: number; imgs: number; count: number; history: any[] }
@@ -1294,7 +1294,7 @@ export default async (req: Request) => {
           names: (Array.isArray(x?.names) ? x.names : []).map((v: any) => cleanStr(v, 60).toLowerCase().trim()).filter(Boolean).slice(0, 30),
           basis: x?.basis === "wt" ? "wt" : x?.basis === "gram" ? "gram" : "",   // V1.9.97 % of 1 gram rate per piece, or % of gold value
           rnd: [0, 10, 50, 100].includes(+x?.rnd) ? +x.rnd : 0,   // round the making down to
-          jw: (Array.isArray(x?.jw) ? x.jw : []).filter((v: any) => ["gold", "diamond", "lab"].includes(v)),   // V1.9.96 gold / diamond / lab-grown jewellery
+          jw: (Array.isArray(x?.jw) ? x.jw : []).filter((v: any) => ["gold", "diamond", "lab", "platinum"].includes(v)),   // V1.9.96 gold / diamond / lab-grown jewellery
           exNames: (Array.isArray(x?.exNames) ? x.exNames : []).map((v: any) => cleanStr(v, 60).toLowerCase().trim()).filter(Boolean).slice(0, 30),   // V1.9.95 except these item names / types
           pct: Math.max(0, cleanNum(x?.pct) || 0), pg: Math.max(0, cleanNum(x?.pg) || 0), pc: Math.max(0, cleanNum(x?.pc) || 0),
         })).filter((x: any) => x.id && x.name) : null,

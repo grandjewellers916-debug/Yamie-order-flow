@@ -3219,6 +3219,14 @@ body.final-ask .ct-ia{display:none!important}
 .h-acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;padding-top:8px;border-top:1px dashed var(--line)}
 .h-acts .btn{min-height:32px;padding:0 12px;font-size:13px}.h-acts .danger-t{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
 .h-acts small{font-size:11.5px}
+/* V1.10.2 import questions */
+.iq{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 14px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.iq-q{font:600 14px/1.3 var(--body);padding-top:8px}.iq-o{display:flex;flex-wrap:wrap;gap:6px}.iq-col{flex-direction:column;align-items:stretch}
+.iq-c{position:relative;display:inline-flex;align-items:center;height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);cursor:pointer;font:600 13.5px/1 var(--body)}
+.iq-c input{position:absolute;opacity:0;width:0;height:0;margin:0}.iq-c.on{background:var(--maroon);border-color:var(--maroon);color:var(--maroon-ink)}
+.iq select,.iq input[type=date],.iq input:not([type]){height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:500 14px var(--body);background:var(--bg);color:var(--fg)}
+.iq-x{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted)}.iq-x input{width:16px;height:16px;accent-color:var(--maroon)}
+@media (max-width:560px){.iq{grid-template-columns:1fr}.iq-q{padding-top:0}}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -4629,7 +4637,7 @@ const fvsNorm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 function fvsByName(raw){const k=fvsNorm(raw);if(!k)return null;return fvaSysList().find(x=>x.on!==false&&fvsNorm(x.name)===k)||null}
 function fvsDesc(x){const P=x.pur&&x.pur.length===1?PLABEL[x.pur[0]]:'gold';return ([x.pct>0?(x.basis==='gram'?`${fmtN(x.pct)}% of 1 g ${P} rate per piece`:`${fmtN(x.pct)}% of ${P} gold value`):'',x.pg>0?`${inr(x.pg)}/g`:'',x.pc>0?`${inr(x.pc)}/piece`:''].filter(Boolean).join(' + ')||'no charge')+(x.rnd>0?` · round down to ₹${x.rnd}`:'')}
 function fvsWhere(x){const w=x.wMin!=null&&x.wMax!=null?`${fmtN(x.wMin)}–${fmtN(x.wMax)} g`:x.wMax!=null?`up to ${fmtN(x.wMax)} g`:x.wMin!=null?`from ${fmtN(x.wMin)} g`:'any weight';
-  return [(x.jw||[]).length?x.jw.map(j=>({gold:'gold',diamond:'diamond',lab:'lab-grown'})[j]).join(' / ')+' jewellery':'',(x.pur||[]).map(p=>PLABEL[p]).join(', ')||'any purity',w+(x.wMin!=null||x.wMax!=null?(x.wBy==='nw'?' net':' gross'):''),(x.names||[]).length?x.names.join(', '):'',(x.exNames||[]).length?'except '+x.exNames.join(', '):''].filter(Boolean).join(' · ')}
+  return [(x.jw||[]).length?x.jw.map(j=>({gold:'gold',diamond:'diamond',lab:'lab-grown',platinum:'platinum'})[j]).join(' / ')+' jewellery':'',(x.pur||[]).map(p=>PLABEL[p]).join(', ')||'any purity',w+(x.wMin!=null||x.wMax!=null?(x.wBy==='nw'?' net':' gross'):''),(x.names||[]).length?x.names.join(', '):'',(x.exNames||[]).length?'except '+x.exNames.join(', '):''].filter(Boolean).join(' · ')}
 function fvsAuto(t){const st=t.stock||{},nw=num(t.nw),gw=num(t.gw),nm=`${st.item||''} ${st.category||''} ${t.item||''}`.toLowerCase();
   return fvaSysList().find(x=>{if(x.on===false||x.auto===false)return false;if(x.pur&&x.pur.length&&!x.pur.includes(t.purity))return false;
     const w=x.wBy==='nw'?nw:(gw>0?gw:nw);if(x.wMin!=null||x.wMax!=null){if(!(w>0))return false;if(x.wMin!=null&&w<x.wMin)return false;if(x.wMax!=null&&w>x.wMax)return false}
@@ -7002,6 +7010,9 @@ $('ssFile').addEventListener('change',async e=>{
     // V1.9.99 FVA given as a plain number (e.g. 21): ask whether it is a % or a ₹ amount, then store it that way
     {const plain=res.rows.filter(x=>fvaPlain(x.fva));if(plain.length){const u=await askFvaUnit(plain);if(!u){impStatus('Import cancelled. Nothing was changed.');e.target.value='';return}
       plain.forEach(x=>{const v=num(String(x.fva).replace(/[^\d.]/g,''));x.fva=u==='pct'?fmtN(v)+'%':'₹'+fmtN(v)});toast(`FVA read as ${u==='pct'?'%':'₹ amount'} on ${plain.length} item${plain.length>1?'s':''}`)}}
+    // V1.10.2 import questions: jewellery, imported / made in India, supplier, labelling date
+    {const a=await askImportInfo(res,f.name);if(!a){impStatus('Import cancelled. Nothing was changed.');e.target.value='';return}
+      res.rows.forEach(x=>{if(a.jw)x.jw=a.jw;if(a.imp==='imp')x.imp='Yes';else if(a.imp==='india')x.imp='';if(a.sup&&(a.supAll||!String(x.supplier||'').trim()))x.supplier=a.sup;if(a.date&&(a.dateAll||!x.labelDate))x.labelDate=a.date})}
     {const n0=res.rows.length;res.rows=res.rows.filter(x=>!soldMap.has(x.key));res.soldOut=n0-res.rows.length;if(res.soldOut)toast(`${res.soldOut} sold label${res.soldOut>1?'s':''} left out`)}
     let added=0,updated=0;
     // V1.10.0 updating an earlier upload from a corrected file: labels of that upload missing from this file → remove or keep
@@ -9488,7 +9499,7 @@ const SF=[['barcode','Label No','text',1],['pname','Product name','pn'],['attr',
   ['gw','Gross Wt (g)','num',1],['sw','Stone Wt (g)','num'],['nw','Net Wt (g)','num',1],['saClr','Clr-SA (₹)','num'],['saDia','Dia-SA (₹)','num'],
   ['dq','Diamond Qty','num'],['dw','Diamond Wt (ct)','num'],['mkPct','Wstg %','num'],['mkFix','Fixed Charge (₹)','num'],['mkPg','Making Rate (₹/g)','num'],
   ['fva','FVA (% or ₹)','text'],['huidNo','HUID No','text'],['stoneName','Stone Name(s)','text'],['location','Location','text'],['labelDate','Labelling Date','date'],
-  ['size','Size','text'],['model','Model','text'],['nlc','NLC (₹)','num'],['supplier','Supplier','text'],['imp','Imported','yn']];
+  ['size','Size','text'],['model','Model','text'],['nlc','NLC (₹)','num'],['supplier','Supplier','text'],['imp','Imported','yn'],['jw','Jewellery','jw']];
 function stockForm(rec){
   const pm=rec?'stockEdit':'stockAdd';
   withPerm(pm,rec?'Enter your PIN to edit stock items.':'Enter your PIN to add items to stock.',()=>{
@@ -9515,6 +9526,7 @@ function stockForm(rec){
     if(t==='pur')return `<div>${lab}<select id="${id}">${purs.map(x=>`<option${String(v0.carat||'22').toUpperCase()===x?' selected':''}>${x}</option>`).join('')}</select></div>`;
     if(t==='date')return `<div>${lab}<input id="${id}" type="date" value="${val(k)}"></div>`;
     if(k==='fva')return fvsField(id,lab,val(k));
+    if(t==='jw')return `<div>${lab}<select id="${id}"><option value="">Auto (from item name, stones…)</option>${jwList().map(([v,l])=>`<option value="${v}"${val(k)===v?' selected':''}>${l}</option>`).join('')}</select></div>`;
     if(t==='yn')return `<div>${lab}<select id="${id}"><option value="">No</option><option value="Yes"${v0[k]?' selected':''}>Yes · imported</option></select></div>`;
     return `<div${k==='item'||k==='stoneName'?' class="full"':''}>${lab}<input id="${id}"${t==='num'?' inputmode="decimal"':''}${k==='barcode'?' autocapitalize="characters"'+(isNew?'':' readonly'):''} value="${val(k)}"></div>`}).join('')+`</div>
     <p class="note">Making: fill one of Wstg %, Fixed Charge (₹ per piece) or Making Rate (₹ per gram of net wt). Typing in one clears the other two.</p>${(()=>{const ru=isNew?null:ruleFor(r);return ru&&ru.mode!=='fill'&&(ru.mkType||ru.fvaType)?`<p class="note sf-rule">Pricing rule “${esc(ru.name)}” sets the ${[ru.mkType?'making':'',ru.fvaType?'FVA':''].filter(Boolean).join(' and ')} for this item and overrides what is saved here. Change or switch off the rule in Pricing rules.</p>`:''})()}`;
@@ -9548,7 +9560,7 @@ function stockForm(rec){
     const pg=o.mkPg;
     stockMaking(o);if(pg!=null){o.mkType='pergram';o.mk=String(pg)}o.huid=huidN;o.huidNo=hc.join(', ');
     if((o.saClr>0)||(o.saDia>0))o.sa=(o.saClr||0)+(o.saDia||0);
-    const row={};['key','barcode','item','category','carat','gw','nw','sw','dw','dq','sa','location','supplier','mk','mkType','huid','huidNo','stoneName','saDia','saClr','labelDate','size','model','nlc','fva','imp'].forEach(f=>{if(o[f]!=null&&o[f]!=='')row[f]=o[f]});if(row.fva)row.fvaMan='1';
+    const row={};['key','barcode','item','category','carat','gw','nw','sw','dw','dq','sa','location','supplier','mk','mkType','huid','huidNo','stoneName','saDia','saClr','labelDate','size','model','nlc','fva','imp','jw'].forEach(f=>{if(o[f]!=null&&o[f]!=='')row[f]=o[f]});if(row.fva)row.fvaMan='1';
     row.mkMan=isNew||String(r.mkMan)==='1'||row.mkType!==r.mkType||String(row.mk)!==String(r.mk)?'1':'0';
     ['serial','label','pcs','sq','cw','pname'].forEach(f=>{if(r[f]!=null&&r[f]!=='')row[f]=r[f]});
     const pn=$('sf_pname').value.replace(/\s+/g,' ').trim(),pnChanged=pn!==(isNew?'':pnameOf(r)),at=readAttr('sfA'),atChanged=!attrSame(at,isNew?{jt:'',sc:[],mc:'',st:[],sk:''}:attrOf(r));
@@ -9705,7 +9717,7 @@ $('supQ').oninput=()=>{supQ=$('supQ').value.trim();paintSup()};
 $('setSup').addEventListener('toggle',()=>{if($('setSup').open)paintSup()});
 paintSupMini();
 // ---------- Bulk update: the same label details on many items at once ----------
-const BF=[['mc','Metal colour','mc'],['rule','Pricing rules','rule'],['imp','Imported','imp'],['mkPct','Wstg %','num'],['mkFix','Fixed Charge (₹)','num'],['mkPg','Making Rate (₹/g)','num'],['fva','FVA (% or ₹)','text'],['category','Item Type','cat'],
+const BF=[['mc','Metal colour','mc'],['rule','Pricing rules','rule'],['imp','Imported','imp'],['jw','Jewellery','jw'],['mkPct','Wstg %','num'],['mkFix','Fixed Charge (₹)','num'],['mkPg','Making Rate (₹/g)','num'],['fva','FVA (% or ₹)','text'],['category','Item Type','cat'],
   ['carat','Purity (K)','pur'],['location','Location','text'],['supplier','Supplier','sup'],['stoneName','Stone Name(s)','text'],['size','Size','text'],['model','Model','text'],
   ['nlc','NLC (₹)','num'],['labelDate','Labelling Date','date']];
 let bulkAdd=null;
@@ -9901,6 +9913,7 @@ function bulkForm(pre){
       if(t==='mc')return `<div>${lab}<input id="${id}" list="bkMcL" placeholder="Keep"><datalist id="bkMcL">${MC_LIST.map(x=>`<option value="${esc(x[0])}">`).join('')}</datalist></div>`;
       if(k==='fva')return fvsField(id,lab,'','Keep · 9% or ₹450');
       if(t==='imp')return `<div>${lab}<select id="${id}"><option value="">Keep</option><option value="Yes">Yes · imported</option><option value="No">No</option></select></div>`;
+      if(t==='jw')return `<div>${lab}<select id="${id}"><option value="">Keep</option>${jwList().map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}<option value="auto">Auto (from item name, stones…)</option></select></div>`;
       if(t==='sup')return `<div>${lab}<select id="${id}">${supOptions('','Keep',true).replace('<option value="__new">','<option value="__new">')}</select><input id="${id}_new" class="sf-new" hidden placeholder="Type the new supplier" aria-label="New supplier"></div>`;
       if(t==='rule')return `<div class="full">${lab}<select id="${id}"><option value="">Keep · making / FVA typed here beat the rules</option><option value="follow">Follow the pricing rules again (undo hand-set making / FVA)</option></select></div>`;
       return `<div${k==='stoneName'?' class="full"':''}>${lab}<input id="${id}"${t==='num'?' inputmode="decimal"':''}></div>`}).join('')+`</div>
@@ -9981,6 +9994,7 @@ function bulkForm(pre){
     [['category','type'],['carat','purity'],['location','location'],['supplier','supplier'],['stoneName','stones'],['size','size'],['model','model'],['labelDate','labelling date']].forEach(([k,w])=>{if(g(k)){ch[k]=g(k);what.push(w+' '+g(k))}});
     if(n('nlc')!=null){ch.nlc=n('nlc');what.push('NLC '+inr(n('nlc')))}
     if(g('imp')){ch.imp=g('imp')==='Yes'?'Yes':'';what.push(g('imp')==='Yes'?'imported':'not imported')}
+    if(g('jw')){ch.jw=g('jw')==='auto'?'':g('jw');what.push(g('jw')==='auto'?'jewellery auto':(jwList().find(x=>x[0]===g('jw'))||[0,g('jw')])[1].toLowerCase())}
     // metal colour lives with the product details (not the stock row), so it does not touch making / rules
     const mcNew=g('mc').replace(/\s+/g,' ');const mcCanon=mcNew&&(MC_LIST.find(x=>x[0].toLowerCase()===mcNew.toLowerCase())||[mcNew])[0];if(mcCanon)what.push('metal colour '+mcCanon);
     const clNew=null;
@@ -10325,7 +10339,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.10.1',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.2',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -12949,11 +12963,11 @@ function fvsEdit(i,put){const L=fvaSysList(),x=i>=0?L[i]:{id:'s'+Date.now().toSt
 try{paintFvsSet()}catch(e){}
 
 // ===================== V1.9.96 jewellery type (gold / diamond / lab-grown) and multi-select item names =====================
-function jwList(){return [['gold','Gold jewellery'],['diamond','Diamond jewellery'],['lab','Lab-grown jewellery']]}
-function jwOf(r){if(!r)return '';const txt=[r.item,r.category,r.stoneName,r.supplier,r.pname,r.stype,r.design].map(x=>String(x||'')).join(' ').toLowerCase();
+function jwList(){return [['gold','Gold jewellery'],['diamond','Diamond jewellery'],['lab','Lab-grown jewellery'],['platinum','Platinum jewellery']]}
+function jwOf(r){if(!r)return '';if(['gold','diamond','lab','platinum'].includes(r.jw))return r.jw;const txt=[r.item,r.category,r.stoneName,r.supplier,r.pname,r.stype,r.design].map(x=>String(x||'')).join(' ').toLowerCase();
   if(/\bcvd\b|tanih|lab\s*-?\s*grown|\blgd\b/.test(txt))return 'lab';
   if(/^DIA/i.test(String(r.key||''))||/diamond/.test(`${r.item||''} ${r.category||''}`.toLowerCase())||num(r.dw)>0||num(r.saDia)>0)return 'diamond';
-  const pu=caratToPurity(r.carat);return ['24k','22k','18k','14k','9k'].includes(pu)?'gold':''}
+  const pu=caratToPurity(r.carat);return ['24k','22k','18k','14k','9k'].includes(pu)?'gold':pu==='platinum'?'platinum':''}
 // a select becomes a multi-pick button; get() → array of values, set(array)
 var msPop=null;
 function msClose(){if(msPop){msPop.remove();msPop=null;document.removeEventListener('pointerdown',msOut,true)}}
@@ -13047,6 +13061,25 @@ function askGone(keys,oldFile,newFile){return new Promise(res=>{let done=false;c
   const a=$('modalActs');a.innerHTML='';const mk=(t,c,v)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=()=>{fin(v);closeModal()};a.appendChild(b)};
   mk(`Remove them from stock`,'danger','remove');mk('Keep them','primary','keep');mk('Cancel','ghost',null);
   const mo=new MutationObserver(()=>{if($('modal').hidden)fin(null)});$('modal').hidden=false;mo.observe($('modal'),{attributes:true,attributeFilter:['hidden']})})}
+
+// ===================== V1.10.2 stock upload: ask jewellery, imported / made in India, supplier, labelling date =====================
+function askImportInfo(res,fname){return new Promise(done=>{let fin=false;const end=v=>{if(fin)return;fin=true;mo.disconnect();done(v)};
+  const R=res.rows,n=R.length,hasSup=R.filter(x=>String(x.supplier||'').trim()).length,hasDate=R.filter(x=>x.labelDate).length,hasImp=(res.cols||[]).includes('imp');
+  const sups=supList().map(x=>x.name).filter(Boolean),today=new Date(Date.now()+330*60000).toISOString().slice(0,10);
+  const chip=(name,v,l,on)=>`<label class="iq-c${on?' on':''}"><input type="radio" name="${name}" value="${v}"${on?' checked':''}><span>${l}</span></label>`;
+  $('modalTitle').textContent='About this upload';$('modalTitle').classList.remove('price-pop');
+  $('modalBody').innerHTML=`<p class="note" style="margin-top:0"><b>${esc(fname)}</b> · ${n} item${n===1?'':'s'}. Your answers are saved on every item in this file.</p>
+   <div class="iq"><div class="iq-q">Jewellery</div><div class="iq-o">${chip('iqJw','','Auto (per item)',true)}${jwList().map(([v,l])=>chip('iqJw',v,l.replace(' jewellery',''),false)).join('')}</div></div>
+   <div class="iq"><div class="iq-q">Made in</div><div class="iq-o">${hasImp?chip('iqImp','','As in the sheet',true):''}${chip('iqImp','india','Made in India',!hasImp)}${chip('iqImp','imp','Imported',false)}</div></div>
+   <div class="iq"><div class="iq-q"><label for="iqSup">Supplier</label></div><div class="iq-o iq-col"><select id="iqSup"><option value="">${hasSup?`As in the sheet (${hasSup} of ${n} have one)`:'Not set'}</option>${sups.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}<option value="__new">+ New supplier…</option></select><input id="iqSupNew" placeholder="Supplier name" hidden maxlength="60">${hasSup?`<label class="iq-x"><input type="checkbox" id="iqSupAll"> Also replace the supplier the sheet gives</label>`:''}</div></div>
+   <div class="iq"><div class="iq-q"><label for="iqDate">Labelling date</label></div><div class="iq-o iq-col"><input type="date" id="iqDate" value="${hasDate===n?'':today}" max="${today}">${hasDate?`<label class="iq-x"><input type="checkbox" id="iqDateAll"> Also replace the dates in the sheet (${hasDate} of ${n} have one)</label>`:''}</div></div>`;
+  const B=$('modalBody');B.querySelectorAll('.iq-c input').forEach(r=>r.onchange=()=>B.querySelectorAll(`input[name="${r.name}"]`).forEach(x=>x.parentElement.classList.toggle('on',x.checked)));
+  $('iqSup').onchange=()=>{$('iqSupNew').hidden=$('iqSup').value!=='__new';if(!$('iqSupNew').hidden)$('iqSupNew').focus()};
+  const a=$('modalActs');a.innerHTML='';const mk=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=f;a.appendChild(b)};
+  mk('Continue upload','primary',()=>{const v=nm=>(B.querySelector(`input[name="${nm}"]:checked`)||{}).value||'';let sup=$('iqSup').value;if(sup==='__new'){sup=$('iqSupNew').value.replace(/\s+/g,' ').trim();if(!sup){toast('Type the supplier name',null,true);$('iqSupNew').focus();return}}
+    end({jw:v('iqJw'),imp:v('iqImp'),sup,supAll:!!($('iqSupAll')&&$('iqSupAll').checked),date:$('iqDate').value,dateAll:!!($('iqDateAll')&&$('iqDateAll').checked)});closeModal()});
+  mk('Cancel upload','ghost',()=>{end(null);closeModal()});
+  const mo=new MutationObserver(()=>{if($('modal').hidden)end(null)});$('modal').hidden=false;mo.observe($('modal'),{attributes:true,attributeFilter:['hidden']})})}
 })();
 </script>
 </body>
