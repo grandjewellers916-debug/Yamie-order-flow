@@ -6996,6 +6996,9 @@ $('ssFile').addEventListener('change',async e=>{
   try{
     const res=await readSheet(f);
     if(!res.rows.length){impStatus('No rows with a barcode were found in that file.','err');return}
+    // V1.9.99 FVA given as a plain number (e.g. 21): ask whether it is a % or a ₹ amount, then store it that way
+    {const plain=res.rows.filter(x=>fvaPlain(x.fva));if(plain.length){const u=await askFvaUnit(plain);if(!u){impStatus('Import cancelled. Nothing was changed.');e.target.value='';return}
+      plain.forEach(x=>{const v=num(String(x.fva).replace(/[^\d.]/g,''));x.fva=u==='pct'?fmtN(v)+'%':'₹'+fmtN(v)});toast(`FVA read as ${u==='pct'?'%':'₹ amount'} on ${plain.length} item${plain.length>1?'s':''}`)}}
     {const n0=res.rows.length;res.rows=res.rows.filter(x=>!soldMap.has(x.key));res.soldOut=n0-res.rows.length;if(res.soldOut)toast(`${res.soldOut} sold label${res.soldOut>1?'s':''} left out`)}
     let added=0,updated=0;
     if(importMode==='replace'){added=res.rows.length}else res.rows.forEach(x=>stockMap.has(x.key)?updated++:added++);
@@ -10314,7 +10317,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.98',APP_BUILD='__BUILD__';
+const APP_VERSION='1.9.99',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -12997,6 +13000,17 @@ function stmShop(r,us){const it=$('modalBody')&&$('modalBody').querySelector('.s
   try{await p}catch(e){}
   try{const us=await getProdImgs(r.key).catch(()=>[]);if($('modal').classList.contains('stm-itm')&&stmNav&&stmNav.list[stmNav.i]&&stmNav.list[stmNav.i].key===r.key){const it=$('modalBody').querySelector('.stm-it');if(it)it.dataset.shop='';stmShop(r,us)}}catch(e){appErr(e,'stmShop')}
   try{const n=$('modalBody').querySelector('.stm-nav span');if(n&&DESK.matches&&!n.querySelector('.kb'))n.insertAdjacentHTML('beforeend','<em class="kb"><kbd>←</kbd><kbd>→</kbd> photos · <kbd>Tab</kbd> next item</em>')}catch(e){}}}
+
+// ===================== V1.9.99 stock upload: plain-number FVA → ask % or ₹ =====================
+function fvaPlain(v){if(v==null||v==='')return false;const t=String(v).trim();if(!/^\d+(\.\d+)?$/.test(t))return false;const n=+t;return n>=1}
+function askFvaUnit(rows){return new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;mo.disconnect();res(v)};
+  const ex=rows.slice(0,4).map(x=>`${x.key}: ${x.fva}`).join(' · ');
+  $('modalTitle').textContent='FVA in this sheet: % or ₹?';$('modalTitle').classList.remove('price-pop');
+  $('modalBody').innerHTML=`<p style="margin-top:0">${rows.length} item${rows.length>1?'s have':' has'} the FVA as a plain number, e.g. <b>${esc(ex)}</b>.</p><p>How should it be read?</p><ul class="note" style="padding-left:18px;margin:0"><li><b>Percent</b> — 21 means a fair value making of 21% (like the Wstg %).</li><li><b>₹ amount</b> — 21 means a fixed fair value making of ₹21.</li></ul>`;
+  const a=$('modalActs');a.innerHTML='';const mk=(t,c,v)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=()=>{fin(v);closeModal()};a.appendChild(b)};
+  mk('Percent (21 = 21%)','primary','pct');mk('₹ amount (21 = ₹21)','','amt');mk('Cancel upload','ghost',null);
+  const mo=new MutationObserver(()=>{if($('modal').hidden)fin(null)});$('modal').hidden=false;mo.observe($('modal'),{attributes:true,attributeFilter:['hidden']});
+  setTimeout(()=>{const f=a.querySelector('button');f&&f.focus()},30)})}
 })();
 </script>
 </body>
