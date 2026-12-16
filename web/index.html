@@ -3413,6 +3413,164 @@ body.pcl-ed[data-view="home"] .pcl-bar{display:flex}
 .pcl-bar button.done{background:#fff;color:#1F1A17;font-weight:800;padding:8px 14px}
 .pcl-bar label{display:flex;align-items:center;gap:5px;padding:0 6px;cursor:pointer}
 .pcl-sb{display:flex;gap:8px;flex-wrap:wrap}
+/* V1.10.7 Search redesign (computer): category strip, filter sidebar, Showroom / Ledger, Price it pop-up, Customer tray */
+@media (min-width:1280px) and (pointer:fine){
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] .find-view{display:grid!important;grid-template-columns:300px minmax(0,1fr);column-gap:22px;align-items:start;--fv-g:var(--maroon,#7A1622);--fv-c:#B8893D;--fv-l:#F4EFE8;--fv-s:#E6DFD5;--fv-e:#1E1916;--fv-t:#6E655F}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] .find-view>*{grid-column:1/-1}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] .find-view>#stfTog,:root:not(#_) body.fv2:not(.tbl)[data-view="search"] .find-view>#stFilters{display:none!important}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"].fv-classic .find-view>#stfTog{display:flex!important}:root:not(#_) body.fv2:not(.tbl)[data-view="search"].fv-classic .find-view>#stFilters:not(.sf-fold){display:block!important}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] .find-view>#fvSide{grid-column:1;grid-row:span 2;position:sticky;top:12px;align-self:start}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] .find-view>#findNote,:root:not(#_) body.fv2:not(.tbl)[data-view="search"] .find-view>#findList{grid-column:2}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] #findNote{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#fff;border:1px solid var(--fv-s);border-radius:18px;padding:10px 14px;box-shadow:0 4px 20px -4px rgba(30,25,22,.05);margin:0 0 14px}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] #findNote .st-count{font-size:14px;color:var(--fv-t)}:root:not(#_) body.fv2:not(.tbl)[data-view="search"] #findNote .st-count b{color:var(--fv-g);font-size:17px}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] #findNote .st-tools{margin-left:auto}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] #stList,:root:not(#_) body.fv2:not(.tbl)[data-view="search"] #stGridB{width:auto!important;padding:0 12px!important;gap:6px;display:inline-flex;align-items:center;border-radius:99px!important;font-weight:600;font-size:12.5px}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] #stGridB{order:-1}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] #stList::after{content:"Ledger"}:root:not(#_) body.fv2:not(.tbl)[data-view="search"] #stGridB::after{content:"Showroom"}
+}
+.fv-cats{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 6px;margin:2px 0 14px}
+.fv-cats::-webkit-scrollbar{display:none}
+.fv-cat{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:7px 14px 7px 8px;border-radius:16px;border:1px solid #E6DFD5;background:#fff;cursor:pointer;font:inherit;color:#1E1916;transition:border-color .15s,box-shadow .15s}
+.fv-cat:hover{border-color:color-mix(in srgb,var(--maroon,#7A1622) 40%,transparent)}
+.fv-cat .im{width:38px;height:38px;border-radius:12px;background:#FBF9F6;display:grid;place-items:center;overflow:hidden}
+.fv-cat .im img{width:34px;height:34px;object-fit:contain}
+.fv-cat .tx{text-align:left;line-height:1.15}.fv-cat b{display:block;font-size:13px;font-weight:700}.fv-cat small{font-size:11px;color:#6E655F}
+.fv-cat.on{background:var(--maroon,#7A1622);border-color:var(--maroon,#7A1622);color:#fff;box-shadow:0 4px 12px -4px rgba(122,22,34,.5)}.fv-cat.on small{color:rgba(255,255,255,.8)}.fv-cat.on .im{background:#fff}
+.fv-cat.all{padding-left:14px}
+#fvSide{background:#fff;border:1px solid #E6DFD5;border-radius:24px;box-shadow:0 4px 20px -4px rgba(30,25,22,.05);display:flex;flex-direction:column;max-height:calc(100vh - 24px);overflow:hidden}
+.fvf-h{display:flex;align-items:center;gap:8px;padding:14px 18px;background:color-mix(in srgb,#F4EFE8 60%,#fff);border-bottom:1px solid #E6DFD5}
+.fvf-h svg{width:17px;height:17px;color:var(--maroon,#7A1622)}.fvf-h h3{margin:0;text-transform:none;letter-spacing:0;font-family:inherit;font-size:14px;font-weight:700;color:#1E1916}
+.fvf-h .n{background:var(--maroon,#7A1622);color:#fff;border-radius:99px;font-size:11px;font-weight:700;padding:1px 8px}
+.fvf-h button{margin-left:auto;border:0;background:none;color:var(--maroon,#7A1622);font-weight:700;font-size:12px;line-height:1;font-family:inherit;cursor:pointer}.fvf-h button:hover{text-decoration:underline}
+.fvf-b{overflow-y:auto;padding:4px 18px 10px;scrollbar-width:thin}
+.fvf-g{padding:13px 0;border-bottom:1px solid color-mix(in srgb,#E6DFD5 70%,transparent)}.fvf-g:last-child{border-bottom:0}
+.fvf-gh{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.fvf-gh span{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6E655F}
+.fvf-gh button{border:0;background:none;font-size:11px;color:var(--maroon,#7A1622);cursor:pointer;padding:0}.fvf-gh button:hover{text-decoration:underline}
+.fvf-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border-radius:12px;background:#F4EFE8;border:1px solid #E6DFD5}
+.fvf-seg button{border:0;background:none;padding:7px 4px;border-radius:9px;font-weight:500;font-size:12px;line-height:1;font-family:inherit;color:#6E655F;cursor:pointer}
+.fvf-seg button.on{background:#fff;color:var(--maroon,#7A1622);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.fvf-ch{display:flex;flex-wrap:wrap;gap:6px}
+.fvf-ch.g2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.fvf-c{border:1px solid #E6DFD5;background:#FBF9F6;color:#1E1916;border-radius:99px;padding:6px 11px;font-weight:500;font-size:12px;line-height:1.1;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;max-width:100%;transition:border-color .12s}
+.fvf-c:hover{border-color:color-mix(in srgb,var(--maroon,#7A1622) 40%,transparent)}
+.fvf-c small{color:#6E655F;font-size:10.5px}
+.fvf-c.on{background:var(--maroon,#7A1622);border-color:var(--maroon,#7A1622);color:#fff;font-weight:600}.fvf-c.on small{color:rgba(255,255,255,.75)}
+.fvf-ch.g2 .fvf-c{border-radius:12px;justify-content:center;padding:9px 8px;font-weight:600}
+.fvf-ch.g2 .fvf-c.on{background:#FDF4F5;color:var(--maroon,#7A1622);border-color:var(--maroon,#7A1622)}
+.fvf-sw{display:flex;flex-direction:column;gap:3px}
+.fvf-sw .fvf-c{border-radius:12px;border-color:transparent;background:#fff;justify-content:space-between;padding:8px 10px;width:100%}
+.fvf-sw .fvf-c:hover{background:color-mix(in srgb,#F4EFE8 70%,#fff)}
+.fvf-sw .fvf-c.on{background:#FDF4F5;border-color:var(--maroon,#7A1622);color:var(--maroon,#7A1622)}
+.fvf-sw .fvf-c .d{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.15);display:inline-block;margin-right:4px;vertical-align:-2px}
+.fvf-more{border:0;background:none;color:var(--maroon,#7A1622);font-weight:600;font-size:11.5px;line-height:1;font-family:inherit;cursor:pointer;padding:8px 0 0}
+.fvf-rg{display:flex;align-items:center;gap:6px}
+.fvf-rg input{flex:1;min-width:0;height:34px;border:1px solid #E6DFD5;border-radius:10px;background:#FBF9F6;padding:0 9px;font-weight:600;font-size:12.5px;line-height:1;font-family:inherit;color:#1E1916}
+.fvf-rg input:focus{outline:0;border-color:var(--maroon,#7A1622);box-shadow:0 0 0 3px rgba(122,22,34,.12)}
+.fvf-rg span{color:#6E655F}
+.fvf-tiers{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.fvf-tiers button{border:0;background:#F4EFE8;color:#1E1916;border-radius:99px;padding:5px 10px;font-weight:500;font-size:11px;line-height:1;font-family:inherit;cursor:pointer}
+.fvf-tiers button:hover,.fvf-tiers button.on{background:#FDF4F5;color:var(--maroon,#7A1622)}
+.fvf-f{padding:10px 18px;border-top:1px solid #E6DFD5;display:flex;gap:14px;flex-wrap:wrap}
+.fvf-f button{border:0;background:none;color:#6E655F;font-weight:600;font-size:11.5px;line-height:1;font-family:inherit;cursor:pointer;padding:0}.fvf-f button:hover{color:var(--maroon,#7A1622)}
+.fv-pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fv-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border-radius:99px;font-size:12px;font-weight:500;background:#FDF4F5;color:var(--maroon,#7A1622);border:1px solid #E5B8BE}
+.fv-pill button{width:17px;height:17px;border-radius:50%;border:0;background:none;color:inherit;cursor:pointer;font-size:10px;display:grid;place-items:center}.fv-pill button:hover{background:var(--maroon,#7A1622);color:#fff}
+.fv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.fv-empty{grid-column:1/-1;background:#fff;border:1px solid #E6DFD5;border-radius:24px;padding:48px 20px;text-align:center}.fv-empty .i{width:60px;height:60px;margin:0 auto 14px;border-radius:50%;background:#FDF4F5;color:var(--maroon,#7A1622);display:grid;place-items:center}.fv-empty .i svg{width:26px;height:26px}.fv-empty h3{margin:0;font:700 24px/1.2 "Cormorant Garamond",Georgia,serif;text-transform:none;letter-spacing:0;color:#1E1916}.fv-empty p{margin:6px auto 18px;max-width:420px;font-size:13px;color:#6E655F}
+.fvc{position:relative;background:#fff;border:1px solid #E6DFD5;border-radius:24px;padding:14px;display:flex;flex-direction:column;box-shadow:0 4px 20px -4px rgba(30,25,22,.05);transition:border-color .2s,box-shadow .2s;cursor:pointer;outline:0}
+.fvc:hover,.fvc:focus-visible{border-color:color-mix(in srgb,var(--maroon,#7A1622) 40%,transparent);box-shadow:0 16px 36px -8px rgba(30,25,22,.14)}
+.fvc.sel{border-color:var(--maroon,#7A1622);box-shadow:0 0 0 2px color-mix(in srgb,var(--maroon,#7A1622) 25%,transparent)}
+.fvc.hit{border-color:#2f9e63}
+.fvc-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.fvc-top .stg-ck{position:static!important;margin:0}
+.fvc-sku{font:700 11px/1 var(--mono,ui-monospace,monospace);letter-spacing:.06em;color:#6E655F;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fvc-pur{padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;background:#F4EFE8;color:#1E1916}
+.fvc-pur.hi{background:#F9F2E4;color:#B8893D;border:1px solid color-mix(in srgb,#B8893D 30%,transparent)}
+.fvc-dot{width:8px;height:8px;border-radius:50%;background:#10b981}
+.fvc-st{position:relative;height:190px;border-radius:18px;background:linear-gradient(#FBF9F6,color-mix(in srgb,#F4EFE8 70%,#fff));border:1px solid color-mix(in srgb,#E6DFD5 70%,transparent);display:grid;place-items:center;overflow:hidden;margin-bottom:12px}
+.fvc-st img{width:100%;height:100%;object-fit:contain;transition:transform .3s}
+.fvc:hover .fvc-st img{transform:scale(1.06)}
+.fvc-st>svg{width:64px;height:64px;opacity:.75}
+.fvc-b{position:absolute;padding:3px 10px;border-radius:99px;font-size:10.5px;font-weight:600;background:rgba(255,255,255,.92);color:#1E1916;border:1px solid color-mix(in srgb,#E6DFD5 80%,transparent)}
+.fvc-b.cl{top:9px;left:9px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fvc-b.wt{bottom:9px;right:9px;font-weight:700;font-variant-numeric:tabular-nums}
+.fvc-b.off{top:9px;right:9px;background:linear-gradient(135deg,#E0457B,#B4245E);color:#fff;border:0;font-weight:800}
+.fvc-t{margin:0;text-transform:none;letter-spacing:0;font:700 20px/1.15 "Cormorant Garamond",Georgia,serif;color:#1E1916;transition:color .15s}
+.fvc:hover .fvc-t{color:var(--maroon,#7A1622)}
+.fvc-s{margin:3px 0 0;font-size:12px;color:#6E655F;min-height:1em}
+.fvc-tg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:#6E655F}
+.fvc-tg i{font-style:normal;background:#F4EFE8;color:#1E1916;border-radius:6px;padding:2px 7px;font-weight:500}.fvc-tg b{color:#1E1916}
+.fvc-ft{margin-top:auto;padding-top:12px;border-top:1px solid color-mix(in srgb,#E6DFD5 70%,transparent);display:flex;align-items:flex-end;gap:8px}
+.fvc-ft{margin-top:14px}
+.fvc-pr{flex:1;min-width:0}
+.fvc-pr small{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6E655F}
+.fvc-pr b{font-size:17px;font-weight:800;color:#1E1916;font-variant-numeric:tabular-nums}
+.fvc-pr.fv b{background:linear-gradient(90deg,#0E8A5F,#14A06E);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fvc-pr s{font-size:12px;color:#9a8f88;margin-left:6px}
+.fvc-pr em{display:block;font-style:normal;font-size:11px;font-weight:700;color:#0E8A5F}
+.fv-bm{width:36px;height:36px;border-radius:50%;border:1px solid #E6DFD5;background:#fff;color:#6E655F;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;transition:all .15s}
+.fv-bm svg{width:16px;height:16px}.fv-bm:hover{border-color:var(--maroon,#7A1622);color:var(--maroon,#7A1622)}
+.fv-bm.on{background:#FDF4F5;border-color:var(--maroon,#7A1622);color:var(--maroon,#7A1622)}.fv-bm.on svg{fill:currentColor}
+.fv-go{height:36px;padding:0 16px;border-radius:99px;border:0;background:var(--maroon,#7A1622);color:#fff;font-weight:700;font-size:12px;line-height:1;font-family:inherit;cursor:pointer;flex:0 0 auto;box-shadow:0 2px 6px rgba(122,22,34,.25)}
+.fv-go:hover{filter:brightness(.9)}
+@media (min-width:1280px) and (pointer:fine){
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] #findList .st-wrap{background:#fff;border:1px solid #E6DFD5;border-radius:20px;box-shadow:0 4px 20px -4px rgba(30,25,22,.05);overflow:auto}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] #findList table.stk thead th{background:color-mix(in srgb,#F4EFE8 70%,#fff);font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#6E655F;border-bottom:1px solid #E6DFD5}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] #findList table.stk tbody tr:hover{background:#FBF9F6}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] #findList table.stk td.c-price{color:var(--maroon,#7A1622);font-weight:800}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] #findList .st-act .fv-bm{width:32px;height:32px;display:inline-grid;vertical-align:middle;margin-left:4px}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] #findList .st-price{border-radius:99px!important;border:1px solid var(--maroon,#7A1622)!important;background:#fff!important;color:var(--maroon,#7A1622)!important}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] #findList .st-price:hover{background:var(--maroon,#7A1622)!important;color:#fff!important}
+}
+.fv-trb{display:inline-flex!important;align-items:center;gap:7px}
+.fv-trb svg{width:16px;height:16px;color:var(--maroon,#7A1622)}
+.fv-trb b{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--maroon,#7A1622);color:#fff;font-size:11px;display:inline-grid;place-items:center}
+.fv-ov{position:fixed;inset:0;z-index:9000;background:rgba(30,25,22,.45);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px}
+.fv-ov.on{display:flex}
+.fv-pm{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border:1px solid #E6DFD5;border-radius:24px;box-shadow:0 24px 60px -12px rgba(30,25,22,.35);animation:fvIn .25s cubic-bezier(.16,1,.3,1)}
+@keyframes fvIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.fvp-h{display:flex;align-items:center;gap:14px;padding:16px 22px;background:color-mix(in srgb,#F4EFE8 70%,#fff);border-bottom:1px solid #E6DFD5}
+.fvp-im{width:64px;height:64px;border-radius:16px;background:#fff;border:1px solid #E6DFD5;display:grid;place-items:center;overflow:hidden;flex:0 0 auto}
+.fvp-im img{width:100%;height:100%;object-fit:contain}.fvp-im svg{width:36px;height:36px}
+.fvp-k{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--maroon,#7A1622)}
+.fvp-h h3{margin:2px 0 0;text-transform:none;letter-spacing:0;font:700 22px/1.1 "Cormorant Garamond",Georgia,serif;color:#1E1916}
+.fvp-x{margin-left:auto;width:32px;height:32px;border-radius:50%;border:1px solid #E6DFD5;background:#fff;cursor:pointer;font-weight:700;flex:0 0 auto}
+.fvp-x:hover{background:#FDF4F5}
+.fvp-b{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.fvp-st{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;text-align:center}
+.fvp-st div{background:#FBF9F6;border:1px solid color-mix(in srgb,#E6DFD5 80%,transparent);border-radius:16px;padding:10px 6px}
+.fvp-st small{display:block;font-size:11px;color:#6E655F}.fvp-st b{font-size:14px;color:#1E1916}
+.fvp-l{display:flex;flex-direction:column;gap:8px;font-size:13px}
+.fvp-l div{display:flex;justify-content:space-between;gap:10px;color:#6E655F}.fvp-l div b{color:#1E1916;font-weight:600;font-variant-numeric:tabular-nums}
+.fvp-l .tot{padding-top:12px;border-top:1px solid #E6DFD5;align-items:baseline}
+.fvp-l .tot span{font-size:14px;font-weight:700;color:#1E1916}.fvp-l .tot b{font:700 26px/1 "Cormorant Garamond",Georgia,serif;color:var(--maroon,#7A1622)}
+.fvp-l .tot.was b{font-size:18px;color:#9a8f88;text-decoration:line-through}
+.fvp-fv{background:linear-gradient(135deg,#E9F8F0,#F4FBF7);border:1px solid #BFE6D0;border-radius:16px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fvp-fv small{display:block;font-size:11px;color:#2E7D57;font-weight:600}.fvp-fv b{font:700 26px/1 "Cormorant Garamond",Georgia,serif;color:#0E7A52}
+.fvp-fv em{font-style:normal;font-weight:800;color:#0E7A52;font-size:13px;text-align:right}
+.fvp-f{display:flex;gap:8px;flex-wrap:wrap;padding:14px 22px;background:color-mix(in srgb,#F4EFE8 60%,#fff);border-top:1px solid #E6DFD5}
+.fvp-f button{height:40px;padding:0 16px;border-radius:99px;border:1px solid #E6DFD5;background:#fff;font-weight:600;font-size:12.5px;line-height:1;font-family:inherit;color:#1E1916;cursor:pointer}
+.fvp-f button:hover{background:#F4EFE8}
+.fvp-f button.pr{flex:1;background:var(--maroon,#7A1622);border-color:var(--maroon,#7A1622);color:#fff}.fvp-f button.pr:hover{filter:brightness(.9)}
+.fv-dr{position:fixed;top:0;right:0;height:100%;width:min(440px,100%);z-index:9001;background:#fff;border-left:1px solid #E6DFD5;box-shadow:-16px 0 40px -12px rgba(30,25,22,.25);transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column}
+.fv-dr.on{transform:none}
+.fv-drbk{position:fixed;inset:0;z-index:9000;background:rgba(30,25,22,.4);backdrop-filter:blur(2px);display:none}.fv-drbk.on{display:block}
+.fvt-h{display:flex;align-items:center;gap:10px;padding:16px 22px;background:color-mix(in srgb,#F4EFE8 70%,#fff);border-bottom:1px solid #E6DFD5}
+.fvt-h h2{margin:0;text-transform:none;letter-spacing:0;font:700 25px/1.1 "Cormorant Garamond",Georgia,serif;color:#1E1916}.fvt-h p{margin:2px 0 0;font-size:12px;color:#6E655F}
+.fvt-l{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.fvt-i{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:#FBF9F6;border:1px solid #E6DFD5}
+.fvt-i.gone{opacity:.55}
+.fvt-im{width:52px;height:52px;border-radius:12px;background:#fff;border:1px solid #E6DFD5;display:grid;place-items:center;overflow:hidden;flex:0 0 auto}
+.fvt-im img{width:100%;height:100%;object-fit:contain}.fvt-im svg{width:30px;height:30px}
+.fvt-t{flex:1;min-width:0}.fvt-t small{display:block;font-size:11.5px;font-weight:700;color:var(--maroon,#7A1622)}.fvt-t b{display:block;font-size:13.5px;color:#1E1916;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fvt-t span{font-size:11px;color:#6E655F}
+.fvt-p{text-align:right}.fvt-p b{display:block;font-size:14px;color:#1E1916}.fvt-p s{display:block;font-size:11px;color:#9a8f88}
+.fvt-p button{border:0;background:none;font-size:11px;color:#6E655F;text-decoration:underline;cursor:pointer;padding:2px 0 0}.fvt-p button:hover{color:var(--maroon,#7A1622)}
+.fvt-e{text-align:center;color:#6E655F;font-size:13px;padding:48px 10px;line-height:1.6}
+.fvt-f{padding:16px 20px;background:color-mix(in srgb,#F4EFE8 70%,#fff);border-top:1px solid #E6DFD5;display:flex;flex-direction:column;gap:10px}
+.fvt-tot{display:flex;justify-content:space-between;align-items:baseline}.fvt-tot span{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6E655F}.fvt-tot b{font:700 28px/1 "Cormorant Garamond",Georgia,serif;color:var(--maroon,#7A1622)}
+.fvt-sv{font-size:12px;color:#0E7A52;font-weight:700;text-align:right;margin-top:-6px}
+.fvt-f .r{display:flex;gap:8px}.fvt-f .r button{flex:1}.fvt-f button{height:40px;flex:none;border-radius:99px;border:1px solid #E6DFD5;background:#fff;font-weight:600;font-size:12.5px;line-height:1;font-family:inherit;cursor:pointer;color:#1E1916}
+.fvt-empty{}.fvt-f button.pr{background:var(--maroon,#7A1622);color:#fff;border-color:var(--maroon,#7A1622)}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -10538,7 +10696,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.10.6',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.7',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -13452,6 +13610,161 @@ $('pclGo').onclick=()=>pclEdit(true);
 $('pclBig').onclick=()=>{pclEnsure();preset('big');pclSave();pclEdit(true)};
 $('pclStd').onclick=()=>{pcl=null;pclSave();pclApply();toast('Price Check layout reset to standard')};
 pclApply();
+}
+
+// ===================== V1.10.7 Search redesign on computers: category strip, filter sidebar, Showroom / Ledger, Price it pop-up, Customer tray =====================
+{
+const FV2=matchMedia('(min-width:1280px) and (pointer:fine)');
+const B=document.body;
+const fvOn=()=>FV2.matches&&!B.classList.contains('tbl')&&!NATIVE;
+const BM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.6 3.3c1.1.1 1.9 1.1 1.9 2.2V21L12 17.3 4.5 21V5.5c0-1.1.8-2.1 1.9-2.2a48.5 48.5 0 0 1 11.2 0z"/></svg>';
+const TRI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.8 10.5V6a3.8 3.8 0 1 0-7.6 0v4.5M19.6 8.5l1.3 12c.1.7-.5 1.2-1.1 1.2H4.2c-.7 0-1.2-.6-1.1-1.2l1.3-12c.1-.6.5-1 1.1-1h13c.6 0 1.1.4 1.1 1z"/></svg>';
+const cnt=t=>{const m=String(t||'').match(/(?:\((\d[\d,]*)\)|·\s*(\d[\d,]*))\s*$/);return m?(m[1]||m[2]):''};
+const clean=t=>String(t||'').replace(/\s*(?:\(\d[\d,]*\)|·\s*\d[\d,]*)\s*$/,'').trim();
+const lc=x=>String(x||'').trim().toLowerCase();
+// ---------- customer tray (saved on this computer) ----------
+let tray=(()=>{try{return JSON.parse(localStorage.getItem('ypc_tray')||'[]')}catch(e){return []}})();
+const traySave=()=>{try{localStorage.setItem('ypc_tray',JSON.stringify(tray))}catch(e){}paintTrayBtn()};
+const inTray=k=>tray.includes(k);
+function trayToggle(k,quiet){const r=stockMap.get(k);if(inTray(k)){tray=tray.filter(x=>x!==k);if(!quiet)toast('Removed from customer tray')}else{tray.push(k);if(!quiet)toast(`${r?(r.barcode||r.key):k} added to customer tray`)}traySave();
+  document.querySelectorAll(`.fv-bm[data-tray="${CSS.escape(k)}"]`).forEach(b=>{b.classList.toggle('on',inTray(k));b.title=inTray(k)?'Remove from customer tray':'Add to customer tray'});if($('fvTray')&&$('fvTray').classList.contains('on'))paintTray()}
+const bmBtn=k=>`<button type="button" class="fv-bm${inTray(k)?' on':''}" data-tray="${esc(k)}" title="${inTray(k)?'Remove from customer tray':'Add to customer tray'}" aria-label="Customer tray">${BM}</button>`;
+const bestP=r=>{const o=stPrice(r);const fv=!isNaN(o.fv)&&o.fv>0&&o.fv<o.lp;return {lp:o.lp,now:fv?o.fv:o.lp,fv}};
+function paintTrayBtn(){const a=document.querySelector('.find-acts');if(!a)return;let b=$('fvTrayB');
+  if(!fvOn()){if(b)b.hidden=true;return}
+  if(!b){b=document.createElement('button');b.type='button';b.id='fvTrayB';b.className='btn sm fv-trb';b.onclick=openTray;a.prepend(b)}
+  b.hidden=false;b.innerHTML=`${TRI}Customer tray<b>${tray.length}</b>`}
+function mkDr(){if($('fvTray'))return;document.body.insertAdjacentHTML('beforeend',`<div class="fv-drbk" id="fvTrayBk"></div><aside class="fv-dr" id="fvTray" aria-label="Customer tray"><div class="fvt-h"><div><h2>Customer tray</h2><p>Pieces picked out for this customer</p></div><button type="button" class="fvp-x" data-x aria-label="Close">✕</button></div><div class="fvt-l" id="fvTrayL"></div><div class="fvt-f" id="fvTrayF"></div></aside>`);
+  $('fvTrayBk').onclick=closeTray;$('fvTray').querySelector('[data-x]').onclick=closeTray}
+function openTray(){mkDr();paintTray();$('fvTray').classList.add('on');$('fvTrayBk').classList.add('on')}
+function closeTray(){if(!$('fvTray'))return;$('fvTray').classList.remove('on');$('fvTrayBk').classList.remove('on')}
+function trayRows(){return tray.map(k=>stockMap.get(k)).filter(Boolean)}
+function trayText(){const R=trayRows();let t=0;const L=R.map((r,i)=>{const p=bestP(r);t+=isNaN(p.now)?0:p.now;return `${i+1}. ${r.barcode||r.key} · ${pnameOf(r)||r.item||r.category||''} · ${PLABEL[caratToPurity(r.carat)]||r.carat||''} · ${num(r.gw)>0?num(r.gw).toFixed(3)+' g':''} — ${isNaN(p.now)?'':inr(p.now)}`});return `Estimate\n${L.join('\n')}\nTotal: ${inr(t)}`}
+function paintTray(){const l=$('fvTrayL'),f=$('fvTrayF');if(!l)return;
+  if(!tray.length){l.innerHTML='<div class="fvt-e">The customer tray is empty.<br>Tap the bookmark on a piece, or <b>Price it</b> › <b>Add to tray</b>.</div>';f.innerHTML='<div class="fvt-tot"><span>Combined estimate</span><b>₹0</b></div>';return}
+  let tot=0,lab=0;
+  l.innerHTML=tray.map(k=>{const r=stockMap.get(k);if(!r)return `<div class="fvt-i gone" data-k="${esc(k)}"><div class="fvt-im"></div><div class="fvt-t"><small>${esc(k)}</small><b>Not in stock now</b></div><div class="fvt-p"><button type="button" data-rm="${esc(k)}">Remove</button></div></div>`;
+    const p=bestP(r);if(!isNaN(p.now)){tot+=p.now;lab+=p.lp}
+    return `<div class="fvt-i" data-k="${esc(k)}"><div class="fvt-im" data-img="${esc(k)}">${itemImg(bcSplit(k).pre,r.category||r.item)?`<img src="${itemImg(bcSplit(k).pre,r.category||r.item)}" alt="">`:icoFor(r.category||r.item||'')}</div><div class="fvt-t"><small>${esc(r.barcode||r.key)} · ${esc(PLABEL[caratToPurity(r.carat)]||r.carat||'')}</small><b>${esc(pnameOf(r)||r.item||r.category||'Item')}</b><span>Gross ${num(r.gw)>0?num(r.gw).toFixed(3)+' g':'–'}</span></div><div class="fvt-p"><b>${isNaN(p.now)?'–':inr(p.now)}</b>${p.fv?`<s>${inr(p.lp)}</s>`:''}<button type="button" data-pr="${esc(k)}">Price it</button> · <button type="button" data-rm="${esc(k)}">Remove</button></div></div>`}).join('');
+  f.innerHTML=`<div class="fvt-tot"><span>Combined estimate</span><b>${inr(tot)}</b></div>${lab>tot?`<div class="fvt-sv">Customer saves ${inr(lab-tot)}</div>`:''}<button type="button" class="pr" id="fvTrWa">Share on WhatsApp</button><div class="r"><button type="button" id="fvTrCp">Copy estimate</button><button type="button" id="fvTrSel">Select in Search</button><button type="button" id="fvTrClr">Clear</button></div>`;
+  l.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{tray=tray.filter(x=>x!==b.dataset.rm);traySave();paintTray();refreshBm()});
+  l.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{const r=stockMap.get(b.dataset.pr);if(r)fvPrice(r)});
+  l.querySelectorAll('[data-img]').forEach(d=>{const k=d.dataset.img;if(!imgIdx[k]&&!imgMem.get(k))return;getProdImg(k).then(u=>{if(u)d.innerHTML=`<img src="${u}" alt="">`})});
+  $('fvTrWa').onclick=()=>{const R=trayRows();if(R.length)openShareSel(R)};
+  $('fvTrCp').onclick=()=>{try{navigator.clipboard.writeText(trayText()).then(()=>toast('Estimate copied'),()=>toast('Could not copy'))}catch(e){toast('Could not copy')}};
+  $('fvTrSel').onclick=()=>{trayRows().forEach(r=>stSel.add(r.key));closeTray();try{paintSelBar()}catch(e){}runFindTable();toast('Tray pieces selected')};
+  $('fvTrClr').onclick=()=>{tray=[];traySave();paintTray();refreshBm()}}
+function refreshBm(){document.querySelectorAll('.fv-bm[data-tray]').forEach(b=>b.classList.toggle('on',inTray(b.dataset.tray)))}
+// ---------- Price it pop-up ----------
+let pmR=null;
+function fvPrice(r){pmR=r;if(!$('fvPm')){document.body.insertAdjacentHTML('beforeend','<div class="fv-ov" id="fvPm"><div class="fv-pm" role="dialog" aria-modal="true" aria-label="Price it"></div></div>');$('fvPm').onclick=e=>{if(e.target.id==='fvPm')closePm()}}
+  const t=recItem(r),p=priceTag(t),o=stPrice(r),g=gstPct(),pur=PLABEL[caratToPurity(r.carat)]||r.carat||'',W=v=>num(v)>0?num(v).toFixed(3)+' g':'–';
+  const sa=stVal(r,'sa');let rows='';
+  if(p.ok){const v=Math.round(p.value),gst=Math.round(p.value*g/100),ro=o.lp-v-gst;
+    rows=`<div><span>Gold value (${fmtN(p.w)} g × ${inr(p.rate)}/g)</span><b>${inr(Math.round(p.gold))}</b></div>${p.hasMk?`<div><span>Making${p.mkLabel?' ('+esc(p.mkLabel)+')':''}</span><b>${inr(Math.round(p.making))}</b></div>`:''}${p.stone>0?`<div><span>Stone</span><b>${inr(Math.round(p.stone))}</b></div>`:''}${p.huid>0?`<div><span>HUID${p.huidN>1?' × '+p.huidN:''}</span><b>${inr(Math.round(p.huid))}</b></div>`:''}<div><span>GST (${g}%)</span><b>${inr(gst)}</b></div>${ro?`<div><span>Round off</span><b>${ro>0?'':'−'}${inr(Math.abs(ro))}</b></div>`:''}<div class="tot${!isNaN(o.fv)&&o.fv<o.lp?' was':''}"><span>Label price</span><b>${inr(o.lp)}</b></div>`}
+  else rows='<div><span>This item cannot be priced: check its purity, weight and today’s rates.</span></div>';
+  const fv=!isNaN(o.fv)&&o.fv>0&&o.fv<o.lp;
+  $('fvPm').firstElementChild.innerHTML=`<div class="fvp-h"><div class="fvp-im" data-img="${esc(r.key)}">${itemImg(bcSplit(r.key).pre,r.category||r.item)?`<img src="${itemImg(bcSplit(r.key).pre,r.category||r.item)}" alt="">`:icoFor(r.category||r.item||'')}</div><div style="min-width:0"><div class="fvp-k">${esc(r.barcode||r.key)}<span class="fvc-pur${/22|24/.test(pur)?' hi':''}">${esc(pur)}</span></div><h3>${esc(pnameOf(r)||r.item||r.category||'Item')}</h3></div><button type="button" class="fvp-x" data-x aria-label="Close">✕</button></div>
+    <div class="fvp-b"><div class="fvp-st"><div><small>Gross weight</small><b>${W(r.gw)}</b></div><div><small>Net weight</small><b>${W(r.nw)}</b></div><div><small>Stone value</small><b>${sa>0?inr(sa):'–'}</b></div></div>
+    <div class="fvp-l">${rows}</div>${fv?`<div class="fvp-fv"><div><small>Fair value${o.fl?' · '+esc(o.fl):''}</small><b>${inr(o.fv)}</b></div><em>Customer saves<br>${inr(o.lp-o.fv)}</em></div>`:''}</div>
+    <div class="fvp-f"><button type="button" data-a="copy">Copy breakdown</button><button type="button" data-a="wa">WhatsApp</button><button type="button" data-a="pc">Open in Price Check</button><button type="button" class="pr" data-a="tray">${inTray(r.key)?'In customer tray ✓':'Add to customer tray'}</button></div>`;
+  const m=$('fvPm');m.classList.add('on');
+  m.querySelector('[data-x]').onclick=closePm;
+  {const d=m.querySelector('[data-img]');const k=r.key;if(imgIdx[k]||imgMem.get(k))getProdImg(k).then(u=>{if(u&&d)d.innerHTML=`<img src="${u}" alt="">`})}
+  m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+    if(a==='copy'){const txt=`${r.barcode||r.key} — ${pnameOf(r)||r.item||r.category||''} (${pur}, gross ${W(r.gw)}, net ${W(r.nw)})\n`+[...m.querySelectorAll('.fvp-l>div')].map(d=>[...d.children].map(x=>x.textContent).join(': ')).join('\n')+(fv?`\nFair value: ${inr(o.fv)} (you save ${inr(o.lp-o.fv)})`:'');try{navigator.clipboard.writeText(txt).then(()=>toast('Breakdown copied'),()=>toast('Could not copy'))}catch(e){toast('Could not copy')}}
+    else if(a==='wa'){closePm();openShareSel([r])}
+    else if(a==='pc'){closePm();setView('home');useScannedCode(r.barcode||r.key);try{paintBarcode()}catch(e){}}
+    else if(a==='tray'){if(!inTray(r.key))trayToggle(r.key);closePm()}});
+  setTimeout(()=>{const b=m.querySelector('.pr');if(b)b.focus()},50)}
+function closePm(){const m=$('fvPm');if(m)m.classList.remove('on')}
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;const m=$('fvPm');if(m&&m.classList.contains('on')){e.preventDefault();e.stopImmediatePropagation();closePm();return}const d=$('fvTray');if(d&&d.classList.contains('on')){e.preventDefault();e.stopImmediatePropagation();closeTray()}},true);
+// ---------- category strip ----------
+function paintCats(){const fv=document.querySelector('.find-view');let box=$('fvCats');const src=$('stfCats');
+  if(!src){if(box)box.remove();return}
+  if(!box){box=document.createElement('div');box.id='fvCats';box.className='fv-cats';box.setAttribute('role','toolbar');box.setAttribute('aria-label','Item')}
+  const note=$('fvSide')||$('findNote');if(box.nextElementSibling!==note)note.before(box);
+  const all=[...stockMap.values()];
+  const c=(k,v)=>all.filter(r=>k==='cat'?lc(r.category)===v:lc(r.item)===v).length;
+  const L=[...src.querySelectorAll('.stf-cat')].map(b=>({k:b.dataset.k,v:b.dataset.v,on:b.classList.contains('on'),img:(b.querySelector('img')||{}).getAttribute?b.querySelector('img').getAttribute('src'):'',l:(b.querySelector('span')||{}).textContent||''}));
+  const anyOn=L.some(x=>x.on);
+  box.innerHTML=`<button type="button" class="fv-cat all${anyOn?'':' on'}" data-all><span class="tx"><b>All</b><small>${all.length.toLocaleString('en-IN')} pieces</small></span></button>`+L.map((x,i)=>{const n=c(x.k,x.v);return `<button type="button" class="fv-cat${x.on?' on':''}" data-i="${i}" aria-pressed="${x.on}"><span class="im">${x.img?`<img src="${esc(x.img)}" alt="" width="34" height="34">`:''}</span><span class="tx"><b>${esc(x.l)}</b><small>${n.toLocaleString('en-IN')} ${n===1?'piece':'pieces'}</small></span></button>`}).join('');
+  box.querySelector('[data-all]').onclick=()=>{const on=src.querySelector('.stf-cat.on');if(on)on.click()};
+  box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const s=src.querySelectorAll('.stf-cat')[+b.dataset.i];if(s)s.click()})}
+// ---------- filter sidebar ----------
+const fvOpen=new Set();
+const MC={yellow:'#DFB253',rose:'#DFA08E',pink:'#E8A9A0',white:'#DCE0E3',silver:'#D5D8DB',platinum:'#CFD3D6',two:'linear-gradient(90deg,#DFB253,#DCE0E3)',tri:'linear-gradient(90deg,#DFB253,#DFA08E,#DCE0E3)',antique:'#9C7A3C',black:'#333'};
+const mcDot=t=>{const l=lc(t);const k=Object.keys(MC).find(x=>l.includes(x));return `<i class="d" style="background:${k?MC[k]:'#E6DFD5'}"></i>`};
+function setF(k,v){if(k==='type')findType=v;else findF[k]=v;stPage=1;runFindTable();try{paintWtop()}catch(e){}}
+function paintSide(){const fvw=document.querySelector('.find-view'),bar=$('stFilters');let side=$('fvSide');
+  if(!bar||bar.hidden){if(side)side.remove();return}
+  if(!side){side=document.createElement('aside');side.id='fvSide';side.setAttribute('aria-label','Filters')}
+  if(side.nextElementSibling!==$('findNote'))$('findNote').before(side);
+  const sc=side.querySelector('.fvf-b'),top=sc?sc.scrollTop:0;
+  const row=bar.querySelector('.stf-row'),rng=bar.querySelector('.st-rng');
+  const lab=k=>(FILTERS.find(x=>x[0]===k)||[0,k])[1];
+  let n=0;const G=[];
+  if(row&&!row.hidden&&row.querySelector('.stf-ph')){const v=findF.img||'';if(v)n++;G.push(`<div class="fvf-g"><div class="fvf-gh"><span>Photo</span></div><div class="fvf-seg">${[['','All'],['yes','With photo'],['no','No photo']].map(([x,t])=>`<button type="button" data-img="${x}" class="${v===x?'on':''}">${t}</button>`).join('')}</div></div>`)}
+  if(row&&!row.hidden)row.querySelectorAll('select[data-f]').forEach(sel=>{const k=sel.dataset.f;const O=[...sel.options].filter(o=>o.value&&!o.value.startsWith('__'));if(!O.length)return;
+    const multi=k==='item',cur=multi?fItems():[k==='type'?findType:(findF[k]||'')].filter(Boolean);if(cur.length)n++;
+    const lim=k==='pur'?12:10,open=fvOpen.has(k),show=open?O:O.slice(0,lim);
+    const chip=o=>{const on=cur.includes(o.value),c=cnt(o.textContent);return `<button type="button" class="fvf-c${on?' on':''}" data-f="${esc(k)}" data-v="${esc(o.value)}" title="${esc(clean(o.textContent))}">${k==='mc'?`<span>${mcDot(clean(o.textContent))}${esc(clean(o.textContent))}</span>${on?'✓':c?`<small>${c}</small>`:''}`:`${esc(clean(o.textContent))}${c&&k!=='pur'?` <small>${c}</small>`:''}`}</button>`};
+    G.push(`<div class="fvf-g"><div class="fvf-gh"><span>${esc(lab(k))}</span>${cur.length?`<button type="button" data-clr="${esc(k)}">Clear</button>`:''}</div><div class="${k==='mc'?'fvf-sw':k==='pur'||k==='jw'?'fvf-ch g2':'fvf-ch'}">${show.map(chip).join('')}</div>${O.length>lim?`<button type="button" class="fvf-more" data-more="${esc(k)}">${open?'Show fewer':`Show all ${O.length}`}</button>`:''}</div>`)});
+  if(rng&&!rng.hidden)rng.querySelectorAll('.rg').forEach(g=>{const k=g.dataset.rg,a=findF[k+'Min'],b=findF[k+'Max'];if(a!==''||b!=='')n++;const l=(g.querySelector('.rg-l')||{}).textContent||k;const ph=[...g.querySelectorAll('input')].map(i=>i.placeholder);
+    G.push(`<div class="fvf-g"><div class="fvf-gh"><span>${esc(l)}</span>${a!==''||b!==''?`<button type="button" data-rclr="${k}">Clear</button>`:''}</div><div class="fvf-rg"><input data-r="${k}Min" inputmode="decimal" autocomplete="off" placeholder="${esc(ph[0]||'from')}" value="${esc(a)}" aria-label="${esc(l)} from"><span>–</span><input data-r="${k}Max" inputmode="decimal" autocomplete="off" placeholder="${esc(ph[1]||'to')}" value="${esc(b)}" aria-label="${esc(l)} up to"></div>${k==='w'?`<div class="fvf-tiers">${[['','3.5','Light (under 3.5 g)'],['3.5','7','Mid (3.5–7 g)'],['7','','Heavy (7 g +)']].map(([x,y,t])=>`<button type="button" data-tier="${x}|${y}" class="${a===x&&b===y?'on':''}">${t}</button>`).join('')}</div>`:''}</div>`)});
+  side.innerHTML=`<div class="fvf-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 6h9.8M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.8 6h3.7m3 12h9.8m-9.8 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.7 0h3.7m9-6h3.8m-3.8 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.8 0h9.8"/></svg><h3>Refine selection</h3>${n?`<span class="n">${n}</span>`:''}${n?'<button type="button" data-reset>Reset</button>':''}</div><div class="fvf-b">${G.join('')||'<p class="note" style="padding:12px 0">No filters available.</p>'}</div><div class="fvf-f">${$('stfCust')?'<button type="button" data-cust>⚙ Customise filters</button>':''}<button type="button" data-classic>${B.classList.contains('fv-classic')?'Hide classic filters':'Classic filters'}</button></div>`;
+  const b2=side.querySelector('.fvf-b');if(b2)b2.scrollTop=top;
+  side.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>{findF.img=b.dataset.img;stPage=1;runFindTable();try{paintWtop()}catch(e){}});
+  side.querySelectorAll('.fvf-c').forEach(b=>b.onclick=()=>{const k=b.dataset.f,v=b.dataset.v;
+    if(k==='item'){const L=fItems();setF('item',(L.includes(v)?L.filter(x=>x!==v):[...L,v]).join('|'))}else{const c=k==='type'?findType:findF[k];setF(k,c===v?'':v)}});
+  side.querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>setF(b.dataset.clr,''));
+  side.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>{const k=b.dataset.more;fvOpen.has(k)?fvOpen.delete(k):fvOpen.add(k);paintSide()});
+  side.querySelectorAll('input[data-r]').forEach(i=>{const go=()=>{const v=i.value.replace(/[^\d.]/g,'');if(findF[i.dataset.r]===v)return;findF[i.dataset.r]=v;const o=bar.querySelector(`input[data-r="${i.dataset.r}"]`);if(o)o.value=v;stPage=1;runFindTable()};i.addEventListener('change',go);i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}})});
+  side.querySelectorAll('[data-rclr]').forEach(b=>b.onclick=()=>{const k=b.dataset.rclr;findF[k+'Min']='';findF[k+'Max']='';bar.querySelectorAll(`input[data-r^="${k}M"]`).forEach(i=>i.value='');stPage=1;runFindTable()});
+  side.querySelectorAll('[data-tier]').forEach(b=>b.onclick=()=>{const [x,y]=b.dataset.tier.split('|');const on=findF.wMin===x&&findF.wMax===y;findF.wMin=on?'':x;findF.wMax=on?'':y;bar.querySelectorAll('input[data-r^="wM"]').forEach(i=>i.value=findF[i.dataset.r]);stPage=1;runFindTable()});
+  const rs=side.querySelector('[data-reset]');if(rs)rs.onclick=()=>{const c=$('stfClear');if(c)c.click()};
+  const cu=side.querySelector('[data-cust]');if(cu)cu.onclick=()=>{B.classList.add('fv-classic');store.set('sfOpen',true);const c=$('stfCust');if(c)c.click();runFindTable();setTimeout(()=>{const p=$('sfCust');if(p)p.scrollIntoView({block:'nearest'})},80)};
+  side.querySelector('[data-classic]').onclick=()=>{B.classList.toggle('fv-classic');if(B.classList.contains('fv-classic'))store.set('sfOpen',true);runFindTable()}}
+// ---------- active filter pills ----------
+function paintPills(){const note=$('findNote'),bar=$('stFilters');if(!note||!bar)return;const P=[];
+  const tx=(k,v)=>{const sel=bar.querySelector(`select[data-f="${k}"]`);const o=sel&&[...sel.options].find(o=>o.value===v);return clean(o?o.textContent:v)};
+  if(findF.img)P.push([findF.img==='yes'?'With photo':'No photo',()=>setF('img','')]);
+  FILTERS.forEach(([k,l])=>{if(k==='img')return;if(k==='item'){fItems().forEach(v=>P.push([tx('item',v),()=>setF('item',fItems().filter(x=>x!==v).join('|'))]));return}const v=k==='type'?findType:findF[k];if(v)P.push([`${l}: ${tx(k,v)}`,()=>setF(k,'')])});
+  [['w','Gross','g'],['n','Net','g'],['p','Price','₹'],['f','Fair value','₹'],['m','Making','₹'],['d','Diamond','ct']].forEach(([k,l,u])=>{const a=findF[k+'Min'],b=findF[k+'Max'];if(a===''&&b==='')return;const f=x=>u==='₹'?inr(num(x)):x+' '+u;P.push([`${l} ${a!==''&&b!==''?f(a)+' – '+f(b):a!==''?f(a)+' +':'up to '+f(b)}`,()=>{findF[k+'Min']='';findF[k+'Max']='';bar.querySelectorAll(`input[data-r^="${k}M"]`).forEach(i=>i.value='');stPage=1;runFindTable()}])});
+  let el=note.querySelector('.fv-pills');if(!P.length){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.className='fv-pills';const c=note.querySelector('.st-count');if(c)c.after(el);else note.prepend(el)}
+  el.innerHTML=P.map(([t],i)=>`<span class="fv-pill">${esc(t)}<button type="button" data-i="${i}" aria-label="Remove ${esc(t)}">✕</button></span>`).join('');
+  el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>P[+b.dataset.i][1]())}
+// ---------- Showroom cards ----------
+function paintCards(){const gv=document.querySelector('#findList .st-gridv');if(!gv)return;
+  const keys=[...gv.querySelectorAll('.stg-c[data-k]')].map(c=>c.dataset.k),show=keys.map(k=>stockMap.get(k)).filter(Boolean);
+  const hit=gv.querySelector('.stg-c.hit');const hk=hit&&hit.dataset.k;
+  gv.className='fv-grid';
+  gv.innerHTML=show.map(r=>{const a=attrOf(r),pur=PLABEL[caratToPurity(r.carat)]||r.carat||'',o=stPrice(r),fv=!isNaN(o.fv)&&o.fv>0&&o.fv<o.lp,pct=fv?Math.round((o.lp-o.fv)/o.lp*100):0;
+    const im=itemImg(bcSplit(r.key).pre,r.category||r.item);const stn=a.st.length?a.st.join(', '):(r.stoneName||'');
+    return `<article class="fvc${r.key===hk?' hit':''}${stSel.has(r.key)?' sel':''}" tabindex="0" data-k="${esc(r.key)}">
+      <div class="fvc-top"><label class="stg-ck"><input type="checkbox" data-sel="${esc(r.key)}"${stSel.has(r.key)?' checked':''} aria-label="Select ${esc(r.barcode||r.key)}"></label><span class="fvc-sku">${esc(r.barcode||r.key)}</span><span class="fvc-pur${/22|24/.test(pur)?' hi':''}">${esc(pur)}</span><i class="fvc-dot" title="In stock"></i></div>
+      <div class="fvc-st" data-img="${esc(r.key)}">${im?`<img src="${im}" alt="" loading="lazy">`:icoFor(r.category||r.item||'')}${a.cl.length?`<span class="fvc-b cl">${esc(a.cl[0])}</span>`:''}${pct>0?`<span class="fvc-b off">${pct}% off</span>`:''}${num(r.gw)>0?`<span class="fvc-b wt">${num(r.gw).toFixed(3)} g</span>`:''}</div>
+      <h3 class="fvc-t">${esc(pnameOf(r)||r.item||r.category||'Item')}</h3>
+      <p class="fvc-s">${esc([a.jt,a.mc].filter(Boolean).join(' • ')||(pnameOf(r)?(r.item||r.category||''):''))}</p>
+      <div class="fvc-tg">${stn?`<i>${esc(stn)}</i>`:''}${num(r.nw)>0?`<span>Net: <b>${num(r.nw).toFixed(3)} g</b></span>`:''}${shopA(r,true)}</div>
+      <div class="fvc-ft"><div class="fvc-pr${fv?' fv':''}"><small>${fv?'Fair value':'Label price'} · incl. GST</small>${isNaN(o.lp)?'<b>–</b>':`<b>${inr(fv?o.fv:o.lp)}</b>${fv?`<s>${inr(o.lp)}</s><em>You save ${inr(o.lp-o.fv)}</em>`:''}`}</div>${bmBtn(r.key)}<button type="button" class="fv-go" data-fvp="${esc(r.key)}">Price it</button></div></article>`}).join('')||`<div class="fv-empty"><div class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></div><h3>No pieces match these filters</h3><p>Change the weight, try another purity or item, or clear all filters to see all stock.</p><button type="button" class="fv-go" data-fvreset>Clear all filters</button></div>`;
+  {const z=gv.querySelector('[data-fvreset]');if(z)z.onclick=()=>{const c=$('stfClear');if(c)c.click()}}
+  wireSel(gv,show);
+  gv.querySelectorAll('.fvc').forEach(c=>{c.onclick=e=>{if(e.target.closest('.stg-ck,a,button'))return;const r=stockMap.get(c.dataset.k);if(r)stmItem(r,stLastRows)};
+    c.onkeydown=e=>{if(e.target!==c)return;if(e.key==='Enter'){e.preventDefault();const r=stockMap.get(c.dataset.k);if(r)fvPrice(r)}}});
+  gv.querySelectorAll('[data-img]').forEach(d=>{const k=d.dataset.img;if(!imgIdx[k]&&!imgMem.get(k))return;getProdImg(k).then(u=>{if(u){const i=d.querySelector('img,svg');if(i)i.outerHTML=`<img src="${u}" alt="" loading="lazy">`;else d.insertAdjacentHTML('afterbegin',`<img src="${u}" alt="">`)}})})}
+function wireList(){const el=$('findList');if(!el)return;
+  el.querySelectorAll('.st-act').forEach(td=>{const pb=td.querySelector('[data-price]');if(!pb)return;const k=pb.dataset.price;if(!td.querySelector('.fv-bm'))pb.insertAdjacentHTML('afterend',bmBtn(k))});
+  el.querySelectorAll('[data-price],[data-fvp]').forEach(b=>b.onclick=e=>{e.stopPropagation();const r=stockMap.get(b.dataset.price||b.dataset.fvp);if(r)fvPrice(r)});
+  el.querySelectorAll('.fv-bm[data-tray]').forEach(b=>b.onclick=e=>{e.stopPropagation();trayToggle(b.dataset.tray)})}
+function fvPaint(){const on=fvOn();B.classList.toggle('fv2',on);paintTrayBtn();
+  if(!on){['fvSide','fvCats'].forEach(id=>{const e=$(id);if(e)e.remove()});return}
+  try{paintSide()}catch(e){appErr(e,'fvSide')}try{paintCats()}catch(e){appErr(e,'fvCats')}try{paintPills()}catch(e){appErr(e,'fvPills')}
+  try{if(stGrid)paintCards()}catch(e){appErr(e,'fvCards')}try{wireList()}catch(e){appErr(e,'fvList')}}
+{const _rf=runFindTable;runFindTable=function(){const r=_rf.apply(this,arguments);try{fvPaint()}catch(e){appErr(e,'fvPaint')}return r}}
+FV2.addEventListener('change',()=>{if(B.dataset.view==='search')runFindTable();else fvPaint()});
+paintTrayBtn();
 }
 })();
 </script>
