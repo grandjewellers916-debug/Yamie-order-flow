@@ -1299,7 +1299,7 @@ export default async (req: Request) => {
           pct: Math.max(0, cleanNum(x?.pct) || 0), pg: Math.max(0, cleanNum(x?.pg) || 0), pc: Math.max(0, cleanNum(x?.pc) || 0),
         })).filter((x: any) => x.id && x.name) : null,
         // V1.10.3 Price Check colours and savings emoji
-        pcTheme: s?.pcTheme && typeof s.pcTheme === "object" ? Object.fromEntries(Object.entries(s.pcTheme).slice(0, 20).map(([k, v]: any) => [cleanStr(k, 12), k === "sparkle" ? v !== false : k === "emoji" ? cleanStr(v, 12) : /^#[0-9a-fA-F]{6}$/.test(String(v)) ? String(v) : ""]).filter(([k, v]: any) => k && v !== "")) : null,
+        pcTheme: s?.pcTheme && typeof s.pcTheme === "object" ? Object.fromEntries(Object.entries(s.pcTheme).slice(0, 20).map(([k, v]: any) => [cleanStr(k, 12), k === "sparkle" ? v !== false : k === "emoji" ? cleanStr(v, 12) : /S$/.test(k) ? (["solid", "soft"].includes(v) ? v : "") : /^#[0-9a-fA-F]{6}$/.test(String(v)) ? String(v) : ""]).filter(([k, v]: any) => k && v !== "")) : null,
         promos: (Array.isArray(s?.promos) ? s.promos : []).slice(0, 20).map((x: any) => ({
           id: cleanStr(x?.id, 24), name: cleanStr(x?.name, 60), msg: cleanStr(x?.msg, 300), on: x?.on !== false,
           from: /^\d{4}-\d{2}-\d{2}$/.test(x?.from || "") ? x.from : "", to: /^\d{4}-\d{2}-\d{2}$/.test(x?.to || "") ? x.to : "",
