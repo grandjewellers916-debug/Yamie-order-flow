@@ -644,6 +644,8 @@ button.df.add{font:inherit;cursor:pointer}
 .ibh{margin:14px 0 6px;font-size:15px}.ltab tr.lsel td{background:#FFF7E6}
 .bulkbar{position:sticky;bottom:10px;z-index:20;display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line,#e6d9d0);box-shadow:0 6px 22px rgba(0,0,0,.12);border-radius:14px;padding:10px 14px;margin-top:12px}
 .btbl th:not(:first-child),.btbl td:not(:first-child){text-align:right}.rep th.cmb,.rep td.cmb{background:#faf3ef}
+.tnav{overflow-x:auto;scrollbar-width:none}.tnav::-webkit-scrollbar{display:none}.tnav button{white-space:nowrap;display:inline-flex;align-items:center;gap:6px}.tnav .ti svg{width:16px;height:16px;display:block}.tnav .tcus{padding:0 12px;min-width:44px;justify-content:center;font-size:18px;opacity:.55}.tnav .tcus:hover{opacity:1}
+@media(max-width:1250px){.tnav .ti{display:none}}
 </style>
 </head>
 <body>
@@ -751,7 +753,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.09';
+const VERSION = '2.10';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1048,7 +1050,7 @@ function render() {
   document.title = `Yamie Core · ${S.D.date}`;
   const navOn = (k) => S.view === k || (k === 'more' && (MORE_VIEWS.includes(S.view) || (innerWidth < 900 && ['docs', 'coins', 'sx', 'reports'].includes(S.view)))) || (k === 'box' && S.view === 'boxwt') || (k === 'stock' && ['counter', 'tray', 'box', 'boxwt', 'total'].includes(S.view));
   const mod = modOf(S.view); const SD = sideItems(mod); document.body.classList.toggle('hasside', !!SD.length);
-  $('#app').innerHTML = `<header class="top" id="top"></header><div id="tbar" class="tbar hidden">🧪 TEST COUNT MODE — counts you submit are checked but NOT saved <button class="btn sm" id="tbOff">Turn off</button></div><div id="rbar" class="rbar hidden"></div><aside class="side" id="side">${SD.length ? `<div class="sidh">${mod === 'stock' ? 'Stock' : mod === 'cash' ? 'Cash' : 'More'}</div>` + SD.map(([k, l, i]) => `<button data-nav="${k}" class="${S.view === k ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('') : ''}</aside><main id="main"></main><nav class="nav">${['home', 'stock', 'items', 'cash', 'reports', 'more'].filter((k) => (k !== 'items' || can('reports') || can('accept') || can('count')) && (k !== 'reports' || (can('reports') && tileOn('reports')))).map((k) => NAV.find((x) => x[0] === k)).map(([k, l, i]) => `<button data-nav="${k}" class="${navLit(k, mod) ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('')}</nav>`;
+  $('#app').innerHTML = `<header class="top" id="top"></header><div id="tbar" class="tbar hidden">🧪 TEST COUNT MODE — counts you submit are checked but NOT saved <button class="btn sm" id="tbOff">Turn off</button></div><div id="rbar" class="rbar hidden"></div><aside class="side" id="side">${SD.length ? `<div class="sidh">${mod === 'stock' ? 'Stock' : mod === 'cash' ? 'Cash' : 'More'}</div>` + SD.map(([k, l, i]) => `<button data-nav="${k}" class="${S.view === k ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('') : ''}</aside><main id="main"></main><nav class="nav">${['home', 'stock', 'items', 'cash', 'reports', 'more'].filter((k) => (k !== 'items' || can('reports') || can('accept') || can('count')) && (k !== 'reports' || (can('reports') && tileOn('reports')))).map((k) => NAV.find((x) => x[0] === k)).map(([k, l, i]) => `<button data-nav="${k}" class="${navLit(k, mod, ['home', 'stock', 'items', 'cash', 'reports', 'more']) ? 'on' : ''}">${svg(i)}<span>${l}</span></button>`).join('')}</nav>`;
   $('#app').querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => go(b.dataset.nav));
   renderTop(); setTestMode(S.testMode);
   S.cardF = null;   // section filters only shape the cards on their own page
@@ -1061,7 +1063,26 @@ const verText = () => `App v${VERSION}${apkVer() ? ` · APK ${apkVer()}` : ''}`;
 
 // v1.76 Penn Red shell: the section a screen belongs to, and the sidebar that lists ONLY that section's screens (none on Today)
 // v1.86 which top / bottom nav item is lit (Items and Reports are their own items)
-const navLit = (k, mod) => k === 'items' ? S.view === 'items' : k === 'reports' ? S.view === 'reports' : (mod === (k === 'home' ? 'today' : k) && !['items', 'reports'].includes(S.view));
+// v2.10 customisable top bar: the person picks which buttons show and in what order (kept on this device)
+const TOP_CAT = [['home', 'Home', 'home'], ['stock', 'Stock', 'stock'], ['items', 'Items', 'total'], ['cash', 'Cash', 'cash'], ['reports', 'Reports', 'rep'], ['sx', 'Bullion', 'gold'], ['check', 'Count checklist', 'list'], ['coins', 'Gold coins', 'coin'], ['docs', 'Documents', 'doc'], ['total', 'Consolidated', 'total'], ['counter', 'Counter', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['mgmt', 'Manage', 'rep'], ['more', 'More', 'gear']];
+const TOP_DEF = ['home', 'stock', 'items', 'cash', 'reports', 'sx', 'check', 'more'];
+const topAvail = (k) => { if (k === 'more' || k === 'home' || k === 'stock' || k === 'cash') return true; if (k === 'items') return can('reports') || can('accept') || can('count'); const f = moreGroups().flatMap((g) => g[1]).find((x) => x[0] === k);
+  if (f) return f[4] !== false && tileOn(k); if (k === 'counter' || k === 'tray' || k === 'box') return can('count') || can('reports') || can('accept'); return false; };
+const topKeys = () => { let a; try { a = JSON.parse(localStorage.ysc_tabs || 'null'); } catch {} if (!Array.isArray(a)) a = TOP_DEF; a = a.filter((k) => TOP_CAT.some((c) => c[0] === k) && topAvail(k)); a = [...new Set(a)].filter((k) => k !== 'more'); return [...a, 'more']; };
+const navLit = (k, mod, keys) => { keys = keys || topKeys(); if (S.view === k) return true; if (keys.includes(S.view)) return false; if (k === 'stock') return mod === 'stock'; if (k === 'cash') return mod === 'cash'; if (k === 'more') return mod === 'more'; return false; };
+function topCustomise() {
+  let cur = topKeys().filter((k) => k !== 'more'); const rest = () => TOP_CAT.filter((c) => c[0] !== 'more' && topAvail(c[0]) && !cur.includes(c[0])).map((c) => c[0]);
+  const body = () => `<div class="mut sm" style="margin-bottom:8px">Tick the buttons you want on the top bar and move them up or down. <b>More</b> always stays at the end. Saved on this device.</div>
+    ${[...cur, ...rest()].map((k) => { const c = TOP_CAT.find((x) => x[0] === k), on = cur.includes(k), i = cur.indexOf(k); return `<div class="row sp" style="padding:6px 0;border-top:1px solid var(--ln);align-items:center"><label class="chk" style="flex:1"><input type="checkbox" data-tk="${k}" ${on ? 'checked' : ''}> ${esc(c[1])}</label>${on ? `<span><button class="btn sm ghost" data-tu="${k}" ${i === 0 ? 'disabled' : ''}>▲</button> <button class="btn sm ghost" data-td="${k}" ${i === cur.length - 1 ? 'disabled' : ''}>▼</button></span>` : ''}</div>`; }).join('')}
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn" id="tkSave" style="flex:1">Save</button><button class="btn ghost" id="tkReset">Reset to default</button></div>`;
+  const bind = () => { const ov = document.querySelector('.modal, .ov, #ov') || document; document.querySelectorAll('[data-tk]').forEach((x) => x.onchange = () => { cur = x.checked ? [...cur, x.dataset.tk] : cur.filter((k) => k !== x.dataset.tk); redraw(); });
+    document.querySelectorAll('[data-tu]').forEach((x) => x.onclick = () => { const i = cur.indexOf(x.dataset.tu); [cur[i - 1], cur[i]] = [cur[i], cur[i - 1]]; redraw(); });
+    document.querySelectorAll('[data-td]').forEach((x) => x.onclick = () => { const i = cur.indexOf(x.dataset.td); [cur[i + 1], cur[i]] = [cur[i], cur[i + 1]]; redraw(); });
+    $('#tkReset').onclick = () => { cur = TOP_DEF.filter((k) => k !== 'more' && topAvail(k)); redraw(); };
+    $('#tkSave').onclick = () => { try { localStorage.ysc_tabs = JSON.stringify(cur); } catch {} closeModal(); renderTop(); toast('✓ Top bar saved'); }; };
+  const redraw = () => { const h = $('#tkBody'); if (h) { h.innerHTML = body(); bind(); } };
+  modal('Customise top bar', '', `<div id="tkBody">${body()}</div>`, bind);
+}
 const modOf = (v) => v === 'home' ? 'today' : ['stock', 'counter', 'tray', 'box', 'boxwt', 'total', 'items', 'eod'].includes(v) ? 'stock' : v === 'cash' ? 'cash' : 'more';
 function sideItems(mod) {
   if (mod === 'stock') return [['stock', 'Overview', 'stock'], ['counter', 'Counters', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['boxwt', 'Box weights', 'box'], ['items', 'By item', 'total'], ['total', 'Consolidated', 'total'], ['eod', 'Movements', 'clip']].filter(([k]) => k === 'eod' ? can('move') : k === 'total' ? can('reports') : k === 'items' ? (can('reports') || can('accept') || can('count')) : true);
@@ -1083,7 +1104,7 @@ function renderTop() {
   const t = $('#top'); if (!t) return;
   const d = S.D; const mod = modOf(S.view); const ini = String(S.me.name || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   t.innerHTML = `<button class="logo" id="logoBtn" aria-label="Yamie Core — Today"><img src="brand/yamie/logo-core.png" alt="Yamie" height="44"><span class="lt"><b>CORE</b><small class="vtag" title="${esc(verText())}">v${VERSION} · ${esc(S.me.name)}</small></span></button>
-    <nav class="tnav" aria-label="Main">${[['home', 'Today'], ['stock', 'Stock'], ['items', 'Items'], ['cash', 'Cash'], ['reports', 'Reports'], ['more', 'More']].filter(([k]) => (k !== 'items' || can('reports') || can('accept') || can('count')) && (k !== 'reports' || (can('reports') && tileOn('reports')))).map(([k, l]) => `<button data-tn="${k}" class="${navLit(k, mod) ? 'on' : ''}">${l}</button>`).join('')}</nav>
+    <nav class="tnav" aria-label="Main">${topKeys().map((k) => { const c = TOP_CAT.find((x) => x[0] === k); return `<button data-tn="${k}" class="${navLit(k, mod) ? 'on' : ''}">${k === 'home' ? '' : ''}<span class="ti">${svg(c[2])}</span>${c[1]}</button>`; }).join('')}<button data-tn="__cust" class="tcus" title="Customise top bar" aria-label="Customise top bar">⚙︎</button></nav>
     <div class="tright"><button class="date" id="dateBtn">${isToday() ? 'Today' : '📅'} ${new Date(d.date + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · ${holidayOf(d.settings, d.date) ? '🗓 ' + esc(holidayOf(d.settings, d.date)) : d.day.status === 'closed' ? 'Closed' : 'Open'}</button>
     <span class="sync" id="syncChip"></span>
     ${can('alerts') ? `<button class="bell" id="bellBtn" title="Alerts" aria-label="Alerts">${svg('bell')}${d.alerts.unread ? `<i>${d.alerts.unread}</i>` : ''}</button>` : ''}
@@ -1092,7 +1113,7 @@ function renderTop() {
     <button class="bell lockb" id="lockBtn" title="Lock / switch user" aria-label="Lock / switch user">${svg('lock')}</button></div>`;
   updateSync(); rateBar();
   $('#logoBtn').onclick = () => go('home');
-  t.querySelectorAll('[data-tn]').forEach((b) => b.onclick = () => go(b.dataset.tn));
+  t.querySelectorAll('[data-tn]').forEach((b) => b.onclick = () => b.dataset.tn === '__cust' ? topCustomise() : go(b.dataset.tn));
   $('#moreBtn').onclick = () => go('more');
   $('#profBtn').onclick = () => go('more');
   $('#lockBtn').onclick = logout;
