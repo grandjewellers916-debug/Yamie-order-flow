@@ -3216,6 +3216,9 @@ body.final-ask .ct-ia{display:none!important}
   .modal.stm-itm #modalTitle.stm-ttl{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .modal.stm-itm .stm-it.shop{row-gap:16px}
 }
+.h-acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;padding-top:8px;border-top:1px dashed var(--line)}
+.h-acts .btn{min-height:32px;padding:0 12px;font-size:13px}.h-acts .danger-t{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+.h-acts small{font-size:11.5px}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -7001,13 +7004,17 @@ $('ssFile').addEventListener('change',async e=>{
       plain.forEach(x=>{const v=num(String(x.fva).replace(/[^\d.]/g,''));x.fva=u==='pct'?fmtN(v)+'%':'₹'+fmtN(v)});toast(`FVA read as ${u==='pct'?'%':'₹ amount'} on ${plain.length} item${plain.length>1?'s':''}`)}}
     {const n0=res.rows.length;res.rows=res.rows.filter(x=>!soldMap.has(x.key));res.soldOut=n0-res.rows.length;if(res.soldOut)toast(`${res.soldOut} sold label${res.soldOut>1?'s':''} left out`)}
     let added=0,updated=0;
-    if(importMode==='replace'){added=res.rows.length}else res.rows.forEach(x=>stockMap.has(x.key)?updated++:added++);
+    // V1.10.0 updating an earlier upload from a corrected file: labels of that upload missing from this file → remove or keep
+    if(batchCtx&&Date.now()-batchCtx.t<15*60000){const inNew=new Set(res.rows.map(x=>x.key)),gone=batchCtx.keys.filter(k=>stockMap.has(k)&&!inNew.has(k));const bc=batchCtx;batchCtx=null;
+      if(gone.length){const a=await askGone(gone,bc.file,f.name);if(a===null){impStatus('Update cancelled. Nothing was changed.');e.target.value='';return}if(a==='remove'){const n=await removeStock(gone,`Not in ${f.name} (update of ${bc.file})`.slice(0,80));toast(`${n} label${n===1?'':'s'} removed`)}}}
+    batchCtx=null;
+    if(importMode==='replace'){added=res.rows.length;res.rows.forEach(x=>x.__new=1)}else res.rows.forEach(x=>{if(stockMap.has(x.key))updated++;else{added++;x.__new=1}});
     const at=Date.now();res.rows.forEach(x=>x.at=at);
     try{await IDB.putMany(res.rows,importMode==='replace')}catch(err){impStatus('Could not save the stock on this phone. Free some space and try again.','err');return}
     if(importMode==='replace'){stockMap.clear();altMap.clear()}
     res.rows.forEach(indexRec);
     const miss=['barcode','item','carat','gw','nw','sa'].filter(c=>!res.cols.includes(c));
-    stockMeta.history.unshift({at,file:f.name,sheet:res.sheet,rows:res.rows.length,added,updated,skipped:res.skipped,mode:importMode,missing:miss});
+    stockMeta.history.unshift({at,file:f.name,sheet:res.sheet,rows:res.rows.length,added,updated,skipped:res.skipped,mode:importMode,missing:miss,...(res.rows.length<=1500?{nk:res.rows.filter(x=>x.__new).map(x=>x.key),uk:res.rows.filter(x=>!x.__new).map(x=>x.key)}:{})});res.rows.forEach(x=>delete x.__new);
     stockMeta.history=stockMeta.history.slice(0,100);store.set('stockMeta',stockMeta);
     impStatus(`${importMode==='replace'?'Full stock imported':'New stock added'}: ${added.toLocaleString('en-IN')} new, ${updated.toLocaleString('en-IN')} updated`+(res.skipped?`, ${res.skipped} row${res.skipped>1?'s':''} without a barcode skipped`:'')+(res.dups>0?`, ${res.dups} repeated barcodes (last row kept)`:'')+'.'+(miss.length?` Columns not found: ${miss.join(', ')}.`:''),'ok');
     paintStockSummary();toast('Stock list updated');
@@ -7025,7 +7032,8 @@ function paintStockSummary(){try{clearTimeout(paintWtop.t);paintWtop.t=setTimeou
   $('dataCount').textContent=$('ssCount').textContent;$('dataSummary').textContent=$('ssSummary').textContent;
   $('dataMini').textContent=n?`${n.toLocaleString('en-IN')} items${last?' · '+new Date(last.at).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):''}`:'No stock loaded';
   const h=$('ssHist');
-  h.innerHTML=stockMeta.history.length?stockMeta.history.map(x=>`<div class="h-row"><div class="d">${esc(x.file)}<small>${new Date(x.at).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})}</small></div><span class="note">${x.mode==='replace'?'Replaced':x.mode==='sold'?'Sold':'Added'}</span><div class="vals" style="grid-template-columns:1fr">${x.mode==='sold'?`${(x.removed||x.rows).toLocaleString('en-IN')} tags removed`:`${x.rows.toLocaleString('en-IN')} rows · ${x.added.toLocaleString('en-IN')} new · ${x.updated.toLocaleString('en-IN')} updated${x.skipped?` · ${x.skipped} skipped`:''}`}</div></div>`).join(''):'<div class="empty">Each Excel import is listed here.</div>';
+  h.innerHTML=stockMeta.history.length?stockMeta.history.map((x,hi)=>`<div class="h-row" data-hi="${hi}"><div class="d">${esc(x.file)}<small>${new Date(x.at).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})}</small></div><span class="note">${x.mode==='replace'?'Replaced':x.mode==='sold'?'Sold':'Added'}</span><div class="vals" style="grid-template-columns:1fr">${x.mode==='sold'?`${(x.removed||x.rows).toLocaleString('en-IN')} tags removed`:`${x.rows.toLocaleString('en-IN')} rows · ${x.added.toLocaleString('en-IN')} new · ${x.updated.toLocaleString('en-IN')} updated${x.skipped?` · ${x.skipped} skipped`:''}`}</div></div>`).join(''):'<div class="empty">Each Excel import is listed here.</div>';
+  try{ssHistActs()}catch(e){appErr(e,'ssHistActs')}
 }
 const REC_LABELS=[['barcode','BarCode'],['item','Item'],['category','Category'],['carat','Carret'],['gw','Gross Wt'],['nw','Net Wt'],['sw','Stone Wt'],['dw','Diamond Wt'],['dq','Diamond Qty'],['sa','StoneAmount'],['serial','Serial'],['label','Label'],['location','Location'],['pcs','Pcs'],['sq','Stone Qty'],['supplier','Supplier']];
 $('ssFind').addEventListener('input',()=>{
@@ -10317,7 +10325,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.9.99',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.0',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -13011,6 +13019,34 @@ function askFvaUnit(rows){return new Promise(res=>{let done=false;const fin=v=>{
   mk('Percent (21 = 21%)','primary','pct');mk('₹ amount (21 = ₹21)','','amt');mk('Cancel upload','ghost',null);
   const mo=new MutationObserver(()=>{if($('modal').hidden)fin(null)});$('modal').hidden=false;mo.observe($('modal'),{attributes:true,attributeFilter:['hidden']});
   setTimeout(()=>{const f=a.querySelector('button');f&&f.focus()},30)})}
+
+// ===================== V1.10.0 Imports list: open, update from a corrected file, or remove an earlier upload =====================
+var batchCtx=null;
+function histKeys(hi){const H=stockMeta.history,h=H[hi];if(!h||h.mode==='sold')return null;
+  if(Array.isArray(h.nk)||Array.isArray(h.uk)){const nk=(h.nk||[]).filter(k=>stockMap.has(k)),uk=(h.uk||[]).filter(k=>stockMap.has(k));return {nk,uk,all:[...nk,...uk],exact:true}}
+  // older uploads: labels still stamped with this upload's time (anything bulk-updated since carries the later time)
+  const older=H.slice(hi+1).find(x=>x.mode!=='sold'),lo=older?older.at:0,hiT=h.at+90000,all=[];
+  for(const r of stockMap.values()){const a=num(r.at);if(a>lo&&a<=hiT&&a>h.at-20*60000)all.push(r.key)}
+  return {nk:h.updated===0?all:null,uk:h.updated===0?[]:null,all,exact:false}}
+function ssHistActs(){const box=$('ssHist');if(!box)return;const okEdit=can('stockEdit')||can('stockBulk')||can('stSelect'),okDel=can('stockdel'),okAdd=can('stockAdd')||can('stock');
+  box.querySelectorAll('.h-row[data-hi]').forEach(row=>{const hi=+row.dataset.hi,h=stockMeta.history[hi];if(!h||h.mode==='sold'||/^Bulk update/i.test(h.file||''))return;
+    const K=histKeys(hi);if(!K||!K.all.length)return;
+    const nNew=K.nk?K.nk.length:0,acts=document.createElement('div');acts.className='h-acts';
+    acts.innerHTML=`<button type="button" class="btn sm" data-a="open">Open ${K.all.length} label${K.all.length===1?'':'s'}</button>${okAdd&&h.mode!=='replace'?`<button type="button" class="btn sm" data-a="upd">Update from file</button>`:''}${okDel&&nNew&&h.mode!=='replace'?`<button type="button" class="btn sm danger-t" data-a="del">Remove ${nNew} new</button>`:''}${K.exact?'':'<small class="note">labels not changed since this upload</small>'}`;
+    row.appendChild(acts);
+    acts.querySelector('[data-a=open]').onclick=()=>{if(!okEdit&&!can('stSelect')){toast('Your login cannot open items for editing',null,true);return}try{closeStock(true);history.replaceState(null,'')}catch(e){}showLabels(K.all,true);toast(`${K.all.length} labels from ${h.file} · selected — use Edit or Bulk update`)};
+    const u=acts.querySelector('[data-a=upd]');if(u)u.onclick=()=>requireAdmin('Enter the admin PIN to upload stock data.',()=>{batchCtx={t:Date.now(),file:h.file,keys:K.all};pickStock('add')},false,'stock');
+    const d=acts.querySelector('[data-a=del]');if(d)d.onclick=()=>requireAdmin('Enter the admin PIN to remove stock.',()=>{
+      $('modalTitle').textContent=`Remove ${nNew} label${nNew===1?'':'s'}?`;$('modalTitle').classList.remove('price-pop');
+      $('modalBody').innerHTML=`<p style="margin-top:0">These labels came into stock with <b>${esc(h.file)}</b> (${new Date(h.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}). They will be removed from stock on all phones.</p><p class="mono" style="font-size:13px;max-height:140px;overflow:auto">${K.nk.map(esc).join(', ')}</p>${K.uk&&K.uk.length?`<p class="note">${K.uk.length} label${K.uk.length===1?' was':'s were'} already in stock before this upload and stay${K.uk.length===1?'s':''}.</p>`:''}<p class="note">Photos and sales are not touched. To bring them back, upload the sheet again.</p>`;
+      const a=$('modalActs');a.innerHTML='';const mk=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=f;a.appendChild(b)};
+      mk(`Remove ${nNew}`,'danger',async()=>{closeModal();const n=await removeStock(K.nk.slice(),`Removed: upload ${h.file}`.slice(0,80));toast(`${n} label${n===1?'':'s'} removed from stock`);paintStockSummary()});mk('Cancel','ghost',closeModal);$('modal').hidden=false},false,'stockdel')})}
+function askGone(keys,oldFile,newFile){return new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;mo.disconnect();res(v)};
+  $('modalTitle').textContent=`${keys.length} label${keys.length===1?' is':'s are'} not in the new file`;$('modalTitle').classList.remove('price-pop');
+  $('modalBody').innerHTML=`<p style="margin-top:0">These labels came with <b>${esc(oldFile)}</b> but are not in <b>${esc(newFile)}</b>:</p><p class="mono" style="font-size:13px;max-height:140px;overflow:auto">${keys.map(esc).join(', ')}</p><p class="note">Everything in the new file is updated either way.</p>`;
+  const a=$('modalActs');a.innerHTML='';const mk=(t,c,v)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=()=>{fin(v);closeModal()};a.appendChild(b)};
+  mk(`Remove them from stock`,'danger','remove');mk('Keep them','primary','keep');mk('Cancel','ghost',null);
+  const mo=new MutationObserver(()=>{if($('modal').hidden)fin(null)});$('modal').hidden=false;mo.observe($('modal'),{attributes:true,attributeFilter:['hidden']})})}
 })();
 </script>
 </body>

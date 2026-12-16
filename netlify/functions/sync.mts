@@ -1003,11 +1003,17 @@ export default async (req: Request) => {
       const map = new Map<string, any>()
       if (mode === "add") for (const r of ((await st.get("stock", { type: "json" })) as any[]) || []) map.set(r.key, r)
       let added = 0, updated = 0
-      for (const r of rows) { map.has(r.key) ? updated++ : added++; map.set(r.key, r) }
+      for (const r of rows) { if (map.has(r.key)) updated++; else { added++; if (mode === "add") r.__new = 1 } map.set(r.key, r) }
+      if (mode === "replace") for (const r of rows) r.__new = 1
+      const newKeys: string[] = [], updKeys: string[] = []
+      for (const r of rows) { if (rows.length <= 1500) (r.__new ? newKeys : updKeys).push(r.key); delete r.__new }
       const all = [...map.values()]
       await st.setJSON("stock", all)
       meta.stock = Date.now(); meta.count = all.length
-      meta.history = [{ at: meta.stock, file: cleanStr(body.file, 80), rows: rows.length, added, updated, skipped: cleanNum(body.skipped) || 0, sold: soldOut, mode }, ...(meta.history || [])].slice(0, 100)
+      // V1.10.0 remember which labels an upload brought (new / updated) so it can be opened, updated or removed later
+      const hist: any = { at: meta.stock, file: cleanStr(body.file, 80), rows: rows.length, added, updated, skipped: cleanNum(body.skipped) || 0, sold: soldOut, mode }
+      if (rows.length <= 1500) { hist.nk = newKeys; hist.uk = updKeys }
+      meta.history = [hist, ...(meta.history || []).map((h: any, i: number) => i < 30 ? h : (({ nk, uk, ...o }) => o)(h))].slice(0, 100)
       await saveMeta()
       return json(req, { v: meta.stock, count: all.length, added, updated, sold: soldOut, history: meta.history })
     }
