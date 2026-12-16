@@ -1298,6 +1298,8 @@ export default async (req: Request) => {
           exNames: (Array.isArray(x?.exNames) ? x.exNames : []).map((v: any) => cleanStr(v, 60).toLowerCase().trim()).filter(Boolean).slice(0, 30),   // V1.9.95 except these item names / types
           pct: Math.max(0, cleanNum(x?.pct) || 0), pg: Math.max(0, cleanNum(x?.pg) || 0), pc: Math.max(0, cleanNum(x?.pc) || 0),
         })).filter((x: any) => x.id && x.name) : null,
+        // V1.10.3 Price Check colours and savings emoji
+        pcTheme: s?.pcTheme && typeof s.pcTheme === "object" ? Object.fromEntries(Object.entries(s.pcTheme).slice(0, 20).map(([k, v]: any) => [cleanStr(k, 12), k === "sparkle" ? v !== false : k === "emoji" ? cleanStr(v, 12) : /^#[0-9a-fA-F]{6}$/.test(String(v)) ? String(v) : ""]).filter(([k, v]: any) => k && v !== "")) : null,
         promos: (Array.isArray(s?.promos) ? s.promos : []).slice(0, 20).map((x: any) => ({
           id: cleanStr(x?.id, 24), name: cleanStr(x?.name, 60), msg: cleanStr(x?.msg, 300), on: x?.on !== false,
           from: /^\d{4}-\d{2}-\d{2}$/.test(x?.from || "") ? x.from : "", to: /^\d{4}-\d{2}-\d{2}$/.test(x?.to || "") ? x.to : "",
@@ -1320,7 +1322,7 @@ export default async (req: Request) => {
       // Keep the parts this user may not change
       const prev: any = (await st.get("settings", { type: "json" })) || {}
       const keep = (perm: string, keys: string[]) => { if (!roleHas(role, perm)) keys.forEach((k) => { if (k in prev) (out as any)[k] = prev[k] }) }
-      keep("charges", ["gst", "huid"]); keep("mkHelper", ["mkTable", "mkConv", "chkOn", "mkView"]); keep("suppliers", ["suppliers"]); keep("itemCodes", ["cats"]); keep("ratesShown", ["showRates"]); keep("imgShow", ["showImg", "mkEdit"]); keep("theme", ["ui", "accent", "shCard", "rpCard"]); keep("webLinks", ["webLinks", "linkAuto"]); keep("pdRows", ["pdHide"]); keep("footer", ["tabHide", "footHide"]); keep("apprSet", ["apprOn"]); keep("promos", ["promos"]); keep("rules", ["priceRules", "fvaSys"])
+      keep("charges", ["gst", "huid"]); keep("mkHelper", ["mkTable", "mkConv", "chkOn", "mkView"]); keep("suppliers", ["suppliers"]); keep("itemCodes", ["cats"]); keep("ratesShown", ["showRates"]); keep("imgShow", ["showImg", "mkEdit"]); keep("theme", ["ui", "accent", "shCard", "rpCard", "pcTheme"]); keep("webLinks", ["webLinks", "linkAuto"]); keep("pdRows", ["pdHide"]); keep("footer", ["tabHide", "footHide"]); keep("apprSet", ["apprOn"]); keep("promos", ["promos"]); keep("rules", ["priceRules", "fvaSys"])
       if (role !== "admin") { if ("auditOn" in prev) (out as any).auditOn = prev.auditOn; else delete (out as any).auditOn }
       if (role !== "admin") { if ("quoteView" in prev) (out as any).quoteView = prev.quoteView; else delete (out as any).quoteView }
       if (role !== "admin") { if ("finalAsk" in prev) (out as any).finalAsk = prev.finalAsk; else delete (out as any).finalAsk }
