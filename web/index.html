@@ -694,6 +694,8 @@ main:has(.rwr){max-width:none;padding-left:clamp(14px,2.2vw,44px);padding-right:
 @media(min-width:1700px){.etls{grid-template-columns:repeat(auto-fill,minmax(clamp(105px,7.2vw,140px),1fr))}}
 .etx{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
 @media(min-width:768px) and (max-width:1279px){.rstage{width:100%}.etls{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* v2.14 splash with CORE lockup */
+.splash{background:#FAF7F2}.splash .in .clk{height:auto;width:min(420px,78vw)}
 </style>
 </head>
 <body>
@@ -808,7 +810,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.13';
+const VERSION = '2.14';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -922,7 +924,7 @@ async function showLogin() {
 }
 function renderLogin() {
   $('#app').innerHTML = `<div class="login"><div class="lbox">
-    <div class="corelogo"><img src="brand/yamie/logo-core.png" alt="Yamie" style="height:84px;width:auto"><small>CORE</small></div><div class="mut sm">Stock · Cash</div><div class="vbadge">${esc(verText())}</div>
+    <div class="corelogo"><img src="brand/yamie/logo-core.png" alt="CORE — Stock, Cash, Operations" style="height:auto;width:min(300px,78vw)"></div><div class="mut sm">Stock · Cash</div><div class="vbadge">${esc(verText())}</div>
     <div class="users">${LG.users.map((u) => `<button data-u="${esc(u.id)}" class="${LG.sel === u.id ? 'on' : ''}"><div class="av">${esc(u.name[0] || '?')}</div><div class="sm">${esc(u.name)}</div><div class="mut" style="font-size:11px">${esc(u.role)}</div></button>`).join('') || '<div class="mut">Cannot reach server</div>'}</div>
     <div class="${LG.sel ? '' : 'hidden'}"><div class="mut sm">Enter PIN</div><div class="dots">${Array.from({ length: Math.max(4, LG.pin.length) }, (_, i) => `<i class="${i < LG.pin.length ? 'f' : ''}"></i>`).join('')}</div>
     <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '→'].map((k) => `<button data-k="${k}" ${k === '→' ? 'style="background:var(--m);color:#fff"' : ''}>${k}</button>`).join('')}</div></div>
@@ -5872,7 +5874,7 @@ async function ssoSignIn() {
   catch (e) { S.token = ''; localStorage.removeItem('ysc_token'); toast('⚠ ' + e.message, 6000); }
 }
 (function boot() {
-  const sp = document.createElement('div'); sp.className = 'splash'; sp.innerHTML = '<div class="in"><div class="w">YAMIE</div><div class="c">CORE</div><div class="ln"></div></div><div class="m">STOCK · CASH</div>';
+  const sp = document.createElement('div'); sp.className = 'splash'; sp.innerHTML = `<div class="in">${coreLockup(96)}</div>`;
   document.body.appendChild(sp); const t0 = Date.now();
   const done = () => setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 600); }, Math.max(0, 1200 - (Date.now() - t0)));
   ssoSignIn().then(() => (S.token ? load().then(() => { if (!S.D) showLogin(); else if (startView && startView !== S.view) go(startView); }) : Promise.resolve(showLogin()))).catch(() => showLogin()).finally(done);
