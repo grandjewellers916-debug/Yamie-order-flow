@@ -1290,9 +1290,10 @@ const handle = async (req: Request) => {
       if (typeof b.locPhoto === 'boolean') next.locPhoto = b.locPhoto;
       if (b.floor && typeof b.floor === 'object') {   // v2.15 showroom floor map
         const n = (v: any, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
-        const zones = (Array.isArray(b.floor.zones) ? b.floor.zones : []).slice(0, 80).map((z: any) => ({ t: String(z.t || '').slice(0, 40), x: n(z.x, 0, 47), y: n(z.y, 0, 29), w: n(z.w, 1, 48), h: n(z.h, 1, 30) })).filter((z: any) => z.t);
-        const pos: any = {}; for (const [id, p] of Object.entries(b.floor.pos || {}).slice(0, 600)) { const q: any = p; pos[String(id).slice(0, 40)] = { x: n(q.x, 0, 47), y: n(q.y, 0, 29), w: n(q.w, 1, 48), h: n(q.h, 1, 30), ...(typeof q.v === 'boolean' ? { v: q.v } : {}) }; }
-        next.floor = { zones, pos };
+        const zones = (Array.isArray(b.floor.zones) ? b.floor.zones : []).slice(0, 80).map((z: any) => ({ t: String(z.t || '').slice(0, 40), x: n(z.x, 0, 47), y: n(z.y, 0, 89), w: n(z.w, 1, 48), h: n(z.h, 1, 90) })).filter((z: any) => z.t);
+        const pos: any = {}; for (const [id, p] of Object.entries(b.floor.pos || {}).slice(0, 600)) { const q: any = p; pos[String(id).slice(0, 40)] = { x: n(q.x, 0, 47), y: n(q.y, 0, 89), w: n(q.w, 1, 48), h: n(q.h, 1, 90), ...(typeof q.v === 'boolean' ? { v: q.v } : {}) }; }
+        const rows = Math.max(30, Math.min(90, Math.round(+b.floor.rows || 30)));
+        next.floor = { rows, zones, pos };
       }
       if (Array.isArray(b.locPhotoAreas)) next.locPhotoAreas = b.locPhotoAreas.map((x: any) => String(x).slice(0, 60)).slice(0, 20);
       if (['auto', 'both', 'weight', 'count'].includes(b.boxCheck)) next.boxCheck = b.boxCheck;   // v1.96
