@@ -876,7 +876,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.22';
+const VERSION = '2.23';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -2776,7 +2776,7 @@ function mvEdit(id, after) {
   const keysOf = (lid) => { const l = S.locById[lid]; const ks = new Set([...Object.keys(expOf(lid).lines || {}), ...E.rows.map((r) => r.k).filter(Boolean)]); return [...ks].map((k) => [k, l ? keyText(l, k) : k]); };
   const read = () => { const ov = $('#ov'); if (!ov) return; const q = (s) => ov.querySelector(s);
     if (q('#meT')) E.txn = q('#meT').value; if (q('#meR')) E.reason = q('#meR').value; E.from = q('#meF').value; if (q('#meTo')) E.to = q('#meTo').value;
-    E.rows = [...ov.querySelectorAll('[data-mer]')].map((r) => ({ k: r.querySelector('select').value, n: r.querySelector('input').value }));
+    E.rows = [...ov.querySelectorAll('[data-mer]')].map((r) => { const k0 = r.querySelector('select').value, pv = r.querySelector('[data-mep]').value; return { k: pv && k0 ? withPur(S.locById[E.from], k0, pv) : k0, n: r.querySelector('input').value }; });
     if (q('#meW')) E.wt = q('#meW').value; E.ref = q('#meRef').value; E.note = q('#meN').value; E.why = q('#meWhy').value; };
   const draw = () => { const fromL = S.locById[E.from]; const ks = keysOf(E.from); const box = fromL?.sec === 'box' || (mv && S.locById[E.to]?.sec === 'box');
     modal(`✎ Edit ${mv ? 'transfer / refill' : 'stock entry'}`, `${esc(m.reason || m.kind)} · entered by ${esc(uname(m.by))} at ${tm(m.at)}`, `
@@ -2784,7 +2784,7 @@ function mvEdit(id, after) {
       <label class="f">${mv ? 'From' : 'Location'}</label>${locSel('meF', E.from)}
       ${mv ? `<label class="f">To</label>${locSel('meTo', E.to)}` : ''}
       <label class="f">Items</label>
-      ${E.rows.map((r, i) => `<div class="row" data-mer="${i}" style="gap:6px;margin-bottom:6px"><select class="grow">${(() => { const h = keyOptions(fromL, r.k); return (r.k && !h.includes(`value="${esc(r.k)}"`) ? `<option value="${esc(r.k)}" selected>${esc(keyText(fromL || {}, r.k))}</option>` : '') + h; })()}</select><input type="number" inputmode="numeric" min="0" value="${esc(r.n)}" placeholder="Qty" style="width:90px">${E.rows.length > 1 ? `<button class="btn sm ghost" data-merx="${i}">✕</button>` : ''}</div>`).join('')}
+      ${E.rows.map((r, i) => `<div class="row" data-mer="${i}" style="gap:6px;margin-bottom:6px"><select class="grow">${keySel(fromL, r.k)}</select><select data-mep ${r.k ? '' : 'disabled'} style="width:84px">${purOpts(fromL, r.k)}</select><input type="number" inputmode="numeric" min="0" value="${esc(r.n)}" placeholder="Qty" style="width:90px">${E.rows.length > 1 ? `<button class="btn sm ghost" data-merx="${i}">✕</button>` : ''}</div>`).join('')}
       <button class="btn sm ghost" id="meAdd">＋ Add item</button>
       ${box ? `<label class="f">Weight (g)</label><input id="meW" type="number" inputmode="decimal" step="0.001" value="${esc(E.wt)}">` : ''}
       <div class="row" style="gap:8px"><div class="grow"><label class="f">Bill / ref</label><input id="meRef" value="${esc(E.ref)}"></div><div class="grow"><label class="f">Note</label><input id="meN" value="${esc(E.note)}"></div></div>
@@ -2793,6 +2793,7 @@ function mvEdit(id, after) {
       ${mv ? '<div class="banner" style="margin-top:10px">After the change the receiving side must confirm the transfer again.</div>' : ''}
       <div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost grow" id="meNo">Cancel</button><button class="btn grow" id="meOk">Save change</button></div>`, (ov) => {
       ov.querySelector('#meF').onchange = () => { read(); draw(); }; ov.querySelector('#meTo') && (ov.querySelector('#meTo').onchange = () => { read(); draw(); });
+      ov.querySelectorAll('[data-mer]').forEach((r) => keyPurSync(ov, S.locById[ov.querySelector('#meF').value], r.querySelector('select'), r.querySelector('[data-mep]')));
       ov.querySelector('#meAdd').onclick = () => { read(); E.rows.push({ k: '', n: '' }); draw(); };
       ov.querySelectorAll('[data-merx]').forEach((b) => b.onclick = () => { read(); E.rows.splice(+b.dataset.merx, 1); draw(); });
       ov.querySelector('#meNo').onclick = () => { closeModal(); render(); };
@@ -2824,6 +2825,11 @@ function keyOptions(loc, sel) {
   const js = jtOrder(loc);
   return (have.length ? `<optgroup label="At this location">${have.map(opt).join('')}</optgroup>` : '') + js.map((j) => `<optgroup label="${esc(JT_LABEL[j])}">${types.map((it) => lineKey(loc, it, j)).filter((k) => !have.includes(k)).map(opt).join('')}</optgroup>`).join('');
 }
+// v2.23 purity per line: a key is item[@type][#purity]; the item picker lists the default purity, this lets any purity be chosen
+const withPur = (loc, k, p) => (k ? lineKey(loc, itemOf(k), jtOfLine(loc, k), p) : '');
+const purOpts = (loc, k) => { const cur = k ? purOfLine(loc, k) : ''; return `<option value="">Purity…</option>${[...new Set([...(S.D.settings.purities || []), ...(cur ? [cur] : [])])].map((x) => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}`; };
+const keySel = (loc, k) => { const h = keyOptions(loc, k); return (k && !h.includes(`value="${esc(k)}"`) ? `<option value="${esc(k)}" selected>${esc(keyText(loc || {}, k))}</option>` : '') + h; };
+const keyPurSync = (ov, loc, sel, pur) => { sel.onchange = () => { pur.innerHTML = purOpts(loc, sel.value); pur.disabled = !sel.value; }; };
 function moveForm(kind, locId, keep) {
   const k = keep || { kind, locId: locId || '', toLocId: '', lines: [{ t: S.locById[locId]?.itemType || '', n: '' }], wt: '', toWt: '', reason: REASONS[kind === 'move' ? 'out' : kind]?.[0] || 'Transfer', ref: '', note: '' };
   const from = S.locById[k.locId]; const to = S.locById[k.toLocId];
@@ -2835,7 +2841,7 @@ function moveForm(kind, locId, keep) {
     ${k.kind === 'move' ? `<label class="f">To</label><select id="mTo"><option value="">Choose…</option>${locOptions(k.toLocId, k.locId)}</select>` : ''}
     ${from && !hideExp() ? `<div class="mut sm" style="margin-top:4px">Now at ${esc(from.name)}: ${esc(linesTxt(expOf(from.id).lines, from))}${from.sec === 'box' ? ` · ${g3(expOf(from.id).wt)} g` : ''}</div>` : ''}
     <label class="f">Items</label>
-    <div id="mLines">${k.lines.map((x, i) => `<div class="row" style="margin-bottom:6px"><select data-lt="${i}" style="flex:2"><option value="">Item…</option>${keyOptions(from, x.t)}</select><input type="number" inputmode="numeric" min="0" data-ln="${i}" value="${esc(x.n)}" placeholder="Pcs" style="flex:1"></div>`).join('')}</div>
+    <div id="mLines">${k.lines.map((x, i) => `<div class="row" style="margin-bottom:6px"><select data-lt="${i}" style="flex:2"><option value="">Item…</option>${keySel(from, x.t)}</select><select data-lp="${i}" style="flex:1" ${x.t ? '' : 'disabled'}>${purOpts(from, x.t)}</select><input type="number" inputmode="numeric" min="0" data-ln="${i}" value="${esc(x.n)}" placeholder="Pcs" style="flex:1"></div>`).join('')}</div>
     <button class="btn sm ghost" id="addLn">＋ Another item type</button>
     ${needWt ? `<div class="row"><div class="grow"><label class="f">Weight ${k.kind === 'move' && from?.sec !== 'box' ? 'into box' : k.kind === 'in' ? 'added' : 'taken out'} (g)</label><input type="number" inputmode="decimal" step="0.001" id="mWt" value="${esc(k.wt)}" placeholder="0.000"></div>${k.kind === 'move' && from?.sec === 'box' && to?.sec === 'box' ? '' : ''}</div><div class="mut sm">${boxWt ? 'Box weight is tracked — enter the gross weight of these pieces.' : 'Gross weight of these pieces (recorded with the entry).'}</div>` : ''}
     <div class="row"><div class="grow"><label class="f">Reason</label><select id="mReason">${(k.kind === 'move' ? ['Counter refill', 'Back to buffer', 'Box to tray', 'Tray to box', 'Rearrange'] : REASONS[k.kind].filter((r) => r !== 'Stock withdrawal' || S.me.role === 'admin')).map((r) => `<option ${r === k.reason ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
@@ -2843,10 +2849,11 @@ function moveForm(kind, locId, keep) {
     <label class="f">Note</label><input type="text" id="mNote" value="${esc(k.note)}">
     <button class="btn" style="width:100%;margin-top:14px" id="mSave">Save ${T.toLowerCase()}</button>`;
   modal(T, 'Updates expected stock for today', html, (ov) => {
-    const grab = () => ({ ...k, locId: $('#mLoc').value, toLocId: $('#mTo')?.value || '', lines: [...ov.querySelectorAll('[data-lt]')].map((s, i) => ({ t: s.value, n: ov.querySelector(`[data-ln="${i}"]`).value })), wt: $('#mWt')?.value ?? '', reason: $('#mReason').value, ref: $('#mRef').value, note: $('#mNote').value });
+    const grab = () => ({ ...k, locId: $('#mLoc').value, toLocId: $('#mTo')?.value || '', lines: [...ov.querySelectorAll('[data-lt]')].map((s, i) => { const pv = ov.querySelector(`[data-lp="${i}"]`)?.value; return { t: pv && s.value ? withPur(from, s.value, pv) : s.value, n: ov.querySelector(`[data-ln="${i}"]`).value }; }), wt: $('#mWt')?.value ?? '', reason: $('#mReason').value, ref: $('#mRef').value, note: $('#mNote').value });
     ov.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => { const g = grab(); g.kind = b.dataset.k; g.reason = (g.kind === 'move' ? 'Counter refill' : REASONS[g.kind][0]); moveForm(g.kind, null, g); });
     $('#mLoc').onchange = () => { const g = grab(); if (g.lines.length === 1 && !g.lines[0].t) g.lines[0].t = S.locById[g.locId]?.itemType || ''; moveForm(g.kind, null, g); };
     $('#mTo') && ($('#mTo').onchange = () => moveForm(k.kind, null, grab()));
+    ov.querySelectorAll('[data-lt]').forEach((sl, i) => keyPurSync(ov, from, sl, ov.querySelector(`[data-lp="${i}"]`)));
     $('#addLn').onclick = () => { const g = grab(); g.lines.push({ t: '', n: '' }); moveForm(g.kind, null, g); };
     $('#mSave').onclick = async () => {
       const g = grab(); const lines = {};
