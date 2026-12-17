@@ -876,7 +876,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.21';
+const VERSION = '2.22';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -2784,7 +2784,7 @@ function mvEdit(id, after) {
       <label class="f">${mv ? 'From' : 'Location'}</label>${locSel('meF', E.from)}
       ${mv ? `<label class="f">To</label>${locSel('meTo', E.to)}` : ''}
       <label class="f">Items</label>
-      ${E.rows.map((r, i) => `<div class="row" data-mer="${i}" style="gap:6px;margin-bottom:6px"><select class="grow">${(r.k && !ks.some(([k]) => k === r.k) ? [[r.k, keyText(fromL || {}, r.k)]] : []).concat(ks).map(([k, t]) => `<option value="${esc(k)}" ${k === r.k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><input type="number" inputmode="numeric" min="0" value="${esc(r.n)}" placeholder="Qty" style="width:90px">${E.rows.length > 1 ? `<button class="btn sm ghost" data-merx="${i}">✕</button>` : ''}</div>`).join('')}
+      ${E.rows.map((r, i) => `<div class="row" data-mer="${i}" style="gap:6px;margin-bottom:6px"><select class="grow">${(() => { const h = keyOptions(fromL, r.k); return (r.k && !h.includes(`value="${esc(r.k)}"`) ? `<option value="${esc(r.k)}" selected>${esc(keyText(fromL || {}, r.k))}</option>` : '') + h; })()}</select><input type="number" inputmode="numeric" min="0" value="${esc(r.n)}" placeholder="Qty" style="width:90px">${E.rows.length > 1 ? `<button class="btn sm ghost" data-merx="${i}">✕</button>` : ''}</div>`).join('')}
       <button class="btn sm ghost" id="meAdd">＋ Add item</button>
       ${box ? `<label class="f">Weight (g)</label><input id="meW" type="number" inputmode="decimal" step="0.001" value="${esc(E.wt)}">` : ''}
       <div class="row" style="gap:8px"><div class="grow"><label class="f">Bill / ref</label><input id="meRef" value="${esc(E.ref)}"></div><div class="grow"><label class="f">Note</label><input id="meN" value="${esc(E.note)}"></div></div>
@@ -6044,7 +6044,7 @@ function admLocs() {
   $('#adm').querySelectorAll('[data-add],[data-addn]').forEach((b) => b.onclick = () => addLoc(b.dataset.add || b.dataset.addn));
 }
 // ---------------- v1.28 Admin → Lists: stock locations, sub displays, jewellery types, items (add / rename / delete) ----------------
-window.__yc = () => ({ S, LINE_JTYPES, activeLocs, go, api, countFlow, boxMode, load });   // debug/test hook
+window.__yc = () => ({ S, LINE_JTYPES, activeLocs, go, api, countFlow, boxMode, load, mvEdit });   // debug/test hook
 // v1.29 Admin → Lists: Main locations → Sub locations (tree), each counted as Counter / Tray / Box
 function mainLocCard(locs) {
   const ML = mainLocsOf(S.D.settings); const n = (a, b) => locs.filter((l) => l.area === a && (b === undefined || (l.sub || '') === b)).length;
