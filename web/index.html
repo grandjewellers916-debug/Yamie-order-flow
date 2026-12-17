@@ -876,7 +876,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.23';
+const VERSION = '2.24';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -2768,7 +2768,7 @@ function bindVoid(root, after) {
 function mvEdit(id, after) {
   const m = (S.D.mvs || []).find((x) => x.id === id); if (!m || m.void) return;
   const mv = m.kind === 'move'; const g0 = m.legs[0] || { lines: {} }, g1 = m.legs[1];
-  const E = { txn: m.txn || '', reason: m.reason || '', from: g0.locId, to: g1?.locId || '', wt: Math.abs(g0.wt || 0) || '', ref: m.ref || '', note: m.note || '', why: '',
+  const E = { orig: new Set(Object.keys(g0.lines || {})), txn: m.txn || '', reason: m.reason || '', from: g0.locId, to: g1?.locId || '', wt: Math.abs(g0.wt || 0) || '', ref: m.ref || '', note: m.note || '', why: '',
     rows: Object.entries(g0.lines || {}).map(([k, n]) => ({ k, n: Math.abs(n) })) };
   if (!E.rows.length) E.rows.push({ k: '', n: '' });
   const locs = activeLocs().slice().sort(byPlace); const lbl = (l) => `${placeOf(l)} › ${l.name}`;
@@ -2776,7 +2776,7 @@ function mvEdit(id, after) {
   const keysOf = (lid) => { const l = S.locById[lid]; const ks = new Set([...Object.keys(expOf(lid).lines || {}), ...E.rows.map((r) => r.k).filter(Boolean)]); return [...ks].map((k) => [k, l ? keyText(l, k) : k]); };
   const read = () => { const ov = $('#ov'); if (!ov) return; const q = (s) => ov.querySelector(s);
     if (q('#meT')) E.txn = q('#meT').value; if (q('#meR')) E.reason = q('#meR').value; E.from = q('#meF').value; if (q('#meTo')) E.to = q('#meTo').value;
-    E.rows = [...ov.querySelectorAll('[data-mer]')].map((r) => { const k0 = r.querySelector('select').value, pv = r.querySelector('[data-mep]').value; return { k: pv && k0 ? withPur(S.locById[E.from], k0, pv) : k0, n: r.querySelector('input').value }; });
+    E.rows = [...ov.querySelectorAll('[data-mer]')].map((r) => { const k0 = r.querySelector('select').value, pv = r.querySelector('[data-mep]').value; return { k: pv && k0 ? withPur(S.locById[E.from], k0, pv) : k0, n: r.querySelector('input').value, np: !!k0 && !pv && !purKnown(S.locById[E.from], k0, E.orig) }; });
     if (q('#meW')) E.wt = q('#meW').value; E.ref = q('#meRef').value; E.note = q('#meN').value; E.why = q('#meWhy').value; };
   const draw = () => { const fromL = S.locById[E.from]; const ks = keysOf(E.from); const box = fromL?.sec === 'box' || (mv && S.locById[E.to]?.sec === 'box');
     modal(`✎ Edit ${mv ? 'transfer / refill' : 'stock entry'}`, `${esc(m.reason || m.kind)} · entered by ${esc(uname(m.by))} at ${tm(m.at)}`, `
@@ -2784,7 +2784,7 @@ function mvEdit(id, after) {
       <label class="f">${mv ? 'From' : 'Location'}</label>${locSel('meF', E.from)}
       ${mv ? `<label class="f">To</label>${locSel('meTo', E.to)}` : ''}
       <label class="f">Items</label>
-      ${E.rows.map((r, i) => `<div class="row" data-mer="${i}" style="gap:6px;margin-bottom:6px"><select class="grow">${keySel(fromL, r.k)}</select><select data-mep ${r.k ? '' : 'disabled'} style="width:84px">${purOpts(fromL, r.k)}</select><input type="number" inputmode="numeric" min="0" value="${esc(r.n)}" placeholder="Qty" style="width:90px">${E.rows.length > 1 ? `<button class="btn sm ghost" data-merx="${i}">✕</button>` : ''}</div>`).join('')}
+      ${E.rows.map((r, i) => `<div class="row" data-mer="${i}" style="gap:6px;margin-bottom:6px"><select class="grow">${keySel(fromL, r.k)}</select><select data-mep ${r.k ? '' : 'disabled'} style="width:84px">${purOpts(fromL, r.k, E.orig)}</select><input type="number" inputmode="numeric" min="0" value="${esc(r.n)}" placeholder="Qty" style="width:90px">${E.rows.length > 1 ? `<button class="btn sm ghost" data-merx="${i}">✕</button>` : ''}</div>`).join('')}
       <button class="btn sm ghost" id="meAdd">＋ Add item</button>
       ${box ? `<label class="f">Weight (g)</label><input id="meW" type="number" inputmode="decimal" step="0.001" value="${esc(E.wt)}">` : ''}
       <div class="row" style="gap:8px"><div class="grow"><label class="f">Bill / ref</label><input id="meRef" value="${esc(E.ref)}"></div><div class="grow"><label class="f">Note</label><input id="meN" value="${esc(E.note)}"></div></div>
@@ -2793,11 +2793,12 @@ function mvEdit(id, after) {
       ${mv ? '<div class="banner" style="margin-top:10px">After the change the receiving side must confirm the transfer again.</div>' : ''}
       <div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost grow" id="meNo">Cancel</button><button class="btn grow" id="meOk">Save change</button></div>`, (ov) => {
       ov.querySelector('#meF').onchange = () => { read(); draw(); }; ov.querySelector('#meTo') && (ov.querySelector('#meTo').onchange = () => { read(); draw(); });
-      ov.querySelectorAll('[data-mer]').forEach((r) => keyPurSync(ov, S.locById[ov.querySelector('#meF').value], r.querySelector('select'), r.querySelector('[data-mep]')));
+      ov.querySelectorAll('[data-mer]').forEach((r) => keyPurSync(ov, S.locById[ov.querySelector('#meF').value], r.querySelector('select'), r.querySelector('[data-mep]'), E.orig));
       ov.querySelector('#meAdd').onclick = () => { read(); E.rows.push({ k: '', n: '' }); draw(); };
       ov.querySelectorAll('[data-merx]').forEach((b) => b.onclick = () => { read(); E.rows.splice(+b.dataset.merx, 1); draw(); });
       ov.querySelector('#meNo').onclick = () => { closeModal(); render(); };
       ov.querySelector('#meOk').onclick = async () => { read(); if (!E.why.trim()) return toast('Give a reason for the change');
+        if (E.rows.some((r) => r.k && +r.n > 0 && r.np)) return toast('Select the purity for each item');
         const lines = {}; for (const r of E.rows) if (r.k && +r.n > 0) lines[r.k] = (lines[r.k] || 0) + Math.round(+r.n);
         if (!Object.keys(lines).length && !(+E.wt > 0)) return toast('Enter a quantity or weight');
         try { await api('move/edit', { date: S.D.date, id: m.id, txn: E.txn || undefined, reason: m.txn ? undefined : E.reason, locId: E.from, toLocId: E.to || undefined, lines, wt: +E.wt || 0, ref: E.ref, note: E.note, why: E.why.trim() });
@@ -2822,14 +2823,16 @@ function locOptions(sel, exclude) {
 function keyOptions(loc, sel) {
   const types = ITYPES(); const have = loc ? Object.keys(expOf(loc.id).lines) : [];
   const opt = (k) => `<option value="${esc(k)}" ${k === sel ? 'selected' : ''}>${esc(keyText(loc, k))}${loc && expOf(loc.id).lines[k] ? ` (${expOf(loc.id).lines[k]})` : ''}</option>`;
+  const optNP = (k) => `<option value="${esc(k)}" ${k === sel ? 'selected' : ''}>${esc(`${JT_SHORT[jtOfLine(loc, k)]} ${itemLbl(itemOf(k))}`)}</option>`;   // v2.24 items not held yet: no purity in the name (it is chosen separately)
   const js = jtOrder(loc);
-  return (have.length ? `<optgroup label="At this location">${have.map(opt).join('')}</optgroup>` : '') + js.map((j) => `<optgroup label="${esc(JT_LABEL[j])}">${types.map((it) => lineKey(loc, it, j)).filter((k) => !have.includes(k)).map(opt).join('')}</optgroup>`).join('');
+  return (have.length ? `<optgroup label="At this location">${have.map(opt).join('')}</optgroup>` : '') + js.map((j) => `<optgroup label="${esc(JT_LABEL[j])}">${types.map((it) => lineKey(loc, it, j)).filter((k) => !have.includes(k)).map(optNP).join('')}</optgroup>`).join('');
 }
 // v2.23 purity per line: a key is item[@type][#purity]; the item picker lists the default purity, this lets any purity be chosen
 const withPur = (loc, k, p) => (k ? lineKey(loc, itemOf(k), jtOfLine(loc, k), p) : '');
-const purOpts = (loc, k) => { const cur = k ? purOfLine(loc, k) : ''; return `<option value="">Purity…</option>${[...new Set([...(S.D.settings.purities || []), ...(cur ? [cur] : [])])].map((x) => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}`; };
+const purKnown = (loc, k, extra) => !!k && (/#/.test(k) || (!!loc && k in expOf(loc.id).lines) || (!!extra && extra.has(k)));   // purity is known when the key carries it or the location already holds that line
+const purOpts = (loc, k, extra) => { const cur = purKnown(loc, k, extra) ? purOfLine(loc, k) : ''; return `<option value="">Purity…</option>${[...new Set([...(S.D.settings.purities || []), ...(cur ? [cur] : [])])].map((x) => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}`; };
 const keySel = (loc, k) => { const h = keyOptions(loc, k); return (k && !h.includes(`value="${esc(k)}"`) ? `<option value="${esc(k)}" selected>${esc(keyText(loc || {}, k))}</option>` : '') + h; };
-const keyPurSync = (ov, loc, sel, pur) => { sel.onchange = () => { pur.innerHTML = purOpts(loc, sel.value); pur.disabled = !sel.value; }; };
+const keyPurSync = (ov, loc, sel, pur, extra) => { sel.onchange = () => { pur.innerHTML = purOpts(loc, sel.value, extra); pur.disabled = !sel.value; }; };
 function moveForm(kind, locId, keep) {
   const k = keep || { kind, locId: locId || '', toLocId: '', lines: [{ t: S.locById[locId]?.itemType || '', n: '' }], wt: '', toWt: '', reason: REASONS[kind === 'move' ? 'out' : kind]?.[0] || 'Transfer', ref: '', note: '' };
   const from = S.locById[k.locId]; const to = S.locById[k.toLocId];
@@ -2857,6 +2860,7 @@ function moveForm(kind, locId, keep) {
     $('#addLn').onclick = () => { const g = grab(); g.lines.push({ t: '', n: '' }); moveForm(g.kind, null, g); };
     $('#mSave').onclick = async () => {
       const g = grab(); const lines = {};
+      if ([...ov.querySelectorAll('[data-lt]')].some((sl, i) => sl.value && +ov.querySelector(`[data-ln="${i}"]`).value > 0 && !ov.querySelector(`[data-lp="${i}"]`).value && !purKnown(from, sl.value))) return toast('Select the purity for each item');
       for (const x of g.lines) if (x.t && +x.n > 0) lines[x.t] = (lines[x.t] || 0) + +x.n;
       if (!g.locId) return toast('Choose a location');
       if (!Object.keys(lines).length && !(+g.wt)) return toast('Enter item type and pieces');
