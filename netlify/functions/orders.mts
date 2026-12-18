@@ -23,7 +23,7 @@ export const config = { path: '/api/o/*' };
 const APK_MIN = '';   // the Orders & Repairs APK loads the live site, so it never needs a new APK for web changes
 const SERVER_VERSION = '3.3';
 const PERM_KEYS = ['enquiry', 'estimate', 'approve', 'advance', 'verify', 'discount', 'confirm', 'noadvance', 'vendor', 'production', 'receive', 'qc',
-  'finalprice', 'approvefinal', 'ready', 'close', 'cancel', 'rates', 'vendors', 'vendorcontact', 'review', 'viewcost', 'reports', 'delete', 'settings', 'grand', 'grandCreate', 'grandSend', 'grandRecv', 'grandQc', 'grandLabel', 'grandMark', 'grandPack', 'grandDispatch', 'grandAcct', 'grandcfg', 'newStock', 'newStockAll', 'nsAcct'];
+  'finalprice', 'approvefinal', 'ready', 'close', 'cancel', 'rates', 'vendors', 'vendorcontact', 'review', 'viewcost', 'reports', 'delete', 'settings', 'grand', 'grandCreate', 'grandSend', 'grandRecv', 'grandQc', 'grandLabel', 'grandMark', 'grandPack', 'grandDispatch', 'grandAcct', 'grandcfg', 'newStock', 'newStockAll', 'nsAcct', 'nsLabel'];
 const DEF_ROLE_PERMS: Record<string, string[]> = {
   manager: PERM_KEYS.filter((k) => k !== 'settings' && !k.startsWith('grand') && k !== 'newStockAll' && k !== 'nsAcct'),
   staff: ['enquiry', 'estimate', 'approve', 'advance', 'confirm', 'production', 'receive', 'finalprice', 'ready', 'close'],
@@ -838,6 +838,7 @@ export default async (req: Request) => {
         if (!prev) return err('Bill not found', 404);
         if (prev.byId !== me.id && !can('newStockAll') && me.role !== 'admin') return err('You can only edit your own bills', 403);
         await s.setJSON(`np/${oldMon}`, ol.filter((b: any) => b.id !== id)); }
+      if (prev?.lbl) (bill as any).lbl = prev.lbl;   // label info set by the owner survives an edit
       const rec = { ...bill, id: id || 'np' + now().toString(36) + rid().slice(0, 4), at: prev ? prev.at : now(), by: prev ? prev.by : me.name, byId: prev ? prev.byId : me.id, ...(prev ? { edAt: now(), edBy: me.name } : {}) };
       const mon = date.slice(0, 7), list = ((await s.get(`np/${mon}`, { type: 'json' })) as any[]) || [];
       const next = [rec, ...list.filter((b: any) => b.id !== rec.id)].sort((a: any, b: any) => b.date.localeCompare(a.date) || b.at - a.at); await s.setJSON(`np/${mon}`, next);
@@ -847,6 +848,26 @@ export default async (req: Request) => {
       const sup = ((await s.get('np/suppliers', { type: 'json' })) as any[]) || [];
       const key = bill.supplier.toLowerCase(); await s.setJSON('np/suppliers', [{ name: bill.supplier, kind: bill.kind }, ...sup.filter((x: any) => x.name.toLowerCase() !== key)].slice(0, 300));
       return J({ ok: true, bill: rec, m: mon });
+    }
+    // label info for a received bill (Grand): rows of touch / item / weight range / NLC / wastage / FVA / stone / party; tick = labelled
+    if (path === 'np/lbl' && method === 'POST') {
+      if (!can('newStock') && !can('newStockAll')) need('newStock');
+      const mon = String(body.m || ''), id = String(body.id || ''); if (!/^\d{4}-\d{2}$/.test(mon)) return err('Bad month');
+      const list = ((await s.get(`np/${mon}`, { type: 'json' })) as any[]) || [], b = list.find((x: any) => x.id === id); if (!b) return err('Bill not found', 404);
+      const txt = (v: any, n: number) => String(v == null ? '' : v).trim().slice(0, n), wt = (v: any) => (v === '' || v == null || !Number.isFinite(Number(v)) ? '' : Math.max(0, Math.min(1e5, Number(v))));
+      if (body.tick) {
+        const r = (b.lbl || []).find((x: any) => x.id === body.tick.rid); if (!r) return err('Row not found', 404);
+        r.done = body.tick.done ? { by: me.name, at: now() } : null;
+      } else {
+        need('nsLabel');
+        const old = new Map((b.lbl || []).map((x: any) => [x.id, x])), n = b.lines.length;
+        b.lbl = (Array.isArray(body.rows) ? body.rows : []).slice(0, 200).map((r: any) => ({ id: txt(r.id, 24) || 'l' + rid().slice(0, 6), lines: [...new Set((Array.isArray(r.lines) ? r.lines : []).map(Number).filter((i: number) => Number.isInteger(i) && i >= 0 && i < n))],
+          touch: txt(r.touch, 30), item: txt(r.item, 80), wmin: wt(r.wmin), wmax: wt(r.wmax), nlc: txt(r.nlc, 20), wast: txt(r.wast, 20), fva: txt(r.fva, 20), stone: txt(r.stone, 20), party: txt(r.party, 80), pcs: Math.max(0, Math.round(Number(r.pcs) || 0)),
+          done: (old.get(txt(r.id, 24)) as any)?.done || null })).filter((r: any) => r.lines.length);
+        b.lblAt = now(); b.lblBy = me.name;
+      }
+      await s.setJSON(`np/${mon}`, list);
+      return J({ ok: true, bill: b });
     }
     if (path === 'np/del' && method === 'POST') {
       if (me.role !== 'admin' && !can('newStockAll')) return err('Only an admin can delete a bill', 403);
