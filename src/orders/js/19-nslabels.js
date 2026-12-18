@@ -35,8 +35,9 @@ function nsLblSheet(bid, rid) {
     <div class="nsCopy"><span>Same values for several items? Fill one, tick the others, then</span><button class="btn small soft" onclick="nsLblCopy()">Copy to ticked</button></div>
     ${b.lines.map((l, i) => { const v = _nl.v[i], inp = (k, ph, mode) => `<input data-k="${k}" inputmode="${mode || 'decimal'}" value="${esc(v[k] == null ? '' : v[k])}" placeholder="${ph || ''}" oninput="_nl.v[${i}].${k}=this.value;_nl.last=${i}">`;
       return `<div class="card nsLi" id="nsLi${i}"><label class="nsLiHd"><input type="checkbox" onchange="_nl.v[${i}].on=this.checked"><span><b>${i + 1}. ${esc(l.item)}</b> ${l.purity}<small>${l.pcs || 1} pc · ${nsg3(l.gross)} g${(+l.pcs || 1) > 1 ? ' · ' + nsg3(nsPerPc(l)) + ' g / pc' : ''}${+l.stoneChg ? ' · stone in entry ' + rupee2(l.stoneChg) : ''}${v.done ? ' · ✓ labelled' : ''}</small></span></label>
-        <div class="nsLiG"><div class="field"><label>Touch</label>${inp('touch', '', 'text')}</div><div class="field nsLiW"><label>Item</label>${inp('item', '', 'text')}</div><div class="field"><label>Wt from</label>${inp('wmin')}</div><div class="field"><label>Wt to</label>${inp('wmax')}</div>
-          ${NL_F.map(([k, t]) => `<div class="field"><label>${t}</label>${inp(k)}</div>`).join('')}<div class="field nsLiW"><label>Party</label>${inp('party', '', 'text')}</div></div></div>`; }).join('')}
+        <div class="nsLiG"><div class="field nsLi3"><label>Item</label>${inp('item', '', 'text')}</div><div class="field"><label>Touch</label>${inp('touch', '', 'text')}</div>
+          <div class="field"><label>Wt from (g)</label>${inp('wmin')}</div><div class="field"><label>Wt to (g)</label>${inp('wmax')}</div><div class="field nsLiW"><label>Party</label>${inp('party', '', 'text')}</div>
+          ${NL_F.map(([k, t]) => `<div class="field"><label>${t}</label>${inp(k)}</div>`).join('')}</div></div>`; }).join('')}
     <button class="btn block" onclick="nsLblSave()">✓ Save label info</button>`);
   if (go != null) setTimeout(() => { const e = $('nsLi' + go); if (e) e.scrollIntoView({ block: 'start' }); }, 60);
 }

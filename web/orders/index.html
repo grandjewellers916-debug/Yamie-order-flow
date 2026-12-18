@@ -289,8 +289,7 @@ body.desk.emb .toast{left:50%}
 .nsPickL{display:flex;flex-direction:column;gap:6px;margin:6px 0 12px}.nsPick{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer}.nsPick input{width:20px;height:20px;margin-top:2px}.nsPick small{display:block;color:var(--mute)}.nsPick.off{opacity:.55;cursor:default}
 .nsCopy{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin:0 0 10px}
 .nsLi{padding:10px 12px}.nsLiHd{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.nsLiHd input{width:20px;height:20px;margin-top:2px}.nsLiHd small{display:block;color:var(--mute)}
-.nsLiG{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 8px;margin-top:8px}.nsLiG .field{margin:0}.nsLiG .nsLiW{grid-column:span 2}.nsLiG input{padding:8px;font-size:14px}
-@media(min-width:900px){.nsLiG{grid-template-columns:70px 2fr 90px 90px 1fr 1fr 1fr 1fr 2fr}.nsLiG .nsLiW{grid-column:auto}}
+.nsLiG{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;margin-top:8px}.nsLiG .field{margin:0;min-width:0}.nsLiG label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nsLiG .nsLiW{grid-column:span 2}.nsLiG .nsLi3{grid-column:span 3}.nsLiG input{width:100%;min-width:0;box-sizing:border-box;padding:8px;font-size:14px}
 </style></head><body>
 <div class="lock" id="lock">
   <img class="appIcon" src="/icon-192.png" alt="Yamie Orders &amp; Repairs">
@@ -6895,8 +6894,9 @@ function nsLblSheet(bid, rid) {
     ${b.lines.map((l, i) => {
     const v = _nl.v[i], inp = (k, ph, mode) => `<input data-k="${k}" inputmode="${mode || "decimal"}" value="${esc(v[k] == null ? "" : v[k])}" placeholder="${ph || ""}" oninput="_nl.v[${i}].${k}=this.value;_nl.last=${i}">`;
     return `<div class="card nsLi" id="nsLi${i}"><label class="nsLiHd"><input type="checkbox" onchange="_nl.v[${i}].on=this.checked"><span><b>${i + 1}. ${esc(l.item)}</b> ${l.purity}<small>${l.pcs || 1} pc · ${nsg3(l.gross)} g${(+l.pcs || 1) > 1 ? " · " + nsg3(nsPerPc(l)) + " g / pc" : ""}${+l.stoneChg ? " · stone in entry " + rupee2(l.stoneChg) : ""}${v.done ? " · ✓ labelled" : ""}</small></span></label>
-        <div class="nsLiG"><div class="field"><label>Touch</label>${inp("touch", "", "text")}</div><div class="field nsLiW"><label>Item</label>${inp("item", "", "text")}</div><div class="field"><label>Wt from</label>${inp("wmin")}</div><div class="field"><label>Wt to</label>${inp("wmax")}</div>
-          ${NL_F.map(([k, t]) => `<div class="field"><label>${t}</label>${inp(k)}</div>`).join("")}<div class="field nsLiW"><label>Party</label>${inp("party", "", "text")}</div></div></div>`;
+        <div class="nsLiG"><div class="field nsLi3"><label>Item</label>${inp("item", "", "text")}</div><div class="field"><label>Touch</label>${inp("touch", "", "text")}</div>
+          <div class="field"><label>Wt from (g)</label>${inp("wmin")}</div><div class="field"><label>Wt to (g)</label>${inp("wmax")}</div><div class="field nsLiW"><label>Party</label>${inp("party", "", "text")}</div>
+          ${NL_F.map(([k, t]) => `<div class="field"><label>${t}</label>${inp(k)}</div>`).join("")}</div></div>`;
   }).join("")}
     <button class="btn block" onclick="nsLblSave()">✓ Save label info</button>`);
   if (go2 != null) setTimeout(() => {
