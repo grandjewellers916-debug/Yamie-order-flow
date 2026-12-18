@@ -5673,23 +5673,29 @@ function useScannedCode(code){
 }
 // Handheld barcode scanner (Bluetooth / USB, keyboard mode): it "types" the code fast and ends with Enter.
 // Works with no field selected; inside a text field the field handles it (the barcode box looks it up on Enter).
-const wedge={buf:'',last:0,fast:0};
+const wedge={buf:'',last:0,fast:0,tm:0};
+// V1.10.13: Bluetooth scanners on tablets send keys in bursts (gaps of 100–300 ms) and some send no Enter at the end.
+// Keep the code across short pauses, and price it on its own after 0.35 s of quiet when it came at scanner speed.
+function wedgeGo(code,e){
+  if(e){e.preventDefault();e.stopPropagation()}
+  if(!$('modal').hidden&&$('bkLabels')&&bulkAdd){bulkAdd(code);return}
+  if(!$('modal').hidden)closeModal();if(!$('helper').hidden)closeHelper(true);
+  if(scanTarget==='sold'){scanTarget='';addSold(code)}else{window.scrollTo({top:0,behavior:'smooth'});useScannedCode(code)}
+}
+const wedgeOk=code=>code.length>=4&&wedge.fast>=code.length-2;
 document.addEventListener('keydown',e=>{
   const t=e.target,typing=t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
   if(typing||e.ctrlKey||e.metaKey||e.altKey){wedge.last=performance.now();wedge.kt=wedge.last;return}
   const now=performance.now(),gap=now-wedge.last;wedge.last=now;
-  if(gap>120){wedge.buf='';wedge.fast=0}
+  if(gap>450){wedge.buf='';wedge.fast=0}
+  clearTimeout(wedge.tm);
   if(e.key==='Enter'||e.key==='Tab'){
     const code=wedge.buf.trim();wedge.buf='';
-    if(code.length>=4&&wedge.fast>=code.length-2){
-      e.preventDefault();e.stopPropagation();
-      if(!$('modal').hidden&&$('bkLabels')&&bulkAdd){bulkAdd(code);return}
-      if(!$('modal').hidden)closeModal();if(!$('helper').hidden)closeHelper(true);
-      if(scanTarget==='sold'){scanTarget='';addSold(code)}else{window.scrollTo({top:0,behavior:'smooth'});useScannedCode(code)}
-    }
-    return;
+    if(wedgeOk(code))wedgeGo(code,e);
+    wedge.fast=0;return;
   }
-  if(e.key.length===1){if(gap<=60)wedge.fast++;wedge.buf+=e.key}
+  if(e.key.length===1&&/[0-9A-Za-z\-_./]/.test(e.key)){if(gap<=90||!wedge.buf)wedge.fast++;wedge.buf+=e.key;
+    wedge.tm=setTimeout(()=>{const code=wedge.buf.trim();if(wedgeOk(code)&&performance.now()-wedge.last>=340){wedge.buf='';wedge.fast=0;wedgeGo(code)}},350)}
 },true);
 window.onNativeBarcode=function(code,err){
   if(code){useScannedCode(code);return}
@@ -10816,7 +10822,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.10.12',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.13',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
