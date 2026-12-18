@@ -72,6 +72,7 @@ export const PERMS = {
   grandBul: 'Grand staff — Grand bullion at Grand (entries, day-end balance)',
   coins: 'Gold coin prices — enter Bhima prices & save',
   coinSet: 'Gold coins — margin, rounding & disclaimers',
+  rates: 'Gold rates — set & announce (kiosk, website, SOP phones)',
 };
 // v1.17 Cash closing
 export const CASH_DENOMS = [500, 200, 100, 50, 20, 10, 5];
@@ -117,7 +118,7 @@ export function docReminderDue(d, today) {
 export const docWatch = (d, today) => { const n = docDaysLeft(d, today); return n != null && !d.remindOff && n <= (+d.remind || DOC_REMIND_DEFAULT); };
 export const ROLE_PERMS = {
   admin: Object.keys(PERMS),
-  manager: ['count', 'move', 'setup', 'accept', 'close', 'reports', 'alerts', 'erp', 'verifyAll', 'cash', 'cashVerify', 'docs', 'docsShare', 'share', 'special', 'coins'],
+  manager: ['count', 'move', 'setup', 'accept', 'close', 'reports', 'alerts', 'erp', 'verifyAll', 'cash', 'cashVerify', 'docs', 'docsShare', 'share', 'special', 'coins', 'rates'],
   staff: ['count', 'cash'],
 };
 // End-of-day transaction types. dir +1 = stock in, −1 = stock out. admin: only admin may enter.

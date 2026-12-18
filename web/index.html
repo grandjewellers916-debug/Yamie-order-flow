@@ -762,6 +762,21 @@ main:has(.rwr){max-width:none;padding-left:clamp(14px,2.2vw,44px);padding-right:
 /* v2.21 box number badge */
 .lcbn{display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:20px;line-height:1;color:var(--m,#7A1518)}.lcbn small{font-size:8.5px;letter-spacing:.1em;opacity:.75;margin-bottom:2px}
 .wzbn{flex:0 0 46px;height:46px;border-radius:12px;background:var(--m,#7A1518);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:18px;line-height:1}.wzbn small{font-size:8.5px;letter-spacing:.1em;opacity:.8;margin-bottom:2px}.wzbn.lg,.lcbn.lg{font-size:11px}.wzbn{padding:0 3px;overflow:hidden}.wzbn.no{background:#E5DDD5;color:#786B63}
+/* v2.25 gold rates */
+.rtwrap{display:grid;gap:14px;max-width:980px}
+.rtg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.rtc{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:13px}.rtc small{font-weight:500;color:var(--mut,#888)}
+.rti{display:flex;align-items:center;border:1.5px solid var(--ln,#ddd);border-radius:12px;padding:0 10px;background:#fff}.rti:focus-within{border-color:var(--pr,#7a1622)}
+.rti b{color:var(--mut,#888);font-weight:600}.rti em{font-style:normal;color:var(--mut,#888);font-size:12px}
+.rti input{flex:1;min-width:0;border:0;outline:0;height:46px;font-size:20px;font-weight:800;background:transparent;padding:0 6px}
+.rtgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}
+.rtgrid div{border:1px solid var(--ln,#eee);border-radius:12px;padding:8px 10px;background:linear-gradient(135deg,#fffaf0,#fff)}
+.rtgrid span{display:block;font-size:11.5px;color:var(--mut,#888);font-weight:700}.rtgrid b{font-size:18px}.rtgrid em{display:block;font-style:normal;font-size:10.5px;color:var(--mut,#999)}
+.rtl{display:grid;gap:8px;margin-top:10px}.rtl>div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;border-top:1px solid var(--ln,#eee);padding-top:8px}.rtl b{min-width:220px}
+.rpl{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:#f1eee9;color:#555}.rpl.ok{background:#e3f4ea;color:#1d7a4a}.rpl.bad{background:#fde7e7;color:#b42318}
+.rtres{border:2px solid #bfe6d0}
+.rtt{width:100%;border-collapse:collapse;font-size:13px}.rtt th,.rtt td{padding:7px 6px;border-top:1px solid var(--ln,#eee);text-align:left;white-space:nowrap}.rtt .r{text-align:right}
+@media (max-width:700px){.rtt{display:block;overflow-x:auto}}
 </style>
 </head>
 <body>
@@ -876,7 +891,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.24';
+const VERSION = '2.25';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1178,7 +1193,7 @@ function render() {
   $('#app').querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => go(b.dataset.nav));
   renderTop(); setTestMode(S.testMode);
   S.cardF = null;   // section filters only shape the cards on their own page
-  const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, items: vItems, rptacc: vRptAccess, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt, help: vHelp, check: vCheck, floor: vFloor }[S.view] || vHome;
+  const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, rates: vRates, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, items: vItems, rptacc: vRptAccess, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt, help: vHelp, check: vCheck, floor: vFloor }[S.view] || vHome;
   v();
 }
 // v1.16: version on screen — web app version, plus the APK version inside the Android app
@@ -1188,7 +1203,7 @@ const verText = () => `App v${VERSION}${apkVer() ? ` · APK ${apkVer()}` : ''}`;
 // v1.76 Penn Red shell: the section a screen belongs to, and the sidebar that lists ONLY that section's screens (none on Today)
 // v1.86 which top / bottom nav item is lit (Items and Reports are their own items)
 // v2.10 customisable top bar: the person picks which buttons show and in what order (kept on this device)
-const TOP_CAT = [['floor', 'Floor map', 'map'], ['home', 'Today', 'home'], ['stock', 'Stock', 'stock'], ['items', 'Items', 'total'], ['cash', 'Cash', 'cash'], ['reports', 'Reports', 'rep'], ['sx', 'Bullion', 'gold'], ['check', 'Count checklist', 'list'], ['coins', 'Gold coins', 'coin'], ['docs', 'Documents', 'doc'], ['total', 'Consolidated', 'total'], ['counter', 'Counter', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['mgmt', 'Manage', 'rep'], ['more', 'More', 'gear']];
+const TOP_CAT = [['rates', 'Gold rates', 'coin'], ['floor', 'Floor map', 'map'], ['home', 'Today', 'home'], ['stock', 'Stock', 'stock'], ['items', 'Items', 'total'], ['cash', 'Cash', 'cash'], ['reports', 'Reports', 'rep'], ['sx', 'Bullion', 'gold'], ['check', 'Count checklist', 'list'], ['coins', 'Gold coins', 'coin'], ['docs', 'Documents', 'doc'], ['total', 'Consolidated', 'total'], ['counter', 'Counter', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['mgmt', 'Manage', 'rep'], ['more', 'More', 'gear']];
 const TOP_DEF = ['home', 'stock', 'items', 'cash', 'reports', 'more'];
 const topAvail = (k) => { if (k === 'more' || k === 'home' || k === 'stock' || k === 'cash') return true; if (k === 'items') return can('reports') || can('accept') || can('count'); const f = moreGroups().flatMap((g) => g[1]).find((x) => x[0] === k);
   if (f) return f[4] !== false && tileOn(k); if (k === 'counter' || k === 'tray' || k === 'box') return can('count') || can('reports') || can('accept'); return false; };
@@ -1210,7 +1225,7 @@ function topCustomise() {
 const modOf = (v) => v === 'home' ? 'today' : ['stock', 'counter', 'tray', 'box', 'boxwt', 'total', 'items', 'eod'].includes(v) ? 'stock' : v === 'cash' ? 'cash' : 'more';
 function sideItems(mod) {
   if (mod === 'stock') return [['stock', 'Overview', 'stock'], ['counter', 'Counters', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['boxwt', 'Box weights', 'box'], ['items', 'By item', 'total'], ['total', 'Consolidated', 'total'], ['eod', 'Movements', 'clip']].filter(([k]) => k === 'eod' ? can('move') : k === 'total' ? can('reports') : k === 'items' ? (can('reports') || can('accept') || can('count')) : true);
-  if (mod === 'more') return [['more', 'Settings', 'gear'], ['alerts', 'Alerts', 'bell'], ['log', 'Day log', 'list'], ['mgmt', 'Manage exceptions', 'rep', can('accept') || can('close')], ['reports', 'Reports', 'rep', can('reports')], ['docs', 'Documents', 'doc', can('docs') || can('docsEdit')], ['coins', 'Gold coin prices', 'coin', can('coins') || can('coinSet')], ['sx', 'Bullion & Grand', 'gold', can('special') || can('grandBul')], ['admin', 'Administration', 'gear', can('setup') || can('users')]].filter((x) => x[3] === undefined || x[3]).filter((x) => !['alerts', 'log', 'reports', 'docs', 'coins', 'sx'].includes(x[0]) || tileOn(x[0])).filter((x) => x[0] !== 'admin' || ADM_TABS().length).map((x) => x.slice(0, 3));
+  if (mod === 'more') return [['more', 'Settings', 'gear'], ['alerts', 'Alerts', 'bell'], ['log', 'Day log', 'list'], ['mgmt', 'Manage exceptions', 'rep', can('accept') || can('close')], ['reports', 'Reports', 'rep', can('reports')], ['docs', 'Documents', 'doc', can('docs') || can('docsEdit')], ['rates', 'Gold rates', 'coin', true], ['coins', 'Gold coin prices', 'coin', can('coins') || can('coinSet')], ['sx', 'Bullion & Grand', 'gold', can('special') || can('grandBul')], ['admin', 'Administration', 'gear', can('setup') || can('users')]].filter((x) => x[3] === undefined || x[3]).filter((x) => !['alerts', 'log', 'reports', 'docs', 'coins', 'sx'].includes(x[0]) || tileOn(x[0])).filter((x) => x[0] !== 'admin' || ADM_TABS().length).map((x) => x.slice(0, 3));
   return [];
 }
 // the five save states the employee sees (never says "server" until the server answered)
@@ -4124,7 +4139,7 @@ function vHub() {
   const rc = rcvList();
   const stT = { ok: 'Completed', av: 'Available', ip: 'In progress', pv: 'Pending verification', ar: 'Action required', up: 'Upcoming' };
   const ckN = ckTodo().length;
-  const ess = [['check', `Count checklist${ckN ? ` · ${ckN}` : ''}`, 'data-go="check"', true], ['find', 'Find stock', 'data-find="1"', true], ['xfer', 'Stock transfer', 'data-qmo="1"', can('move') && editable()], ['coins', 'Gold coin prices', 'data-go="coins"', (can('coins') || can('coinSet')) && tileOn('coins')], ['doc', 'Documents', 'data-go="docs"', (can('docs') || can('docsEdit')) && tileOn('docs')], ['inbox', 'Bullion boxes', 'data-go="sx"', (can('special') || can('grandBul')) && tileOn('sx')], ['report', 'Reports', 'data-go="reports"', (can('reports')) && tileOn('reports')], ['cal', 'Daily report', 'data-rpt="1"', can('close') || can('accept') || can('reports')], ['star', 'Google review', 'id="hubRv"', (S.D.shopLocs || []).some((d) => d.place?.reviewUrl)], ['pin', 'Share location', 'id="hubLoc"', (S.D.shopLocs || []).length]].filter((x) => x[3]);
+  const ess = [['check', `Count checklist${ckN ? ` · ${ckN}` : ''}`, 'data-go="check"', true], ['find', 'Find stock', 'data-find="1"', true], ['xfer', 'Stock transfer', 'data-qmo="1"', can('move') && editable()], ['coins', 'Gold rates', 'data-go="rates"', can('rates')], ['coins', 'Gold coin prices', 'data-go="coins"', (can('coins') || can('coinSet')) && tileOn('coins')], ['doc', 'Documents', 'data-go="docs"', (can('docs') || can('docsEdit')) && tileOn('docs')], ['inbox', 'Bullion boxes', 'data-go="sx"', (can('special') || can('grandBul')) && tileOn('sx')], ['report', 'Reports', 'data-go="reports"', (can('reports')) && tileOn('reports')], ['cal', 'Daily report', 'data-rpt="1"', can('close') || can('accept') || can('reports')], ['star', 'Google review', 'id="hubRv"', (S.D.shopLocs || []).some((d) => d.place?.reviewUrl)], ['pin', 'Share location', 'id="hubLoc"', (S.D.shopLocs || []).length]].filter((x) => x[3]);
   $('#main').innerHTML = `${prevDayBanner()}${cashOpenBanner()}${ckBanner()}<div class="today2 rwr">
     ${mine.length ? `<div class="banner"><b>${mineSpot ? '🎲 Random check' : '↺ Recount'} · ${mine.length}</b>${mine.slice(0, 5).map((id) => `<button class="lnk" data-rc="${esc(id)}">${esc(S.locById[id].name)} ›</button>`).join('')}${mineSpot ? '<span class="sm">Count blind — do not look at the first count.</span>' : ''}</div>` : ''}
     ${rc.length ? `<div class="banner"><b>⇄ ${rc.length} transfer${rc.length > 1 ? 's' : ''} to confirm</b><button class="lnk" data-recv="1">Check what arrived ›</button></div>` : ''}
@@ -5307,6 +5322,64 @@ async function coinPull() {
   if (!C$.feed || Date.now() - (C$.feed.got || 0) > 5 * 60e3) jobs.push(fetch(COIN_RATES).then((r) => r.json()).then((j) => { if (j && j.r22 > 0) { C$.feed = { r22: j.r22, at: j.updated_at, got: Date.now() }; localStorage.ysc_coinFeed = JSON.stringify(C$.feed); } }).catch(() => {}));
   await Promise.all(jobs);
 }
+// ── v2.25 (18-Dec-2026) Gold rates: moved here from Yamie SOP. Saving sends them to Yamie SOP, which announces them on every phone
+//    (notification + voice), publishes to the kiosk (Price Check, Service Desk, Karat Flow follow it) and Shopify, and ticks the SOP steps.
+const RATE_K = [['k22', '22K gold'], ['k18', '18K gold'], ['k14', '14K gold'], ['k9', '9K gold'], ['pt', 'Platinum'], ['ag', 'Silver']];
+const RATE_S = { k22: '22K', k18: '18K', k14: '14K', k9: '9K', pt: 'Platinum', ag: 'Silver' };
+const R$ = { d: null, err: '', busy: false, sent: null, draft: {} };
+const rInr = (n) => '₹' + Number(n).toLocaleString('en-IN');
+const rTime = (at) => { try { return new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }); } catch { return ''; } };
+const rateWaText = (r, at) => `*Yamie Fine Jewellery*\n*Today's rates* · ${new Date(at || Date.now()).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}\n\n` + RATE_K.filter(([k]) => r[k]).map(([k]) => `${RATE_S[k]}: ${rInr(r[k])}/g`).join('\n');
+const rateLatest = () => { const L = (R$.d?.events || []).filter((e) => e.rates); return L[L.length - 1] || null; };
+async function vRates() {
+  if (!R$.d) $('#main').innerHTML = '<div class="card mut">Loading today\'s gold rates…</div>';
+  try { R$.d = await api('rates'); R$.err = ''; } catch (e) { R$.err = e.message; }
+  if (S.view !== 'rates' || S.modal || typingNow()) return; drawRates();
+}
+function rPill(r, busy) { return busy ? '<span class="rpl">Sending…</span>' : !r ? '<span class="rpl">—</span>' : `<span class="rpl ${r.ok ? 'ok' : 'bad'}">${r.ok ? '✓ Done' : '✕ Not done'}</span> <span class="mut sm">${esc(r.msg || '')}</span>`; }
+function drawRates() {
+  const ed = can('rates'), last = rateLatest(), evs = (R$.d?.events || []).filter((e) => e.rates).slice().reverse(), m = $('#main');
+  const res = R$.sent;
+  m.innerHTML = `<div class="row sp wrap" style="margin-bottom:10px"><div><h1>Gold rates</h1><div class="mut">Today's rates per gram · goes to every phone (Yamie SOP), the kiosk, Price Check and yamie.in</div></div></div>
+  ${R$.err ? `<div class="banner bad" style="display:block">⚠ ${esc(R$.err)}</div>` : ''}
+  <div class="rtwrap">
+    ${ed ? `<div class="card rtf"><h3>${last ? 'Rate change' : 'Morning rates'}</h3><div class="mut sm" style="margin-bottom:10px">${last ? `Last update ${esc(rTime(last.at))} by ${esc(last.by || '')}. Enter the new rates.` : 'First update today = the morning rates: it also ticks “Gold rates received” and the ERP / kiosk steps in Yamie SOP.'}</div>
+      <div class="rtg">${RATE_K.map(([k, l]) => `<label class="rtc"><span>${l}${k === 'k22' || k === 'k18' ? '' : ' <small>optional</small>'}</span><div class="rti"><b>₹</b><input data-rk="${k}" inputmode="decimal" autocomplete="off" placeholder="${last?.rates?.[k] ? esc(String(last.rates[k])) : ''}" value="${esc(R$.draft[k] || '')}"><em>/g</em></div></label>`).join('')}</div>
+      <label class="f" style="margin-top:10px">Note (optional)</label><input id="rtNote" maxlength="120" autocomplete="off" placeholder="e.g. Second revision today" value="${esc(R$.draft.note || '')}">
+      <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="rtGo" ${R$.busy ? 'disabled' : ''}>${R$.busy ? 'Announcing…' : '📣 Announce rates'}</button>${last ? '<button class="btn sec" id="rtSame">Same as last</button>' : ''}</div>
+      <div class="mut sm" style="margin-top:8px">At least the 22K or 18K rate. Every phone gets a notification and open phones say “Gold rates have changed”.</div></div>`
+    : `<div class="card"><h3>Set by the store in-charge</h3><div class="mut sm">You can see today's rates here. Ask the admin for the “Gold rates” permission to set them.</div></div>`}
+    ${res ? `<div class="card rtres"><h3>✓ Rates sent</h3>${rGrid(res.rates)}<div class="rtl">
+      <div><b>Staff phones (Yamie SOP)</b>${rPill({ ok: true, msg: 'Notification + voice announcement' })}</div>
+      <div><b>Kiosk / display board</b>${rPill(res.pub?.kiosk, R$.busy)}</div>
+      <div><b>Price Check · Service Desk · Karat Flow</b>${res.pub?.kiosk?.ok ? '<span class="rpl ok">✓ Done</span> <span class="mut sm">They pick up the kiosk rate in 5–10 minutes</span>' : '<span class="rpl">Waiting</span> <span class="mut sm">Follow the kiosk</span>'}</div>
+      <div><b>Shopify · yamie.in</b>${rPill(res.pub?.shopify, R$.busy)}</div></div>
+      <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><a class="btn ok" target="_blank" style="text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(rateWaText(res.rates, res.at))}">Send on WhatsApp</a>${(res.pub?.kiosk && !res.pub.kiosk.ok) || (res.pub?.shopify && !res.pub.shopify.ok) ? `<button class="btn sec" data-rpub="${esc(res.id)}">Publish again</button>` : ''}<button class="btn ghost" id="rtResX">Close</button></div></div>` : ''}
+    <div class="card"><div class="row sp"><h3>Today</h3><button class="btn sm ghost" id="rtRef">↻ Refresh</button></div>
+      ${last ? `${rGrid(last.rates)}<div class="mut sm" style="margin:6px 0 10px">Latest · ${esc(rTime(last.at))} · ${esc(last.by || '')}${last.note ? ' · ' + esc(last.note) : ''}</div>` : '<div class="mut" style="padding:10px 0">No rates announced today yet.</div>'}
+      ${evs.length ? `<table class="rtt"><thead><tr><th>Time</th>${RATE_K.map(([k]) => `<th class="r">${RATE_S[k]}</th>`).join('')}<th>By</th><th>Kiosk</th><th>Website</th><th></th></tr></thead><tbody>${evs.map((e) => `<tr><td>${esc(rTime(e.at))}${e.morning ? ' <span class="rpl">Morning</span>' : ''}</td>${RATE_K.map(([k]) => `<td class="r">${e.rates[k] ? rInr(e.rates[k]) : '—'}</td>`).join('')}<td>${esc(e.by || '')}</td><td>${e.pub?.kiosk ? (e.pub.kiosk.ok ? '✓' : '✕') : '—'}</td><td>${e.pub?.shopify ? (e.pub.shopify.ok ? '✓' : '✕') : '—'}</td><td class="r"><a class="btn sm ghost" target="_blank" style="text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(rateWaText(e.rates, e.at))}">WhatsApp</a>${ed && e.pub && (!e.pub.kiosk?.ok || !e.pub.shopify?.ok) ? ` <button class="btn sm sec" data-rpub="${esc(e.id)}">Publish again</button>` : ''}</td></tr>`).join('')}</tbody></table>` : ''}</div>
+  </div>`;
+  const keep = () => { m.querySelectorAll('[data-rk]').forEach((i) => R$.draft[i.dataset.rk] = i.value.trim()); const n = $('#rtNote'); if (n) R$.draft.note = n.value; };
+  m.querySelectorAll('[data-rk]').forEach((i) => i.oninput = keep);
+  if ($('#rtNote')) $('#rtNote').oninput = keep;
+  $('#rtRef').onclick = () => vRates();
+  if ($('#rtResX')) $('#rtResX').onclick = () => { R$.sent = null; drawRates(); };
+  if ($('#rtSame')) $('#rtSame').onclick = () => { RATE_K.forEach(([k]) => R$.draft[k] = last.rates[k] ? String(last.rates[k]) : ''); drawRates(); };
+  m.querySelectorAll('[data-rpub]').forEach((b) => b.onclick = async () => { R$.busy = true; drawRates(); try { const j = await api('rates/publish', { id: b.dataset.rpub }); if (R$.sent && R$.sent.id === j.id) R$.sent.pub = j.pub; toast(j.pub?.kiosk?.ok && j.pub?.shopify?.ok ? 'Published' : 'Published — check the result'); } catch (e) { toast('⚠ ' + e.message, 5000); } R$.busy = false; await vRates(); });
+  if ($('#rtGo')) $('#rtGo').onclick = async () => {
+    keep(); const rates = {}; for (const [k] of RATE_K) { const v = (R$.draft[k] || '').replace(/[, ₹]/g, ''); if (!v) continue; const n = +v; if (!(n > 0 && n < 1e6)) return toast('Enter rates in rupees per gram'); rates[k] = n; }
+    if (!rates.k22 && !rates.k18) return toast('Enter at least the 22K or 18K rate');
+    const lines = RATE_K.filter(([k]) => rates[k]).map(([k]) => `${RATE_S[k]} ${rInr(rates[k])}`).join(' · ');
+    const ok = await new Promise((res) => modal('📣 Announce these rates?', lines, `<div class="mut sm">Every phone gets a notification and the voice announcement; the kiosk, Price Check and yamie.in are updated.</div><div class="row" style="gap:8px;margin-top:12px"><button class="btn" id="raYes" style="flex:1">Announce</button><button class="btn ghost" id="raNo">Cancel</button></div>`, (ov) => { ov.querySelector('#raYes').onclick = () => { closeModal(); res(true); }; ov.querySelector('#raNo').onclick = () => { closeModal(); res(false); }; }));
+    if (!ok) return;
+    R$.busy = true; drawRates();
+    try { const j = await api('rates', { rates, note: (R$.draft.note || '').trim() }); R$.sent = { id: j.id, rates, at: j.event?.at || new Date().toISOString(), pub: j.pub }; R$.draft = {}; toast('Rates announced'); }
+    catch (e) { toast('⚠ ' + e.message, 6000); }
+    R$.busy = false; await vRates();
+  };
+}
+const rGrid = (r) => `<div class="rtgrid">${RATE_K.filter(([k]) => r && r[k]).map(([k, l]) => `<div><span>${l}</span><b>${rInr(r[k])}</b><em>per gram</em></div>`).join('')}</div>`;
+
 async function vCoins() {
   if (!can('coins') && !can('coinSet')) return $('#main').innerHTML = '<div class="card">No access to gold coin prices. Ask admin.</div>';
   if (C$.loaded) drawCoins(); else $('#main').innerHTML = '<div class="card mut">Loading gold coin prices…</div>';
@@ -5439,7 +5512,7 @@ function moreGroups() {
   return [
     ['Daily work', [['check', 'list', 'Count checklist', 'Verify every count · find discrepancies fast', true], ['floor', 'map', 'Showroom floor map', 'Every counter, shelf and tray on the map · tap to count', true], ['help', 'help', 'Help', 'How to count, move stock, close cash', true], ['eod', 'clip', 'End-of-day entries', 'Sales, returns, smith, samples', can('move')], ['log', 'list', 'Day log', 'Movements and checks today', true], ['alerts', 'warn', 'Alerts', 'Variances and reports', can('alerts')], ['history', 'clock', 'History', 'Past days, closing stock', can('reports')]]],
     ['Stock & reports', [['total', 'total', 'Consolidated', 'Item count by location', can('reports')], ['reports', 'rep', 'Reports', 'Excel · PDF · WhatsApp', can('reports')], ['boxwt', 'box', 'Box weights', 'Box weight tracker', true]]],
-    ['Gold & bullion', [['coins', 'coin', 'Gold coins', 'Our price vs Bhima, rate card', can('coins') || can('coinSet')], ['sx', 'gold', 'Bullion & Grand', 'Bullion boxes, Grand stock', can('special') || can('grandBul')]]],
+    ['Gold & bullion', [['rates', 'coin', 'Gold rates', 'Set today\'s rates · announce to all phones, kiosk, website', true], ['coins', 'coin', 'Gold coins', 'Our price vs Bhima, rate card', can('coins') || can('coinSet')], ['sx', 'gold', 'Bullion & Grand', 'Bullion boxes, Grand stock', can('special') || can('grandBul')]]],
     ['Reports', [['rptacc', 'rep', 'Report access', 'Choose which reports each person can open', S.me.role === 'admin']]],
     ['Business', [['docs', 'doc', 'Documents', 'Licences, GST, bank, UPI, vehicles', can('docs') || can('docsEdit')]]],
     ['Stock setup', [[adm('lists', 'ml'), 'pin', 'Locations', 'Main & sub locations', can('setup')], [adm('lists', 'jt'), 'gem', 'Classifications', 'Gold, Diamond, Lab-grown…', can('setup')], [adm('lists', 'item'), 'ring', 'Products', 'Ring, Stud, Pendant…', can('setup')], [adm('lists', 'pur'), 'scale', 'Purities', '22K, 18K, 14K, PT950…', can('setup')], [adm('locs'), 'tray', 'Counters, trays & boxes', 'Add, edit, move', can('setup')], [adm('lists', 'lc'), 'tag', 'Label codes', 'ERP barcode prefixes', can('setup')], [adm('cc'), 'clock', 'Counting configuration', 'Morning / evening, categories, rules', S.me.role === 'admin']]],
