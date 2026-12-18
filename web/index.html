@@ -5277,7 +5277,7 @@ function paintBarcode(){
 $('bcNum').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();
   if(kbFirst()){const v=$('bcNum').value.trim();clearTimeout(lookTimer);if(v.length>=3){useScannedCode(v);paintBarcode()}$('bcNum').select();return}
   $('bcNum').blur();if(soldInfo(cur.sku)){soldPop(cur.sku);return}lookupTyped(true);setTimeout(()=>{if(cur.stockKey){labelCheck(startTagFlow);heldWarn(cur.stockKey)}},60)}});
-$('bcNum').addEventListener('focus',()=>{if(kbFirst())setTimeout(()=>{try{$('bcNum').select()}catch(e){}},0)});
+$('bcNum').addEventListener('focus',()=>{if(kbFirst())setTimeout(()=>{try{if(performance.now()-wedge.last>250)$('bcNum').select()}catch(e){}},0)});
 $('bcNum').addEventListener('input',()=>{
   const v=$('bcNum').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
   if($('bcNum').value!==v)$('bcNum').value=v;
@@ -5676,7 +5676,7 @@ function useScannedCode(code){
 const wedge={buf:'',last:0,fast:0};
 document.addEventListener('keydown',e=>{
   const t=e.target,typing=t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
-  if(typing||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(typing||e.ctrlKey||e.metaKey||e.altKey){wedge.last=performance.now();wedge.kt=wedge.last;return}
   const now=performance.now(),gap=now-wedge.last;wedge.last=now;
   if(gap>120){wedge.buf='';wedge.fast=0}
   if(e.key==='Enter'||e.key==='Tab'){
@@ -9106,6 +9106,7 @@ function isTyping(el){return !!(el&&(el.isContentEditable||/^(INPUT|TEXTAREA|SEL
 function scanFocus(){
   if(!kbFirst()||document.body.dataset.view!=='home'||overlayOpen()||document.hidden)return;
   const a=document.activeElement;if(a===$('bcNum')||(isTyping(a)&&a.offsetParent!==null))return;
+  if(performance.now()-wedge.last<300)return; // V1.10.12 a scanner is typing: wait (moving focus mid-code cut the label)
   try{$('bcNum').focus({preventScroll:true})}catch(e){}
 }
 setInterval(scanFocus,700);
@@ -10815,7 +10816,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.10.11',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.12',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -14047,7 +14048,8 @@ function paint(){if(!cur)return;const q=cur.el.value;const {n,rows}=match(q);qN=
 function mark(){pop.querySelectorAll('.ls-i').forEach((b,i)=>{b.classList.toggle('on',i===sel);if(i===sel)b.scrollIntoView({block:'nearest'})})}
 function pick(i){const r=list[i];if(!r||!cur)return;const c=cur;hide();quiet=Date.now();lastPick=norm(r.barcode||r.key);clearTimeout(tm);c.pick(r);setTimeout(()=>{clearTimeout(tm);hide()},120)}
 function attach(el,o){if(!el)return;el.setAttribute('aria-autocomplete','list');el.setAttribute('aria-controls','lsPop');
-  const go=()=>{if(Date.now()-quiet<600||(lastPick&&norm(el.value)===lastPick))return;lastPick='';cur={el,...o};clearTimeout(tm);tm=setTimeout(paint,90)};
+  let kt=0,fast=0;el.addEventListener('keydown',e=>{const n=performance.now();if(e.key.length===1){fast=n-kt<35?fast+1:0;kt=n}else if(e.key==='Enter'){clearTimeout(tm);if(fast>=3){hide();quiet=Date.now()}fast=0}});
+  const go=()=>{if(Date.now()-quiet<600||(lastPick&&norm(el.value)===lastPick))return;if(fast>=3){clearTimeout(tm);hide();return}lastPick='';cur={el,...o};clearTimeout(tm);tm=setTimeout(paint,90)};
   el.addEventListener('input',go);el.addEventListener('focus',()=>{if(norm(el.value).length>=2)go()});
   el.addEventListener('blur',()=>setTimeout(()=>{if(cur&&cur.el===el&&document.activeElement!==el)hide()},120))}
 document.addEventListener('keydown',e=>{if(!cur||e.target!==cur.el||!pop.classList.contains('on')||!list.length){if(e.key==='Escape'&&pop.classList.contains('on')&&cur&&e.target===cur.el){e.stopImmediatePropagation();hide()}return}
