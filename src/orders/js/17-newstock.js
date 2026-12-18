@@ -14,7 +14,7 @@ async function nsLoad() {
   if (NS.tab === 'bills' && !nsCan()) NS.tab = 'acct';
   try {
     if (NS.tab === 'acct') { const d = await api('np/acct' + (NS.acct ? '?k=' + encodeURIComponent(NS.acct) : '')); if (NS.acct) { NS.party = d.party; NS.led = d.led; } else NS.parties = d.parties || []; }
-    else { const d = await api('np?m=' + nsMon()); NS.m = d.m; NS.bills = d.bills || []; NS.sup = d.suppliers || []; }
+    else { const d = await api('np?m=' + nsMon()); NS.m = d.m; NS.bills = d.bills || []; NS.sup = d.suppliers || []; NS.shopItems = d.shopItems || []; }
   } catch (e) { toast(e.message); }
   if (cur.view === 'vNs') renderNs();
 }

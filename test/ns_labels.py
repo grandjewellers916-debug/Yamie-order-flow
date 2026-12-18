@@ -19,7 +19,7 @@ with sync_playwright() as p:
     print('section:', pg.locator('.nsLbl').count(), pg.inner_text('.nsLbl')[:120].replace('\n', ' | '))
     pg.click('.nsLbl button:has-text("Set label info")'); pg.wait_for_timeout(300)
     print('cards:', pg.locator('.nsLi').count(), 'touch/item/wt prefilled:', pg.input_value('#nsLi0 input[data-k="touch"]'), pg.input_value('#nsLi0 input[data-k="item"]'), pg.input_value('#nsLi0 input[data-k="wmin"]'))
-    pg.fill('#nsLi0 input[data-k="nlc"]', '6150'); pg.fill('#nsLi0 input[data-k="wast"]', '12'); pg.fill('#nsLi0 input[data-k="fva"]', '350'); pg.fill('#nsLi0 input[data-k="stone"]', '100')
+    pg.fill('#nsLi0 input[data-k="shop"]', 'Ladies Ring'); pg.fill('#nsLi0 input[data-k="nlc"]', '6150'); pg.fill('#nsLi0 input[data-k="wast"]', '12'); pg.fill('#nsLi0 input[data-k="fva"]', '350'); pg.fill('#nsLi0 input[data-k="stone"]', '100')
     pg.locator('#nsLi1 .nsLiHd input').check(); pg.click('button:has-text("Copy to ticked")')
     print('copied nlc to item 2:', pg.input_value('#nsLi1 input[data-k="nlc"]'))
     pg.fill('#nsLi1 input[data-k="fva"]', '300')

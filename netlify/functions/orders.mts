@@ -819,7 +819,7 @@ export default async (req: Request) => {
       let list = ((await s.get(`np/${mon}`, { type: 'json' })) as any[]) || [];
       if (!can('newStockAll') && me.role !== 'admin') list = list.filter((b: any) => b.byId === me.id);
       const sup = ((await s.get('np/suppliers', { type: 'json' })) as any[]) || [];
-      return J({ m: mon, bills: list, suppliers: sup });
+      return J({ m: mon, bills: list, suppliers: sup, shopItems: ((await s.get('np/shopitems', { type: 'json' })) as any[]) || [] });
     }
     if (path === 'np/save' && method === 'POST') {
       if (!can('newStock') && !can('newStockAll')) need('newStock');
@@ -862,12 +862,14 @@ export default async (req: Request) => {
         need('nsLabel');
         const old = new Map((b.lbl || []).map((x: any) => [x.id, x])), n = b.lines.length;
         b.lbl = (Array.isArray(body.rows) ? body.rows : []).slice(0, 200).map((r: any) => ({ id: txt(r.id, 24) || 'l' + rid().slice(0, 6), lines: [...new Set((Array.isArray(r.lines) ? r.lines : []).map(Number).filter((i: number) => Number.isInteger(i) && i >= 0 && i < n))],
-          touch: txt(r.touch, 30), item: txt(r.item, 80), wmin: wt(r.wmin), wmax: wt(r.wmax), nlc: txt(r.nlc, 20), wast: txt(r.wast, 20), fva: txt(r.fva, 20), stone: txt(r.stone, 20), party: txt(r.party, 80), pcs: Math.max(0, Math.round(Number(r.pcs) || 0)),
+          touch: txt(r.touch, 30), item: txt(r.item, 80), shop: txt(r.shop, 60), wmin: wt(r.wmin), wmax: wt(r.wmax), nlc: txt(r.nlc, 20), wast: txt(r.wast, 20), fva: txt(r.fva, 20), stone: txt(r.stone, 20), party: txt(r.party, 80), pcs: Math.max(0, Math.round(Number(r.pcs) || 0)),
           done: (old.get(txt(r.id, 24)) as any)?.done || null })).filter((r: any) => r.lines.length);
         b.lblAt = now(); b.lblBy = me.name;
+        const known = ((await s.get('np/shopitems', { type: 'json' })) as any[]) || [], add = b.lbl.map((r: any) => r.shop).filter((x: string) => x && !known.some((k: string) => k.toLowerCase() === x.toLowerCase()));
+        if (add.length) await s.setJSON('np/shopitems', [...new Set([...known, ...add])].sort((a: string, c: string) => a.localeCompare(c)).slice(0, 500));
       }
       await s.setJSON(`np/${mon}`, list);
-      return J({ ok: true, bill: b });
+      return J({ ok: true, bill: b, shopItems: ((await s.get('np/shopitems', { type: 'json' })) as any[]) || [] });
     }
     if (path === 'np/del' && method === 'POST') {
       if (me.role !== 'admin' && !can('newStockAll')) return err('Only an admin can delete a bill', 403);
