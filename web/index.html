@@ -777,6 +777,10 @@ main:has(.rwr){max-width:none;padding-left:clamp(14px,2.2vw,44px);padding-right:
 .rtres{border:2px solid #bfe6d0}
 .rtt{width:100%;border-collapse:collapse;font-size:13px}.rtt th,.rtt td{padding:7px 6px;border-top:1px solid var(--ln,#eee);text-align:left;white-space:nowrap}.rtt .r{text-align:right}
 @media (max-width:700px){.rtt{display:block;overflow-x:auto}}
+
+/* v2.26 wizard item filter */
+.wzits{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin-bottom:2px;-webkit-overflow-scrolling:touch}.wzits button{flex:0 0 auto;border:1px solid #E5DDD5;background:#fff;border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}.wzits button small{color:#786B63;font-weight:700;margin-left:2px}.wzits button.on{background:var(--m,#7A1518);color:#fff;border-color:var(--m,#7A1518)}.wzits button.on small{color:#FFD9D9}
+.wzt em.wzit{background:#FFF3DC;color:#8A5A00;margin-right:4px}
 </style>
 </head>
 <body>
@@ -891,7 +895,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.25';
+const VERSION = '2.26';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1371,22 +1375,29 @@ const WZ_TABS = [['counter', 'Counters'], ['tray', 'Trays'], ['box', 'Boxes']];
 const wzName = (l) => !l ? '' : l.sec === 'box' ? boxTitle(l) : l.sec === 'counter' && l.group ? `${String(l.group).split('·').pop().trim()} · ${l.name}` : l.name;
 const wzHeld = (l) => Object.entries(expOf(l.id).lines || {}).filter(([, n]) => n > 0);
 function mvWizard(start) {
-  const W = { step: 1, tab: 'counter', q: '', from: null, lines: [], cur: null, qty: 1, wt: '', kt: 'qty', to: null, toWt: '', reason: '', rEd: false, note: '', saved: null };
+  const W = { itF: '', itT: '', step: 1, tab: 'counter', q: '', from: null, lines: [], cur: null, qty: 1, wt: '', kt: 'qty', to: null, toWt: '', reason: '', rEd: false, note: '', saved: null };
   if (start && S.locById[start]) { W.from = start; W.tab = S.locById[start].sec; W.step = 2; }
   const isBox = (id) => S.locById[id]?.sec === 'box';
   const autoReason = () => { const f = S.locById[W.from], t = S.locById[W.to]; if (!f || !t) return 'Counter refill'; const fc = f.sec === 'counter', tc = t.sec === 'counter'; return !fc && tc ? 'Counter refill' : fc && !tc ? 'Back to buffer' : fc && tc ? 'Rearrange' : 'Stock rotation'; };
   const tile = (l, mode) => { const h = wzHeld(l); const n = h.reduce((a, [, x]) => a + x, 0); const off = mode === 'from' && !n; const sel = (mode === 'from' ? W.from : W.to) === l.id;
     const bn = l.sec === 'box' ? `<span class="wzbn ${boxNum(l) ? '' : 'no'} ${String(boxNum(l)).length > 3 ? 'lg' : ''}"><small>BOX</small>${esc(boxNum(l) || '—')}</span>` : '';   // v2.21 box number badge
-    return `<button class="wzt ${sel ? 'on' : ''}" ${off ? 'disabled' : `data-wz${mode}="${l.id}"`}>${bn}<span class="grow"><b>${esc(l.sec === 'box' ? l.name : wzName(l))}</b><small>${n ? h.slice(0, 2).map(([k, x]) => `${esc(keyText(l, k))} ${x}`).join(' · ') + (h.length > 2 ? ' …' : '') : 'Empty'}</small></span><em>${fmt(n)}</em></button>`; };
+    const it = mode === 'from' ? W.itF : W.itT; const hs = it ? [...h].sort((a, b) => (itemOf(b[0]) === it) - (itemOf(a[0]) === it)) : h; const itn = it ? h.filter(([k]) => itemOf(k) === it).reduce((a, [, x]) => a + x, 0) : 0;
+    return `<button class="wzt ${sel ? 'on' : ''}" ${off ? 'disabled' : `data-wz${mode}="${l.id}"`}>${bn}<span class="grow"><b>${esc(l.sec === 'box' ? l.name : wzName(l))}</b><small>${n ? hs.slice(0, 2).map(([k, x]) => `${esc(keyText(l, k))} ${x}`).join(' · ') + (h.length > 2 ? ' …' : '') : 'Empty'}</small></span>${itn ? `<em class="wzit">${esc(it)} ${fmt(itn)}</em>` : ''}<em>${fmt(n)}</em></button>`; };
   const picker = (mode) => {
     const q = W.q.trim().toLowerCase(); let L = activeLocs().filter((l) => l.active !== false && (mode === 'from' || l.id !== W.from));
     L = q ? L.filter((l) => `${wzName(l)} ${placeOf(l)} ${wzHeld(l).map(([k]) => keyText(l, k)).join(' ')}`.toLowerCase().includes(q)) : L.filter((l) => l.sec === W.tab);
+    // v2.26 item-wise filter: chips for every item held in this tab (ERP order) with pcs; tiles show that item first
+    const IK = mode === 'from' ? 'itF' : 'itT'; const ic = {}; for (const l of L) for (const [k, x] of wzHeld(l)) ic[itemOf(k)] = (ic[itemOf(k)] || 0) + x;
+    const itOrder = ITYPES().filter((t) => ic[t]).concat(Object.keys(ic).filter((t) => !ITYPES().includes(t)));
+    if (W[IK] && !ic[W[IK]]) W[IK] = '';
+    const chips = itOrder.length > 1 ? `<div class="wzits">${[['', 'All items'], ...itOrder.map((t) => [t, t])].map(([k, t]) => `<button data-wzit="${esc(k)}" class="${W[IK] === k ? 'on' : ''}">${esc(t)}${k ? ` <small>${fmt(ic[k])}</small>` : ''}</button>`).join('')}</div>` : '';
+    if (W[IK]) L = L.filter((l) => wzHeld(l).some(([k]) => itemOf(k) === W[IK]) || (mode === 'to' && !wzHeld(l).length));
     let sug = '';
     if (mode === 'to' && !q) { const its = new Set(W.lines.map((x) => itemOf(x.key))); const last = new Set((S.D.mvs || []).filter((m) => m.kind === 'move' && !m.void && m.legs?.[0]?.locId === W.from).map((m) => m.legs[1].locId));
       const S2 = activeLocs().filter((l) => l.id !== W.from && l.active !== false && (last.has(l.id) || wzHeld(l).some(([k]) => its.has(itemOf(k))))).sort((a, b) => (last.has(b.id) - last.has(a.id)) || byPlace(a, b)).slice(0, 6);
       if (S2.length) sug = `<div class="wzsug"><div class="wzh">★ Suggested</div><div class="wzg">${S2.map((l) => tile(l, 'to').replace('<small>', `<small class="sgb">${last.has(l.id) ? 'Refilled from here today' : 'Holds the same product'}</small><small>`)).join('')}</div></div>`; }
     const grp = {}; for (const l of (W.tab === 'box' && !q ? [...L].sort(boxNoCmp) : [...L].sort(byPlace))) { const g = q ? secLabel(l.sec) + ' · ' + (l.area || '') : l.sec === 'box' ? (l.area || 'Boxes') : l.sec === 'counter' ? (String(l.group || l.area || '').split('·').pop().trim() || 'Counter') : placeOf(l); (grp[g] ||= []).push(l); }
-    return `${sug}<div class="row wrap" style="gap:8px;margin-bottom:10px"><div class="seg">${WZ_TABS.map(([k, t]) => `<button data-wztab="${k}" class="${W.tab === k && !q ? 'on' : ''}">${t}</button>`).join('')}</div><input type="search" id="wzQ" class="grow" placeholder="Search counter, tray, box no. or product…" value="${esc(W.q)}" style="min-width:180px"></div>
+    return `${sug}<div class="row wrap" style="gap:8px;margin-bottom:10px"><div class="seg">${WZ_TABS.map(([k, t]) => `<button data-wztab="${k}" class="${W.tab === k && !q ? 'on' : ''}">${t}</button>`).join('')}</div><input type="search" id="wzQ" class="grow" placeholder="Search counter, tray, box no. or product…" value="${esc(W.q)}" style="min-width:180px"></div>${chips}
       ${Object.entries(grp).map(([g, ls]) => `<div class="wzh">${esc(g)}</div><div class="wzg">${ls.map((l) => tile(l, mode)).join('')}</div>`).join('') || '<div class="mut" style="padding:16px;text-align:center">Nothing matches</div>'}
       ${mode === 'to' && W.to && isBox(W.to) && !isBox(W.from) ? `<div class="wzbw"><b>⚖ Weight going into ${esc(wzName(S.locById[W.to]))} (g) · required</b><div class="row" style="gap:8px;margin-top:6px"><input type="number" inputmode="decimal" step="0.001" id="wzTW" value="${esc(W.toWt)}" placeholder="grams" class="grow"><button class="btn" id="wzTWok">Continue →</button></div></div>` : ''}`;
   };
@@ -1431,6 +1442,7 @@ function mvWizard(start) {
     const $q = (x) => md.querySelector(x), $a = (x) => md.querySelectorAll(x);
     $q('#wzX').onclick = closeModal;
     $a('[data-wzgo]').forEach((b) => b.onclick = () => { const st = +b.dataset.wzgo; if (st >= 2 && !W.from) return; if (st === 4 && !W.lines.length) return; W.q = ''; W.step = st; if (st === 4) W.tab = S.locById[W.from].sec === 'counter' ? 'tray' : 'counter'; draw(); });
+    $a('[data-wzit]').forEach((b) => b.onclick = () => { W[W.step === 4 ? 'itT' : 'itF'] = b.dataset.wzit; draw(); });
     $a('[data-wztab]').forEach((b) => b.onclick = () => { W.tab = b.dataset.wztab; W.q = ''; draw(); });
     $q('#wzQ') && ($q('#wzQ').oninput = (e) => { W.q = e.target.value; const p = e.target.selectionStart; draw(); const n = $q('#wzQ'); n.focus(); n.setSelectionRange(p, p); });
     $a('[data-wzfrom]').forEach((b) => b.onclick = () => { if (W.from !== b.dataset.wzfrom) { W.lines = []; W.to = null; W.toWt = ''; } W.from = b.dataset.wzfrom; W.q = ''; W.step = 2; const H = wzHeld(S.locById[W.from]); if (H.length === 1) { W.cur = H[0][0]; W.qty = 1; W.wt = ''; W.kt = 'qty'; W.step = 3; } draw(); });
