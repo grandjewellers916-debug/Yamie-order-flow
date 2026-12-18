@@ -287,6 +287,10 @@ body.desk.emb .toast{left:50%}
 .nsLbl{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0 10px;background:#fcf8f9}.nsLblHd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
 .nsLblT tr.done td{color:var(--mute)}.nsLblT tr.done td b{text-decoration:line-through}.nsTick input{width:20px;height:20px}
 .nsPickL{display:flex;flex-direction:column;gap:6px;margin:6px 0 12px}.nsPick{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer}.nsPick input{width:20px;height:20px;margin-top:2px}.nsPick small{display:block;color:var(--mute)}.nsPick.off{opacity:.55;cursor:default}
+.nsCopy{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin:0 0 10px}
+.nsLi{padding:10px 12px}.nsLiHd{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.nsLiHd input{width:20px;height:20px;margin-top:2px}.nsLiHd small{display:block;color:var(--mute)}
+.nsLiG{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 8px;margin-top:8px}.nsLiG .field{margin:0}.nsLiG .nsLiW{grid-column:span 2}.nsLiG input{padding:8px;font-size:14px}
+@media(min-width:900px){.nsLiG{grid-template-columns:70px 2fr 90px 90px 1fr 1fr 1fr 1fr 2fr}.nsLiG .nsLiW{grid-column:auto}}
 </style></head><body>
 <div class="lock" id="lock">
   <img class="appIcon" src="/icon-192.png" alt="Yamie Orders &amp; Repairs">
@@ -6855,53 +6859,64 @@ const nsLblTaken = (b, skip) => {
 function nsLblHtml(b) {
   if (!nsLblOn(b)) return "";
   const rows = nsLblRows(b), taken = nsLblTaken(b), left = b.lines.filter((l, i) => !taken[i]).length, done = rows.filter((r) => r.done).length;
-  return `<div class="nsLbl"><div class="nsLblHd"><b>🏷 Label info</b> <small class="hint" style="margin:0">optional · ${rows.length ? `${done}/${rows.length} labelled` : "not set"}${rows.length && left ? ` · ${left} item${left === 1 ? "" : "s"} not grouped` : ""}</small></div>
+  return `<div class="nsLbl"><div class="nsLblHd"><b>🏷 Label info</b> <small class="hint" style="margin:0">optional · ${rows.length ? `${done}/${rows.length} labelled` : "not set"}${rows.length && left ? ` · ${left} item${left === 1 ? "" : "s"} without values` : ""}</small></div>
     ${rows.length ? `<div class="nsTblW"><table class="gTbl nsLblT"><tr><th></th><th>Touch</th><th>Item</th><th class="r">Weight range</th><th class="r">NLC</th><th class="r">FVA</th><th class="r">Wastage</th><th class="r">Stone charge</th><th>Party</th>${nsLblCan() ? "<th></th>" : ""}</tr>
-      ${rows.map((r) => `<tr class="${r.done ? "done" : ""}"><td><label class="nsTick" title="${r.done ? esc("Labelled by " + r.done.by) : "Mark labelled"}"><input type="checkbox" ${r.done ? "checked" : ""} onchange="nsLblTick('${b.id}','${r.id}',this.checked)"></label></td><td>${esc(r.touch || "—")}</td><td><b>${esc(r.item)}</b><br><small>${(r.lines || []).length} entr${(r.lines || []).length === 1 ? "y" : "ies"} · ${r.pcs || 0} pc${r.done ? " · ✓ " + esc(r.done.by) : ""}</small></td><td class="r">${nsRange(r)}</td><td class="r"><b>${esc(r.nlc || "—")}</b></td><td class="r">${esc(r.fva || "—")}</td><td class="r">${esc(r.wast || "—")}</td><td class="r">${esc(r.stone || "—")}</td><td>${esc(r.party || "")}</td>${nsLblCan() ? `<td><button class="btn small soft" onclick="nsLblSheet('${b.id}','${r.id}')">✎</button></td>` : ""}</tr>`).join("")}</table></div>` : `<p class="hint" style="margin:4px 0 8px">${nsLblCan() ? "Group the items by touch and weight range, then set NLC, wastage, FVA and stone charges for the labels." : "The owner has not set label info for this bill yet."}</p>`}
-    <div class="actions" style="flex-wrap:wrap">${nsLblCan() && left ? `<button class="btn small" onclick="nsLblSheet('${b.id}')">＋ Set label info</button>` : ""}${rows.length ? `<button class="btn small secondary" onclick="nsLblPrint('${b.id}')">🖨 Print checklist</button><button class="btn small secondary" onclick="nsLblShare('${b.id}')">↗ Share</button>` : ""}</div></div>`;
+      ${rows.map((r) => `<tr class="${r.done ? "done" : ""}"><td><label class="nsTick" title="${r.done ? esc("Labelled by " + r.done.by) : "Mark labelled"}"><input type="checkbox" ${r.done ? "checked" : ""} onchange="nsLblTick('${b.id}','${r.id}',this.checked)"></label></td><td>${esc(r.touch || "—")}</td><td><b>${esc(r.item)}</b><br><small>${(r.lines || []).length} entr${(r.lines || []).length === 1 ? "y" : "ies"} · ${r.pcs || 0} pc${r.done ? " · ✓ " + esc(r.done.by) : ""}</small></td><td class="r">${nsRange(r)}</td><td class="r"><b>${esc(r.nlc || "—")}</b></td><td class="r">${esc(r.fva || "—")}</td><td class="r">${esc(r.wast || "—")}</td><td class="r">${esc(r.stone || "—")}</td><td>${esc(r.party || "")}</td>${nsLblCan() ? `<td><button class="btn small soft" onclick="nsLblSheet('${b.id}','${r.id}')">✎</button></td>` : ""}</tr>`).join("")}</table></div>` : `<p class="hint" style="margin:4px 0 8px">${nsLblCan() ? "Set NLC, FVA, wastage and stone charges for each item." : "The owner has not set label info for this bill yet."}</p>`}
+    <div class="actions" style="flex-wrap:wrap">${nsLblCan() ? `<button class="btn small" onclick="nsLblSheet('${b.id}')">${rows.length ? "✎ Edit label info" : "＋ Set label info"}</button>` : ""}${rows.length ? `<button class="btn small secondary" onclick="nsLblPrint('${b.id}')">🖨 Print checklist</button><button class="btn small secondary" onclick="nsLblShare('${b.id}')">↗ Share</button>` : ""}</div></div>`;
 }
+const NL_F = [["nlc", "NLC"], ["fva", "FVA"], ["wast", "Wastage"], ["stone", "Stone charge"]];
 function nsLblSheet(bid, rid) {
   const b = NS.bills.find((x) => x.id === bid);
   if (!b) return;
-  const r = rid ? nsLblRows(b).find((x) => x.id === rid) : null, taken = nsLblTaken(b, rid);
-  window._nl = { bid, rid: rid || "", sel: r ? (r.lines || []).slice() : [], v: r ? Object.assign({}, r) : { party: b.supplier }, auto: !r };
-  openSheet(`<h2>🏷 Label info${r ? " · edit" : ""}</h2><p class="sub">${esc(b.supplier)}${b.billNo ? " · bill " + esc(b.billNo) : ""} · ${dshort(b.date)}. Select one or more items that get the same label values.</p>
-    <div class="nsPickL">${b.lines.map((l, i) => {
-    const t = taken[i];
-    return `<label class="nsPick ${t ? "off" : ""}"><input type="checkbox" ${_nl.sel.includes(i) ? "checked" : ""} ${t ? "disabled" : ""} onchange="nsLblSel(${i},this.checked)"><span><b>${esc(l.item)}</b> ${l.purity} · ${nsTouch(l) ? "touch " + nsTouch(l) : "no touch"}<small>${l.pcs || 1} pc · ${nsg3(l.gross)} g · ${nsg3(nsPerPc(l))} g / pc${t ? " · in row " + t : ""}</small></span></label>`;
-  }).join("")}</div>
-    <div class="two"><div class="field"><label>Touch <small>(from entry)</small></label><input id="nlTo"></div><div class="field"><label>Item</label><input id="nlIt"></div></div>
-    <div class="two"><div class="field"><label>Weight from (g)</label><input id="nlW1" inputmode="decimal"></div><div class="field"><label>Weight to (g)</label><input id="nlW2" inputmode="decimal"></div></div>
-    <div class="two"><div class="field"><label>NLC <small>(landing cost)</small></label><input id="nlNlc" inputmode="decimal"></div><div class="field"><label>Wastage</label><input id="nlWa" inputmode="decimal"></div></div>
-    <div class="two"><div class="field"><label>FVA</label><input id="nlFv" inputmode="decimal"></div><div class="field"><label>Stone charges</label><input id="nlSt" inputmode="decimal"><small class="hint" id="nlStH" style="margin:0"></small></div></div>
-    <div class="field"><label>Party</label><input id="nlPa"></div>
-    <div class="actions">${r ? `<button class="btn secondary" onclick="nsLblDel()">Remove row</button>` : ""}<button class="btn" onclick="nsLblSave()">✓ ${r ? "Update" : "Add to label list"}</button></div>`);
-  const v = _nl.v;
-  [["nlTo", v.touch], ["nlIt", v.item], ["nlW1", v.wmin], ["nlW2", v.wmax], ["nlNlc", v.nlc], ["nlWa", v.wast], ["nlFv", v.fva], ["nlSt", v.stone], ["nlPa", v.party]].forEach(([id, x]) => {
-    $(id).value = x == null ? "" : x;
-  });
-  ["nlTo", "nlIt", "nlW1", "nlW2"].forEach((id) => $(id).addEventListener("input", () => {
-    _nl.auto = false;
+  const byLine = {};
+  nsLblRows(b).forEach((r) => (r.lines || []).forEach((i) => {
+    byLine[i] = r;
   }));
-  nsLblFill(!r);
+  window._nl = { bid, v: b.lines.map((l, i) => {
+    const r = byLine[i], solo = r && (r.lines || []).length === 1;
+    return {
+      on: false,
+      done: r ? r.done || null : null,
+      id: solo ? r.id : "",
+      touch: r && solo ? r.touch : nsTouch(l),
+      item: r && solo ? r.item : l.item,
+      wmin: r && solo ? r.wmin : nsPerPc(l),
+      wmax: r && solo ? r.wmax : nsPerPc(l),
+      nlc: r ? r.nlc : "",
+      fva: r ? r.fva : "",
+      wast: r ? r.wast : "",
+      stone: r ? r.stone : "",
+      party: r ? r.party : b.supplier
+    };
+  }) };
+  const go2 = rid ? (nsLblRows(b).find((r) => r.id === rid) || { lines: [] }).lines[0] : null;
+  openSheet(`<h2>🏷 Label info</h2><p class="sub">${esc(b.supplier)}${b.billNo ? " · bill " + esc(b.billNo) : ""} · ${dshort(b.date)}. Enter the values for each item. Items left without NLC are not on the label list.</p>
+    <div class="nsCopy"><span>Same values for several items? Fill one, tick the others, then</span><button class="btn small soft" onclick="nsLblCopy()">Copy to ticked</button></div>
+    ${b.lines.map((l, i) => {
+    const v = _nl.v[i], inp = (k, ph, mode) => `<input data-k="${k}" inputmode="${mode || "decimal"}" value="${esc(v[k] == null ? "" : v[k])}" placeholder="${ph || ""}" oninput="_nl.v[${i}].${k}=this.value;_nl.last=${i}">`;
+    return `<div class="card nsLi" id="nsLi${i}"><label class="nsLiHd"><input type="checkbox" onchange="_nl.v[${i}].on=this.checked"><span><b>${i + 1}. ${esc(l.item)}</b> ${l.purity}<small>${l.pcs || 1} pc · ${nsg3(l.gross)} g${(+l.pcs || 1) > 1 ? " · " + nsg3(nsPerPc(l)) + " g / pc" : ""}${+l.stoneChg ? " · stone in entry " + rupee2(l.stoneChg) : ""}${v.done ? " · ✓ labelled" : ""}</small></span></label>
+        <div class="nsLiG"><div class="field"><label>Touch</label>${inp("touch", "", "text")}</div><div class="field nsLiW"><label>Item</label>${inp("item", "", "text")}</div><div class="field"><label>Wt from</label>${inp("wmin")}</div><div class="field"><label>Wt to</label>${inp("wmax")}</div>
+          ${NL_F.map(([k, t]) => `<div class="field"><label>${t}</label>${inp(k)}</div>`).join("")}<div class="field nsLiW"><label>Party</label>${inp("party", "", "text")}</div></div></div>`;
+  }).join("")}
+    <button class="btn block" onclick="nsLblSave()">✓ Save label info</button>`);
+  if (go2 != null) setTimeout(() => {
+    const e = $("nsLi" + go2);
+    if (e) e.scrollIntoView({ block: "start" });
+  }, 60);
 }
-function nsLblSel(i, on) {
-  const s = _nl.sel;
-  if (on && !s.includes(i)) s.push(i);
-  if (!on) s.splice(s.indexOf(i), 1);
-  s.sort((a, c) => a - c);
-  nsLblFill(_nl.auto);
-}
-function nsLblFill(all) {
-  const b = NS.bills.find((x) => x.id === _nl.bid), L = _nl.sel.map((i) => b.lines[i]).filter(Boolean);
-  const uniq = (a) => a.filter((x, k) => x && a.indexOf(x) === k), w = L.map(nsPerPc);
-  const sc = L.reduce((t, l) => t + (+l.stoneChg || 0), 0);
-  $("nlStH").textContent = sc ? `Entry: ${rupee2(sc)} for ${L.reduce((t, l) => t + (+l.pcs || 1), 0)} pc` : "";
-  if (!all || !L.length) return;
-  $("nlTo").value = uniq(L.map(nsTouch)).join(" / ");
-  $("nlIt").value = uniq(L.map((l) => l.item)).join(" + ");
-  $("nlW1").value = nsg3(Math.min(...w));
-  $("nlW2").value = nsg3(Math.max(...w));
+function nsLblCopy() {
+  const src = _nl.v[_nl.last];
+  if (_nl.last == null || !src) return toast("First type the values in one item");
+  const to = _nl.v.map((v, i) => i).filter((i) => _nl.v[i].on && i !== _nl.last);
+  if (!to.length) return toast("Tick the items to copy to");
+  to.forEach((i) => {
+    ["nlc", "fva", "wast", "stone", "party"].forEach((k) => {
+      _nl.v[i][k] = src[k];
+      const e = document.querySelector(`#nsLi${i} input[data-k="${k}"]`);
+      if (e) e.value = src[k] == null ? "" : src[k];
+    });
+  });
+  toast(`Copied to ${to.length} item${to.length === 1 ? "" : "s"}`);
 }
 async function nsLblPost(body, msg) {
   try {
@@ -6918,23 +6933,12 @@ async function nsLblPost(body, msg) {
   }
 }
 function nsLblSave() {
-  if (!_nl.sel.length) return toast("Select at least one item");
-  const w1 = f("nlW1"), w2 = f("nlW2");
-  if (w1 !== "" && w2 !== "" && +w1 > +w2) return toast("Weight from is more than weight to");
-  if (!f("nlNlc")) return toast("Enter the NLC");
   const b = NS.bills.find((x) => x.id === _nl.bid);
-  const row = { id: _nl.rid || "l" + Date.now().toString(36), lines: _nl.sel, touch: f("nlTo"), item: f("nlIt"), wmin: w1, wmax: w2, nlc: f("nlNlc"), wast: f("nlWa"), fva: f("nlFv"), stone: f("nlSt"), party: f("nlPa"), pcs: _nl.sel.reduce((t, i) => t + (+b.lines[i].pcs || 1), 0) };
-  const rows = nsLblRows(b).slice(), k = rows.findIndex((x) => x.id === row.id);
-  if (k >= 0) {
-    row.done = rows[k].done || null;
-    rows[k] = row;
-  } else rows.push(row);
-  nsLblPost({ id: b.id, rows }, _nl.rid ? "Label row updated" : "Added to the label list");
-}
-function nsLblDel() {
-  if (!confirm("Remove this row from the label list?")) return;
-  const b = NS.bills.find((x) => x.id === _nl.bid);
-  nsLblPost({ id: b.id, rows: nsLblRows(b).filter((x) => x.id !== _nl.rid) }, "Row removed");
+  const bad = _nl.v.findIndex((v) => v.nlc !== "" && v.wmin !== "" && v.wmax !== "" && +v.wmin > +v.wmax);
+  if (bad >= 0) return toast(`${b.lines[bad].item}: weight from is more than weight to`);
+  const rows = _nl.v.map((v, i) => ({ v, i })).filter(({ v }) => String(v.nlc).trim()).map(({ v, i }) => ({ id: v.id || "l" + Date.now().toString(36) + i, lines: [i], touch: v.touch, item: v.item, wmin: v.wmin, wmax: v.wmax, nlc: v.nlc, wast: v.wast, fva: v.fva, stone: v.stone, party: v.party, pcs: +b.lines[i].pcs || 1, done: v.done }));
+  if (!rows.length) return toast("Enter the NLC for at least one item");
+  nsLblPost({ id: b.id, rows }, `Label info saved · ${rows.length} item${rows.length === 1 ? "" : "s"}`);
 }
 function nsLblTick(bid, rid, on) {
   window._nl = null;
