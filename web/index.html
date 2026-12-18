@@ -3421,6 +3421,7 @@ body.pcl-ed[data-view="home"] .pcl-bar{display:flex}
   :root:not(#_) body.fv2:not(.tbl)[data-view="search"].fv-classic .find-view>#stfTog{display:flex!important}:root:not(#_) body.fv2:not(.tbl)[data-view="search"].fv-classic .find-view>#stFilters:not(.sf-fold){display:block!important}
   :root:not(#_) body.fv2:not(.tbl)[data-view="search"] .find-view>#fvSide{grid-column:1;grid-row:span 2;position:sticky;top:12px;align-self:start}
   :root:not(#_) body.fv2:not(.tbl)[data-view="search"] .find-view>#findNote,:root:not(#_) body.fv2:not(.tbl)[data-view="search"] .find-view>#findList{grid-column:2}
+  :root:not(#_) body.fv2:not(.tbl)[data-view="search"] .find-view>#findList{min-height:calc(100vh - 150px)}
   :root:not(#_) body.fv2:not(.tbl)[data-view="search"] #findNote{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#fff;border:1px solid var(--fv-s);border-radius:18px;padding:10px 14px;box-shadow:0 4px 20px -4px rgba(30,25,22,.05);margin:0 0 14px}
   :root:not(#_) body.fv2:not(.tbl)[data-view="search"] #findNote .st-count{font-size:14px;color:var(--fv-t)}:root:not(#_) body.fv2:not(.tbl)[data-view="search"] #findNote .st-count b{color:var(--fv-g);font-size:17px}
   :root:not(#_) body.fv2:not(.tbl)[data-view="search"] #findNote .st-tools{margin-left:auto}
@@ -5679,6 +5680,7 @@ const wedge={buf:'',last:0,fast:0,tm:0};
 function wedgeGo(code,e){
   if(e){e.preventDefault();e.stopPropagation()}
   if(!$('modal').hidden&&$('bkLabels')&&bulkAdd){bulkAdd(code);return}
+  if(document.body.dataset.view==='search'&&$('modal').hidden&&!scanTarget&&window.searchScan){window.searchScan(code);return}
   if(!$('modal').hidden)closeModal();if(!$('helper').hidden)closeHelper(true);
   if(scanTarget==='sold'){scanTarget='';addSold(code)}else{window.scrollTo({top:0,behavior:'smooth'});useScannedCode(code)}
 }
@@ -10822,7 +10824,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.10.13',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.14',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -14072,6 +14074,35 @@ attach($('bcNum'),{pick:r=>{const v=r.barcode||r.key;const b=$('bcNum');b.value=
 attach($('findQ'),{pick:r=>{const q=$('findQ');q.value=r.barcode||r.key;q.dispatchEvent(new Event('input'));setTimeout(()=>{if(typeof stmItem==='function'){const x=stockMap.get(r.key);if(x)stmItem(x,[x])}},250)}});
 // top search box (computer header)
 attach($('wtQ'),{pick:r=>{$('wtQ').value='';setView('home');useScannedCode(r.barcode||r.key);paintBarcode()},more:q=>{$('wtQ').value='';toSearch(q)}});
+}
+
+// ===================== V1.10.14 scan many labels in Search (handheld scanner) for bulk update =====================
+{
+// A scanner types a whole label in a burst (keys < 80 ms apart) and ends with Enter. burstWatch(el, fn) catches that
+// burst inside a text box, takes it back out of the box and hands the code to fn.
+function burstWatch(el,fn){if(!el)return;let t=0,buf='',start='',startSel=0;
+  el.addEventListener('keydown',e=>{const n=e.timeStamp||performance.now();
+    if(e.key==='Enter'){const code=buf.trim();const ok=code.length>=4&&n-t<120;buf='';if(!ok)return;
+      e.preventDefault();e.stopImmediatePropagation();
+      const v=el.value;if(v.endsWith(code))el.value=v.slice(0,v.length-code.length);else el.value=start;
+      el.dispatchEvent(new Event('input',{bubbles:true}));fn(code);return}
+    if(e.key.length!==1||e.ctrlKey||e.metaKey||e.altKey){buf='';return}
+    if(n-t>80){buf='';start=el.value}buf+=e.key;t=n},true)}
+function scanBeep(ok){try{const A=window.__scanAC||(window.__scanAC=new (window.AudioContext||window.webkitAudioContext)()),o=A.createOscillator(),g=A.createGain();o.type='sine';o.frequency.value=ok?1320:330;g.gain.value=.08;o.connect(g);g.connect(A.destination);o.start();o.stop(A.currentTime+(ok?.08:.25))}catch(e){}try{navigator.vibrate&&navigator.vibrate(ok?40:[60,60,60])}catch(e){}}
+// Search page: every scan is ticked and kept in a "scanned labels" list, so Update (bulk update) works on all of them.
+window.searchScan=code=>{const k=keyOf(code);if(!k)return;const r=findStock(k);
+  if(!shareList||!shareList.scan){shareList={keys:new Set(),mine:true,miss:[],scan:true};stPage=1}
+  if(r){const again=shareList.keys.has(r.key);shareList.keys.add(r.key);if(can('stSelect'))stSel.add(r.key);scanBeep(!again);
+    toast(again?`${r.barcode||r.key} already scanned · ${shareList.keys.size} labels`:`✓ ${r.barcode||r.key} · ${shareList.keys.size} label${shareList.keys.size===1?'':'s'} scanned${can('stockBulk')?' · Update to bulk edit':''}`)}
+  else{if(!shareList.miss.includes(k))shareList.miss.push(k);scanBeep(false);const sd=soldInfo(k);toast(sd?`${k} is sold`:`${k} is not in stock`,null,true)}
+  const q=$('findQ');if(q&&q.value){q.value='';}runFind();try{paintSelBar()}catch(e){}};
+burstWatch($('findQ'),c=>window.searchScan(c));
+// Bulk update window: a scan into the label box (or anywhere in the window) adds that label with a beep and a count.
+{const _bf=bulkForm;bulkForm=function(){const r=_bf.apply(this,arguments);let tries=0;const iv=setInterval(()=>{const ta=$('bkLabels');if(++tries>100)clearInterval(iv);if(!ta||$('modal').hidden)return;clearInterval(iv);if(ta.dataset.bw)return;ta.dataset.bw=1;
+  burstWatch(ta,c=>{if(bulkAdd){bulkAdd(c);scanBeep(!!findStock(keyOf(c)))}});
+  $('modalBody').querySelectorAll('input:not([type=checkbox]):not([type=radio]),textarea').forEach(el=>{if(el!==ta&&!el.dataset.bw){el.dataset.bw=1;burstWatch(el,c=>{if(bulkAdd){bulkAdd(c);scanBeep(!!findStock(keyOf(c)))}})}});
+  const h=ta.closest('.lead-f');if(h&&!h.querySelector('.bk-scanhint'))h.insertAdjacentHTML('beforeend','<p class="note bk-scanhint">Handheld scanner: scan labels one after another — each one is added here with a beep.</p>');
+  if(!NATIVE||!(bkLastPre&&bkLastPre.length)){ta.focus();try{ta.setSelectionRange(ta.value.length,ta.value.length)}catch(e){}}},150);return r}}
 }
 })();
 </script>
