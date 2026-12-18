@@ -401,6 +401,31 @@ const handle = async (req: Request) => {
     const need = (perm: string) => { if (!can(perm)) throw Object.assign(new Error(`No permission: ${PERMS[perm as keyof typeof PERMS] || perm}`), { status: 403 }); };
     const today = istDate();
 
+    // v2.25 (18-Dec-2026) gold rates moved here from Yamie SOP. SOP still does the announcement (phones, voice),
+    // the kiosk + Shopify publish and its checklist ticks; Core sends the rates there with the link secret.
+    if (path === 'rates' || path === 'rates/publish') {
+      if (!LINK()) return err('Gold rates need the link to Yamie SOP (LINK_SECRET)', 503);
+      const call = async (m: string, b?: any) => {
+        const c = new AbortController(); const t = setTimeout(() => c.abort(), 25000);
+        try {
+          const r = await fetch(SOP_URL() + '/api/link-rate', { method: m, headers: { 'content-type': 'application/json', 'x-link-secret': LINK() }, body: b ? JSON.stringify(b) : undefined, signal: c.signal });
+          const j: any = await r.json().catch(() => ({}));
+          if (!r.ok) throw Object.assign(new Error(j.error || `Yamie SOP answered ${r.status}`), { status: r.status === 403 ? 502 : r.status });
+          return j;
+        } catch (e: any) { if (e?.name === 'AbortError') throw Object.assign(new Error('Yamie SOP did not answer — try again'), { status: 504 }); throw e; }
+        finally { clearTimeout(t); }
+      };
+      if (method === 'GET') return J(await call('GET'));
+      need('rates');
+      if (path === 'rates/publish') return J(await call('POST', { publish: String(body.id || '').slice(0, 40), by: me.name, uid: me.id }));
+      const rates: Record<string, number> = {};
+      for (const k of ['k22', 'k18', 'k14', 'k9', 'pt', 'ag']) { const v = body.rates?.[k]; if (v === '' || v == null) continue; const n = Math.round(Number(v) * 100) / 100; if (!(n > 0 && n < 1e6)) return err('Enter rates in rupees per gram'); rates[k] = n; }
+      if (!rates.k22 && !rates.k18) return err('Enter at least the 22K or 18K rate');
+      const j = await call('POST', { rates, note: String(body.note || '').trim().slice(0, 120), by: me.name, uid: me.id });
+      await audit(s, me, 'rates-announced', { rates, id: j.id });
+      return J(j);
+    }
+
     if (path.startsWith('img/') && method === 'GET') {
       const key = path.slice(4).replace(/[^a-z0-9-]/gi, '');
       const e = await s.getWithMetadata(`img/${key}`, { type: 'arrayBuffer' });
