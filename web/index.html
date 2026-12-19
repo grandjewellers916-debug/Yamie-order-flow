@@ -8215,7 +8215,9 @@ const JT_KEYS={rings:['ring','band'],earrings:['earring','stud','jhumk','hoop','
 const jtKeys=g=>{const k=String(g||'').toLowerCase().trim();if(JT_KEYS[k])return JT_KEYS[k];return k.split(/\s*(?:&|,|\band\b)\s*/).map(w=>w.replace(/s$/,'')).filter(w=>w.length>2)};
 const itemNames=()=>{const m=new Map();for(const r of stockMap.values()){const v=String(r.item||'').replace(/\s+/g,' ').trim();if(v){const k=v.toLowerCase();m.set(k,[m.has(k)?m.get(k)[0]:v,(m.has(k)?m.get(k)[1]:0)+1])}}return [...m.values()].sort((a,b)=>a[0].localeCompare(b[0]))};
 function jtLinkSet(g,links){const L=links||JT_LINK;if(Array.isArray(L[g]))return new Set(L[g].map(x=>String(x).toLowerCase()));
-  const ks=jtKeys(g);if(!ks.length)return new Set();return new Set(itemNames().map(x=>x[0].toLowerCase()).filter(n=>ks.some(k=>n.includes(k))))}
+  const ks=jtKeys(g);if(!ks.length)return new Set();return new Set(itemNames().map(x=>x[0].toLowerCase()).filter(n=>ks.some(k=>kwHit(n,k))))}
+// V1.10.21 a keyword counts only at the start of a word ("ring" is not in "earring")
+function kwHit(n,k){k=String(k||'').toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return !!k&&new RegExp('(^|[^a-z])'+k).test(String(n||'').toLowerCase())}
 const jtLinked=g=>Array.isArray(JT_LINK[g]);
 // groups to offer for these item names (all groups when none given or nothing linked)
 function jtGroupsFor(items){const it=[...new Set((items||[]).map(x=>String(x||'').toLowerCase().replace(/\s+/g,' ').trim()).filter(Boolean))];if(!it.length)return JT_GROUPS;
@@ -8262,14 +8264,31 @@ async function savePattrs(map){
 }
 setTimeout(()=>pullPattrs(),2700);
 // the design list and colour chips, used by the item form and the photo manager
+// V1.10.21 the design list for one item name: its own groups, and only "your designs" that belong with it
+function jtInner(cur,item){
+  const known=new Set(JT_GROUPS.flatMap(g=>g[1]));
+  const GS=jtGroupsFor(item?[item]:[]),part=GS!==JT_GROUPS,gset=new Set(GS.map(g=>g[0]));
+  const mine=new Set(),other=new Set();
+  for(const r of stockMap.values()){const j=attrOf(r).jt;if(!j||known.has(j))continue;if(!part){mine.add(j);continue}
+    const rg=jtGroupsFor(r.item?[r.item]:[]);(rg!==JT_GROUPS&&rg.some(g=>gset.has(g[0]))?mine:other).add(j)}
+  // a design's own words also place it (Butterfly Ring → Rings, Station bracelet → Bracelets)
+  const kw=g=>jtKeys(g[0]),inG=(x,gs)=>gs.some(g=>kw(g).some(k=>kwHit(x,k)));
+  const extra=[...new Set([...mine,...[...other].filter(x=>part&&inG(x,GS))])].filter(x=>!part||!(inG(x,JT_GROUPS.filter(g=>!gset.has(g[0])))&&!inG(x,GS))).sort();
+  if(part&&cur&&known.has(cur)&&!GS.some(g=>g[1].includes(cur))&&!extra.includes(cur))extra.push(cur);
+  if(cur&&!known.has(cur)&&!extra.includes(cur))extra.push(cur);
+  const o=v=>`<option${cur===v?' selected':''}>${esc(v)}</option>`;
+  return {small:part?`(${GS.map(g=>g[0]).join(', ')} · for ${item})`:'(jewellery type)',
+    html:`<option value="">Choose design…</option>${GS.map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(o).join('')}</optgroup>`).join('')}${extra.length?`<optgroup label="Your designs">${extra.map(o).join('')}</optgroup>`:''}${part?'<option value="__all">Show all designs…</option>':''}<option value="__new">+ New design…</option>`}}
+// the item name changed in the form: designs and size / length fields follow it
+function attrItemChange(px,item){const sel=$(px+'Jt');if(!sel)return;item=String(item||'').trim();if(sel.dataset.item===item)return;sel.dataset.item=item;
+  const cur=/^__/.test(sel.value)?'':sel.value,J=jtInner(cur,item);sel.innerHTML=J.html;sel.value=cur&&[...sel.options].some(x=>x.value===cur||x.textContent===cur)?cur:'';
+  const l=sel.closest('.at-f').querySelector('label small');if(l)l.textContent=J.small;const nw=$(px+'JtNew');if(nw)nw.hidden=true;
+  const x={};XP.forEach(p=>{const e=$(px+'X_'+p.id);if(e)x[p.id]=e.value});const tmp=document.createElement('div');tmp.innerHTML=xpFields(px,{x},item);
+  [...tmp.children].forEach(n=>{const id=n.querySelector('input')&&n.querySelector('input').id,old=id&&$(id);if(old)old.closest('.xp-f').replaceWith(n)})}
 function attrFields(px,a,item){
-  const used=new Set();for(const r of stockMap.values()){const j=attrOf(r).jt;if(j)used.add(j)}
-  const known=new Set(JT_GROUPS.flatMap(g=>g[1]));const extra=[...used].filter(x=>!known.has(x)).sort();
-  const GS=jtGroupsFor(item?[item]:[]),part=GS!==JT_GROUPS;if(part&&a.jt&&known.has(a.jt)&&!GS.some(g=>g[1].includes(a.jt)))extra.push(a.jt);
-  if(a.jt&&!known.has(a.jt)&&!extra.includes(a.jt))extra.push(a.jt);
-  const o=v=>`<option${a.jt===v?' selected':''}>${esc(v)}</option>`;
+  const J=jtInner(a.jt,item);
   return `${attrMulti(px,'Cl','Collection','e.g. Bridal, Infinity',clChoices(),a.cl||[])}
-  <div class="full at-f"><label for="${px}Jt">Design <small>${part?`(${esc(GS.map(g=>g[0]).join(', '))} · for ${esc(item)})`:'(jewellery type)'}</small></label><select id="${px}Jt" data-item="${esc(item||'')}"><option value="">Choose design…</option>${GS.map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(o).join('')}</optgroup>`).join('')}${extra.length?`<optgroup label="Your designs">${extra.map(o).join('')}</optgroup>`:''}${part?'<option value="__all">Show all designs…</option>':''}<option value="__new">+ New design…</option></select><input id="${px}JtNew" class="sf-new" hidden maxlength="60" placeholder="Type the new design" aria-label="New design"></div>
+  <div class="full at-f"><label for="${px}Jt">Design <small>${esc(J.small)}</small></label><select id="${px}Jt" data-item="${esc(item||'')}">${J.html}</select><input id="${px}JtNew" class="sf-new" hidden maxlength="60" placeholder="Type the new design" aria-label="New design"></div>
   ${xpFields(px,a,item)}
   <div class="full at-f"><label>Metal colour <small id="${px}McN">${a.mc?esc(a.mc):'(choose one)'}</small></label><div class="sc-chips" id="${px}Mc" role="radiogroup" aria-label="Metal colour">${[...MC_LIST.map(x=>x[0]),...(a.mc&&!MC_LIST.some(x=>x[0]===a.mc)?[a.mc]:[])].map(c=>`<button type="button" class="sc-c" role="radio" data-c="${esc(c)}" aria-checked="${a.mc===c}" aria-pressed="${a.mc===c}">${mcSw(c)}${esc(c)}</button>`).join('')}<button type="button" class="sc-c" data-mcnew="1">+ Other…</button></div><input id="${px}McNew" class="sf-new" hidden maxlength="40" placeholder="e.g. Champagne Gold"></div>
   <div class="full at-f"><label>Stone type <small id="${px}StN">${a.st&&a.st.length?a.st.length+' chosen':'(choose all that apply)'}</small></label><div class="sc-chips st-chips" id="${px}St" role="group" aria-label="Stone types">${[...STT_LIST,...(a.st||[]).filter(x=>!STT_LIST.includes(x))].map(c=>`<button type="button" class="sc-c" data-c="${esc(c)}" aria-pressed="${(a.st||[]).includes(c)}">${esc(c)}</button>`).join('')}<button type="button" class="sc-c" data-stnew="1">+ Other…</button></div><input id="${px}StNew" class="sf-new" hidden maxlength="30" placeholder="e.g. Tanzanite – Enter to add"></div>
@@ -10100,6 +10119,7 @@ function stockForm(rec){
     <p class="note">Making: fill one of Wstg %, Fixed Charge (₹ per piece) or Making Rate (₹ per gram of net wt). Typing in one clears the other two.</p>${(()=>{const ru=isNew?null:ruleFor(r);return ru&&ru.mode!=='fill'&&(ru.mkType||ru.fvaType)?`<p class="note sf-rule">Pricing rule “${esc(ru.name)}” sets the ${[ru.mkType?'making':'',ru.fvaType?'FVA':''].filter(Boolean).join(' and ')} for this item and overrides what is saved here. Change or switch off the rule in Pricing rules.</p>`:''})()}`;
   // lists: "+ New…" opens a box; item name narrows the item types; an item type with (9K)/(18K) in its name sets the purity; a new label's code suggests name and type
   pnameCheck($('sf_pname'),$('sfPnNote'),isNew?'':r.key);wireAttr('sfA');
+  {const si=$('sf_item'),sn=$('sf_item_new'),go=()=>attrItemChange('sfA',si&&si.value==='__new'?(sn&&sn.value):(si&&si.value));if(si)si.addEventListener('change',go);if(sn)sn.addEventListener('input',()=>{clearTimeout(go.t);go.t=setTimeout(go,300)})}
   let purTouched=!isNew;$('sf_carat').addEventListener('change',()=>purTouched=true);
   const wireNew=k=>{const sl=$('sf_'+k),nw=$('sf_'+k+'_new');sl.addEventListener('change',()=>{nw.hidden=sl.value!=='__new';if(!nw.hidden)nw.focus()})};Object.keys(LST).forEach(wireNew);
   const fillTypes=()=>{const it=$('sf_item').value,cur=$('sf_category').value==='__new'?'':$('sf_category').value;$('sf_category').innerHTML=optsOf('category',cur,it&&it!=='__new'?x=>lc(x.item)===lc(it):null);$('sf_category_new').hidden=true};
@@ -10911,7 +10931,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.10.20',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.21',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
