@@ -944,7 +944,8 @@ export default async (req: Request) => {
         d = { id: "bk" + now.toString(36) + Math.random().toString(36).slice(2, 6), no: "BU-" + String(m.bkNo).padStart(4, "0"), at: now, by: me, rev: 1, edits: [] }
         all.unshift(d)
       } else { d.rev = (d.rev || 1) + 1; d.edits = [{ at: now, by: me, what: cleanStr(x.what, 300), n: keys.length }, ...(d.edits || [])].slice(0, 30) }
-      Object.assign(d, { up: now, keys, labels: clean((x.labels || []).slice(0, 5000), 200000) || [], what: cleanStr(x.what, 600), ch: clean(x.ch || {}, 20000) || {}, pd: clean(x.pd || null, 20000), ph: cleanStr(x.ph, 120), miss: clean((x.miss || []).slice(0, 200), 10000) || [],
+      if (!x.draft && d.draft) d.applied = now
+      Object.assign(d, { draft: !!x.draft, up: now, keys, labels: clean((x.labels || []).slice(0, 5000), 200000) || [], what: cleanStr(x.what, 600), ch: clean(x.ch || {}, 20000) || {}, pd: clean(x.pd || null, 20000), ph: cleanStr(x.ph, 120), miss: clean((x.miss || []).slice(0, 200), 10000) || [],
         prev: clean(x.prev || {}, 1500000) || {}, pdPrev: clean(x.pdPrev || {}, 1500000) || {}, form: clean(x.form || {}, 30000) || {} })
       // keep the newest 400 documents
       all = all.slice(0, 400)

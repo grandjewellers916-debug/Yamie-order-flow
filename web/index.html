@@ -3751,8 +3751,11 @@ tr.pc-in>td:first-child{box-shadow:inset 4px 0 0 var(--pc1)}
 .pc-fm .fvp-f .pc-del{color:#B3261E;margin-right:auto}
 @media (max-width:560px){.pc-fg{grid-template-columns:1fr 1fr;gap:8px 10px}}
 .pc-q{width:100%;height:42px;border:1px solid #E6DFD5;border-radius:12px;padding:0 14px;font:600 15px/1 inherit}
+.bk-svst{margin-right:auto;align-self:center;font:700 12px/1.2 system-ui;color:#2E7D32}
+.bkh-tag.dr{background:#B7791F}.bkh-dr{color:#B7791F;font-weight:700}
 .bk-lh .bk-hist{margin-left:6px}.bk-lh .bk-lc{margin-left:auto;font:700 12px/1 system-ui;color:#6E655F}
 #bkLabels{font:600 15px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;resize:vertical;max-height:none}
+.bk-dr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:8px 10px;border-radius:10px;background:#FFF6E5;border:1px solid #F0D9A8;font-size:13px;font-weight:600}.bk-dr span{margin-right:auto}
 .bkh{max-width:760px}.bkh .fvp-b{display:flex;flex-direction:column;gap:12px}
 .bkh-l{display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow:auto}
 .bkh-r{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;text-align:left;padding:12px 14px;border:1px solid #E6DFD5;border-radius:14px;background:#fff;cursor:pointer;font:inherit;color:inherit}
@@ -10908,7 +10911,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.10.19',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.20',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -14168,14 +14171,15 @@ attach($('wtQ'),{pick:r=>{$('wtQ').value='';setView('home');useScannedCode(r.bar
 // burst inside a text box, takes it back out of the box and hands the code to fn.
 function burstWatch(el,fn){if(!el)return;let t=0,buf='',start='',startSel=0,fast=0,qt=0;
   // V1.10.19 a scanner that sends no Enter (tablet dongle): the burst ends after a short quiet gap and still counts as one label
-  const quiet=()=>{clearTimeout(qt);qt=setTimeout(()=>{const code=buf.trim();if(code.length>=4&&fast>=code.length-1){const v=el.value;if(v.endsWith(code))el.value=v.slice(0,v.length-code.length);else el.value=start;buf='';fast=0;el.dispatchEvent(new Event('input',{bubbles:true}));fn(code)}},300)};
+  const quiet=()=>{clearTimeout(qt);qt=setTimeout(()=>{const code=buf.trim();if(code.length>=4&&fast>=code.length-2){const v=el.value;if(v.endsWith(code))el.value=v.slice(0,v.length-code.length);else el.value=start;buf='';fast=0;el.dispatchEvent(new Event('input',{bubbles:true}));fn(code)}},300)};
   el.addEventListener('keydown',e=>{const n=e.timeStamp||performance.now();
-    if(e.key==='Enter'){clearTimeout(qt);const code=buf.trim();const ok=code.length>=4&&n-t<120;buf='';fast=0;if(!ok)return;
+    if(e.key==='Enter'){clearTimeout(qt);const code=buf.trim();const ok=code.length>=4&&n-t<120&&fast>=code.length-2;buf='';fast=0;if(!ok)return;
       e.preventDefault();e.stopImmediatePropagation();
       const v=el.value;if(v.endsWith(code))el.value=v.slice(0,v.length-code.length);else el.value=start;
       el.dispatchEvent(new Event('input',{bubbles:true}));fn(code);return}
     if(e.key.length!==1||e.ctrlKey||e.metaKey||e.altKey){buf='';fast=0;clearTimeout(qt);return}
-    if(n-t>80){buf='';fast=0;start=el.value}else fast++;buf+=e.key;t=n;quiet()},true)}
+    // a short hiccup (80–250 ms) inside a scan keeps the label together; a longer pause starts a new one
+    if(n-t>250||!buf){buf='';fast=0;start=el.value}else if(n-t<=80)fast++;buf+=e.key;t=n;quiet()},true)}
 function scanBeep(ok){try{const A=window.__scanAC||(window.__scanAC=new (window.AudioContext||window.webkitAudioContext)()),o=A.createOscillator(),g=A.createGain();o.type='sine';o.frequency.value=ok?1320:330;g.gain.value=.08;o.connect(g);g.connect(A.destination);o.start();o.stop(A.currentTime+(ok?.08:.25))}catch(e){}try{navigator.vibrate&&navigator.vibrate(ok?40:[60,60,60])}catch(e){}}
 // Search page: every scan is ticked and kept in a "scanned labels" list, so Update (bulk update) works on all of them.
 window.searchScan=code=>{const k=keyOf(code);if(!k)return;const r=findStock(k);
@@ -14423,9 +14427,10 @@ async function revert(doc,keys,fields,doPd){const rows=[],pmap={};let skip=0,mis
   if(Object.keys(pmap).length&&!(await savePattrs(pmap)))throw new Error('attr');
   try{await IDB.putMany(rows,false)}catch(e){}rows.forEach(indexRec);saveSyncState();paintStockSummary();try{runFind()}catch(e){}
   return {done:rows.length,skip,miss,pd:Object.keys(pmap).length}}
-window.__bkDocSave=async d=>{if(!sync.key)return '';d.form=formNow();
+window.__bkDocSave=async d=>{if(!bkEdit)store.set('bkDraft',null);if(!sync.key)return '';d.form=formNow();
   const ed=bkEdit;bkEdit=null;
-  if(ed){const full=(await syncApi('bkdocs&id='+encodeURIComponent(ed.id))).doc||ed,now=new Set(d.keys),gone=(full.keys||[]).filter(k=>!now.has(k));
+  if(ed&&ed.draft){d.id=ed.id}
+  else if(ed){const full=(await syncApi('bkdocs&id='+encodeURIComponent(ed.id))).doc||ed,now=new Set(d.keys),gone=(full.keys||[]).filter(k=>!now.has(k));
     // labels taken out of the document go back to what they had; fields no longer changed go back on the rest
     if(gone.length)await revert(full,gone,null,true);
     const dropped=Object.keys(full.ch||{}).filter(f=>!(f in (d.ch||{}))),kept=(full.keys||[]).filter(k=>now.has(k));
@@ -14434,7 +14439,7 @@ window.__bkDocSave=async d=>{if(!sync.key)return '';d.form=formNow();
     const P={};d.keys.forEach(k=>{const o={...(d.prev[k]||{}),...((full.prev||{})[k]||{})};dropped.forEach(f=>delete o[f]);Object.keys(o).forEach(f=>{if(!(f in (d.ch||{})))delete o[f]});if(Object.keys(o).length)P[k]=o});
     const PD={};d.keys.forEach(k=>{if(full.pdPrev&&Object.prototype.hasOwnProperty.call(full.pdPrev,k))PD[k]=full.pdPrev[k];else if(d.pdPrev&&Object.prototype.hasOwnProperty.call(d.pdPrev,k))PD[k]=d.pdPrev[k]});
     d.prev=P;d.pdPrev=d.pd?PD:{};d.id=ed.id}
-  const r=await syncApi('bkdoc','POST',{doc:d,by:meName()},adminCreds);return r.no+(r.rev>1?' (edit '+r.rev+')':'')};
+  const r=await syncApi('bkdoc','POST',{doc:d,by:meName()},adminCreds);store.set('bkDraft',null);return r.no+(r.rev>1&&!(ed&&ed.draft)?' (edit '+r.rev+')':'')};
 // ---- History window ----
 function hist(openId){withPerm('stockBulk','Enter your PIN to see bulk updates.',async()=>{
   const ov=document.createElement('div');ov.className='fv-ov on bkh-ov';ov.innerHTML='<div class="fv-pm bkh" role="dialog" aria-modal="true" aria-label="Bulk update history"></div>';B.appendChild(ov);
@@ -14447,28 +14452,31 @@ function hist(openId){withPerm('stockBulk','Enter your PIN to see bulk updates.'
     paintL()}
   function paintL(){const t=q.trim().toLowerCase(),L=docs.filter(d=>!t||[d.no,d.by,d.what,...(d.labels||[])].join(' ').toLowerCase().includes(t));
     box.innerHTML=head('History',`Bulk updates · ${docs.length} document${docs.length===1?'':'s'}`)+`<div class="fvp-b"><input class="pc-q" data-q placeholder="Search document no., label, person or change…" value="${esc(q)}">
-      <div class="bkh-l">${L.map(d=>`<button type="button" class="bkh-r${d.del?' del':''}" data-id="${esc(d.id)}"><b>${esc(d.no)}</b><span class="bkh-m">${esc(when(d.at))} · ${esc(d.by||'')}${d.rev>1?` · edited ${d.rev-1}×`:''}</span><span class="bkh-n">${d.n} item${d.n===1?'':'s'}</span><span class="bkh-w">${d.del?'<i>Deleted · set back</i> · ':''}${esc(d.what||'')}</span></button>`).join('')||'<p class="note">No bulk updates yet.</p>'}</div></div>`;
+      <div class="bkh-l">${L.map(d=>`<button type="button" class="bkh-r${d.del?' del':''}" data-id="${esc(d.id)}"><b>${esc(d.no)}</b><span class="bkh-m">${esc(when(d.at))} · ${esc(d.by||'')}${d.rev>1?` · edited ${d.rev-1}×`:''}</span><span class="bkh-n">${d.n} item${d.n===1?'':'s'}</span><span class="bkh-w">${d.draft&&!d.del?'<i class="bkh-dr">Draft · not applied</i> · ':''}${d.del?`<i>Deleted${d.draft?'':' · set back'}</i> · `:''}${esc(d.what||'')}</span></button>`).join('')||'<p class="note">No bulk updates yet.</p>'}</div></div>`;
     box.querySelector('[data-x]').onclick=close;const qi=box.querySelector('[data-q]');qi.oninput=()=>{q=qi.value;clearTimeout(paintL.t);paintL.t=setTimeout(()=>{paintL();const n=box.querySelector('[data-q]');n.focus();n.setSelectionRange(n.value.length,n.value.length)},200)};
     box.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>one(b.dataset.id))}
   async function one(id){box.querySelector('.fvp-b').innerHTML='<p class="note">Loading…</p>';let d;try{d=(await syncApi('bkdocs&id='+encodeURIComponent(id))).doc}catch(e){toast('Could not open it',null,true);return}
     const now=(d.keys||[]).map(k=>stockMap.get(k));
     const chg=Object.entries(d.ch||{}).filter(([f])=>FIELDS_LBL[f]!=='').map(([f,v])=>`<li><b>${esc(FIELDS_LBL[f]||f)}</b> → ${esc(f==='mk'?valText({type:d.ch.mkType,val:v}):String(v)===''?'(cleared)':String(v))}</li>`).join('');
-    box.innerHTML=head(`${esc(d.no)}${d.del?' <span class="bkh-tag">Deleted</span>':''}`,`Bulk update · ${when(d.at)} · ${d.by||''}`)+`<div class="fvp-b">
-      <p class="bkh-what">${esc(d.what||'')}</p>${chg?`<ul class="bkh-ch">${chg}</ul>`:''}${d.ph?`<p class="note">Photos: ${esc(d.ph)} (photos are not taken off by Delete)</p>`:''}
+    box.innerHTML=head(`${esc(d.no)}${d.del?' <span class="bkh-tag">Deleted</span>':d.draft?' <span class="bkh-tag dr">Draft</span>':''}`,`Bulk update · ${when(d.at)} · ${d.by||''}`)+`<div class="fvp-b">
+      <p class="bkh-what">${d.draft?'Scanned labels saved — not applied yet. Continue to keep scanning, fill the changes and update.':esc(d.what||'')}</p>${chg?`<ul class="bkh-ch">${chg}</ul>`:''}${d.ph?`<p class="note">Photos: ${esc(d.ph)} (photos are not taken off by Delete)</p>`:''}
       <div class="bkh-lab"><div class="bkh-lh"><b>${(d.labels||[]).length} label${(d.labels||[]).length===1?'':'s'}</b>${d.miss&&d.miss.length?`<small>Not in stock then: ${esc(d.miss.join(', '))}</small>`:''}</div><ol>${(d.labels||[]).map((l,i)=>`<li${now[i]?'':' class="gone"'}>${esc(l)}${now[i]?'':' <small>(not in stock now)</small>'}</li>`).join('')}</ol></div>
       ${(d.edits||[]).length?`<div class="bkh-ed"><b>Edits</b>${d.edits.map(e=>`<div>${esc(when(e.at))} · ${esc(e.by||'')} · ${e.n} items · ${esc(e.what||'')}</div>`).join('')}</div>`:''}
       ${d.del?`<p class="pc-stat err">Deleted ${esc(when(d.del.at))} by ${esc(d.del.by||'')} · ${d.del.restored} item${d.del.restored===1?'':'s'} set back${d.del.skipped?` · ${d.del.skipped} value${d.del.skipped===1?'':'s'} left (changed again later)`:''}.</p>`:''}
-      </div><div class="fvp-f"><button type="button" data-back>‹ History</button>${d.del?'':`<button type="button" class="pc-del" data-del>Delete</button><button type="button" data-cp>Copy labels</button><button type="button" class="pr" data-ed>Edit</button>`}</div>`;
+      </div><div class="fvp-f"><button type="button" data-back>‹ History</button>${d.del?'':`<button type="button" class="pc-del" data-del>Delete</button><button type="button" data-cp>Copy labels</button><button type="button" class="pr" data-ed>${d.draft?'Continue':'Edit'}</button>`}</div>`;
     box.querySelector('[data-x]').onclick=close;box.querySelector('[data-back]').onclick=paintL;
     if(d.del)return;
     box.querySelector('[data-cp]').onclick=()=>{try{navigator.clipboard.writeText((d.labels||[]).join('\n'));toast('Labels copied, one per line')}catch(e){}};
-    box.querySelector('[data-ed]').onclick=()=>{const pre=(d.keys||[]).map(k=>stockMap.get(k)).filter(Boolean);if(!pre.length){toast('None of these labels are in stock now',null,true);return}
-      close();bkEdit=d;bulkForm(pre);let n=0;const iv=setInterval(()=>{if(++n>60)clearInterval(iv);if($('modal').hidden||!$('bkLabels'))return;clearInterval(iv);formFill(d.form);$('modalTitle').textContent=`Edit ${d.no} · ${pre.length} item${pre.length===1?'':'s'}`;
-        const nb=$('bkCount');if(nb)nb.insertAdjacentHTML('beforebegin',`<p class="note bkh-edn">Editing <b>${esc(d.no)}</b>. Labels you take out go back to what they had. Fields you clear here go back too. Multi-pick details and photos are not refilled — tick them again only to change them.</p>`);
+    box.querySelector('[data-ed]').onclick=()=>{const pre=(d.keys||[]).map(k=>stockMap.get(k)).filter(Boolean);if(!pre.length&&!d.draft){toast('None of these labels are in stock now',null,true);return}
+      close();bkEdit=d;bulkForm(pre);let n=0;const iv=setInterval(()=>{if(++n>60)clearInterval(iv);if($('modal').hidden||!$('bkLabels'))return;clearInterval(iv);formFill(d.form);$('modalTitle').textContent=`${d.draft?'Continue':'Edit'} ${d.no} · ${(d.draft?d.labels||[]:pre).length} label${(d.draft?d.labels||[]:pre).length===1?'':'s'}`;
+        if(d.draft){$('bkLabels').value=(d.labels||[]).join('\n')+'\n'}
+        const nb=$('bkCount');if(nb&&d.draft)nb.insertAdjacentHTML('beforebegin',`<p class="note bkh-edn">Draft <b>${esc(d.no)}</b>. Keep scanning, then fill the changes and Update items — or Save again.</p>`);else if(nb)nb.insertAdjacentHTML('beforebegin',`<p class="note bkh-edn">Editing <b>${esc(d.no)}</b>. Labels you take out go back to what they had. Fields you clear here go back too. Multi-pick details and photos are not refilled — tick them again only to change them.</p>`);
         const ta=$('bkLabels');ta.dispatchEvent(new Event('input',{bubbles:true}))},120);
       // closing the window without saving ends the edit
       const mo=new MutationObserver(()=>{if($('modal').hidden){setTimeout(()=>{if($('modal').hidden)bkEdit=null},400);mo.disconnect()}});mo.observe($('modal'),{attributes:true,attributeFilter:['hidden']})};
-    box.querySelector('[data-del]').onclick=()=>{const f=box.querySelector('.fvp-f');f.innerHTML=`<span class="bkh-cf">Delete ${esc(d.no)} and set its ${(d.keys||[]).length} items back to what they had?</span><button type="button" data-no>Cancel</button><button type="button" class="pc-del on" data-yes>Delete &amp; set back</button>`;
+    if(d.draft)box.querySelector('[data-del]').onclick=()=>{const f=box.querySelector('.fvp-f');f.innerHTML=`<span class="bkh-cf">Delete draft ${esc(d.no)}? Nothing was applied, so no items change.</span><button type="button" data-no>Cancel</button><button type="button" class="pc-del on" data-yes>Delete draft</button>`;
+      f.querySelector('[data-no]').onclick=()=>one(id);f.querySelector('[data-yes]').onclick=async()=>{try{await syncApi('bkdocdel','POST',{id:d.id,by:meName()},adminCreds);toast(`Draft ${d.no} deleted`);docs=(await syncApi('bkdocs')).docs||[];paintL()}catch(e){toast('Could not delete. Check the internet.',null,true)}}};
+    else box.querySelector('[data-del]').onclick=()=>{const f=box.querySelector('.fvp-f');f.innerHTML=`<span class="bkh-cf">Delete ${esc(d.no)} and set its ${(d.keys||[]).length} items back to what they had?</span><button type="button" data-no>Cancel</button><button type="button" class="pc-del on" data-yes>Delete &amp; set back</button>`;
       f.querySelector('[data-no]').onclick=()=>one(id);
       f.querySelector('[data-yes]').onclick=async()=>{const b=f.querySelector('[data-yes]');b.disabled=true;b.textContent='Setting back…';
         try{const r=await revert(d,d.keys||[],null,!!d.pd);await syncApi('bkdocdel','POST',{id:d.id,restored:Math.max(r.done,r.pd),skipped:r.skip,by:meName()},adminCreds);
@@ -14486,8 +14494,29 @@ window.bkHistory=hist;
   // labels stuck together (BRC186BRC115) or separated by commas / spaces become one per line
   const tidy=()=>{const v=ta.value,out=[],seen=new Set();v.split(/[\s,;]+/).filter(Boolean).forEach(t=>{const m=t.match(/[A-Za-z]+[0-9]+/g);const parts=findStock(t)||!m||m.length<2||m.join('')!==t?[t]:m;parts.forEach(p=>{const k=keyOf(p);if(k&&!seen.has(k)){seen.add(k);out.push(p)}})});
     const nv=out.join('\n');if(nv!==v.trim()){ta.value=nv+(nv?'\n':'');ta.dispatchEvent(new Event('input',{bubbles:true}))}grow()};
-  ta.addEventListener('input',grow);ta.addEventListener('blur',tidy);ta.addEventListener('paste',()=>setTimeout(tidy,0));
-  if(typeof bulkAdd==='function'&&!bulkAdd.__g){const _ba=bulkAdd;bulkAdd=c=>{_ba(c);grow();ta.scrollTop=ta.scrollHeight};bulkAdd.__g=1}
+  // V1.10.20 scans are kept on this device until the update is saved (closing the window or the app loses nothing)
+  const editing=!!bkEdit&&!bkEdit.draft,noRestore=!!bkEdit,saveD=()=>{if(editing)return;clearTimeout(saveD.t);saveD.t=setTimeout(()=>{const v=ta.value.trim();store.set('bkDraft',v?{v,at:Date.now(),by:meName()}:null)},250)};
+  const dr=store.get('bkDraft',null);
+  if(!noRestore&&dr&&dr.v){const have=new Set(ta.value.split(/[\s,;]+/).map(keyOf).filter(Boolean)),add=dr.v.split(/[\s,;]+/).filter(x=>x&&!have.has(keyOf(x)));
+    if(add.length){if(!ta.value.trim()){ta.value=add.join('\n')+'\n';ta.dispatchEvent(new Event('input',{bubbles:true}));toast(`${add.length} saved scan${add.length===1?'':'s'} brought back`)}
+      else{const h=ta.closest('.lead-f');h.insertAdjacentHTML('beforeend',`<div class="bk-dr"><span>${add.length} saved scan${add.length===1?'':'s'} from ${esc(new Date(dr.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</span><button type="button" class="btn sm" data-dra>Add them</button><button type="button" class="btn sm ghost" data-drx>Discard</button></div>`);
+        const bx=h.querySelector('.bk-dr');bx.querySelector('[data-dra]').onclick=()=>{ta.value=ta.value.trim()+'\n'+add.join('\n')+'\n';ta.dispatchEvent(new Event('input',{bubbles:true}));bx.remove();tidy()};bx.querySelector('[data-drx]').onclick=()=>{bx.remove();saveD()}}}}
+  if(!editing&&ta.value.trim())saveD();
+  setTimeout(()=>{const h=ta.closest('.lead-f'),hint=h&&h.querySelector('.bk-scanhint');if(hint&&!editing)hint.textContent='Handheld scanner: scan labels one after another — each one is added here with a beep. Scans are saved on this device until you update.'},400);
+  ta.addEventListener('input',()=>{grow();saveD()});ta.addEventListener('blur',tidy);ta.addEventListener('paste',()=>setTimeout(tidy,0));
+  if(typeof bulkAdd==='function'&&!bulkAdd.__g){const _ba=bulkAdd;bulkAdd=c=>{_ba(c);grow();saveD();ta.scrollTop=ta.scrollHeight};bulkAdd.__g=1}
+  // V1.10.20 Save: the scanned list becomes a numbered draft in History (all staff), without changing any item
+  {const a=$('modalActs');if(a&&!$('bkSaveB')){const up=a.querySelector('.btn.primary'),b=document.createElement('button');b.type='button';b.className='btn';b.id='bkSaveB';b.textContent='Save';a.insertBefore(b,up);
+    a.insertAdjacentHTML('afterbegin','<span class="bk-svst" id="bkSaveSt"></span>');
+    const st=()=>{const n=ta.value.split(/[\s,;]+/).filter(Boolean).length;$('bkSaveSt').textContent=n&&!editing?`✓ ${n} scan${n===1?'':'s'} auto-saved`:''};ta.addEventListener('input',st);st();
+    {const _g=bulkAdd;bulkAdd=c=>{_g(c);st()};bulkAdd.__g=1}
+    b.onclick=async()=>{const L=ta.value.split(/[\s,;]+/).filter(Boolean);if(!L.length){toast('Scan some labels first',null,true);return}
+      if(!sync.key){toast('Kept on this device. Connect to the shared database to save to History.');return}
+      const keys=[],miss=[];L.forEach(l=>{const r=findStock(l);if(r)keys.push(r.key);else miss.push(keyOf(l))});
+      b.disabled=true;b.textContent='Saving…';
+      try{const d0=bkEdit&&bkEdit.draft?bkEdit:null;const r=await syncApi('bkdoc','POST',{doc:{id:d0?d0.id:undefined,draft:1,keys,labels:L,what:'Draft · '+L.length+' scanned label'+(L.length===1?'':'s'),miss,form:formNow(),ch:{},prev:{},pdPrev:{}},by:meName()},adminCreds);
+        clearTimeout(saveD.t);store.set('bkDraft',null);bkEdit=null;closeModal();toast(`Saved as draft ${r.no} · ${L.length} label${L.length===1?'':'s'} · History › ${r.no} › Continue`)}
+      catch(e){b.disabled=false;b.textContent='Save';toast(e&&e.status===403?'Not allowed: Bulk update stock items is off for this role':'Could not save to History. Your scans are still kept on this device.',null,true)}}}}
   if(ta.value.trim())tidy();grow()},120);return r}}
 // Stock data screen: link to the history
 {const o=$('dataOpen');if(o)o.insertAdjacentHTML('afterend','<button class="linkbtn" type="button" id="dataBkHist" style="margin-left:12px">Bulk update history</button>');const h=$('dataBkHist');if(h)h.onclick=()=>hist()}
