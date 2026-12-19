@@ -859,6 +859,24 @@ export default async (req: Request) => {
       let list: any[] = ((await st.get("gown", { type: "json" })) as any[]) || []
       const ck = (k: any) => String(k || "").toUpperCase().replace(/[^A-Z0-9]/g, "")
       if (Array.isArray(body?.del)) { const d = new Set(body.del.map(ck)); list = list.filter((r) => !d.has(r.key)) }
+      // V1.10.18 Excel upload: many products at once (add / update, or replace the whole list)
+      if (Array.isArray(body?.rows)) {
+        const now = Date.now(), by = cleanStr(body?.by, 40), map = new Map<string, any>(body?.mode === "replace" ? [] : list.map((r) => [r.key, r]))
+        let added = 0, updated = 0
+        for (const x of body.rows.slice(0, 3000)) {
+          if (!x || typeof x !== "object") continue
+          const base = ck(x.key).replace(new RegExp(GSUF + "$"), "").slice(0, 38); if (!base) continue
+          const key = base + GSUF, was = map.get(key) || list.find((r) => r.key === key), o: any = cleanRow({ ...x, key })
+          if (!o) continue
+          Object.assign(o, { key, barcode: base + "-" + GSUF, label: base, pg: 1, own: 1, at: was?.at || now, pAt: was?.pAt || now, by: was?.by || by })
+          if (map.has(key)) updated++; else added++
+          map.set(key, o)
+        }
+        list = [...map.values()].slice(0, 3000)
+        await st.setJSON("gown", list)
+        ;(meta as any).gown = Date.now(); (meta as any).gownN = list.length; await saveMeta()
+        return json(req, { v: (meta as any).gown, n: list.length, added, updated })
+      }
       if (body?.row && typeof body.row === "object") {
         const base = ck(body.row.key).replace(new RegExp(GSUF + "$"), "").slice(0, 38)
         if (!base) return json(req, { error: "bad_row" }, 400)

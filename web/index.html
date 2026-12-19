@@ -3739,6 +3739,9 @@ body.pg-on #pdDb,body.pg-on #pdMk{display:none!important}
 tr.pc-in>td:first-child{box-shadow:inset 4px 0 0 var(--pc1)}
 .pc-sel{display:inline-flex;align-items:center;gap:6px}
 .pc-pk .na-pick{max-height:52vh}
+.pc-xh{display:flex;flex-wrap:wrap;gap:6px}.pc-xh span{font:700 12px/1 system-ui;padding:6px 9px;border-radius:8px;background:#F6F1EA;color:#3a322d;border:1px solid #E6DFD5}
+.pc-xt{overflow:auto;border:1px solid #E6DFD5;border-radius:12px}.pc-xt table{width:100%;border-collapse:collapse;font-size:12.5px}.pc-xt th,.pc-xt td{padding:7px 9px;text-align:left;border-bottom:1px solid #F0EAE2;white-space:nowrap}.pc-xt th{background:#FAF6F0;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#6E655F}
+.pc-fm .fvp-b{display:flex;flex-direction:column;gap:12px}
 .pc-ed{margin-left:auto;height:26px;padding:0 10px;border-radius:99px;border:1px solid var(--pc1);background:#fff;color:var(--pc1);font:800 11px/1 system-ui;cursor:pointer}
 .pc-fm{max-width:720px}
 .pc-fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
@@ -10888,7 +10891,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.10.17',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.18',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -14218,18 +14221,19 @@ const ago=t=>{if(!t)return '';const m=Math.round((Date.now()-t)/60000);return m<
 function paint(){const el=$('pcBody');if(!el)return;const all=rows().sort((a,b)=>num(b.pAt)-num(a.pAt)||String(a.key).localeCompare(b.key)),mg=can('pcat');
   const cats=[...all.reduce((m,r)=>m.set(cName(r),(m.get(cName(r))||0)+1),new Map())].sort((a,b)=>b[1]-a[1]);
   if(cat&&!cats.some(c=>c[0]===cat))cat='';const R=cat?all.filter(r=>cName(r)===cat):all;
-  const child=MD()==='child',linked=role==='child',add=child&&mg?'<button type="button" class="btn pr" data-add>＋ Add product</button>':'';
+  const child=MD()==='child',linked=role==='child',add=child&&mg?'<button type="button" class="btn" data-xl>⇪ Excel upload</button><button type="button" class="btn pr" data-add>＋ Add product</button>':'';
   el.innerHTML=`<div class="pc-hero"><div class="pc-hl"><span class="pc-mk" aria-hidden="true">${esc(PT.mark||PT.name[0])}</span><div><small>${child?esc(PT.full):'Shown in the '+esc(PT.name)+' app'}</small><h2>${child?'Best of '+esc(PT.name):'Pieces in '+esc(PT.name)}</h2><p>${all.length} piece${all.length===1?'':'s'}${child?` from ${esc(PT.name)}'s showroom · priced at today's rates`:` from your stock that ${esc(PT.name)} staff can show and sell`}</p></div></div>
     <div class="pc-acts"><button type="button" class="btn" data-ref>↻ Refresh</button>${R.length?'<button type="button" class="btn" data-srch>Open in Search</button><button type="button" class="btn" data-wa>WhatsApp</button>':''}${child?add:''}${mg&&(linked||!child)?`<button type="button" class="btn${child?'':' pr'}" data-pick>${child?'Choose from '+esc(PT.name)+' stock':'＋ Choose pieces'}</button>`:''}</div></div>
     ${cats.length>1?`<div class="pc-cats"><button type="button" data-c="" class="${cat?'':'on'}">All<i>${all.length}</i></button>${cats.map(([c,n])=>`<button type="button" data-c="${esc(c)}" class="${cat===c?'on':''}">${esc(c)}<i>${n}</i></button>`).join('')}</div>`:''}
     ${linked&&(pcErr||pcAt)?`<div class="pc-stat${pcErr?' err':''}">${pcErr?`Could not reach ${esc(PT.name)} (${esc(pcErr)}). Showing the last list.`:`Updated from ${esc(PT.name)} ${ago(pcAt)}. Sold pieces drop off on their own.`}</div>`:''}
-    ${R.length?`<div class="pc-grid">${R.slice(0,lim).map(card).join('')}</div>${R.length>lim?`<div class="na-more"><button type="button" class="btn" data-more>Show all ${R.length}</button></div>`:''}`:`<div class="pc-empty"><h3>No pieces yet</h3><p>${mg?(child?`Choose ${esc(PT.name)}'s best pieces to show here.`:`Choose pieces from your stock to show in the ${esc(PT.name)} app.`):(child?`When management picks ${esc(PT.name)} pieces, they show here.`:'Nothing is shown there yet.')}</p>${child?add.replace('btn pr','btn primary'):mg?'<button type="button" class="btn primary" data-pick>＋ Choose pieces</button>':''}</div>`}`;
+    ${R.length?`<div class="pc-grid">${R.slice(0,lim).map(card).join('')}</div>${R.length>lim?`<div class="na-more"><button type="button" class="btn" data-more>Show all ${R.length}</button></div>`:''}`:`<div class="pc-empty"><h3>No pieces yet</h3><p>${mg?(child?`Choose ${esc(PT.name)}'s best pieces to show here.`:`Choose pieces from your stock to show in the ${esc(PT.name)} app.`):(child?`When management picks ${esc(PT.name)} pieces, they show here.`:'Nothing is shown there yet.')}</p>${child?add.replace('btn pr','btn primary').replace('class="btn" data-xl','class="btn" data-xl style="margin-right:8px"'):mg?'<button type="button" class="btn primary" data-pick>＋ Choose pieces</button>':''}</div>`}`;
   const q=a=>el.querySelectorAll(a);
   q('[data-ref]').forEach(b=>b.onclick=async()=>{b.disabled=true;await pullPc();if(MD()==='child')await pullStockNow();paint();toast('Up to date')});
   q('[data-srch]').forEach(b=>b.onclick=()=>{shareList={keys:new Set(R.map(r=>r.key)),mine:true,miss:[]};try{openFind('')}catch(e){setView('search')}});
   q('[data-wa]').forEach(b=>b.onclick=()=>openShareSel(R));
   q('[data-pick]').forEach(b=>b.onclick=()=>withPerm('pcat',`Needs permission: ${PT.name} catalogue.`,picker,true));
   q('[data-more]').forEach(b=>b.onclick=()=>{lim=9999;paint()});
+  q('[data-xl]').forEach(b=>b.onclick=()=>withPerm('pcat',`Needs permission: ${PT.name} catalogue.`,xlUpload,true));
   q('[data-add]').forEach(b=>b.onclick=()=>withPerm('pcat',`Needs permission: ${PT.name} catalogue.`,()=>prodForm(),true));
   q('[data-ed]').forEach(b=>b.onclick=e=>{e.stopPropagation();const r=stockMap.get(b.dataset.ed);if(r)withPerm('pcat',`Needs permission: ${PT.name} catalogue.`,()=>prodForm(r),true)});
   q('[data-c]').forEach(b=>b.onclick=()=>{cat=b.dataset.c;lim=40;paint()});
@@ -14318,6 +14322,45 @@ function prodForm(r){
     if(!(row.gw>0))row.gw=row.nw;row.category=row.item;if(row.mk==='')row.mkType='';
     const b=box.querySelector('[data-go]');b.disabled=true;b.textContent='Saving…';
     if(await saveOwn({row,old:ed?r.key:''})){close();toast(ed?'Product saved':'Product added · now add photos');if(!ed)setTimeout(()=>openPhotos(row.key+'G'),350)}else{b.disabled=false;b.textContent=ed?'Save':'Save & add photos'}};
+}
+
+// ---- V1.10.18 Excel upload of Grand products ----
+const XL_HEAD=['Label No','Product Name','Item','Purity','Gross Wt','Net Wt','Stone Wt','Stone Price','Making','Making Type','HUID','Size','Stones'];
+async function xlTemplate(){try{await loadXLSX();const ws=XLSX.utils.aoa_to_sheet([XL_HEAD,['RNG7001','Grand Lotus Ring','Ring','22K',4.12,4,'','',14,'%',1,'12',''],['NCL2001','Temple Necklace','Necklace','22K',24.5,23.8,'','',1200,'per gram',1,'',''],['STD0505','Ruby Studs','Stud','18K',2.2,1.9,0.3,2500,1500,'fixed',2,'','Ruby']]);
+  ws['!cols']=XL_HEAD.map(h=>({wch:Math.max(11,h.length+3)}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Grand products');
+  deliverFile(`${PT.name}-products-template.xlsx`,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',XLSX.write(wb,{type:'array',bookType:'xlsx'}))}catch(e){toast('Could not make the template: '+(e.message||e),null,true)}}
+function xlUpload(){const inp=document.createElement('input');inp.type='file';inp.accept='.xlsx,.xls,.csv';inp.style.display='none';B.appendChild(inp);
+  const ov=document.createElement('div');ov.className='fv-ov on';ov.innerHTML='<div class="fv-pm pc-fm" role="dialog" aria-modal="true" aria-label="Excel upload"></div>';B.appendChild(ov);
+  const box=ov.firstChild,close=()=>{ov.remove();inp.remove();removeEventListener('keydown',keyEsc,true)};ov.onclick=e=>{if(e.target===ov)close()};
+  const keyEsc=e=>{if(e.key==='Escape'&&document.body.contains(ov)){e.stopImmediatePropagation();close()}};addEventListener('keydown',keyEsc,true);
+  const head=`<div class="fvp-h"><span class="pc-mk" style="width:44px;height:44px;font-size:20px;background:var(--pc2)">${esc(PT.mark||'')}</span><div><div class="fvp-k">${esc(PT.full)} products</div><h3>Excel upload</h3></div><button type="button" class="fvp-x" data-x aria-label="Close">✕</button></div>`;
+  let res=null,mode='add';
+  function step1(msg){box.innerHTML=head+`<div class="fvp-b"><p class="note" style="margin:0">One row per product. Columns are matched by their headings (any order):</p><div class="pc-xh">${XL_HEAD.map(h=>`<span>${esc(h)}</span>`).join('')}</div>
+      <p class="note" style="margin:0"><b>Label No</b> and <b>Net Wt</b> are needed. Purity: 22K, 18K, 14K, 9K, Platinum or Silver. Making: a number with Making Type <b>%</b>, <b>per gram</b> or <b>fixed</b> (or write it as “14%”, “1200 PG”, “1500 fixed”). Photos are added afterwards from ✎ Edit › Photos.</p>${msg?`<p class="pc-stat err">${esc(msg)}</p>`:''}</div>
+    <div class="fvp-f"><button type="button" data-tp>⇩ Template</button><button type="button" class="pr" data-pick>Choose Excel file</button></div>`;
+    box.querySelector('[data-x]').onclick=close;box.querySelector('[data-tp]').onclick=xlTemplate;box.querySelector('[data-pick]').onclick=()=>{inp.value='';inp.click()}}
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;box.querySelector('[data-pick]').textContent='Reading…';
+    const extra=['DESIGNNO','DESIGNNUMBER','PRODUCTCODE','ITEMCODE','SKU','CODE','LABELCODE'],add=extra.filter(k=>!COLS.barcode.includes(k));COLS.barcode.push(...add);
+    try{res=await readSheet(f)}catch(e){res=null;step1(e&&e.message==='no_header'?'No heading row with a Label No column was found in that file.':'Could not read that file: '+(e.message||e));return}
+    finally{add.forEach(k=>{const i=COLS.barcode.indexOf(k);if(i>=0)COLS.barcode.splice(i,1)})}
+    res.rows=res.rows.map(r=>({...r,key:String(r.key).replace(/G$/,'')})).filter(r=>r.key);
+    res.bad=res.rows.filter(r=>!(num(r.nw)>0));res.ok=res.rows.filter(r=>num(r.nw)>0).map(r=>({...r,gw:num(r.gw)>0?r.gw:r.nw,category:r.category||r.item,huid:r.huid==null||r.huid===''?1:r.huid}));
+    step2(f.name)};
+  function step2(name){const have=new Set(rows().filter(r=>r.own).map(r=>origK(r))),upd=res.ok.filter(r=>have.has(r.key)).length,nw=res.ok.length-upd;
+    box.innerHTML=head+`<div class="fvp-b"><p style="margin:0;font-weight:700">${esc(name)}</p><p class="note" style="margin:0">${res.ok.length} product${res.ok.length===1?'':'s'} ready · ${nw} new · ${upd} already on the page${res.bad.length?` · <b style="color:#B3261E">${res.bad.length} skipped (no net wt): ${esc(res.bad.slice(0,6).map(r=>r.key).join(', '))}${res.bad.length>6?'…':''}</b>`:''}${res.skipped?` · ${res.skipped} rows without a label no.`:''}</p>
+      <div class="pc-xt"><table><tr><th>Label</th><th>Product</th><th>Item</th><th>Purity</th><th>Net wt</th><th>Making</th><th>Price</th></tr>${res.ok.slice(0,8).map(r=>{const o=stPrice({...r,key:r.key+'G'});return `<tr><td>${esc(r.key)}-G</td><td>${esc(r.pname||'')}</td><td>${esc(r.item||'')}</td><td>${esc(PLABEL[caratToPurity(r.carat)]||r.carat||'')}</td><td>${num(r.nw).toFixed(3)}</td><td>${r.mk?esc(r.mk)+(r.mkType==='pct'?'%':r.mkType==='pergram'?' /g':' ₹'):'–'}</td><td>${isNaN(o.lp)?'–':inr(o.lp)}</td></tr>`}).join('')}</table>${res.ok.length>8?`<p class="note">…and ${res.ok.length-8} more</p>`:''}</div>
+      <div class="na-bs"><button type="button" data-m="add" class="${mode==='add'?'on':''}">Add new &amp; update existing</button><button type="button" data-m="replace" class="${mode==='replace'?'on':''}">Replace the whole list</button></div>
+      ${mode==='replace'?`<p class="pc-stat err">Products not in this file will be removed from the ${esc(PT.name)} page (their photos stay saved).</p>`:''}</div>
+      <div class="fvp-f"><button type="button" data-back>Choose another file</button><button type="button" class="pr" data-go${res.ok.length?'':' disabled'}>Upload ${res.ok.length} product${res.ok.length===1?'':'s'}</button></div>`;
+    box.querySelector('[data-x]').onclick=close;box.querySelector('[data-back]').onclick=()=>{inp.value='';inp.click()};
+    box.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;step2(name)});
+    box.querySelector('[data-go]').onclick=async()=>{const b=box.querySelector('[data-go]');b.disabled=true;b.textContent='Uploading…';
+      const keep=['key','pname','item','category','carat','gw','nw','sw','cw','dw','dq','sa','mk','mkType','huid','huidNo','size','stoneName','model','design','mcol','scol','stype','fva','labelDate'];
+      const rowsOut=res.ok.map(r=>{const o={};keep.forEach(k=>{if(r[k]!=null&&r[k]!=='')o[k]=r[k]});return o});
+      try{const r=await syncApi('gown','POST',{rows:rowsOut,mode,by:curUser?curUser.name||curUser.username:''},adminCreds);await pullStockNow();tagAll();paint();close();toast(`${PT.name} products uploaded · ${r.added||0} new, ${r.updated||0} updated · ${r.n} on the page`)}
+      catch(e){b.disabled=false;b.textContent='Upload';toast(e&&e.status===403?`Needs a user allowed to manage ${PT.name} products`:'Could not upload: '+(e.message||e),null,true)}};
+  }
+  step1('');
 }
 // own products are a catalogue, not stock: a sale never takes them off the page
 {const _s=soldStock;soldStock=function(keys,note,info){keys=(keys||[]).filter(k=>!(stockMap.get(keyOf(k))||{}).own);return _s.call(this,keys,note,info)}}
