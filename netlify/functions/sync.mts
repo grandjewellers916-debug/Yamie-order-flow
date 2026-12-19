@@ -487,6 +487,12 @@ export default async (req: Request) => {
       }
       // Product photos: one small JPEG per label, plus an index of which labels have one
       // V1.8.2 several photos per label: photo 1 is img/K, more are img/K/2, img/K/3 …; "imgn" counts them (labels with 2 or more)
+      if (op === "bkdocs") {
+        // V1.10.19 bulk update documents: list without the undo snapshots; one document in full with &id=
+        const all: any[] = ((await st.get("bkdocs", { type: "json" })) as any[]) || [], id = new URL(req.url).searchParams.get("id")
+        if (id) { const d = all.find((x) => x.id === id); return d ? json(req, { doc: d }) : json(req, { error: "not_found" }, 404) }
+        return json(req, { docs: all.map(({ prev, pdPrev, form, ...x }) => ({ ...x, keys: undefined, n: (x.keys || []).length })) })
+      }
       if (op === "imgidx") return json(req, { v: Math.max(meta.imgs || 0, PC?.iv || 0), ...withP(PC, (await st.get("imgidx", { type: "json" })) || {}, (await st.get("imgn", { type: "json" })) || {}) })
       if (op === "img") {
         const sp = new URL(req.url).searchParams
@@ -904,7 +910,7 @@ export default async (req: Request) => {
       }
       return json(req, { error: "not_linked" }, 400)
     }
-    const OP_PERM: Record<string, string> = { arrivals: "newArr", audit: "audit", staffset: "audit", addrdel: "addrDel", courierset: "courierSet", imgmany: "images", plists: "plists", coins: "coins", coindel: "coinSet", coinset: "coinSet", unsell: "stock", release: "approve", img: "images", quotedel: "delQuote", stock: "stock", stockdel: "stockdel", ratelog: "rates", pubrates: "rates", stockrow: "stockEdit", stocksold: "closeSale", pname: "images", pattr: "images" }
+    const OP_PERM: Record<string, string> = { arrivals: "newArr", audit: "audit", staffset: "audit", addrdel: "addrDel", courierset: "courierSet", imgmany: "images", plists: "plists", coins: "coins", coindel: "coinSet", coinset: "coinSet", unsell: "stock", release: "approve", img: "images", quotedel: "delQuote", stock: "stock", stockdel: "stockdel", ratelog: "rates", pubrates: "rates", stockrow: "stockEdit", stocksold: "closeSale", pname: "images", pattr: "images", bkdoc: "stockBulk", bkdocdel: "stockBulk" }
     const role = await callerRole()
     if (op === "settings") { if (!role || ![...SETTINGS_PERMS, "theme", "footer", "apprSet", "promos", "rules"].some((p) => roleHas(role, p))) return json(req, { error: "bad_pin" }, 403) }
     else if (op === "incent") { if (role !== "admin") return json(req, { error: "bad_pin" }, 403) }
@@ -915,6 +921,36 @@ export default async (req: Request) => {
     else if (op === "stockrow") { if (!(await permOk("stockEdit")) && !(await permOk("stockAdd")) && !(await permOk("stockBulk"))) return json(req, { error: "bad_pin" }, 403) }
     else if (!(await permOk(OP_PERM[op] || "users"))) return json(req, { error: "bad_pin" }, 403)
 
+    if (op === "bkdoc" || op === "bkdocdel") {
+      // V1.10.19 bulk update documents with numbers (BU-0001…), edits and delete (the phone sets the items back first)
+      let all: any[] = ((await st.get("bkdocs", { type: "json" })) as any[]) || []
+      const me = cleanStr(body?.by || req.headers.get("x-user"), 40), now = Date.now()
+      if (op === "bkdocdel") {
+        const d = all.find((x) => x.id === String(body?.id || ""))
+        if (!d) return json(req, { error: "not_found" }, 404)
+        d.del = { at: now, by: me, restored: Number(body?.restored) || 0, skipped: Number(body?.skipped) || 0 }
+        await st.setJSON("bkdocs", all)
+        return json(req, { ok: true, no: d.no })
+      }
+      const x = body?.doc
+      if (!x || typeof x !== "object" || !Array.isArray(x.keys)) return json(req, { error: "bad_doc" }, 400)
+      const clean = (o: any, max: number) => { const t = JSON.stringify(o ?? null); return t.length > max ? null : JSON.parse(t) }
+      const keys = x.keys.slice(0, 5000).map((k: any) => String(k || "").toUpperCase().replace(/[^A-Z0-9]/g, "")).filter(Boolean)
+      let d = x.id ? all.find((y) => y.id === String(x.id)) : null
+      if (x.id && !d) return json(req, { error: "not_found" }, 404)
+      if (d?.del) return json(req, { error: "deleted" }, 409)
+      if (!d) {
+        const m: any = meta; m.bkNo = (m.bkNo || 0) + 1; await saveMeta()
+        d = { id: "bk" + now.toString(36) + Math.random().toString(36).slice(2, 6), no: "BU-" + String(m.bkNo).padStart(4, "0"), at: now, by: me, rev: 1, edits: [] }
+        all.unshift(d)
+      } else { d.rev = (d.rev || 1) + 1; d.edits = [{ at: now, by: me, what: cleanStr(x.what, 300), n: keys.length }, ...(d.edits || [])].slice(0, 30) }
+      Object.assign(d, { up: now, keys, labels: clean((x.labels || []).slice(0, 5000), 200000) || [], what: cleanStr(x.what, 600), ch: clean(x.ch || {}, 20000) || {}, pd: clean(x.pd || null, 20000), ph: cleanStr(x.ph, 120), miss: clean((x.miss || []).slice(0, 200), 10000) || [],
+        prev: clean(x.prev || {}, 1500000) || {}, pdPrev: clean(x.pdPrev || {}, 1500000) || {}, form: clean(x.form || {}, 30000) || {} })
+      // keep the newest 400 documents
+      all = all.slice(0, 400)
+      await st.setJSON("bkdocs", all)
+      return json(req, { id: d.id, no: d.no, rev: d.rev })
+    }
     if (op === "arrivals") {
       // V1.10.10 new arrivals: management publishes a list of labels with a title and a note; {drop} adds / edits, {del} removes
       const all: any[] = ((await st.get("arrivals", { type: "json" })) as any[]) || []
