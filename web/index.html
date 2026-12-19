@@ -3739,6 +3739,14 @@ body.pg-on #pdDb,body.pg-on #pdMk{display:none!important}
 tr.pc-in>td:first-child{box-shadow:inset 4px 0 0 var(--pc1)}
 .pc-sel{display:inline-flex;align-items:center;gap:6px}
 .pc-pk .na-pick{max-height:52vh}
+.pc-ed{margin-left:auto;height:26px;padding:0 10px;border-radius:99px;border:1px solid var(--pc1);background:#fff;color:var(--pc1);font:800 11px/1 system-ui;cursor:pointer}
+.pc-fm{max-width:720px}
+.pc-fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.pc-fg label{display:flex;flex-direction:column;gap:5px;font:700 12px/1.2 system-ui;color:#6E655F}
+.pc-fg label.w{grid-column:1/-1}
+.pc-fg input,.pc-fg select{height:42px;border:1px solid #E6DFD5;border-radius:12px;padding:0 12px;font:600 15px/1 inherit;color:#1E1916;background:#fff}
+.pc-fm .fvp-f .pc-del{color:#B3261E;margin-right:auto}
+@media (max-width:560px){.pc-fg{grid-template-columns:1fr 1fr;gap:8px 10px}}
 .pc-q{width:100%;height:42px;border:1px solid #E6DFD5;border-radius:12px;padding:0 14px;font:600 15px/1 inherit}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
@@ -10880,7 +10888,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.10.16',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.17',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -14169,6 +14177,8 @@ burstWatch($('findQ'),c=>window.searchScan(c));
 const B=document.body,PT=(BRAND&&BRAND.partner)||{name:'Partner',full:'Partner shop',c1:'#C41230',c2:'#8C0D24',c3:'#5C0817',gold:'#D9B574',mark:'P'};
 let role=store.get('pcRole','')||'',pKeys=new Set(store.get('pcKeys',[])||[]),pcAt=0,pcErr='',cat='',lim=40;
 const isP=k=>{const r=k&&stockMap.get(k);return !!(r&&r.pg)};
+// V1.10.17 Yamie always has the Grand page (its own Grand products); Grand shows "In Yamie" only when linked
+const MD=()=>BRAND.id==='grand'?(role==='parent'?'parent':''):'child';
 const origK=r=>String(r.key||'').replace(/G$/,'');
 const R0=document.documentElement.style;
 // child: the partner's colours mark its pieces · parent: the partner's colours mark what it shows there
@@ -14177,8 +14187,8 @@ R0.setProperty('--pc-name',JSON.stringify(PT.name.toUpperCase()));R0.setProperty
 VIEW_TITLE.pcat=PT.name+' Stock';
 try{PERM_LIST.push(['pcat',BRAND.id==='grand'?`Pieces shown in the ${PT.name} app · choose`:`${PT.name} catalogue · choose pieces`]);const g=PERM_GROUPS.find(x=>x[1].includes('stockAdd'));if(g&&!g[1].includes('pcat'))g[1].push('pcat')}catch(e){}
 $('tabPcat').querySelector('.pc-tl').textContent=PT.mark||PT.name[0];
-function rows(){return role==='child'?[...stockMap.values()].filter(r=>r.pg):[...pKeys].map(k=>stockMap.get(k)).filter(r=>r&&!r.pg)}
-function paintTab(){const t=$('tabPcat');VIEW_TITLE.pcat=role==='parent'?'In '+PT.name:PT.name+' Stock';t.hidden=!role||(curUser&&!can('search')&&!can('pcat'));$('tabPcatL').textContent=role==='parent'?'In '+PT.name:PT.name+' Stock';t.title=role==='parent'?`Pieces shown in the ${PT.name} app`:`${PT.full} · best pieces`}
+function rows(){return MD()==='child'?[...stockMap.values()].filter(r=>r.pg):[...pKeys].map(k=>stockMap.get(k)).filter(r=>r&&!r.pg)}
+function paintTab(){const t=$('tabPcat');VIEW_TITLE.pcat=role==='parent'?'In '+PT.name:PT.name+' Stock';t.hidden=!MD()||(curUser&&!can('search')&&!can('pcat'));$('tabPcatL').textContent=role==='parent'?'In '+PT.name:PT.name+' Stock';t.title=role==='parent'?`Pieces shown in the ${PT.name} app`:`${PT.full} · best pieces`}
 async function pullStockNow(){try{const d=await syncApi('stock');try{await IDB.putMany(d.rows,true)}catch(e){}stockMap.clear();altMap.clear();d.rows.forEach(indexRec);sync.v.stock=d.v;saveSyncState();paintStockSummary()}catch(e){}}
 async function pullPc(){if(!sync.key||!navigator.onLine)return;try{const r=await syncApi('pcat');role=r.role||'';store.set('pcRole',role);pcAt=r.at||0;pcErr=r.err||'';
   if(Array.isArray(r.keys)){pKeys=new Set(r.keys);store.set('pcKeys',[...pKeys])}
@@ -14187,18 +14197,18 @@ async function pullPc(){if(!sync.key||!navigator.onLine)return;try{const r=await
 // ---- marks on every list / card / cart line ----
 const SEL='[data-k],[data-img],[data-ph],[data-fvp],[data-sel],[data-ls]',BOX='.fvc,.find-card,.stg-c,tr,.ct-it,.na-pk,.fv-pm,.ls-it';
 function tagEl(el){const k=el.dataset.k||el.dataset.img||el.dataset.ph||el.dataset.fvp||el.dataset.sel||el.dataset.ls;if(!k)return;const b=el.closest(BOX)||el;
-  if(role==='child'){if(isP(keyOf(k)))b.classList.add('pg-it')}else if(role==='parent'){b.classList.toggle('pc-in',pKeys.has(keyOf(k)))}}
+  if(MD()==='child'){if(isP(keyOf(k)))b.classList.add('pg-it')}else if(role==='parent'){b.classList.toggle('pc-in',pKeys.has(keyOf(k)))}}
 function tagIn(n){if(n.nodeType!==1)return;if(n.matches&&n.matches(SEL))tagEl(n);n.querySelectorAll&&n.querySelectorAll(SEL).forEach(tagEl)}
-function tagAll(){if(role)tagIn(B)}
-new MutationObserver(ms=>{if(!role)return;for(const m of ms)m.addedNodes.forEach(tagIn)}).observe(B,{childList:true,subtree:true});
+function tagAll(){if(MD())tagIn(B)}
+new MutationObserver(ms=>{if(!MD())return;for(const m of ms)m.addedNodes.forEach(tagIn)}).observe(B,{childList:true,subtree:true});
 // the price card: ribbon on partner pieces, no photo editing there
-{const _p=paintProdImg;paintProdImg=function(k,name){const r=_p.apply(this,arguments);try{const col=$('pdTile').closest('.prod-tcol'),on=role==='child'&&isP(k);col.classList.toggle('pg-cur',on);B.classList.toggle('pg-on',on);let rb=$('pgRib');
-  if(on){if(!rb){rb=document.createElement('div');rb.id='pgRib';rb.className='pg-rib';col.insertBefore(rb,$('pdTile').nextSibling)}rb.innerHTML=`<b>${esc(PT.mark||'')}</b>${esc(PT.name)} stock`}else if(rb)rb.remove()}catch(e){}return r}}
+{const _p=paintProdImg;paintProdImg=function(k,name){const r=_p.apply(this,arguments);try{const col=$('pdTile').closest('.prod-tcol'),on=MD()==='child'&&isP(k),own=on&&!!(stockMap.get(k)||{}).own;col.classList.toggle('pg-cur',on&&!own);B.classList.toggle('pg-on',on);let rb=$('pgRib');
+  if(on){if(!rb){rb=document.createElement('div');rb.id='pgRib';rb.className='pg-rib';col.insertBefore(rb,$('pdTile').nextSibling)}rb.innerHTML=`<b>${esc(PT.mark||'')}</b>${esc(PT.name)} ${own?'product':'stock'}`}else if(rb)rb.remove()}catch(e){}return r}}
 // scanning a partner's own tag (without "-G") finds the partner piece when this shop has no such label
 {const _i=indexRec;indexRec=function(x){_i(x);if(x&&x.pg){const o=origK(x);if(o&&!stockMap.has(o)&&!labMap.has(o))labMap.set(o,x.key)}}}
 // ---- the page ----
 function card(r){const a=attrOf(r),pur=PLABEL[caratToPurity(r.carat)]||r.carat||'',o=stPrice(r),fv=!isNaN(o.fv)&&o.fv>0&&o.fv<o.lp,pct=fv?Math.round((o.lp-o.fv)/o.lp*100):0,im=itemImg(bcSplit(r.key).pre,r.category||r.item);
-  return `<article class="fvc" tabindex="0" data-k="${esc(r.key)}"><div class="fvc-top"><span class="fvc-sku">${esc(r.barcode||r.key)}</span><span class="fvc-pur${/22|24/.test(pur)?' hi':''}">${esc(pur)}</span><i class="fvc-dot" title="In stock"></i></div>
+  return `<article class="fvc" tabindex="0" data-k="${esc(r.key)}"><div class="fvc-top"><span class="fvc-sku">${esc(r.barcode||r.key)}</span><span class="fvc-pur${/22|24/.test(pur)?' hi':''}">${esc(pur)}</span>${r.own&&can('pcat')?`<button type="button" class="pc-ed" data-ed="${esc(r.key)}" title="Edit product and photos">✎ Edit</button>`:'<i class="fvc-dot" title="In stock"></i>'}</div>
     <div class="fvc-st" data-img="${esc(r.key)}">${im?`<img src="${im}" alt="" loading="lazy">`:icoFor(r.category||r.item||'')}${pct>0?`<span class="fvc-b off">${pct}% off</span>`:''}${num(r.gw)>0?`<span class="fvc-b wt">${num(r.gw).toFixed(3)} g</span>`:''}</div>
     <h3 class="fvc-t">${esc(pnameOf(r)||r.item||r.category||'Item')}</h3><p class="fvc-s">${esc([a.jt,a.mc].filter(Boolean).join(' • ')||(pnameOf(r)?(r.item||r.category||''):''))}</p>
     <div class="fvc-ft"><div class="fvc-pr${fv?' fv':''}"><small title="Including GST">${fv?'Fair value':'Label price'}</small>${isNaN(o.lp)?'<b>–</b>':`<b>${inr(fv?o.fv:o.lp)}</b>${fv?`<s>${inr(o.lp)}</s>`:''}`}</div>${fvApi.on&&fvApi.on()?fvApi.bm(r.key):''}<button type="button" class="fv-go" data-fvp="${esc(r.key)}">Price it</button></div>
@@ -14208,18 +14218,20 @@ const ago=t=>{if(!t)return '';const m=Math.round((Date.now()-t)/60000);return m<
 function paint(){const el=$('pcBody');if(!el)return;const all=rows().sort((a,b)=>num(b.pAt)-num(a.pAt)||String(a.key).localeCompare(b.key)),mg=can('pcat');
   const cats=[...all.reduce((m,r)=>m.set(cName(r),(m.get(cName(r))||0)+1),new Map())].sort((a,b)=>b[1]-a[1]);
   if(cat&&!cats.some(c=>c[0]===cat))cat='';const R=cat?all.filter(r=>cName(r)===cat):all;
-  const child=role==='child';
+  const child=MD()==='child',linked=role==='child',add=child&&mg?'<button type="button" class="btn pr" data-add>＋ Add product</button>':'';
   el.innerHTML=`<div class="pc-hero"><div class="pc-hl"><span class="pc-mk" aria-hidden="true">${esc(PT.mark||PT.name[0])}</span><div><small>${child?esc(PT.full):'Shown in the '+esc(PT.name)+' app'}</small><h2>${child?'Best of '+esc(PT.name):'Pieces in '+esc(PT.name)}</h2><p>${all.length} piece${all.length===1?'':'s'}${child?` from ${esc(PT.name)}'s showroom · priced at today's rates`:` from your stock that ${esc(PT.name)} staff can show and sell`}</p></div></div>
-    <div class="pc-acts"><button type="button" class="btn" data-ref>↻ Refresh</button>${R.length?'<button type="button" class="btn" data-srch>Open in Search</button><button type="button" class="btn" data-wa>WhatsApp</button>':''}${mg?'<button type="button" class="btn pr" data-pick>＋ Choose pieces</button>':''}</div></div>
+    <div class="pc-acts"><button type="button" class="btn" data-ref>↻ Refresh</button>${R.length?'<button type="button" class="btn" data-srch>Open in Search</button><button type="button" class="btn" data-wa>WhatsApp</button>':''}${child?add:''}${mg&&(linked||!child)?`<button type="button" class="btn${child?'':' pr'}" data-pick>${child?'Choose from '+esc(PT.name)+' stock':'＋ Choose pieces'}</button>`:''}</div></div>
     ${cats.length>1?`<div class="pc-cats"><button type="button" data-c="" class="${cat?'':'on'}">All<i>${all.length}</i></button>${cats.map(([c,n])=>`<button type="button" data-c="${esc(c)}" class="${cat===c?'on':''}">${esc(c)}<i>${n}</i></button>`).join('')}</div>`:''}
-    ${child&&(pcErr||pcAt)?`<div class="pc-stat${pcErr?' err':''}">${pcErr?`Could not reach ${esc(PT.name)} (${esc(pcErr)}). Showing the last list.`:`Updated from ${esc(PT.name)} ${ago(pcAt)}. Sold pieces drop off on their own.`}</div>`:''}
-    ${R.length?`<div class="pc-grid">${R.slice(0,lim).map(card).join('')}</div>${R.length>lim?`<div class="na-more"><button type="button" class="btn" data-more>Show all ${R.length}</button></div>`:''}`:`<div class="pc-empty"><h3>No pieces yet</h3><p>${mg?(child?`Choose ${esc(PT.name)}'s best pieces to show here.`:`Choose pieces from your stock to show in the ${esc(PT.name)} app.`):(child?`When management picks ${esc(PT.name)} pieces, they show here.`:'Nothing is shown there yet.')}</p>${mg?'<button type="button" class="btn primary" data-pick>＋ Choose pieces</button>':''}</div>`}`;
+    ${linked&&(pcErr||pcAt)?`<div class="pc-stat${pcErr?' err':''}">${pcErr?`Could not reach ${esc(PT.name)} (${esc(pcErr)}). Showing the last list.`:`Updated from ${esc(PT.name)} ${ago(pcAt)}. Sold pieces drop off on their own.`}</div>`:''}
+    ${R.length?`<div class="pc-grid">${R.slice(0,lim).map(card).join('')}</div>${R.length>lim?`<div class="na-more"><button type="button" class="btn" data-more>Show all ${R.length}</button></div>`:''}`:`<div class="pc-empty"><h3>No pieces yet</h3><p>${mg?(child?`Choose ${esc(PT.name)}'s best pieces to show here.`:`Choose pieces from your stock to show in the ${esc(PT.name)} app.`):(child?`When management picks ${esc(PT.name)} pieces, they show here.`:'Nothing is shown there yet.')}</p>${child?add.replace('btn pr','btn primary'):mg?'<button type="button" class="btn primary" data-pick>＋ Choose pieces</button>':''}</div>`}`;
   const q=a=>el.querySelectorAll(a);
-  q('[data-ref]').forEach(b=>b.onclick=async()=>{b.disabled=true;await pullPc();if(role==='child')await pullStockNow();paint();toast('Up to date')});
+  q('[data-ref]').forEach(b=>b.onclick=async()=>{b.disabled=true;await pullPc();if(MD()==='child')await pullStockNow();paint();toast('Up to date')});
   q('[data-srch]').forEach(b=>b.onclick=()=>{shareList={keys:new Set(R.map(r=>r.key)),mine:true,miss:[]};try{openFind('')}catch(e){setView('search')}});
   q('[data-wa]').forEach(b=>b.onclick=()=>openShareSel(R));
   q('[data-pick]').forEach(b=>b.onclick=()=>withPerm('pcat',`Needs permission: ${PT.name} catalogue.`,picker,true));
   q('[data-more]').forEach(b=>b.onclick=()=>{lim=9999;paint()});
+  q('[data-add]').forEach(b=>b.onclick=()=>withPerm('pcat',`Needs permission: ${PT.name} catalogue.`,()=>prodForm(),true));
+  q('[data-ed]').forEach(b=>b.onclick=e=>{e.stopPropagation();const r=stockMap.get(b.dataset.ed);if(r)withPerm('pcat',`Needs permission: ${PT.name} catalogue.`,()=>prodForm(r),true)});
   q('[data-c]').forEach(b=>b.onclick=()=>{cat=b.dataset.c;lim=40;paint()});
   q('.fvc').forEach(c=>{c.onclick=e=>{if(e.target.closest('button,a'))return;const r=stockMap.get(c.dataset.k);if(r)stmItem(r,R)}});
   q('[data-fvp]').forEach(b=>b.onclick=e=>{e.stopPropagation();const r=stockMap.get(b.dataset.fvp);if(r){if(fvApi.price)fvApi.price(r);else{setView('home');useScannedCode(r.barcode||r.key)}}});
@@ -14264,17 +14276,63 @@ async function picker(){
   }
   paintP();setTimeout(()=>{const n=box.querySelector('[data-q]');if(n&&kbFirst())n.focus()},50);
 }
+
+// ---- V1.10.17 the shop's own Grand products: details, pricing and photos for customers (not stock) ----
+async function saveOwn(body){if(!sync.key){toast('Connect to the shared database first',null,true);return false}
+  try{await syncApi('gown','POST',{...body,by:curUser?curUser.name||curUser.username:''},adminCreds);await pullStockNow();tagAll();if(B.dataset.view==='pcat')paint();return true}
+  catch(e){toast(e&&e.status===403?`Needs a user allowed to manage ${PT.name} products`:e&&e.message==='exists'?'That label no. is already on the page':'Could not save: '+(e.message||e),null,true)}return false}
+const PURS=[['22k','22K'],['18k','18K'],['14k','14K'],['9k','9K'],['platinum','Platinum'],['silver','Silver']];
+const ITEMS=['Ring','Bangle','Bracelet','Chain','Necklace','Designer Set','Earring','Stud','Pendant','Locket','Nosepin','Thali','Anklet','Navaratna Ring','Diamond Ornament'];
+function prodForm(r){
+  const ed=!!r,base=r?origK(r):'',v=k=>esc(r&&r[k]!=null?String(r[k]):'');
+  const ov=document.createElement('div');ov.className='fv-ov on';ov.innerHTML='<div class="fv-pm pc-fm" role="dialog" aria-modal="true" aria-label="Grand product"></div>';B.appendChild(ov);
+  const box=ov.firstChild,close=()=>{ov.remove();removeEventListener('keydown',keyEsc,true)};ov.onclick=e=>{if(e.target===ov)close()};
+  const keyEsc=e=>{if(e.key==='Escape'&&document.body.contains(ov)){e.stopImmediatePropagation();close()}};addEventListener('keydown',keyEsc,true);
+  const pur=r?caratToPurity(r.carat)||'22k':'22k',mt=r&&r.mkType||'pct';
+  box.innerHTML=`<div class="fvp-h"><span class="pc-mk" style="width:44px;height:44px;font-size:20px;background:var(--pc2)">${esc(PT.mark||'')}</span><div><div class="fvp-k">${esc(PT.full)} · product for customers</div><h3>${ed?'Edit product':'Add a '+esc(PT.name)+' product'}</h3></div><button type="button" class="fvp-x" data-x aria-label="Close">✕</button></div>
+    <div class="fvp-b"><div class="pc-fg">
+      <label>Label / design no. *<input data-f="key" value="${esc(base)}" placeholder="e.g. RNG7001" autocapitalize="characters" maxlength="30"></label>
+      <label>Product name<input data-f="pname" value="${v('pname')}" placeholder="e.g. Grand Lotus Ring" maxlength="60"></label>
+      <label>Item<input data-f="item" list="pcItems" value="${v('item')}" placeholder="Ring, Necklace…" maxlength="40"><datalist id="pcItems">${ITEMS.map(x=>`<option value="${x}">`).join('')}</datalist></label>
+      <label>Purity<select data-f="carat">${PURS.map(([k,l])=>`<option value="${k}"${k===pur?' selected':''}>${l}</option>`).join('')}</select></label>
+      <label>Gross wt (g)<input data-f="gw" inputmode="decimal" value="${v('gw')}" placeholder="0.000"></label>
+      <label>Net wt (g) *<input data-f="nw" inputmode="decimal" value="${v('nw')}" placeholder="0.000"></label>
+      <label>Stone wt (g)<input data-f="sw" inputmode="decimal" value="${v('sw')}" placeholder="0.000"></label>
+      <label>Stone price ₹<input data-f="sa" inputmode="decimal" value="${v('sa')}" placeholder="0"></label>
+      <label>Making<select data-f="mkType"><option value="pct"${mt==='pct'?' selected':''}>% of gold value</option><option value="pergram"${mt==='pergram'?' selected':''}>₹ per gram (net wt)</option><option value="fixed"${mt==='fixed'?' selected':''}>₹ fixed per piece</option></select></label>
+      <label>Making value<input data-f="mk" inputmode="decimal" value="${v('mk')}" placeholder="e.g. 14"></label>
+      <label>HUID count<input data-f="huid" inputmode="numeric" value="${v('huid')||'1'}" placeholder="1"></label>
+      <label>Size<input data-f="size" value="${v('size')}" maxlength="20"></label>
+      <label class="w">Stone / diamond details<input data-f="stoneName" value="${v('stoneName')}" placeholder="e.g. Ruby, CZ" maxlength="60"></label>
+    </div><p class="note">Priced at today's rates like Yamie items. This is a catalogue to show customers — it is not stock and never leaves the list when sold.</p></div>
+    <div class="fvp-f">${ed?'<button type="button" class="pc-del" data-del>Delete</button><button type="button" data-ph>📷 Photos</button>':'<button type="button" data-x>Cancel</button>'}<button type="button" class="pr" data-go>${ed?'Save':'Save & add photos'}</button></div>`;
+  box.querySelectorAll('[data-x]').forEach(b=>b.onclick=close);
+  const F=k=>box.querySelector(`[data-f="${k}"]`);
+  setTimeout(()=>{const i=F(ed?'pname':'key');if(i&&kbFirst())i.focus()},60);
+  if(ed){box.querySelector('[data-ph]').onclick=()=>{close();openPhotos(r.key)};
+    box.querySelector('[data-del]').onclick=()=>showModal('Delete this product?',`${base} will be removed from the ${PT.name} page.`,[{label:'Cancel',cls:'ghost'},{label:'Delete',cls:'danger',run:async()=>{if(await saveOwn({del:[r.key]})){close();toast('Product deleted')}}}])}
+  box.querySelector('[data-go]').onclick=async()=>{
+    const row={};['key','pname','item','carat','gw','nw','sw','sa','mkType','mk','huid','size','stoneName'].forEach(k=>row[k]=String(F(k).value||'').trim());
+    row.key=keyOf(row.key);if(!row.key){toast('Enter the label / design no.',null,true);F('key').focus();return}
+    ['gw','nw','sw','sa','huid'].forEach(k=>row[k]=row[k]===''?'':num(row[k]));if(!(row.nw>0)){toast('Enter the net weight',null,true);F('nw').focus();return}
+    if(!(row.gw>0))row.gw=row.nw;row.category=row.item;if(row.mk==='')row.mkType='';
+    const b=box.querySelector('[data-go]');b.disabled=true;b.textContent='Saving…';
+    if(await saveOwn({row,old:ed?r.key:''})){close();toast(ed?'Product saved':'Product added · now add photos');if(!ed)setTimeout(()=>openPhotos(row.key+'G'),350)}else{b.disabled=false;b.textContent=ed?'Save':'Save & add photos'}};
+}
+// own products are a catalogue, not stock: a sale never takes them off the page
+{const _s=soldStock;soldStock=function(keys,note,info){keys=(keys||[]).filter(k=>!(stockMap.get(keyOf(k))||{}).own);return _s.call(this,keys,note,info)}}
 // Search: selected items → add to / remove from the list
-{const _sb=paintSelBar;paintSelBar=function(){const r=_sb.apply(this,arguments);try{const b=$('stSelBar');if(!b||b.hidden||!role||!can('pcat'))return r;const sel=[...stSel].map(k=>stockMap.get(k)).filter(Boolean);
+{const _sb=paintSelBar;paintSelBar=function(){const r=_sb.apply(this,arguments);try{const b=$('stSelBar');if(!b||b.hidden||!MD()||!can('pcat'))return r;const sel=[...stSel].map(k=>stockMap.get(k)).filter(Boolean);
   let btn='';if(role==='parent'){const out=sel.filter(x=>!pKeys.has(x.key)).length,inn=sel.length-out;btn=(out?`<button type="button" class="btn" id="ssPcAdd">Show in ${esc(PT.name)}</button>`:'')+(inn?`<button type="button" class="btn" id="ssPcDel">Remove from ${esc(PT.name)}</button>`:'')}
-  else{const g=sel.filter(x=>x.pg).length;if(g)btn=`<button type="button" class="btn" id="ssPcDel">Remove ${g} from ${esc(PT.name)} list</button>`}
+  else{const g=sel.filter(x=>x.pg).length;if(g)btn=`<button type="button" class="btn" id="ssPcDel">Remove ${g} from ${esc(PT.name)} page</button>`}
   if(!btn)return r;const c=$('ssClr');if(c)c.insertAdjacentHTML('beforebegin',btn);else b.insertAdjacentHTML('beforeend',btn);
   const run=(A,D,msg)=>withPerm('pcat',`Needs permission: ${PT.name} catalogue.`,async()=>{if(await savePc(A,D)){toast(msg);if(role==='child'){stSel.clear()}try{runFind()}catch(e){}paintSelBar()}},true);
   if($('ssPcAdd'))$('ssPcAdd').onclick=()=>{const A=sel.filter(x=>!pKeys.has(x.key)).map(x=>x.key);run(A,[],`${A.length} piece${A.length===1?'':'s'} now shown in ${PT.name}`)};
-  if($('ssPcDel'))$('ssPcDel').onclick=()=>{const D=role==='parent'?sel.filter(x=>pKeys.has(x.key)).map(x=>x.key):sel.filter(x=>x.pg).map(origK);showModal(`Remove from ${PT.name}?`,`${D.length} piece${D.length===1?'':'s'} will no longer show ${role==='parent'?'in the '+PT.name+' app':'here'}. ${role==='parent'?'They stay in your stock.':'They stay in '+PT.name+"'s stock."}`,[{label:'Cancel',cls:'ghost'},{label:'Remove',cls:'danger',run:()=>run([],D,`Removed from ${PT.name}`)}])}}catch(e){}return r}}
+  if($('ssPcDel'))$('ssPcDel').onclick=()=>{if(role!=='parent'){const own=sel.filter(x=>x.pg&&x.own),lk=sel.filter(x=>x.pg&&!x.own);showModal(`Remove from the ${PT.name} page?`,`${own.length+lk.length} piece${own.length+lk.length===1?'':'s'} will no longer show here.`,[{label:'Cancel',cls:'ghost'},{label:'Remove',cls:'danger',run:()=>withPerm('pcat',`Needs permission: ${PT.name} catalogue.`,async()=>{let ok=true;if(own.length)ok=await saveOwn({del:own.map(x=>x.key)});if(ok&&lk.length&&role==='child')ok=await savePc([],lk.map(origK));if(ok){toast(`Removed from ${PT.name}`);stSel.clear();try{runFind()}catch(e){}paintSelBar()}},true)}]);return}
+    const D=sel.filter(x=>pKeys.has(x.key)).map(x=>x.key);showModal(`Remove from ${PT.name}?`,`${D.length} piece${D.length===1?'':'s'} will no longer show ${role==='parent'?'in the '+PT.name+' app':'here'}. ${role==='parent'?'They stay in your stock.':'They stay in '+PT.name+"'s stock."}`,[{label:'Cancel',cls:'ghost'},{label:'Remove',cls:'danger',run:()=>run([],D,`Removed from ${PT.name}`)}])}}catch(e){}return r}}
 $('tabPcat').onclick=()=>setView('pcat');
 {const _sv=setView;setView=function(v){const r=_sv.apply(this,arguments);$('tabPcat').classList.toggle('on',v==='pcat');
-  if(v==='pcat'){$('dkIco').innerHTML=$('tabPcat').querySelector('svg').outerHTML;$('dkSub').textContent=role==='parent'?`Your pieces shown in the ${PT.name} app`:`${PT.full} · best pieces`;lim=40;paint();pullPc()}
+  if(v==='pcat'){$('dkIco').innerHTML=$('tabPcat').querySelector('svg').outerHTML;$('dkSub').textContent=role==='parent'?`Your pieces shown in the ${PT.name} app`:`${PT.full} · products, prices and photos`;lim=40;paint();pullPc()}
   return r}}
 paintTab();setTimeout(pullPc,1800);setInterval(pullPc,5*60000);
 {let who='';setInterval(()=>{const u=curUser?curUser.id:'';if(u!==who){who=u;paintTab();if(u)pullPc()}},2000)}

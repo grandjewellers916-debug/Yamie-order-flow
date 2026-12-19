@@ -442,9 +442,14 @@ export default async (req: Request) => {
         if (!(await permOk("pcat"))) return json(req, { error: "bad_pin" }, 403)
         try { return json(req, await parentCall("lk_stock", undefined, 25000)) } catch (e: any) { return json(req, { error: "parent: " + (e?.message || e) }, 502) }
       }
-      const PC = linkRole() === "child" ? await pcache(st) : null
-      if (op === "meta") return json(req, PC ? { ...meta, stock: Math.max(meta.stock || 0, PC.v || 0), imgs: Math.max(meta.imgs || 0, PC.iv || 0), count: (meta.count || 0) + PC.rows.length } : meta)
-      if (op === "stock") return json(req, { v: Math.max(meta.stock || 0, PC?.v || 0), rows: [...(((await st.get("stock", { type: "json" })) as any[]) || []), ...(PC?.rows || [])], history: meta.history })
+      const PC = linkRole() === "child" ? await pcache(st) : null, GV = (meta as any).gown || 0
+      const stV = Math.max(meta.stock || 0, PC?.v || 0, GV)
+      if (op === "meta") return json(req, PC || GV ? { ...meta, stock: stV, imgs: Math.max(meta.imgs || 0, PC?.iv || 0), count: (meta.count || 0) + (PC?.rows.length || 0) + ((meta as any).gownN || 0) } : meta)
+      if (op === "stock") {
+        // V1.10.17 the shop's own Grand catalogue (product details only, not stock) comes with the stock list
+        const own: any[] = GV ? (((await st.get("gown", { type: "json" })) as any[]) || []) : [], ok = new Set(own.map((r) => r.key))
+        return json(req, { v: stV, rows: [...(((await st.get("stock", { type: "json" })) as any[]) || []), ...own, ...(PC?.rows || []).filter((r: any) => !ok.has(r.key))], history: meta.history })
+      }
       if (op === "rates") return json(req, { v: meta.rates, log: (await st.get("rates", { type: "json" })) || [] })
       // V1.8.31 gold coin prices: Bhima benchmark entries (history) and the admin's margin / disclaimers
       if (op === "coins") return json(req, { v: (meta as any).coins || 0, log: (await st.get("coins", { type: "json" })) || [], set: (await st.get("coinset", { type: "json" })) || null })
@@ -572,7 +577,7 @@ export default async (req: Request) => {
         const approved = qs.filter((q) => q?.appr?.state === "approved" && q.appr.at > Date.now() - 3 * 864e5).slice(0, 50)
           .map((q) => ({ id: q.id, no: q.no || "", name: cleanStr(q.cust?.name, 40), to: q.appr.reqBy || "", byName: cleanStr(q.appr.by, 40), at: q.appr.at || 0 }))
         const leads = ls.filter((l) => l.state === "new" || (l.task === "update" && l.state === "open")).slice(0, 50).map((l) => ({ id: l.id, to: l.to || "", name: cleanStr(l.name, 40), byName: cleanStr(l.byName, 40), at: l.at || 0, kind: l.kind || "", n: Array.isArray(l.keys) ? l.keys.length : 0, task: l.task || "", state: l.state || "new", note: cleanStr(l.note, 80) }))
-        return json(req, { q: meta.quotes, l: meta.leads || 0, u: meta.users || 0, s: meta.settings || 0, st: Math.max(meta.stock || 0, PC?.v || 0), sd: (meta as any).sold || 0, pn: (meta as any).pnames || 0, pa: (meta as any).pattrs || 0, pl: (meta as any).plists || 0, pending, approved, leads })
+        return json(req, { q: meta.quotes, l: meta.leads || 0, u: meta.users || 0, s: meta.settings || 0, st: stV, sd: (meta as any).sold || 0, pn: (meta as any).pnames || 0, pa: (meta as any).pattrs || 0, pl: (meta as any).plists || 0, pending, approved, leads })
       }
       return json(req, { error: "bad_op" }, 400)
     }
@@ -848,6 +853,27 @@ export default async (req: Request) => {
       if (!keys.size) return json(req, { error: "no_keys" }, 400)
       return json(req, await sellKeys(st, meta, keys as Set<string>, { no: body?.no, inv: body?.inv, by: body?.by, note: "Sold at " + cleanStr(body?.shop || "partner shop", 30) + (body?.inv ? " · " + cleanStr(body.inv, 40) : "") }))
     }
+    if (op === "gown") {
+      // V1.10.17 Grand products kept in this shop's app: details, pricing and photos for customers (not stock)
+      if (!(await permOk("pcat"))) return json(req, { error: "bad_pin" }, 403)
+      let list: any[] = ((await st.get("gown", { type: "json" })) as any[]) || []
+      const ck = (k: any) => String(k || "").toUpperCase().replace(/[^A-Z0-9]/g, "")
+      if (Array.isArray(body?.del)) { const d = new Set(body.del.map(ck)); list = list.filter((r) => !d.has(r.key)) }
+      if (body?.row && typeof body.row === "object") {
+        const base = ck(body.row.key).replace(new RegExp(GSUF + "$"), "").slice(0, 38)
+        if (!base) return json(req, { error: "bad_row" }, 400)
+        const o: any = cleanRow({ ...body.row, key: base + GSUF })
+        const key = base + GSUF, old = ck(body?.old), was = list.find((r) => r.key === (old || key))
+        if (!old && list.some((r) => r.key === key)) return json(req, { error: "exists" }, 409)
+        Object.assign(o, { key, barcode: base + "-" + GSUF, label: base, pg: 1, own: 1, at: was?.at || Date.now(), pAt: was?.pAt || Date.now(), by: cleanStr(was?.by || body?.by, 40) })
+        list = list.filter((r) => r.key !== key && r.key !== old)
+        if (list.length >= 3000) return json(req, { error: "too_many" }, 400)
+        list.push(o)
+      }
+      await st.setJSON("gown", list)
+      ;(meta as any).gown = Date.now(); (meta as any).gownN = list.length; await saveMeta()
+      return json(req, { v: (meta as any).gown, n: list.length })
+    }
     if (op === "pcat") {
       if (!(await permOk("pcat"))) return json(req, { error: "bad_pin" }, 403)
       const role = linkRole(), by = cleanStr(body?.by, 40)
@@ -1096,7 +1122,7 @@ export default async (req: Request) => {
       meta.history = [hist, ...(meta.history || []).map((h: any, i: number) => i < 30 ? h : (({ nk, uk, ...o }) => o)(h))].slice(0, 100)
       await saveMeta()
       // a child shop's phone rebuilds its list from this upload: one step back makes it download the partner items again
-      return json(req, { v: linkRole() === "child" ? meta.stock - 1 : meta.stock, count: all.length, added, updated, sold: soldOut, history: meta.history })
+      return json(req, { v: linkRole() === "child" || (meta as any).gown ? meta.stock - 1 : meta.stock, count: all.length, added, updated, sold: soldOut, history: meta.history })
     }
 
     if (op === "stockrow" && Array.isArray(body?.rows)) {
