@@ -118,7 +118,7 @@ function cleanRow(r: any) {
   return o.key ? o : null
 }
 // Permissions an admin can give to a role (admin always has all)
-const PERMS = ["newArr", "preDay", "rateEdit", "coins", "coinSet", "plists", "stReport", "shopTab", "webLinks", "webApp", "qPrint", "shareStatus", "quotesList", "qsCust", "qsSale", "qsItems", "qsUrd", "qsSr", "qsAdv", "qsSum", "qsClose", "qsWa", "suppliers", "search", "stFilters", "stRanges", "stSelect", "stExport", "shareItems", "shareAllPh", "sharePdf", "shareUser", "shareFv", "shareCost", "stock", "stockdel", "rates", "mkEdit", "mkDisc", "closeSale", "cancelQuote", "reopen", "delQuote", "images", "imgDel", "imgBulk", "stockList", "share", "addDisc", "round", "reports", "fva", "stockEdit", "stockAdd", "stockBulk", "approve", "leads", "textSize", "imgShow", "ratesShown", "charges", "mkHelper", "itemCodes", "pdRows", "pdHidden", "courier", "addrDel", "courierSet", "sync", "roles", "users", "settings"]
+const PERMS = ["pcat", "newArr", "preDay", "rateEdit", "coins", "coinSet", "plists", "stReport", "shopTab", "webLinks", "webApp", "qPrint", "shareStatus", "quotesList", "qsCust", "qsSale", "qsItems", "qsUrd", "qsSr", "qsAdv", "qsSum", "qsClose", "qsWa", "suppliers", "search", "stFilters", "stRanges", "stSelect", "stExport", "shareItems", "shareAllPh", "sharePdf", "shareUser", "shareFv", "shareCost", "stock", "stockdel", "rates", "mkEdit", "mkDisc", "closeSale", "cancelQuote", "reopen", "delQuote", "images", "imgDel", "imgBulk", "stockList", "share", "addDisc", "round", "reports", "fva", "stockEdit", "stockAdd", "stockBulk", "approve", "leads", "textSize", "imgShow", "ratesShown", "charges", "mkHelper", "itemCodes", "pdRows", "pdHidden", "courier", "addrDel", "courierSet", "sync", "roles", "users", "settings"]
 const SETTINGS_PERMS = ["webLinks", "suppliers", "imgShow", "ratesShown", "charges", "mkHelper", "itemCodes", "pdRows"]
 const DEFAULT_ROLES = [
   { id: "manager", name: "Manager", perms: ["newArr", "rates", "mkEdit", "mkDisc", "closeSale", "cancelQuote", "reopen", "images", "imgDel", "imgBulk", "stockList", "approve", "leads", "share", "pdHidden", "addDisc", "round", "reports", "fva", "stockEdit", "stockAdd", "stockBulk", "suppliers", "quotesList", "qsCust", "qsSale", "qsItems", "qsUrd", "qsSr", "qsAdv", "qsSum", "qsClose", "qsWa", "search", "stFilters", "stRanges", "stSelect", "stExport", "shareItems", "shareAllPh", "sharePdf", "shareUser", "shareFv", "shareCost", "webApp", "qPrint", "shareStatus", "shopTab", "webLinks", "courier", "addrDel"] },
@@ -193,12 +193,16 @@ export default async (req: Request) => {
     }
     const k = String(sp.get("k") || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), i = Math.max(1, Math.min(IMG_MAX, Number(sp.get("i")) || 1))
     if (!(c.items || []).some((x: any) => x.k === k)) return new Response("no", { status: 404 })
-    const d = (await st.get(imgPath(k, i))) as string | null
+    let d = (await st.get(imgPath(k, i))) as string | null
+    if (!d && k.endsWith(GSUF) && linkRole() === "child") { try { d = (await parentCall("lk_img&k=" + k.slice(0, -GSUF.length) + "&i=" + i, undefined, 15000)).img || null } catch {} }
     const m = d ? /^data:(image\/(?:jpeg|png|webp));base64,(.*)$/s.exec(d) : null
     if (!m) return new Response("no", { status: 404, headers: { "access-control-allow-origin": "*" } })
     return new Response(Buffer.from(m[2], "base64"), { status: 200, headers: { "content-type": m[1], "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" } })
   }
-  if (req.headers.get("x-shop-key") !== shopKey) return json(req, { error: "bad_key" }, 401)
+  // V1.10.16 the child shop's server (Yamie) reads the picked catalogue of this parent shop (Grand) with the shared link key
+  const linkOk = op.startsWith("lk_") && linkRole() === "parent" && (req.headers.get("x-link-key") || "") === linkKey()
+  if (op.startsWith("lk_") && !linkOk) return json(req, { error: "bad_link" }, 401)
+  if (!linkOk && req.headers.get("x-shop-key") !== shopKey) return json(req, { error: "bad_key" }, 401)
   const meta: Meta = { stock: 0, rates: 0, settings: 0, users: 0, quotes: 0, imgs: 0, count: 0, history: [], ...((await st.get("meta", { type: "json" })) || {}) }
   const saveMeta = () => st.setJSON("meta", meta)
 
@@ -412,8 +416,35 @@ export default async (req: Request) => {
 
   try {
     if (req.method === "GET") {
-      if (op === "meta") return json(req, meta)
-      if (op === "stock") return json(req, { v: meta.stock, rows: (await st.get("stock", { type: "json" })) || [], history: meta.history })
+      if (op.startsWith("lk_")) {
+        const pk = await ownPcat(st), stock: any[] = ((await st.get("stock", { type: "json" })) as any[]) || []
+        const idx: any = (await st.get("imgidx", { type: "json" })) || {}, cnt: any = (await st.get("imgn", { type: "json" })) || {}
+        if (op === "lk_cat") {
+          const rows = stock.filter((r) => pk[r.key]), oi: any = {}, on: any = {}
+          for (const r of rows) { if (idx[r.key]) oi[r.key] = idx[r.key]; if (cnt[r.key]) on[r.key] = cnt[r.key] }
+          return json(req, { rows: rows.map((r) => ({ ...r, pAt: pk[r.key].at || 0 })), idx: oi, n: on })
+        }
+        if (op === "lk_stock") return json(req, { rows: stock.map((r) => ({ key: r.key, barcode: r.barcode, item: r.item, category: r.category, carat: r.carat, gw: r.gw, nw: r.nw, pname: r.pname, label: r.label, sa: r.sa, mk: r.mk, mkType: r.mkType })), img: Object.keys(idx), keys: Object.keys(pk) })
+        if (op === "lk_img") {
+          const sp = new URL(req.url).searchParams, k = cleanStr(sp.get("k"), 40).toUpperCase().replace(/[^A-Z0-9]/g, ""), i = Math.max(1, Math.min(IMG_MAX, Number(sp.get("i")) || 1))
+          return json(req, { img: k && pk[k] ? (await st.get(imgPath(k, i))) || null : null, i })
+        }
+        return json(req, { error: "bad_op" }, 400)
+      }
+      if (op === "pcat") {
+        const role = linkRole()
+        if (role === "parent") { const pk = await ownPcat(st); return json(req, { role, keys: Object.keys(pk), at: (meta as any).pcat || 0 }) }
+        if (role === "child") { const pc = await pcache(st); return json(req, { role, keys: pc.rows.map((r: any) => r.key), at: pc.at, v: pc.v, err: pc.err || "" }) }
+        return json(req, { role: "" })
+      }
+      if (op === "pstock") {
+        if (linkRole() !== "child") return json(req, { error: "not_linked" }, 400)
+        if (!(await permOk("pcat"))) return json(req, { error: "bad_pin" }, 403)
+        try { return json(req, await parentCall("lk_stock", undefined, 25000)) } catch (e: any) { return json(req, { error: "parent: " + (e?.message || e) }, 502) }
+      }
+      const PC = linkRole() === "child" ? await pcache(st) : null
+      if (op === "meta") return json(req, PC ? { ...meta, stock: Math.max(meta.stock || 0, PC.v || 0), imgs: Math.max(meta.imgs || 0, PC.iv || 0), count: (meta.count || 0) + PC.rows.length } : meta)
+      if (op === "stock") return json(req, { v: Math.max(meta.stock || 0, PC?.v || 0), rows: [...(((await st.get("stock", { type: "json" })) as any[]) || []), ...(PC?.rows || [])], history: meta.history })
       if (op === "rates") return json(req, { v: meta.rates, log: (await st.get("rates", { type: "json" })) || [] })
       // V1.8.31 gold coin prices: Bhima benchmark entries (history) and the admin's margin / disclaimers
       if (op === "coins") return json(req, { v: (meta as any).coins || 0, log: (await st.get("coins", { type: "json" })) || [], set: (await st.get("coinset", { type: "json" })) || null })
@@ -451,10 +482,11 @@ export default async (req: Request) => {
       }
       // Product photos: one small JPEG per label, plus an index of which labels have one
       // V1.8.2 several photos per label: photo 1 is img/K, more are img/K/2, img/K/3 …; "imgn" counts them (labels with 2 or more)
-      if (op === "imgidx") return json(req, { v: meta.imgs, idx: (await st.get("imgidx", { type: "json" })) || {}, n: (await st.get("imgn", { type: "json" })) || {} })
+      if (op === "imgidx") return json(req, { v: Math.max(meta.imgs || 0, PC?.iv || 0), ...withP(PC, (await st.get("imgidx", { type: "json" })) || {}, (await st.get("imgn", { type: "json" })) || {}) })
       if (op === "img") {
         const sp = new URL(req.url).searchParams
         const k = cleanStr(sp.get("k"), 40).toUpperCase().replace(/[^A-Z0-9]/g, ""), i = Math.max(1, Math.min(IMG_MAX, Number(sp.get("i")) || 1))
+        if (PC && k.endsWith(GSUF) && PC.idx[k]) { try { const j = await parentCall("lk_img&k=" + k.slice(0, -GSUF.length) + "&i=" + i, undefined, 15000); return json(req, { img: j.img || null, i }) } catch { return json(req, { img: null, i }) } }
         return json(req, { img: k ? (await st.get(imgPath(k, i))) || null : null, i })
       }
       if (op === "quotes") return json(req, { v: meta.quotes, quotes: (await st.get("quotes", { type: "json" })) || [] })
@@ -540,7 +572,7 @@ export default async (req: Request) => {
         const approved = qs.filter((q) => q?.appr?.state === "approved" && q.appr.at > Date.now() - 3 * 864e5).slice(0, 50)
           .map((q) => ({ id: q.id, no: q.no || "", name: cleanStr(q.cust?.name, 40), to: q.appr.reqBy || "", byName: cleanStr(q.appr.by, 40), at: q.appr.at || 0 }))
         const leads = ls.filter((l) => l.state === "new" || (l.task === "update" && l.state === "open")).slice(0, 50).map((l) => ({ id: l.id, to: l.to || "", name: cleanStr(l.name, 40), byName: cleanStr(l.byName, 40), at: l.at || 0, kind: l.kind || "", n: Array.isArray(l.keys) ? l.keys.length : 0, task: l.task || "", state: l.state || "new", note: cleanStr(l.note, 80) }))
-        return json(req, { q: meta.quotes, l: meta.leads || 0, u: meta.users || 0, s: meta.settings || 0, st: meta.stock || 0, sd: (meta as any).sold || 0, pn: (meta as any).pnames || 0, pa: (meta as any).pattrs || 0, pl: (meta as any).plists || 0, pending, approved, leads })
+        return json(req, { q: meta.quotes, l: meta.leads || 0, u: meta.users || 0, s: meta.settings || 0, st: Math.max(meta.stock || 0, PC?.v || 0), sd: (meta as any).sold || 0, pn: (meta as any).pnames || 0, pa: (meta as any).pattrs || 0, pl: (meta as any).plists || 0, pending, approved, leads })
       }
       return json(req, { error: "bad_op" }, 400)
     }
@@ -807,6 +839,27 @@ export default async (req: Request) => {
       return json(req, { error: "busy" }, 409)
     }
 
+    if (op === "lk_set") {
+      const out = await setPcat(st, meta, body)
+      return json(req, { keys: out })
+    }
+    if (op === "lk_sold") {
+      const keys = new Set((Array.isArray(body?.keys) ? body.keys : []).slice(0, 200).map((k: any) => String(k || "").toUpperCase().replace(/[^A-Z0-9]/g, "")).filter(Boolean))
+      if (!keys.size) return json(req, { error: "no_keys" }, 400)
+      return json(req, await sellKeys(st, meta, keys as Set<string>, { no: body?.no, inv: body?.inv, by: body?.by, note: "Sold at " + cleanStr(body?.shop || "partner shop", 30) + (body?.inv ? " · " + cleanStr(body.inv, 40) : "") }))
+    }
+    if (op === "pcat") {
+      if (!(await permOk("pcat"))) return json(req, { error: "bad_pin" }, 403)
+      const role = linkRole(), by = cleanStr(body?.by, 40)
+      if (role === "parent") { const keys = await setPcat(st, meta, { add: body?.add, del: body?.del, by }); return json(req, { role, keys }) }
+      if (role === "child") {
+        const strip = (a: any) => (Array.isArray(a) ? a : []).map((k: any) => String(k || "").toUpperCase().replace(/[^A-Z0-9]/g, "")).filter(Boolean)   // the parent's own label nos. (phones strip the "G")
+        try { await parentCall("lk_set", { add: strip(body?.add), del: strip(body?.del), by: by ? by + " (child shop)" : "child shop" }, 25000) } catch (e: any) { return json(req, { error: "parent: " + (e?.message || e) }, 502) }
+        const pc = await pcache(st, true)
+        return json(req, { role, keys: pc.rows.map((r: any) => r.key), v: pc.v, iv: pc.iv })
+      }
+      return json(req, { error: "not_linked" }, 400)
+    }
     const OP_PERM: Record<string, string> = { arrivals: "newArr", audit: "audit", staffset: "audit", addrdel: "addrDel", courierset: "courierSet", imgmany: "images", plists: "plists", coins: "coins", coindel: "coinSet", coinset: "coinSet", unsell: "stock", release: "approve", img: "images", quotedel: "delQuote", stock: "stock", stockdel: "stockdel", ratelog: "rates", pubrates: "rates", stockrow: "stockEdit", stocksold: "closeSale", pname: "images", pattr: "images" }
     const role = await callerRole()
     if (op === "settings") { if (!role || ![...SETTINGS_PERMS, "theme", "footer", "apprSet", "promos", "rules"].some((p) => roleHas(role, p))) return json(req, { error: "bad_pin" }, 403) }
@@ -891,6 +944,7 @@ export default async (req: Request) => {
       const k = cleanStr(body?.key, 40).toUpperCase().replace(/[^A-Z0-9]/g, "")
       const img = typeof body?.img === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(body.img) && body.img.length < 400000 ? body.img : null
       if (!k) return json(req, { error: "bad_key" }, 400)
+      if (k.endsWith(GSUF) && linkRole() === "child" && (await pcache(st)).idx[k] !== undefined) return json(req, { error: "parent_item" }, 400)
       const act = ["add", "set", "del", "main"].includes(body?.act) ? body.act : img ? "set" : "clear"
       if ((act === "del" || act === "clear" || (act === "set" && !!(await st.get(imgPath(k, Number(body?.i) || 1))))) && !(await permOk("imgDel"))) return json(req, { error: "bad_pin" }, 403)
       const idx: any = (await st.get("imgidx", { type: "json" })) || {}, cnt: any = (await st.get("imgn", { type: "json" })) || {}
@@ -913,7 +967,7 @@ export default async (req: Request) => {
       if (n) { idx[k] = Date.now(); if (n > 1) cnt[k] = n; else delete cnt[k] } else { delete idx[k]; delete cnt[k] }
       await st.setJSON("imgidx", idx); await st.setJSON("imgn", cnt)
       meta.imgs = Date.now(); await saveMeta()
-      return json(req, { v: meta.imgs, idx, n: cnt, count: n })
+      return json(req, { v: meta.imgs, ...withP(linkRole() === "child" ? await pcache(st) : null, idx, cnt), count: n })
     }
 
     if (op === "imgmany") {
@@ -941,7 +995,7 @@ export default async (req: Request) => {
       }
       await st.setJSON("imgidx", idx); await st.setJSON("imgn", cnt)
       meta.imgs = Date.now(); await saveMeta()
-      return json(req, { v: meta.imgs, idx, n: cnt, done, full, photos: src.length })
+      return json(req, { v: meta.imgs, ...withP(linkRole() === "child" ? await pcache(st) : null, idx, cnt), done, full, photos: src.length })
     }
 
     const soldReg = async () => (((await st.get("sold", { type: "json" })) as any) || {}) as Record<string, any>
@@ -1023,7 +1077,7 @@ export default async (req: Request) => {
       const mode = body?.mode === "replace" ? "replace" : "add"
       // sold labels are never loaded again from a stock sheet
       const reg = await soldReg()
-      const all0 = (Array.isArray(body?.rows) ? body.rows : []).map(cleanRow).filter(Boolean)
+      const all0 = (Array.isArray(body?.rows) ? body.rows : []).filter((r: any) => !r?.pg).map(cleanRow).filter(Boolean)
       const rows = all0.filter((r: any) => !reg[r.key]), soldOut = all0.length - rows.length
       if (!rows.length) return json(req, { error: "no_rows" }, 400)
       const map = new Map<string, any>()
@@ -1041,13 +1095,14 @@ export default async (req: Request) => {
       if (rows.length <= 1500) { hist.nk = newKeys; hist.uk = updKeys }
       meta.history = [hist, ...(meta.history || []).map((h: any, i: number) => i < 30 ? h : (({ nk, uk, ...o }) => o)(h))].slice(0, 100)
       await saveMeta()
-      return json(req, { v: meta.stock, count: all.length, added, updated, sold: soldOut, history: meta.history })
+      // a child shop's phone rebuilds its list from this upload: one step back makes it download the partner items again
+      return json(req, { v: linkRole() === "child" ? meta.stock - 1 : meta.stock, count: all.length, added, updated, sold: soldOut, history: meta.history })
     }
 
     if (op === "stockrow" && Array.isArray(body?.rows)) {
       // Bulk update: label details changed on many existing items at once (never adds items)
       if (!(await permOk("stockBulk"))) return json(req, { error: "bad_pin", need: "stockBulk" }, 403)
-      const rows = body.rows.slice(0, 1000).map(cleanRow).filter(Boolean)
+      const rows = body.rows.slice(0, 1000).filter((r: any) => !r?.pg).map(cleanRow).filter(Boolean)
       const cur: any[] = ((await st.get("stock", { type: "json" })) as any[]) || []
       const idx = new Map(cur.map((x, i) => [x.key, i]))
       let updated = 0
@@ -1103,6 +1158,7 @@ export default async (req: Request) => {
     }
     if (op === "stockrow") {
       // A manager corrects one item or adds a new one; every phone gets it at its next check
+      if (body?.row?.pg) return json(req, { error: "parent_item" }, 400)
       const r = cleanRow(body?.row)
       { const reg = await soldReg(); if (r && reg[r.key]) return json(req, { error: "sold", sold: { key: r.key, ...reg[r.key] } }, 409) }
       if (!r) return json(req, { error: "bad_row" }, 400)
@@ -1120,21 +1176,15 @@ export default async (req: Request) => {
 
     if (op === "stocksold") {
       // Tags of a completed sale leave the stock list (whoever closes the sale)
-      const keys = new Set((Array.isArray(body?.keys) ? body.keys : []).slice(0, 200).map((k: any) => String(k || "").toUpperCase().replace(/[^A-Z0-9]/g, "")).filter(Boolean))
+      const keys = new Set((Array.isArray(body?.keys) ? body.keys : []).slice(0, 200).map((k: any) => String(k || "").toUpperCase().replace(/[^A-Z0-9]/g, "")).filter(Boolean)) as Set<string>
       if (!keys.size) return json(req, { error: "no_keys" }, 400)
-      // every label of the sale goes on the sold register (even one missing from the stock list)
-      const reg = await soldReg(), now = Date.now()
-      for (const k of keys) if (!reg[k]) reg[k] = { at: now, no: cleanStr(body?.no, 30), inv: cleanStr(body?.inv, 40), by: cleanStr(body?.by, 40) }
-      await st.setJSON("sold", reg); (meta as any).sold = now
-      const cur: any[] = ((await st.get("stock", { type: "json" })) as any[]) || []
-      const left = cur.filter((r) => !keys.has(r.key)), removed = cur.length - left.length
-      if (removed) {
-        await st.setJSON("stock", left)
-        meta.stock = Date.now(); meta.count = left.length
-        meta.history = [{ at: meta.stock, file: cleanStr(body?.note, 80) || "Sold", rows: removed, added: 0, updated: 0, removed, skipped: 0, mode: "sold" }, ...(meta.history || [])].slice(0, 100)
+      const out: any = await sellKeys(st, meta, keys, { no: body?.no, inv: body?.inv, by: body?.by, note: body?.note })
+      // V1.10.16 partner items (Grand stock shown in Yamie) are marked sold in the parent shop too
+      if (linkRole() === "child") {
+        const pc = await pcache(st), have = new Set(pc.rows.map((r: any) => r.key)), gk = [...keys].filter((k) => k.endsWith(GSUF) && have.has(k))
+        if (gk.length) out.parent = await sellAtParent(st, gk, { no: cleanStr(body?.no, 30), inv: cleanStr(body?.inv, 40), by: cleanStr(body?.by, 40) })
       }
-      await saveMeta()
-      return json(req, { v: meta.stock, count: left.length, removed, sv: (meta as any).sold, history: meta.history })
+      return json(req, out)
     }
 
     if (op === "stockdel") {
@@ -1423,4 +1473,85 @@ async function shopifyApi() {
   return { gql, dom }
 }
 const IMG_MAX = 6
+
+// ===== V1.10.16 partner shops =====
+// A parent shop (Grand) picks some of its stock to show in a child shop's app (Yamie). Both sites need the same
+// SHOP_LINK_KEY env (12+ characters); the child also needs PARENT_SHOP_URL (the parent's Price Check web address).
+// Partner items reach the child's phones as stock rows with key + "G", label no. + "-G" and pg: 1; photos are read from the parent.
+const GSUF = "G"
+const linkKey = () => (Netlify.env.get("SHOP_LINK_KEY") || "").trim()
+const parentUrl = () => (Netlify.env.get("PARENT_SHOP_URL") || "").trim().replace(/\/+$/, "")
+const linkRole = () => (linkKey().length >= 12 ? (parentUrl() ? "child" : "parent") : "")
+async function parentCall(op: string, body?: any, ms = 20000) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms)
+  try {
+    const r = await fetch(parentUrl() + "/api/sync?op=" + op, { method: body ? "POST" : "GET", headers: { "x-link-key": linkKey(), "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined, signal: ac.signal })
+    const j: any = await r.json().catch(() => ({}))
+    if (!r.ok) throw Object.assign(new Error(j?.error || "http_" + r.status), { status: r.status })
+    return j
+  } finally { clearTimeout(t) }
+}
+async function ownPcat(st: any): Promise<Record<string, any>> { return ((await st.get("pcat", { type: "json" })) as any) || {} }
+async function setPcat(st: any, meta: any, body: any) {
+  const pk = await ownPcat(st), by = cleanStr(body?.by, 60), now = Date.now()
+  const clean = (a: any) => (Array.isArray(a) ? a : []).slice(0, 3000).map((k: any) => String(k || "").toUpperCase().replace(/[^A-Z0-9]/g, "")).filter(Boolean)
+  for (const k of clean(body?.del)) delete pk[k]
+  for (const k of clean(body?.add)) if (!pk[k] && Object.keys(pk).length < 3000) pk[k] = { at: now, by }
+  await st.setJSON("pcat", pk); meta.pcat = now; await st.setJSON("meta", meta)
+  return Object.keys(pk)
+}
+function withP(pc: any, idx: any, n: any) {
+  if (!pc) return { idx, n }
+  return { idx: { ...idx, ...pc.idx }, n: { ...n, ...pc.n } }
+}
+// The child's copy of the parent's picked items, refreshed at most every 90 s. Versions change only when the content does.
+async function pcache(st: any, force = false): Promise<any> {
+  const c: any = ((await st.get("pcache", { type: "json" })) as any) || { at: 0, v: 0, iv: 0, rows: [], idx: {}, n: {}, h: "", ih: "", q: [] }
+  c.rows ||= []; c.idx ||= {}; c.n ||= {}; c.q ||= []
+  if (linkRole() !== "child") return { ...c, rows: [], idx: {}, n: {} }
+  if (!force && Date.now() - c.at < 90_000) return c
+  try {
+    // sales waiting to reach the parent go first
+    if (c.q.length) { const left: any[] = []; for (const s of c.q) { try { await parentCall("lk_sold", s, 15000) } catch { left.push(s) } } c.q = left }
+    const j = await parentCall("lk_cat", undefined, force ? 25000 : 10000)
+    const hide = new Set(c.q.flatMap((s: any) => (s.keys || []).map((k: string) => k + GSUF)))
+    const rows = (Array.isArray(j.rows) ? j.rows : []).map((r: any) => ({ ...r, key: r.key + GSUF, barcode: (r.barcode || r.key) + "-" + GSUF, label: r.label || r.key, pg: 1 })).filter((r: any) => !hide.has(r.key))
+    const idx: any = {}, n: any = {}
+    for (const k of Object.keys(j.idx || {})) idx[k + GSUF] = j.idx[k]
+    for (const k of Object.keys(j.n || {})) n[k + GSUF] = j.n[k]
+    const h = await sha(JSON.stringify(rows)), ih = await sha(JSON.stringify([idx, n])), now = Date.now()
+    const out = { at: now, v: h === c.h ? c.v || now : now, iv: ih === c.ih ? c.iv || now : now, rows, idx, n, h, ih, q: c.q, err: "" }
+    await st.setJSON("pcache", out)
+    return out
+  } catch (e: any) {
+    c.at = Date.now() - 60_000; c.err = String(e?.message || e).slice(0, 120)
+    try { await st.setJSON("pcache", c) } catch {}
+    return c
+  }
+}
+async function sellAtParent(st: any, gk: string[], info: any) {
+  const keys = gk.map((k) => k.slice(0, -GSUF.length)), s = { keys, ...info, shop: "Yamie" }
+  const c: any = await pcache(st)
+  let ok = false, err = ""
+  try { await parentCall("lk_sold", s, 15000); ok = true } catch (e: any) { err = String(e?.message || e); c.q = [...(c.q || []), s].slice(-200) }
+  // gone from every phone of this shop straight away
+  const drop = new Set(gk); c.rows = (c.rows || []).filter((r: any) => !drop.has(r.key)); c.v = Date.now(); c.h = ""
+  await st.setJSON("pcache", c)
+  return { ok, n: keys.length, err }
+}
+async function sellKeys(st: any, meta: any, keys: Set<string>, info: any) {
+  // every label of the sale goes on the sold register (even one missing from the stock list)
+  const reg: any = ((await st.get("sold", { type: "json" })) as any) || {}, now = Date.now()
+  for (const k of keys) if (!reg[k]) reg[k] = { at: now, no: cleanStr(info?.no, 30), inv: cleanStr(info?.inv, 40), by: cleanStr(info?.by, 40) }
+  await st.setJSON("sold", reg); meta.sold = now
+  const cur: any[] = ((await st.get("stock", { type: "json" })) as any[]) || []
+  const left = cur.filter((r) => !keys.has(r.key)), removed = cur.length - left.length
+  if (removed) {
+    await st.setJSON("stock", left)
+    meta.stock = Date.now(); meta.count = left.length
+    meta.history = [{ at: meta.stock, file: cleanStr(info?.note, 80) || "Sold", rows: removed, added: 0, updated: 0, removed, skipped: 0, mode: "sold" }, ...(meta.history || [])].slice(0, 100)
+  }
+  await st.setJSON("meta", meta)
+  return { v: meta.stock, count: left.length, removed, sv: meta.sold, history: meta.history }
+}
 const imgPath = (k: string, i: number) => (i <= 1 ? "img/" + k : "img/" + k + "/" + i)

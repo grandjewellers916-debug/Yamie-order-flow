@@ -4,6 +4,8 @@
 (function(root){
   const BRANDS={
     yamie:{
+      // V1.10.16 partner shop: Grand (parent) shares a picked list of its stock with Yamie (child)
+      partner:{name:'Grand',full:'Grand Jewellers',c1:'#C41230',c2:'#8C0D24',c3:'#5C0817',gold:'#D9B574',mark:'G'},
       id:'yamie',name:'Yamie',full:'Yamie Fine Jewellery',wm:'YAMIE',wsub:'FINE JEWELLERY',app:'Yamie Price Check',short:'Price Check',
       site:'https://yamie-price-check.netlify.app',
       look:'https://look.yamiejewellery.com',   // V1.9.39 customer web links use the shop's own address by default
@@ -35,6 +37,7 @@
       rates:['22k','18k','14k','9k']
     },
     grand:{
+      partner:{name:'Yamie',full:'Yamie Fine Jewellery',c1:'#7A2238',c2:'#491525',c3:'#2E0C17',gold:'#E5C79A',mark:'Y'},
       id:'grand',name:'Grand',full:'Grand Jewellers',erp:'Acme',wm:'GRAND',wsub:'JEWELLERS',app:'Grand Price Check',short:'Grand Price',
       site:'https://grand-price-check.netlify.app',
       look:'https://look.grandjewellers.com',
