@@ -1260,11 +1260,19 @@ export default async (req: Request) => {
         const ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000)
         try {
           const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: ac.signal, headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-            body: JSON.stringify({ model: Netlify.env.get("AI_NAME_MODEL") || "claude-haiku-5-5", max_tokens: 400, messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: m[1], data: m[2] } }, { type: "text", text: prompt }] }] }) })
+            body: JSON.stringify({ model: Netlify.env.get("AI_NAME_MODEL") || "claude-haiku-5-5", max_tokens: 1200, messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: m[1], data: m[2] } }, { type: "text", text: prompt }] }] }) })
           const j: any = await r.json().catch(() => ({}))
           if (!r.ok) throw new Error(j?.error?.message || "ai_" + r.status)
-          const txt = (j.content || []).map((c: any) => c.text || "").join(""), mm = /\{[\s\S]*\}/.exec(txt)
-          return mm ? JSON.parse(mm[0]) : {}
+          // V1.10.23 read the reply however it comes: fenced JSON, other key names, or a plain list of lines
+          const txt = (j.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text || "").join("\n").replace(/```(?:json)?/gi, "")
+          let o: any = {}
+          const mm = /\{[\s\S]*\}/.exec(txt)
+          if (mm) { try { o = JSON.parse(mm[0]) } catch { try { o = JSON.parse(mm[0].replace(/,\s*([}\]])/g, "$1")) } catch {} } }
+          let names: any = o.names || o.name_options || o.suggestions || o.productNames || o.product_names
+          if (typeof names === "string") names = names.split(/\s*[|,\n]\s*/)
+          if (!Array.isArray(names) || !names.length) names = [...txt.matchAll(/"([A-Z][A-Za-z' -]{3,40})"/g)].map((x) => x[1]).filter((x) => !/^(design|motif|stones|colour|names)$/i.test(x))
+          names = (Array.isArray(names) ? names : []).map((x: any) => (typeof x === "string" ? x : x?.name || "")).filter(Boolean)
+          return { ...o, names, _raw: txt.slice(0, 300), _stop: j.stop_reason || "" }
         } finally { clearTimeout(t) }
       }
       try {
@@ -1273,7 +1281,7 @@ export default async (req: Request) => {
         take(out.names)
         // taken names never reach the phone: ask once more for new words
         if (names.length < 3) { const o2: any = await ask(dropped.concat(names)); take(o2.names); out = { ...o2, ...Object.fromEntries(Object.entries(out).filter(([, v]) => v)) } }
-        return json(req, { design: cleanStr(out.design, 60), motif: cleanStr(out.motif, 40), stones: cleanStr(out.stones, 80), colour: cleanStr(out.colour, 40), names: names.slice(0, 3), dropped })
+        return json(req, { design: cleanStr(out.design, 60), motif: cleanStr(out.motif, 40), stones: cleanStr(out.stones, 80), colour: cleanStr(out.colour, 40), names: names.slice(0, 3), dropped, raw: names.length ? "" : cleanStr(out._raw, 300), stop: out._stop || "" })
       } catch (e: any) { return json(req, { error: "ai: " + String(e?.message || e).slice(0, 120) }, 502) }
     }
     if (op === "stockrow") {

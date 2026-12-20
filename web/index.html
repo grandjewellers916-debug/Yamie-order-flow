@@ -10940,7 +10940,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.10.22',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.23',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -14571,7 +14571,7 @@ function aiNameBtn(inp,key,px,ctxFn){if(!inp||inp.dataset.ai)return;inp.dataset.
       const it=String(item).toLowerCase(),near=[...new Set([...stockMap.values()].filter(x=>x.key!==k&&String(x.item||'').toLowerCase()===it).map(pnameOf).filter(Boolean))].slice(0,140).concat(more?last:[]);
       const d=await syncApi('ainame','POST',{key:k,img,item,purity:PLABEL[caratToPurity(r.carat)]||r.carat||'',stones:[r.stoneName,(a.st||[]).join(', '),(a.sc||[]).join(', ')].filter(Boolean).join(' · '),collection:(a.cl||[]).join(', '),designs,near},adminCreds);
       const names=(d.names||[]).filter(n=>!pnameUsers(n,k).length);last=last.concat(d.names||[],d.dropped||[]);
-      if(!names.length){box.innerHTML='<div class="ai-ld">No new names this time. <button type="button" class="linkbtn" data-more>Try again</button></div>';box.querySelector('[data-more]').onclick=()=>run(true);return}
+      if(!names.length){box.innerHTML=`<div class="ai-ld">${(d.dropped||[]).length?`All suggested names are already used (${esc(d.dropped.slice(0,4).join(', '))}).`:'No names came back.'} <button type="button" class="linkbtn" data-more>Try again</button>${d.raw||d.stop?`<br><small style="opacity:.7">AI said: ${esc((d.raw||'').slice(0,200))}${d.stop?' · '+esc(d.stop):''}</small>`:''}</div>`;box.querySelector('[data-more]').onclick=()=>run(true);return}
       const hasSel=!!(px&&$(px+'Jt')),dz=d.design&&designs.some(x=>x.toLowerCase()===d.design.toLowerCase());
       box.innerHTML=`<div class="ai-meta">${[d.design&&`<b>${esc(d.design)}</b>`,d.motif&&esc(d.motif),d.stones&&esc(d.stones),d.colour&&esc(d.colour)].filter(Boolean).join(' · ')||'Suggestions'}</div>
         <div class="ai-ch">${names.map(n=>`<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
