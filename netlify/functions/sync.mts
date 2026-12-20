@@ -869,19 +869,22 @@ export default async (req: Request) => {
       if (Array.isArray(body?.rows)) {
         const now = Date.now(), by = cleanStr(body?.by, 40), map = new Map<string, any>(body?.mode === "replace" ? [] : list.map((r) => [r.key, r]))
         let added = 0, updated = 0
+        const own2 = await nameOwners(st, ((await st.get("pnames", { type: "json" })) as any) || {}), nameDup: string[] = []
         for (const x of body.rows.slice(0, 3000)) {
           if (!x || typeof x !== "object") continue
           const base = ck(x.key).replace(new RegExp(GSUF + "$"), "").slice(0, 38); if (!base) continue
           const key = base + GSUF, was = map.get(key) || list.find((r) => r.key === key), o: any = cleanRow({ ...x, key })
           if (!o) continue
           Object.assign(o, { key, barcode: base + "-" + GSUF, label: base, pg: 1, own: 1, at: was?.at || now, pAt: was?.pAt || now, by: was?.by || by })
+          // no repeat names: a taken name is left off (the product still uploads)
+          if (o.pname) { const low = String(o.pname).toLowerCase(), ow = own2.get(low); if (ow && ow !== key) { nameDup.push(base + ": " + o.pname); o.pname = "" } else own2.set(low, key) }
           if (map.has(key)) updated++; else added++
           map.set(key, o)
         }
         list = [...map.values()].slice(0, 3000)
         await st.setJSON("gown", list)
         ;(meta as any).gown = Date.now(); (meta as any).gownN = list.length; await saveMeta()
-        return json(req, { v: (meta as any).gown, n: list.length, added, updated })
+        return json(req, { v: (meta as any).gown, n: list.length, added, updated, nameDup })
       }
       if (body?.row && typeof body.row === "object") {
         const base = ck(body.row.key).replace(new RegExp(GSUF + "$"), "").slice(0, 38)
@@ -889,6 +892,7 @@ export default async (req: Request) => {
         const o: any = cleanRow({ ...body.row, key: base + GSUF })
         const key = base + GSUF, old = ck(body?.old), was = list.find((r) => r.key === (old || key))
         if (!old && list.some((r) => r.key === key)) return json(req, { error: "exists" }, 409)
+        if (o.pname) { const ow = (await nameOwners(st, ((await st.get("pnames", { type: "json" })) as any) || {})).get(String(o.pname).toLowerCase()); if (ow && ow !== key && ow !== old) return json(req, { error: "name_taken", by: ow }, 409) }
         Object.assign(o, { key, barcode: base + "-" + GSUF, label: base, pg: 1, own: 1, at: was?.at || Date.now(), pAt: was?.pAt || Date.now(), by: cleanStr(was?.by || body?.by, 40) })
         list = list.filter((r) => r.key !== key && r.key !== old)
         if (list.length >= 3000) return json(req, { error: "too_many" }, 400)
@@ -917,7 +921,7 @@ export default async (req: Request) => {
     else if (op === "cpbg") { if (!role || !["theme", "users", "footer"].some((p) => roleHas(role, p))) return json(req, { error: "bad_pin" }, 403) }
     else if (op === "users") { if (!role || !(roleHas(role, "users") || roleHas(role, "roles"))) return json(req, { error: "bad_pin" }, 403) }
     else if (op === "pattr") { if (!(await permOk("images")) && !(await permOk("stockEdit")) && !(await permOk("stockAdd")) && !(await permOk("stockBulk"))) return json(req, { error: "bad_pin" }, 403) }
-    else if (op === "pname") { if (!(await permOk("images")) && !(await permOk("stockEdit")) && !(await permOk("stockAdd")) && !(await permOk("stockBulk"))) return json(req, { error: "bad_pin" }, 403) }
+    else if (op === "pname" || op === "ainame") { if (!(await permOk("images")) && !(await permOk("stockEdit")) && !(await permOk("stockAdd")) && !(await permOk("stockBulk"))) return json(req, { error: "bad_pin" }, 403) }
     else if (op === "stockrow") { if (!(await permOk("stockEdit")) && !(await permOk("stockAdd")) && !(await permOk("stockBulk"))) return json(req, { error: "bad_pin" }, 403) }
     else if (!(await permOk(OP_PERM[op] || "users"))) return json(req, { error: "bad_pin" }, 403)
 
@@ -1226,16 +1230,51 @@ export default async (req: Request) => {
       // V1.8.3 product names (e.g. "Pink Solo Ring"), kept apart from the stock sheet so a new upload never wipes them
       const map: any = ((await st.get("pnames", { type: "json" })) as any) || {}
       const src: Record<string, any> = body?.map && typeof body.map === "object" ? body.map : { [String(body?.key || "")]: body?.name }
+      // V1.10.22 no two products share a name: a name already on another label (Yamie, Grand page, sold ones too) is refused
+      const owner = await nameOwners(st, map), taken: any[] = []
       let n = 0
       for (const [k0, v] of Object.entries(src).slice(0, 5000)) {
         const k = cleanStr(k0, 40).toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!k) continue
-        const name = cleanStr(v, 80).replace(/\s+/g, " ").trim()
+        const name = cleanStr(v, 80).replace(/\s+/g, " ").trim(), low = name.toLowerCase()
+        if (name && map[k]?.toLowerCase() !== low) { const o = owner.get(low); if (o && o !== k) { taken.push({ key: k, name, by: o }); continue } owner.set(low, k) }
         if (name) map[k] = name; else delete map[k]
         n++
       }
-      await st.setJSON("pnames", map)
-      ;(meta as any).pnames = Date.now(); await saveMeta()
-      return json(req, { v: (meta as any).pnames, n, map })
+      if (n) { await st.setJSON("pnames", map); (meta as any).pnames = Date.now(); await saveMeta() }
+      return json(req, { v: (meta as any).pnames, n, map, taken }, taken.length && !n ? 409 : 200)
+    }
+    if (op === "ainame") {
+      // V1.10.22 AI name suggestions from a product photo (Claude Haiku). Key: ANTHROPIC_API_KEY in Netlify only.
+      const key = (Netlify.env.get("ANTHROPIC_API_KEY") || "").trim()
+      if (!key) return json(req, { error: "no_ai_key" }, 400)
+      const img = String(body?.img || ""), m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/s.exec(img)
+      if (!m || m[2].length > 4_000_000) return json(req, { error: "bad_image" }, 400)
+      const owner = await nameOwners(st, ((await st.get("pnames", { type: "json" })) as any) || {})
+      const lk = cleanStr(body?.key, 40).toUpperCase().replace(/[^A-Z0-9]/g, "")
+      const near = (Array.isArray(body?.near) ? body.near : []).slice(0, 150).map((x: any) => cleanStr(x, 80)).filter(Boolean)
+      const designs = (Array.isArray(body?.designs) ? body.designs : []).slice(0, 120).map((x: any) => cleanStr(x, 60)).filter(Boolean)
+      const facts = ["Item: " + cleanStr(body?.item, 60), "Purity: " + cleanStr(body?.purity, 20), body?.stones ? "Stones on the tag: " + cleanStr(body.stones, 120) : "", body?.collection ? "Collection: " + cleanStr(body.collection, 60) : ""].filter((x) => x && !/: $/.test(x)).join("\n")
+      const free = (x: string) => { const o = owner.get(x.toLowerCase()); return !o || o === lk }
+      const ask = async (avoid: string[]) => {
+        const prompt = `You name jewellery products for Yamie Fine Jewellery, Kerala, India. Look at the photo of ONE piece.\n${facts}\n\nDesign list for this item (pick the closest, or "" if none fits):\n${designs.join(" | ") || "(none)"}\n\nNaming rule: [Motif] [Stone or colour] [Design or item], 2 to 4 words, Title Case, elegant and simple. No purity, karat, weight, price, brand or numbers. Each name must be new.\nNames already used (do not use, do not just change the plural): ${[...near, ...avoid].slice(0, 200).join(" | ") || "(none)"}\n\nReply with JSON only: {"design":"","motif":"","stones":"","colour":"","names":["","","","",""]} — 5 different names, best first.`
+        const ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000)
+        try {
+          const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: ac.signal, headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+            body: JSON.stringify({ model: Netlify.env.get("AI_NAME_MODEL") || "claude-haiku-5-5", max_tokens: 400, messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: m[1], data: m[2] } }, { type: "text", text: prompt }] }] }) })
+          const j: any = await r.json().catch(() => ({}))
+          if (!r.ok) throw new Error(j?.error?.message || "ai_" + r.status)
+          const txt = (j.content || []).map((c: any) => c.text || "").join(""), mm = /\{[\s\S]*\}/.exec(txt)
+          return mm ? JSON.parse(mm[0]) : {}
+        } finally { clearTimeout(t) }
+      }
+      try {
+        let out: any = await ask([]), seen = new Set<string>(), names: string[] = [], dropped: string[] = []
+        const take = (a: any) => { for (const x0 of Array.isArray(a) ? a : []) { const x = cleanStr(x0, 60).replace(/\s+/g, " ").trim(); if (!x || seen.has(x.toLowerCase())) continue; seen.add(x.toLowerCase()); if (free(x)) names.push(x); else dropped.push(x) } }
+        take(out.names)
+        // taken names never reach the phone: ask once more for new words
+        if (names.length < 3) { const o2: any = await ask(dropped.concat(names)); take(o2.names); out = { ...o2, ...Object.fromEntries(Object.entries(out).filter(([, v]) => v)) } }
+        return json(req, { design: cleanStr(out.design, 60), motif: cleanStr(out.motif, 40), stones: cleanStr(out.stones, 80), colour: cleanStr(out.colour, 40), names: names.slice(0, 3), dropped })
+      } catch (e: any) { return json(req, { error: "ai: " + String(e?.message || e).slice(0, 120) }, 502) }
     }
     if (op === "stockrow") {
       // A manager corrects one item or adds a new one; every phone gets it at its next check
@@ -1555,6 +1594,14 @@ async function shopifyApi() {
 }
 const IMG_MAX = 6
 
+// V1.10.22 every product name in this shop (pnames map, stock sheet names, own Grand products), lower case → label
+async function nameOwners(st: any, map: any) {
+  const o = new Map<string, string>()
+  for (const [k, v] of Object.entries(map || {})) if (v) o.set(String(v).toLowerCase(), k)
+  const stock: any[] = ((await st.get("stock", { type: "json" })) as any[]) || [], own: any[] = ((await st.get("gown", { type: "json" })) as any[]) || []
+  for (const r of [...stock, ...own]) { const v = String(r?.pname || "").trim().toLowerCase(); if (v && !o.has(v) && !(map && map[r.key])) o.set(v, r.key) }
+  return o
+}
 // ===== V1.10.16 partner shops =====
 // A parent shop (Grand) picks some of its stock to show in a child shop's app (Yamie). Both sites need the same
 // SHOP_LINK_KEY env (12+ characters); the child also needs PARENT_SHOP_URL (the parent's Price Check web address).

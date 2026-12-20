@@ -3767,6 +3767,12 @@ tr.pc-in>td:first-child{box-shadow:inset 4px 0 0 var(--pc1)}
 .bkh-ed{font-size:12.5px;color:#6E655F;display:flex;flex-direction:column;gap:3px}.bkh-tag{font:800 11px/1 system-ui;color:#fff;background:#B3261E;padding:4px 8px;border-radius:99px;vertical-align:middle}
 .bkh .fvp-f .pc-del{color:#B3261E;margin-right:auto}.bkh .fvp-f .pc-del.on{background:#B3261E;color:#fff;border-color:#B3261E;margin-right:0}.bkh-cf{margin-right:auto;font-weight:700;font-size:13.5px}
 .bkh-edn{background:#FFF6E5;border:1px solid #F0D9A8;border-radius:10px;padding:8px 10px}
+.ai-nw{display:flex;gap:6px;align-items:stretch}.ai-nw>input{flex:1;min-width:0}
+.ai-nb{flex:none;border:1px solid #D9C7A5;background:#FFF8EC;color:#7A4E12;border-radius:10px;padding:0 11px;font:700 12.5px/1 system-ui;cursor:pointer;white-space:nowrap}.ai-nb.busy{opacity:.6}.ai-nb:hover{border-color:#B08D57}
+.ai-box{margin-top:6px;border:1px solid #E6DFD5;border-radius:12px;padding:9px 10px;background:#FFFCF6;display:flex;flex-direction:column;gap:7px;grid-column:1/-1}
+.ai-meta{font-size:12.5px;color:#6E655F}.ai-meta b{color:#1E1916}.ai-ld{font-size:13px;color:#6E655F}
+.ai-ch{display:flex;flex-wrap:wrap;gap:6px}.ai-ch button{border:1px solid #CDB58A;background:#fff;border-radius:99px;padding:7px 12px;font:700 13.5px/1.1 inherit;color:#491525;cursor:pointer}.ai-ch button:hover{background:#491525;color:#fff;border-color:#491525}
+.ai-ft{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12.5px}.ai-box .ai-ft label{display:flex!important;flex-direction:row;gap:6px;align-items:center;margin:0 auto 0 0!important;font:600 12.5px/1.2 system-ui!important;color:#3a322d;white-space:nowrap}.ai-box .ai-ft input[type=checkbox]{width:16px!important;height:16px!important;margin:0!important;flex:none}
 .crt-sr{border:1px solid #E3C77A;background:#FFF7E2;border-radius:12px;padding:10px 12px;margin:0 0 10px}
 .crt-srf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.crt-srf label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
 .crt-srf input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--fg);background:#fff}
@@ -8175,9 +8181,12 @@ function pnameList(){const m=new Map();for(const r of stockMap.values()){const v
 async function pullPnames(){if(!sync.key||!navigator.onLine)return;try{const r=await syncApi('pnames');if(r&&r.map){pnames=r.map;store.set('pnames',pnames);sync.v.pnames=r.v||0;saveSyncState();pnRefresh()}}catch(e){}}
 function pnRefresh(){try{if(cur&&cur.stockKey)renderEditor()}catch(e){}try{if(document.body.dataset.view==='search')runFind()}catch(e){}}
 async function savePnames(map){
+  // V1.10.22 no two products share a name
+  map={...map};for(const [k,v] of Object.entries(map)){const n=String(v||'').replace(/\s+/g,' ').trim();if(!n||n.toLowerCase()===pnameOf(stockMap.get(k)||{key:k}).toLowerCase())continue;const u=pnameUsers(n,k);if(u.length){toast(`“${n}” is already the name of ${u.slice(0,3).join(', ')}. Names can’t repeat.`,null,true);delete map[k]}}
+  if(!Object.keys(map).length)return false;
   Object.entries(map).forEach(([k,v])=>{const n=String(v||'').replace(/\s+/g,' ').trim();if(n)pnames[k]=n;else delete pnames[k]});store.set('pnames',pnames);pnRefresh();
   if(!sync.key)return true;
-  try{const r=await syncApi('pname','POST',{map},adminCreds);if(r&&r.map){pnames=r.map;store.set('pnames',pnames);sync.v.pnames=r.v||sync.v.pnames;saveSyncState()}return true}catch(e){toast(e&&e.status===403?'Needs a user allowed to add photos or edit stock':'Name saved here; it goes to the database when online',null,true);return false}
+  try{const r=await syncApi('pname','POST',{map},adminCreds);if(r&&r.map){pnames=r.map;store.set('pnames',pnames);sync.v.pnames=r.v||sync.v.pnames;saveSyncState();pnRefresh()}if(r&&r.taken&&r.taken.length){toast(`“${r.taken[0].name}” is already the name of ${r.taken[0].by}. Names can’t repeat.`,null,true);return false}return true}catch(e){if(e&&e.status===409){try{await pullPnames()}catch(_){}toast('That name is already on another label. Names can’t repeat.',null,true);return false}toast(e&&e.status===403?'Needs a user allowed to add photos or edit stock':'Name saved here; it goes to the database when online',null,true);return false}
 }
 // live "is this name free?" note under a product-name box
 function pnameCheck(inp,note,key){const f=()=>{const v=inp.value.trim(),u=pnameUsers(v,key);note.innerHTML=!v?'':u.length?`<span class="bad-t">Already used by ${esc(u.slice(0,4).join(', '))}${u.length>4?` +${u.length-4}`:''}</span>`:'<span class="ok-t">✓ Available</span>'};inp.addEventListener('input',f);f()}
@@ -9056,7 +9065,7 @@ async function stmItem(r,list,dir){
     :`<dl class="stm-dl">${rows.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`}
     ${shopA(r)}</div>`;
   if(stmEdit){
-    wireAttr('stmA');
+    wireAttr('stmA');if($('stmPn'))aiNameBtn($('stmPn'),r.key,'stmA');
     const a0=readAttr('stmA'),n0=$('stmPn')?$('stmPn').value.replace(/\s+/g,' ').trim():'';
     const st=$('stmEdS'),mark=()=>{const d=stmDirty();st.textContent=d?'Not saved':'No changes';st.classList.toggle('dirty',d)};
     stmDirty=()=>!!$('stmEd')&&(!attrSame(readAttr('stmA'),a0)||(!!$('stmPn')&&$('stmPn').value.replace(/\s+/g,' ').trim()!==n0));
@@ -9825,7 +9834,7 @@ async function paintPhotoMgr(k){
       <figcaption>${ix?`<button type="button" class="linkbtn" data-main="${ix+1}">Make main</button>`:''}<button type="button" class="linkbtn" data-rep="${ix+1}">Replace</button><button type="button" class="linkbtn danger" data-del="${ix+1}">Delete</button></figcaption></figure>`).join('')}
       ${addOk?`<div class="pm-add"><b>Add photo${arr.length?'s':''}</b><button type="button" class="btn sm primary" data-add="camera">Camera</button><button type="button" class="btn sm" data-add="gallery">${onComputer()?'Choose files':'Gallery'}</button><button type="button" class="btn sm" id="pmPasteBtn">Paste</button><button type="button" class="btn sm" id="pmCopyFrom">Copy from another item…</button><small>${IMG_MAX-arr.length} more allowed</small></div>`:''}</div>
     ${addOk?`<div class="pm-paste" id="pmPaste" contenteditable="true" role="textbox" aria-label="Paste a photo here" spellcheck="false">${onComputer()?'Copy a photo, then press <b>Ctrl+V</b> here to add it':'Long-press here and tap <b>Paste</b> to add a copied photo'}</div>`:''}`;
-  pnameCheck($('pmName'),$('pmPnNote'),k);wireAttr('pmA');
+  pnameCheck($('pmName'),$('pmPnNote'),k);wireAttr('pmA');aiNameBtn($('pmName'),k,'pmA');
   $('pmNameSave').onclick=()=>withPerm('images','Needs a user allowed to add product photos.',async()=>{const v=$('pmName').value.replace(/\s+/g,' ').trim(),a=readAttr('pmA');const ok1=await savePnames({[k]:v}),ok2=attrSame(a,attrOf(stockMap.get(k)||{key:k}))?true:await savePattrs({[k]:a});if(ok1&&ok2)toast('Details saved'+(v?` · ${v}`:''))},true);
   $('pmName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('pmNameSave').click()}});
   if($('pmCopyFrom'))$('pmCopyFrom').onclick=()=>multiPhoto([k],true);
@@ -10118,7 +10127,7 @@ function stockForm(rec){
     return `<div${k==='item'||k==='stoneName'?' class="full"':''}>${lab}<input id="${id}"${t==='num'?' inputmode="decimal"':''}${k==='barcode'?' autocapitalize="characters"'+(isNew?'':' readonly'):''} value="${val(k)}"></div>`}).join('')+`</div>
     <p class="note">Making: fill one of Wstg %, Fixed Charge (₹ per piece) or Making Rate (₹ per gram of net wt). Typing in one clears the other two.</p>${(()=>{const ru=isNew?null:ruleFor(r);return ru&&ru.mode!=='fill'&&(ru.mkType||ru.fvaType)?`<p class="note sf-rule">Pricing rule “${esc(ru.name)}” sets the ${[ru.mkType?'making':'',ru.fvaType?'FVA':''].filter(Boolean).join(' and ')} for this item and overrides what is saved here. Change or switch off the rule in Pricing rules.</p>`:''})()}`;
   // lists: "+ New…" opens a box; item name narrows the item types; an item type with (9K)/(18K) in its name sets the purity; a new label's code suggests name and type
-  pnameCheck($('sf_pname'),$('sfPnNote'),isNew?'':r.key);wireAttr('sfA');
+  pnameCheck($('sf_pname'),$('sfPnNote'),isNew?'':r.key);wireAttr('sfA');aiNameBtn($('sf_pname'),isNew?'':r.key,'sfA',()=>({item:$('sf_item')&&$('sf_item').value!=='__new'?$('sf_item').value:($('sf_item_new')||{}).value}));
   {const si=$('sf_item'),sn=$('sf_item_new'),go=()=>attrItemChange('sfA',si&&si.value==='__new'?(sn&&sn.value):(si&&si.value));if(si)si.addEventListener('change',go);if(sn)sn.addEventListener('input',()=>{clearTimeout(go.t);go.t=setTimeout(go,300)})}
   let purTouched=!isNew;$('sf_carat').addEventListener('change',()=>purTouched=true);
   const wireNew=k=>{const sl=$('sf_'+k),nw=$('sf_'+k+'_new');sl.addEventListener('change',()=>{nw.hidden=sl.value!=='__new';if(!nw.hidden)nw.focus()})};Object.keys(LST).forEach(wireNew);
@@ -10931,7 +10940,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.10.21',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.22',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -14327,7 +14336,7 @@ async function picker(){
 // ---- V1.10.17 the shop's own Grand products: details, pricing and photos for customers (not stock) ----
 async function saveOwn(body){if(!sync.key){toast('Connect to the shared database first',null,true);return false}
   try{await syncApi('gown','POST',{...body,by:curUser?curUser.name||curUser.username:''},adminCreds);await pullStockNow();tagAll();if(B.dataset.view==='pcat')paint();return true}
-  catch(e){toast(e&&e.status===403?`Needs a user allowed to manage ${PT.name} products`:e&&e.message==='exists'?'That label no. is already on the page':'Could not save: '+(e.message||e),null,true)}return false}
+  catch(e){toast(e&&e.status===403?`Needs a user allowed to manage ${PT.name} products`:e&&e.message==='exists'?'That label no. is already on the page':e&&e.message==='name_taken'?'That product name is already used on another label. Names can’t repeat.':'Could not save: '+(e.message||e),null,true)}return false}
 const PURS=[['22k','22K'],['18k','18K'],['14k','14K'],['9k','9K'],['platinum','Platinum'],['silver','Silver']];
 const ITEMS=['Ring','Bangle','Bracelet','Chain','Necklace','Designer Set','Earring','Stud','Pendant','Locket','Nosepin','Thali','Anklet','Navaratna Ring','Diamond Ornament'];
 function prodForm(r){
@@ -14356,6 +14365,7 @@ function prodForm(r){
   box.querySelectorAll('[data-x]').forEach(b=>b.onclick=close);
   const F=k=>box.querySelector(`[data-f="${k}"]`);
   setTimeout(()=>{const i=F(ed?'pname':'key');if(i&&kbFirst())i.focus()},60);
+  if(ed)aiNameBtn(F('pname'),r.key,'',()=>({item:F('item').value}));
   if(ed){box.querySelector('[data-ph]').onclick=()=>{close();openPhotos(r.key)};
     box.querySelector('[data-del]').onclick=()=>showModal('Delete this product?',`${base} will be removed from the ${PT.name} page.`,[{label:'Cancel',cls:'ghost'},{label:'Delete',cls:'danger',run:async()=>{if(await saveOwn({del:[r.key]})){close();toast('Product deleted')}}}])}
   box.querySelector('[data-go]').onclick=async()=>{
@@ -14400,7 +14410,7 @@ function xlUpload(){const inp=document.createElement('input');inp.type='file';in
     box.querySelector('[data-go]').onclick=async()=>{const b=box.querySelector('[data-go]');b.disabled=true;b.textContent='Uploading…';
       const keep=['key','pname','item','category','carat','gw','nw','sw','cw','dw','dq','sa','mk','mkType','huid','huidNo','size','stoneName','model','design','mcol','scol','stype','fva','labelDate'];
       const rowsOut=res.ok.map(r=>{const o={};keep.forEach(k=>{if(r[k]!=null&&r[k]!=='')o[k]=r[k]});return o});
-      try{const r=await syncApi('gown','POST',{rows:rowsOut,mode,by:curUser?curUser.name||curUser.username:''},adminCreds);await pullStockNow();tagAll();paint();close();toast(`${PT.name} products uploaded · ${r.added||0} new, ${r.updated||0} updated · ${r.n} on the page`)}
+      try{const r=await syncApi('gown','POST',{rows:rowsOut,mode,by:curUser?curUser.name||curUser.username:''},adminCreds);await pullStockNow();tagAll();paint();close();toast(`${PT.name} products uploaded · ${r.added||0} new, ${r.updated||0} updated · ${r.n} on the page${r.nameDup&&r.nameDup.length?` · ${r.nameDup.length} name${r.nameDup.length===1?'':'s'} left blank (already used): ${r.nameDup.slice(0,3).join('; ')}`:''}`)}
       catch(e){b.disabled=false;b.textContent='Upload';toast(e&&e.status===403?`Needs a user allowed to manage ${PT.name} products`:'Could not upload: '+(e.message||e),null,true)}};
   }
   step1('');
@@ -14541,6 +14551,35 @@ window.bkHistory=hist;
 // Stock data screen: link to the history
 {const o=$('dataOpen');if(o)o.insertAdjacentHTML('afterend','<button class="linkbtn" type="button" id="dataBkHist" style="margin-left:12px">Bulk update history</button>');const h=$('dataBkHist');if(h)h.onclick=()=>hist()}
 }
+
+// ===================== V1.10.22 AI product names from the photo =====================
+// ✨ Suggest beside a product-name box: the photo + item details go to the app's server, Claude suggests design,
+// motif, stones and 3 names that are not used by any other label; staff pick one. Nothing is saved without a person.
+function aiShrink(u,max){return new Promise(res=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.85))};im.onerror=()=>res(u);im.src=u})}
+function aiNameBtn(inp,key,px,ctxFn){if(!inp||inp.dataset.ai)return;inp.dataset.ai=1;
+  const wrap=document.createElement('div');wrap.className='ai-nw';inp.parentNode.insertBefore(wrap,inp);wrap.appendChild(inp);
+  const b=document.createElement('button');b.type='button';b.className='ai-nb';b.innerHTML='✨ <span>Suggest</span>';b.title='Suggest a name from the photo';wrap.appendChild(b);
+  const box=document.createElement('div');box.className='ai-box';box.hidden=true;wrap.insertAdjacentElement('afterend',box);
+  let last=[];
+  const use=(n,d)=>{inp.value=n;inp.dispatchEvent(new Event('input',{bubbles:true}));const sel=px&&$(px+'Jt');if(d&&sel&&box.querySelector('[data-dz]')&&box.querySelector('[data-dz]').checked){const o=[...sel.options].find(x=>(x.value||x.textContent).toLowerCase()===d.toLowerCase());if(o){sel.value=o.value||o.textContent;sel.dispatchEvent(new Event('change',{bubbles:true}))}}box.hidden=true};
+  async function run(more){const k=typeof key==='function'?key():key;
+    if(!sync.key||!navigator.onLine){toast('Needs the internet and the shared database',null,true);return}
+    if(!k||!(imgIdx[k]||imgMem.get(k))){toast('Add a photo first — the name comes from the photo',null,true);return}
+    b.disabled=true;b.classList.add('busy');box.hidden=false;box.innerHTML='<div class="ai-ld">Looking at the photo…</div>';
+    try{const u=await getProdImg(k);if(!u)throw new Error('no photo');const img=await aiShrink(u,768),r=stockMap.get(k)||{},cx=(ctxFn&&ctxFn())||{},item=cx.item||r.item||r.category||'',a=attrOf(r);
+      const sel=px&&$(px+'Jt'),designs=sel?[...sel.querySelectorAll('optgroup option')].map(o=>o.textContent):jtGroupsFor(item?[item]:[]).flatMap(g=>g[1]);
+      const it=String(item).toLowerCase(),near=[...new Set([...stockMap.values()].filter(x=>x.key!==k&&String(x.item||'').toLowerCase()===it).map(pnameOf).filter(Boolean))].slice(0,140).concat(more?last:[]);
+      const d=await syncApi('ainame','POST',{key:k,img,item,purity:PLABEL[caratToPurity(r.carat)]||r.carat||'',stones:[r.stoneName,(a.st||[]).join(', '),(a.sc||[]).join(', ')].filter(Boolean).join(' · '),collection:(a.cl||[]).join(', '),designs,near},adminCreds);
+      const names=(d.names||[]).filter(n=>!pnameUsers(n,k).length);last=last.concat(d.names||[],d.dropped||[]);
+      if(!names.length){box.innerHTML='<div class="ai-ld">No new names this time. <button type="button" class="linkbtn" data-more>Try again</button></div>';box.querySelector('[data-more]').onclick=()=>run(true);return}
+      const hasSel=!!(px&&$(px+'Jt')),dz=d.design&&designs.some(x=>x.toLowerCase()===d.design.toLowerCase());
+      box.innerHTML=`<div class="ai-meta">${[d.design&&`<b>${esc(d.design)}</b>`,d.motif&&esc(d.motif),d.stones&&esc(d.stones),d.colour&&esc(d.colour)].filter(Boolean).join(' · ')||'Suggestions'}</div>
+        <div class="ai-ch">${names.map(n=>`<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+        <div class="ai-ft">${hasSel&&dz?`<label><input type="checkbox" data-dz checked> Set design to ${esc(d.design)}</label>`:''}<button type="button" class="linkbtn" data-more>↻ More</button><button type="button" class="linkbtn" data-x>Close</button></div>`;
+      box.querySelectorAll('[data-n]').forEach(x=>x.onclick=()=>use(x.dataset.n,d.design));box.querySelector('[data-more]').onclick=()=>run(true);box.querySelector('[data-x]').onclick=()=>{box.hidden=true}}
+    catch(e){const m=String(e&&e.message||e);box.innerHTML=`<div class="ai-ld">${m.includes('no_ai_key')?'AI naming is not set up yet (the AI key is missing on the server).':e&&e.status===403?'Needs a user allowed to name products.':'Could not get names: '+esc(m)}</div>`}
+    finally{b.disabled=false;b.classList.remove('busy')}}
+  b.onclick=()=>withPerm('images','Needs a user allowed to name products.',()=>run(false),true)}
 
 })();
 </script>
