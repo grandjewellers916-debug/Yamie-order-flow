@@ -3777,6 +3777,7 @@ tr.pc-in>td:first-child{box-shadow:inset 4px 0 0 var(--pc1)}
 .bai-im{flex:none;width:72px;height:72px;border-radius:10px;overflow:hidden;background:#F6F1EA;display:grid;place-items:center}.bai-im img{width:100%;height:100%;object-fit:cover}.bai-im svg{width:34px;height:34px}
 .bai-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.bai-t{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.bai-t b{font-family:ui-monospace,Menlo,monospace}.bai-t small{color:#6E655F;font-size:12px}
 .bai-sk{margin-left:auto;display:flex!important;gap:5px;align-items:center;font:600 12px/1 system-ui!important}.bai-sk input{width:15px!important;height:15px!important;margin:0!important}
+.bai-ir{display:flex;gap:6px}.bai-ir .bai-in{flex:1;min-width:0}.bai-ds{flex:0 0 38%;height:38px;border:1px solid #E6DFD5;border-radius:10px;padding:0 8px;font:600 13px/1 inherit;background:#fff;color:#3a322d}.bai-ds.ch{border-color:#B08D57;background:#FFF9EE;color:#7A4E12}
 .bai-in{height:38px;border:1px solid #E6DFD5;border-radius:10px;padding:0 10px;font:700 15px/1 inherit}
 .bai-ch{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.bai-ch button{border:1px solid #CDB58A;background:#fff;border-radius:99px;padding:5px 10px;font:700 12.5px/1.1 inherit;color:#491525;cursor:pointer}.bai-d{font-size:12px;color:#6E655F;margin-left:4px}
 .bai-n{color:#B3261E;font-weight:700;font-size:12px}
@@ -10953,7 +10954,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.10.24',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.25',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -14571,9 +14572,14 @@ window.bkHistory=hist;
 // ✨ Suggest beside a product-name box: the photo + item details go to the app's server, Claude suggests design,
 // motif, stones and 3 names that are not used by any other label; staff pick one. Nothing is saved without a person.
 function aiShrink(u,max){return new Promise(res=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.85))};im.onerror=()=>res(u);im.src=u})}
+// V1.10.25 the designs offered for an item (its groups + your designs used with it), and a loose match of the AI's pick
+function designsFor(item){const t=document.createElement('template');t.innerHTML='<select>'+jtInner('',item).html+'</select>';return [...t.content.querySelectorAll('option')].map(o=>o.value||o.textContent).filter(v=>v&&!/^__/.test(v))}
+function matchDesign(ai,list){const n=s=>String(s||'').toLowerCase().replace(/[^a-z ]/g,' ').replace(/\b(\w+?)(es|s)\b/g,'$1').replace(/\s+/g,' ').trim();const a=n(ai);if(!a)return '';
+  let hit=list.find(x=>n(x)===a);if(hit)return hit;hit=list.find(x=>n(x).includes(a)||a.includes(n(x)));if(hit)return hit;
+  const aw=a.split(' ');let best='',sc=0;list.forEach(x=>{const xw=n(x).split(' '),c=xw.filter(w=>w.length>2&&aw.includes(w)).length/Math.max(xw.length,1);if(c>sc){sc=c;best=x}});return sc>=.5?best:''}
 // one AI call for one item: returns {names, design, …}; avoid = names to keep away from (batch)
 async function aiAsk(k,o){o=o||{};const u=await getProdImg(k);if(!u)throw new Error('no photo');const img=await aiShrink(u,o.max||768),r=stockMap.get(k)||{},item=o.item||r.item||r.category||'',a=attrOf(r);
-  const designs=o.designs||jtGroupsFor(item?[item]:[]).flatMap(g=>g[1]);const it=String(item).toLowerCase();
+  const designs=o.designs||designsFor(item);const it=String(item).toLowerCase();
   const near=[...new Set([...stockMap.values()].filter(x=>x.key!==k&&String(x.item||'').toLowerCase()===it).map(pnameOf).filter(Boolean))].slice(0,120).concat(o.avoid||[]);
   return syncApi('ainame','POST',{key:k,img,item,purity:PLABEL[caratToPurity(r.carat)]||r.carat||'',stones:[r.stoneName,(a.st||[]).join(', '),(a.sc||[]).join(', ')].filter(Boolean).join(' · '),collection:(a.cl||[]).join(', '),designs,near},adminCreds)}
 function aiNameBtn(inp,key,px,ctxFn){if(!inp||inp.dataset.ai)return;inp.dataset.ai=1;
@@ -14592,7 +14598,7 @@ function aiNameBtn(inp,key,px,ctxFn){if(!inp||inp.dataset.ai)return;inp.dataset.
       const d=await syncApi('ainame','POST',{key:k,img,item,purity:PLABEL[caratToPurity(r.carat)]||r.carat||'',stones:[r.stoneName,(a.st||[]).join(', '),(a.sc||[]).join(', ')].filter(Boolean).join(' · '),collection:(a.cl||[]).join(', '),designs,near},adminCreds);
       const names=(d.names||[]).filter(n=>!pnameUsers(n,k).length);last=last.concat(d.names||[],d.dropped||[]);
       if(!names.length){box.innerHTML=`<div class="ai-ld">${(d.dropped||[]).length?`All suggested names are already used (${esc(d.dropped.slice(0,4).join(', '))}).`:'No names came back.'} <button type="button" class="linkbtn" data-more>Try again</button>${d.raw||d.stop?`<br><small style="opacity:.7">AI said: ${esc((d.raw||'').slice(0,200))}${d.stop?' · '+esc(d.stop):''}</small>`:''}</div>`;box.querySelector('[data-more]').onclick=()=>run(true);return}
-      const hasSel=!!(px&&$(px+'Jt')),dz=d.design&&designs.some(x=>x.toLowerCase()===d.design.toLowerCase());
+      const hasSel=!!(px&&$(px+'Jt'));d.design=matchDesign(d.design,designs)||d.design;const dz=d.design&&designs.some(x=>x.toLowerCase()===d.design.toLowerCase());
       box.innerHTML=`<div class="ai-meta">${[d.design&&`<b>${esc(d.design)}</b>`,d.motif&&esc(d.motif),d.stones&&esc(d.stones),d.colour&&esc(d.colour)].filter(Boolean).join(' · ')||'Suggestions'}</div>
         <div class="ai-ch">${names.map(n=>`<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
         <div class="ai-ft">${hasSel&&dz?`<label><input type="checkbox" data-dz checked> Set design to ${esc(d.design)}</label>`:''}<button type="button" class="linkbtn" data-more>↻ More</button><button type="button" class="linkbtn" data-x>Close</button></div>`;
@@ -14620,13 +14626,13 @@ function review(up){
   const withPh=recs.filter(r=>imgIdx[r.key]||imgMem.get(r.key)),noPh=recs.filter(r=>!(imgIdx[r.key]||imgMem.get(r.key)));
   const ov=document.createElement('div');ov.className='fv-ov on';ov.innerHTML='<div class="fv-pm bai" role="dialog" aria-modal="true" aria-label="Name with AI"></div>';B.appendChild(ov);
   const box=ov.firstChild;let stop=false;const close=()=>{stop=true;ov.remove()};
-  const rows=withPh.map(r=>({r,k:r.key,old:pnameOf(r),st:'wait',names:[],pick:'',design:'',skip:false}));
+  const rows=withPh.map(r=>({r,k:r.key,old:pnameOf(r),oldD:attrOf(r).jt||'',st:'wait',names:[],pick:'',design:'',ds:designsFor(r.item||r.category||''),skip:false}));
   box.innerHTML=`<div class="fvp-h"><div><div class="fvp-k">Bulk update · ✨ Name with AI</div><h3>${withPh.length} item${withPh.length===1?'':'s'} to name</h3></div><button type="button" class="fvp-x" data-x aria-label="Close">✕</button></div>
     <div class="fvp-b"><div class="bai-pr"><i style="width:0%"></i></div><p class="note bai-st">Looking at the photos…</p>
     ${noPh.length?`<p class="note bai-np">Needs a photo first (skipped): ${esc(noPh.map(r=>r.barcode||r.key).join(', '))}</p>`:''}
-    <label class="bai-dz"><input type="checkbox" data-dz checked> Also set the design the AI picks (from your design list)</label>
+    <label class="bai-dz"><input type="checkbox" data-dz checked> Also set the design (the AI picks it from your design list — change it on any row)</label>
     <div class="bai-l">${rows.map((x,i)=>`<div class="bai-r" data-i="${i}"><span class="bai-im" data-im="${esc(x.k)}">${icoFor(x.r.category||x.r.item||'')}</span><div class="bai-m"><div class="bai-t"><b>${esc(x.r.barcode||x.k)}</b><small>${esc([x.r.item,PLABEL[caratToPurity(x.r.carat)]].filter(Boolean).join(' · '))}${x.old?' · now: '+esc(x.old):''}</small><label class="bai-sk"><input type="checkbox" data-sk> Skip</label></div>
-      <input class="bai-in" data-in placeholder="Waiting…" disabled maxlength="60"><div class="bai-ch" data-ch></div><small class="bai-n" data-n></small></div></div>`).join('')}</div></div>
+      <div class="bai-ir"><input class="bai-in" data-in placeholder="Waiting…" disabled maxlength="60"><select class="bai-ds" data-ds title="Design" disabled><option value="">Design…</option></select></div><div class="bai-ch" data-ch></div><small class="bai-n" data-n></small></div></div>`).join('')}</div></div>
     <div class="fvp-f"><button type="button" data-x2>Cancel</button><button type="button" class="pr" data-go disabled>Approve &amp; save</button></div>`;
   box.querySelectorAll('[data-x],[data-x2]').forEach(b=>b.onclick=close);
   box.querySelectorAll('[data-im]').forEach(x=>getProdImg(x.dataset.im).then(u=>{if(u)x.innerHTML=`<img src="${u}" alt="">`}));
@@ -14634,34 +14640,35 @@ function review(up){
   // a name is free if no other label has it and no other row in this batch uses it
   const clash=(i,n)=>{n=String(n||'').trim().toLowerCase();if(!n)return '';const u=pnameUsers(n,rows[i].k);if(u.length)return 'Already the name of '+u.slice(0,2).join(', ');const j=rows.findIndex((y,jj)=>jj!==i&&!y.skip&&y.pick.trim().toLowerCase()===n);return j>=0?'Same as '+(rows[j].r.barcode||rows[j].k)+' in this list':''};
   const chips=()=>rows.forEach((x,i)=>{if(x.st==='done'){const el=row(i),inp=el&&el.querySelector('[data-in]');if(inp&&document.activeElement!==inp)paintRow(i)}});
-  const check=()=>{let bad=0,ok=0;rows.forEach((x,i)=>{const el=row(i);if(!el)return;const m=x.skip||x.st!=='done'?'':clash(i,x.pick);el.querySelector('[data-n]').textContent=m;el.classList.toggle('bad',!!m);el.classList.toggle('sk',x.skip);if(m)bad++;else if(!x.skip&&x.pick.trim()&&x.pick.trim()!==x.old)ok++});
-    const go=box.querySelector('[data-go]');const busy=rows.some(x=>x.st==='wait'||x.st==='run');go.disabled=busy||bad>0||!ok;go.textContent=busy?'Approve & save':bad?`Fix ${bad} name${bad===1?'':'s'}`:`Approve & save ${ok} name${ok===1?'':'s'}`};
+  const check=()=>{let bad=0,ok=0;rows.forEach((x,i)=>{const el=row(i);if(!el)return;const m=x.skip||x.st!=='done'?'':clash(i,x.pick);el.querySelector('[data-n]').textContent=m;el.classList.toggle('bad',!!m);el.classList.toggle('sk',x.skip);if(m)bad++;else if(!x.skip&&((x.pick.trim()&&x.pick.trim()!==x.old)||(x.design&&x.design!==x.oldD)))ok++});
+    const go=box.querySelector('[data-go]');const busy=rows.some(x=>x.st==='wait'||x.st==='run');go.disabled=busy||bad>0||!ok;go.textContent=busy?'Approve & save':bad?`Fix ${bad} name${bad===1?'':'s'}`:`Approve & save ${ok} item${ok===1?'':'s'}`};
   const paintRow=i=>{const x=rows[i],el=row(i);if(!el)return;const inp=el.querySelector('[data-in]'),ch=el.querySelector('[data-ch]');
     if(x.st==='err'){inp.placeholder='No suggestion — type a name or skip';inp.disabled=false}
-    else if(x.st==='done'){inp.disabled=false;inp.value=x.pick;inp.placeholder='Name';const others=new Set(rows.filter(y=>y!==x&&!y.skip&&y.pick).map(y=>y.pick.toLowerCase()));ch.innerHTML=x.names.filter(n=>n!==x.pick&&!others.has(n.toLowerCase())).slice(0,2).map(n=>`<button type="button" data-alt="${esc(n)}">${esc(n)}</button>`).join('')+(x.design?`<span class="bai-d">${esc(x.design)}</span>`:'');
+    if(x.st==='done'||x.st==='err'){const sel=el.querySelector('[data-ds]');if(sel.disabled){sel.innerHTML=`<option value="">Design…</option>`+[...new Set([...x.ds,x.oldD].filter(Boolean))].map(v=>`<option${v===x.design?' selected':''}>${esc(v)}</option>`).join('');sel.disabled=false;sel.value=x.design||x.oldD||'';sel.onchange=()=>{x.design=sel.value;sel.classList.toggle('ch',!!x.design&&x.design!==x.oldD);check()};sel.classList.toggle('ch',!!x.design&&x.design!==x.oldD)}}
+    if(x.st==='done'){inp.disabled=false;inp.value=x.pick;inp.placeholder='Name';const others=new Set(rows.filter(y=>y!==x&&!y.skip&&y.pick).map(y=>y.pick.toLowerCase()));ch.innerHTML=x.names.filter(n=>n!==x.pick&&!others.has(n.toLowerCase())).slice(0,2).map(n=>`<button type="button" data-alt="${esc(n)}">${esc(n)}</button>`).join('');
       ch.querySelectorAll('[data-alt]').forEach(b=>b.onclick=()=>{x.pick=b.dataset.alt;paintRow(i);check();chips()})}
     else{inp.placeholder=x.st==='run'?'Looking…':'Waiting…'}};
   rows.forEach((x,i)=>{const el=row(i);el.querySelector('[data-in]').oninput=e=>{x.pick=e.target.value;check()};el.querySelector('[data-sk]').onchange=e=>{x.skip=e.target.checked;check();chips()};el.querySelector('[data-in]').onblur=()=>chips()});
   const used=()=>rows.filter(y=>y.pick).map(y=>y.pick);
   let done=0;const prog=()=>{box.querySelector('.bai-pr i').style.width=(rows.length?Math.round(done/rows.length*100):100)+'%';box.querySelector('.bai-st').textContent=done<rows.length?`Looking at the photos… ${done} of ${rows.length}`:`Done · check the names, change any, then approve`};
   (async()=>{let next=0;const worker=async()=>{while(!stop&&next<rows.length){const i=next++,x=rows[i];x.st='run';paintRow(i);
-      try{const d=await aiAsk(x.k,{max:640,avoid:used()});const taken=new Set(used().map(n=>n.toLowerCase()));x.names=(d.names||[]).filter(n=>!pnameUsers(n,x.k).length);x.pick=x.names.find(n=>!taken.has(n.toLowerCase()))||'';x.design=d.design||'';x.st=x.pick?'done':'err';if(!x.pick&&x.names.length){x.pick='';x.st='done'}}
+      try{const d=await aiAsk(x.k,{max:640,avoid:used()});const taken=new Set(used().map(n=>n.toLowerCase()));x.names=(d.names||[]).filter(n=>!pnameUsers(n,x.k).length);x.pick=x.names.find(n=>!taken.has(n.toLowerCase()))||'';x.design=matchDesign(d.design,x.ds)||'';x.st=x.pick?'done':'err';if(!x.pick&&x.names.length){x.pick='';x.st='done'}}
       catch(e){x.st='err';if(String(e&&e.message||e).includes('no_ai_key')){stop=true;box.querySelector('.bai-st').textContent='AI naming is not set up yet (the AI key is missing on the server).'}}
       done++;if(!document.body.contains(ov))return;paintRow(i);prog();check()}};
     prog();await Promise.all([worker(),worker(),worker()]);check()})();
   box.querySelector('[data-go]').onclick=async()=>{const go=box.querySelector('[data-go]');go.disabled=true;go.textContent='Saving…';
-    const pick=rows.filter(x=>!x.skip&&x.st==='done'||(!x.skip&&x.pick.trim())).filter(x=>x.pick.trim()&&x.pick.trim()!==x.old);
+    const pick=rows.filter(x=>!x.skip&&x.pick.trim()&&x.pick.trim()!==x.old);
     const map={},pnPrev={},pnSet={};pick.forEach(x=>{map[x.k]=x.pick.trim();pnPrev[x.k]=x.old;pnSet[x.k]=x.pick.trim()});
     const ok=await savePnames(map);if(!ok){go.disabled=false;check();return}
     // the server may have refused a name another phone just took: keep only what was saved
     Object.keys(pnSet).forEach(k=>{if(pnameOf(stockMap.get(k)||{key:k}).toLowerCase()!==pnSet[k].toLowerCase()){delete pnSet[k];delete pnPrev[k]}});
     const dz=box.querySelector('[data-dz]').checked,pm={},pdPrev={};
-    if(dz)pick.forEach(x=>{if(!x.design||!(x.k in pnSet))return;const ds=jtGroupsFor(x.r.item?[x.r.item]:[]).flatMap(g=>g[1]);if(!ds.some(v=>v.toLowerCase()===x.design.toLowerCase()))return;const a0=pattrs[x.k]||null,a=attrOf(x.r);if(String(a.jt||'').toLowerCase()===x.design.toLowerCase())return;
+    if(dz)rows.forEach(x=>{if(x.skip||!x.design||(x.pick.trim()&&x.pick.trim()!==x.old&&!(x.k in pnSet)))return;const a0=pattrs[x.k]||null,a=attrOf(x.r);if(String(a.jt||'').toLowerCase()===x.design.toLowerCase())return;
       pdPrev[x.k]=a0?JSON.parse(JSON.stringify(a0)):null;pm[x.k]={jt:x.design,sc:a.sc||[],mc:a.mc||'',st:a.st||[],sk:a.sk||'',sh:a.sh||[],ss:a.ss||[],cl:clArr(a.cl),x:a.x||{}}});
     if(Object.keys(pm).length)await savePattrs(pm);
-    const keys=Object.keys(pnSet);let no='';
-    try{const r=await syncApi('bkdoc','POST',{doc:{keys,labels:keys.map(k=>(stockMap.get(k)||{}).barcode||k),what:`AI names · ${keys.length} item${keys.length===1?'':'s'}${Object.keys(pm).length?` · design on ${Object.keys(pm).length}`:''}`,ch:{},prev:{},pdPrev,pd:Object.keys(pm).length?{ai:1}:null,pnPrev,pnSet,miss:noPh.map(r=>r.key)},by:meName()},adminCreds);no=r.no}catch(e){}
-    close();toast(`${no?no+' · ':''}${keys.length} name${keys.length===1?'':'s'} saved${Object.keys(pm).length?` · ${Object.keys(pm).length} design${Object.keys(pm).length===1?'':'s'} set`:''} · all staff have it`);
+    const keys=[...new Set([...Object.keys(pnSet),...Object.keys(pm)])];if(!keys.length){close();toast('Nothing changed');return}let no='';
+    try{const r=await syncApi('bkdoc','POST',{doc:{keys,labels:keys.map(k=>(stockMap.get(k)||{}).barcode||k),what:`AI names · ${Object.keys(pnSet).length} name${Object.keys(pnSet).length===1?'':'s'}${Object.keys(pm).length?` · ${Object.keys(pm).length} design${Object.keys(pm).length===1?'':'s'}`:''}`,ch:{},prev:{},pdPrev,pd:Object.keys(pm).length?{ai:1}:null,pnPrev,pnSet,miss:noPh.map(r=>r.key)},by:meName()},adminCreds);no=r.no}catch(e){}
+    close();toast(`${no?no+' · ':''}${Object.keys(pnSet).length} name${Object.keys(pnSet).length===1?'':'s'} saved${Object.keys(pm).length?` · ${Object.keys(pm).length} design${Object.keys(pm).length===1?'':'s'} set`:''} · all staff have it`);
     if(otherChanges()){$('bkAiOn').checked=false;bypass=true;try{up.click()}finally{bypass=false}}else{try{store.set('bkDraft',null)}catch(e){}closeModal()}};
 }
 }
