@@ -3767,6 +3767,19 @@ tr.pc-in>td:first-child{box-shadow:inset 4px 0 0 var(--pc1)}
 .bkh-ed{font-size:12.5px;color:#6E655F;display:flex;flex-direction:column;gap:3px}.bkh-tag{font:800 11px/1 system-ui;color:#fff;background:#B3261E;padding:4px 8px;border-radius:99px;vertical-align:middle}
 .bkh .fvp-f .pc-del{color:#B3261E;margin-right:auto}.bkh .fvp-f .pc-del.on{background:#B3261E;color:#fff;border-color:#B3261E;margin-right:0}.bkh-cf{margin-right:auto;font-weight:700;font-size:13.5px}
 .bkh-edn{background:#FFF6E5;border:1px solid #F0D9A8;border-radius:10px;padding:8px 10px}
+.bk-ai{display:flex;gap:10px;align-items:flex-start;margin:10px 0 4px;padding:10px 12px;border:1px solid #E6D3A8;border-radius:12px;background:#FFF9EE;cursor:pointer;grid-column:1/-1}
+.bk-ai input{width:18px!important;height:18px!important;margin:2px 0 0!important;flex:none}.bk-ai span{display:flex;flex-direction:column;gap:2px;font-size:14px}.bk-ai small{font-size:12px;color:#6E655F}
+.bai{max-width:820px}.bai .fvp-b{display:flex;flex-direction:column;gap:10px}
+.bai-pr{height:6px;border-radius:99px;background:#F0EAE2;overflow:hidden}.bai-pr i{display:block;height:100%;background:#491525;transition:width .3s}
+.bai-np{color:#B7791F}.bai-dz{display:flex!important;gap:8px;align-items:center;font:600 13px/1.2 system-ui!important}.bai-dz input{width:16px!important;height:16px!important;margin:0!important}
+.bai-l{display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow:auto}
+.bai-r{display:flex;gap:12px;padding:10px;border:1px solid #E6DFD5;border-radius:14px;background:#fff}.bai-r.bad{border-color:#B3261E;background:#FFF6F5}.bai-r.sk{opacity:.5}
+.bai-im{flex:none;width:72px;height:72px;border-radius:10px;overflow:hidden;background:#F6F1EA;display:grid;place-items:center}.bai-im img{width:100%;height:100%;object-fit:cover}.bai-im svg{width:34px;height:34px}
+.bai-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.bai-t{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.bai-t b{font-family:ui-monospace,Menlo,monospace}.bai-t small{color:#6E655F;font-size:12px}
+.bai-sk{margin-left:auto;display:flex!important;gap:5px;align-items:center;font:600 12px/1 system-ui!important}.bai-sk input{width:15px!important;height:15px!important;margin:0!important}
+.bai-in{height:38px;border:1px solid #E6DFD5;border-radius:10px;padding:0 10px;font:700 15px/1 inherit}
+.bai-ch{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.bai-ch button{border:1px solid #CDB58A;background:#fff;border-radius:99px;padding:5px 10px;font:700 12.5px/1.1 inherit;color:#491525;cursor:pointer}.bai-d{font-size:12px;color:#6E655F;margin-left:4px}
+.bai-n{color:#B3261E;font-weight:700;font-size:12px}
 .ai-nw{display:flex;gap:6px;align-items:stretch}.ai-nw>input{flex:1;min-width:0}
 .ai-nb{flex:none;border:1px solid #D9C7A5;background:#FFF8EC;color:#7A4E12;border-radius:10px;padding:0 11px;font:700 12.5px/1 system-ui;cursor:pointer;white-space:nowrap}.ai-nb.busy{opacity:.6}.ai-nb:hover{border-color:#B08D57}
 .ai-box{margin-top:6px;border:1px solid #E6DFD5;border-radius:12px;padding:9px 10px;background:#FFFCF6;display:flex;flex-direction:column;gap:7px;grid-column:1/-1}
@@ -10940,7 +10953,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.10.23',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.24',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -14455,8 +14468,10 @@ async function revert(doc,keys,fields,doPd){const rows=[],pmap={};let skip=0,mis
     if(doPd&&doc.pdPrev&&Object.prototype.hasOwnProperty.call(doc.pdPrev,k)){const v=doc.pdPrev[k]||{};pmap[k]={jt:v.jt||'',sc:v.sc||[],mc:v.mc||'',st:v.st||[],sk:v.sk||'',sh:v.sh||[],ss:v.ss||[],cl:clArr(v.cl),x:v.x||{}}}}
   if(sync.key)for(let i=0;i<rows.length;i+=300){const res=await syncApi('stockrow','POST',{rows:rows.slice(i,i+300),what:`Set back ${doc.no}`,by:meName()},adminCreds);sync.v.stock=res.v}
   if(Object.keys(pmap).length&&!(await savePattrs(pmap)))throw new Error('attr');
+  // V1.10.24 names set by the document go back to the old ones (only where the name is still the document's)
+  let pnN=0;if(doc.pnSet&&(!fields||fields.includes('pname'))){const nm={};for(const k of keys){if(!(k in doc.pnSet))continue;const r=stockMap.get(k)||{key:k};if(pnameOf(r).toLowerCase()===String(doc.pnSet[k]||'').toLowerCase())nm[k]=(doc.pnPrev||{})[k]||'';else skip++}if(Object.keys(nm).length){await savePnames(nm);pnN=Object.keys(nm).length}}
   try{await IDB.putMany(rows,false)}catch(e){}rows.forEach(indexRec);saveSyncState();paintStockSummary();try{runFind()}catch(e){}
-  return {done:rows.length,skip,miss,pd:Object.keys(pmap).length}}
+  return {done:rows.length,skip,miss,pd:Math.max(Object.keys(pmap).length,pnN)}}
 window.__bkDocSave=async d=>{if(!bkEdit)store.set('bkDraft',null);if(!sync.key)return '';d.form=formNow();
   const ed=bkEdit;bkEdit=null;
   if(ed&&ed.draft){d.id=ed.id}
@@ -14556,6 +14571,11 @@ window.bkHistory=hist;
 // ✨ Suggest beside a product-name box: the photo + item details go to the app's server, Claude suggests design,
 // motif, stones and 3 names that are not used by any other label; staff pick one. Nothing is saved without a person.
 function aiShrink(u,max){return new Promise(res=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.85))};im.onerror=()=>res(u);im.src=u})}
+// one AI call for one item: returns {names, design, …}; avoid = names to keep away from (batch)
+async function aiAsk(k,o){o=o||{};const u=await getProdImg(k);if(!u)throw new Error('no photo');const img=await aiShrink(u,o.max||768),r=stockMap.get(k)||{},item=o.item||r.item||r.category||'',a=attrOf(r);
+  const designs=o.designs||jtGroupsFor(item?[item]:[]).flatMap(g=>g[1]);const it=String(item).toLowerCase();
+  const near=[...new Set([...stockMap.values()].filter(x=>x.key!==k&&String(x.item||'').toLowerCase()===it).map(pnameOf).filter(Boolean))].slice(0,120).concat(o.avoid||[]);
+  return syncApi('ainame','POST',{key:k,img,item,purity:PLABEL[caratToPurity(r.carat)]||r.carat||'',stones:[r.stoneName,(a.st||[]).join(', '),(a.sc||[]).join(', ')].filter(Boolean).join(' · '),collection:(a.cl||[]).join(', '),designs,near},adminCreds)}
 function aiNameBtn(inp,key,px,ctxFn){if(!inp||inp.dataset.ai)return;inp.dataset.ai=1;
   const wrap=document.createElement('div');wrap.className='ai-nw';inp.parentNode.insertBefore(wrap,inp);wrap.appendChild(inp);
   const b=document.createElement('button');b.type='button';b.className='ai-nb';b.innerHTML='✨ <span>Suggest</span>';b.title='Suggest a name from the photo';wrap.appendChild(b);
@@ -14580,6 +14600,71 @@ function aiNameBtn(inp,key,px,ctxFn){if(!inp||inp.dataset.ai)return;inp.dataset.
     catch(e){const m=String(e&&e.message||e);box.innerHTML=`<div class="ai-ld">${m.includes('no_ai_key')?'AI naming is not set up yet (the AI key is missing on the server).':e&&e.status===403?'Needs a user allowed to name products.':'Could not get names: '+esc(m)}</div>`}
     finally{b.disabled=false;b.classList.remove('busy')}}
   b.onclick=()=>withPerm('images','Needs a user allowed to name products.',()=>run(false),true)}
+
+// ===================== V1.10.24 Bulk update: ✨ Name with AI =====================
+// Tick "Name with AI" in Bulk update → Update items asks the AI for every picked item with a photo (3 at a time),
+// a review list shows each photo with the best free name (editable), 2 more choices and Skip; Approve & save
+// saves the names (and designs) as one BU-… document; Delete in History puts the old names back.
+{
+const B=document.body;let bypass=false;
+{const _bf=bulkForm;bulkForm=function(pre){const r=_bf.apply(this,arguments);let n=0;const iv=setInterval(()=>{const ta=$('bkLabels');if(++n>100)clearInterval(iv);if(!ta||$('modal').hidden)return;clearInterval(iv);if($('bkAiRow'))return;
+  const lf=ta.closest('.lead-f');lf.insertAdjacentHTML('afterend',`<label class="bk-ai" id="bkAiRow"><input type="checkbox" id="bkAiOn"><span><b>✨ Name with AI</b><small>Suggests a product name (and design) from each item's photo. You check every name before it is saved.</small></span></label>`);
+  const up=$('modalActs')&&$('modalActs').querySelector('.btn.primary');if(!up)return;
+  up.addEventListener('click',e=>{if(bypass||!$('bkAiOn')||!$('bkAiOn').checked)return;e.preventDefault();e.stopImmediatePropagation();
+    withPerm('images','Needs a user allowed to name products.',()=>review(up),true)},true)},120);return r}}
+const otherChanges=()=>[...document.querySelectorAll('#modalBody [id^="bk_"]')].some(el=>el.type==='checkbox'?false:String(el.value||'').trim()!==''&&!el.closest('.bk-ai'))||!!document.querySelector('#modalBody .bk-ph img');
+function review(up){
+  const L=$('bkLabels').value.split(/[\s,;]+/).filter(Boolean),seen=new Set(),recs=[];L.forEach(l=>{const r=findStock(l);if(r&&!seen.has(r.key)){seen.add(r.key);recs.push(r)}});
+  if(!recs.length){toast('Scan or pick some labels first',null,true);return}
+  if(!sync.key||!navigator.onLine){toast('Needs the internet and the shared database',null,true);return}
+  const withPh=recs.filter(r=>imgIdx[r.key]||imgMem.get(r.key)),noPh=recs.filter(r=>!(imgIdx[r.key]||imgMem.get(r.key)));
+  const ov=document.createElement('div');ov.className='fv-ov on';ov.innerHTML='<div class="fv-pm bai" role="dialog" aria-modal="true" aria-label="Name with AI"></div>';B.appendChild(ov);
+  const box=ov.firstChild;let stop=false;const close=()=>{stop=true;ov.remove()};
+  const rows=withPh.map(r=>({r,k:r.key,old:pnameOf(r),st:'wait',names:[],pick:'',design:'',skip:false}));
+  box.innerHTML=`<div class="fvp-h"><div><div class="fvp-k">Bulk update · ✨ Name with AI</div><h3>${withPh.length} item${withPh.length===1?'':'s'} to name</h3></div><button type="button" class="fvp-x" data-x aria-label="Close">✕</button></div>
+    <div class="fvp-b"><div class="bai-pr"><i style="width:0%"></i></div><p class="note bai-st">Looking at the photos…</p>
+    ${noPh.length?`<p class="note bai-np">Needs a photo first (skipped): ${esc(noPh.map(r=>r.barcode||r.key).join(', '))}</p>`:''}
+    <label class="bai-dz"><input type="checkbox" data-dz checked> Also set the design the AI picks (from your design list)</label>
+    <div class="bai-l">${rows.map((x,i)=>`<div class="bai-r" data-i="${i}"><span class="bai-im" data-im="${esc(x.k)}">${icoFor(x.r.category||x.r.item||'')}</span><div class="bai-m"><div class="bai-t"><b>${esc(x.r.barcode||x.k)}</b><small>${esc([x.r.item,PLABEL[caratToPurity(x.r.carat)]].filter(Boolean).join(' · '))}${x.old?' · now: '+esc(x.old):''}</small><label class="bai-sk"><input type="checkbox" data-sk> Skip</label></div>
+      <input class="bai-in" data-in placeholder="Waiting…" disabled maxlength="60"><div class="bai-ch" data-ch></div><small class="bai-n" data-n></small></div></div>`).join('')}</div></div>
+    <div class="fvp-f"><button type="button" data-x2>Cancel</button><button type="button" class="pr" data-go disabled>Approve &amp; save</button></div>`;
+  box.querySelectorAll('[data-x],[data-x2]').forEach(b=>b.onclick=close);
+  box.querySelectorAll('[data-im]').forEach(x=>getProdImg(x.dataset.im).then(u=>{if(u)x.innerHTML=`<img src="${u}" alt="">`}));
+  const row=i=>box.querySelector(`.bai-r[data-i="${i}"]`);
+  // a name is free if no other label has it and no other row in this batch uses it
+  const clash=(i,n)=>{n=String(n||'').trim().toLowerCase();if(!n)return '';const u=pnameUsers(n,rows[i].k);if(u.length)return 'Already the name of '+u.slice(0,2).join(', ');const j=rows.findIndex((y,jj)=>jj!==i&&!y.skip&&y.pick.trim().toLowerCase()===n);return j>=0?'Same as '+(rows[j].r.barcode||rows[j].k)+' in this list':''};
+  const chips=()=>rows.forEach((x,i)=>{if(x.st==='done'){const el=row(i),inp=el&&el.querySelector('[data-in]');if(inp&&document.activeElement!==inp)paintRow(i)}});
+  const check=()=>{let bad=0,ok=0;rows.forEach((x,i)=>{const el=row(i);if(!el)return;const m=x.skip||x.st!=='done'?'':clash(i,x.pick);el.querySelector('[data-n]').textContent=m;el.classList.toggle('bad',!!m);el.classList.toggle('sk',x.skip);if(m)bad++;else if(!x.skip&&x.pick.trim()&&x.pick.trim()!==x.old)ok++});
+    const go=box.querySelector('[data-go]');const busy=rows.some(x=>x.st==='wait'||x.st==='run');go.disabled=busy||bad>0||!ok;go.textContent=busy?'Approve & save':bad?`Fix ${bad} name${bad===1?'':'s'}`:`Approve & save ${ok} name${ok===1?'':'s'}`};
+  const paintRow=i=>{const x=rows[i],el=row(i);if(!el)return;const inp=el.querySelector('[data-in]'),ch=el.querySelector('[data-ch]');
+    if(x.st==='err'){inp.placeholder='No suggestion — type a name or skip';inp.disabled=false}
+    else if(x.st==='done'){inp.disabled=false;inp.value=x.pick;inp.placeholder='Name';const others=new Set(rows.filter(y=>y!==x&&!y.skip&&y.pick).map(y=>y.pick.toLowerCase()));ch.innerHTML=x.names.filter(n=>n!==x.pick&&!others.has(n.toLowerCase())).slice(0,2).map(n=>`<button type="button" data-alt="${esc(n)}">${esc(n)}</button>`).join('')+(x.design?`<span class="bai-d">${esc(x.design)}</span>`:'');
+      ch.querySelectorAll('[data-alt]').forEach(b=>b.onclick=()=>{x.pick=b.dataset.alt;paintRow(i);check();chips()})}
+    else{inp.placeholder=x.st==='run'?'Looking…':'Waiting…'}};
+  rows.forEach((x,i)=>{const el=row(i);el.querySelector('[data-in]').oninput=e=>{x.pick=e.target.value;check()};el.querySelector('[data-sk]').onchange=e=>{x.skip=e.target.checked;check();chips()};el.querySelector('[data-in]').onblur=()=>chips()});
+  const used=()=>rows.filter(y=>y.pick).map(y=>y.pick);
+  let done=0;const prog=()=>{box.querySelector('.bai-pr i').style.width=(rows.length?Math.round(done/rows.length*100):100)+'%';box.querySelector('.bai-st').textContent=done<rows.length?`Looking at the photos… ${done} of ${rows.length}`:`Done · check the names, change any, then approve`};
+  (async()=>{let next=0;const worker=async()=>{while(!stop&&next<rows.length){const i=next++,x=rows[i];x.st='run';paintRow(i);
+      try{const d=await aiAsk(x.k,{max:640,avoid:used()});const taken=new Set(used().map(n=>n.toLowerCase()));x.names=(d.names||[]).filter(n=>!pnameUsers(n,x.k).length);x.pick=x.names.find(n=>!taken.has(n.toLowerCase()))||'';x.design=d.design||'';x.st=x.pick?'done':'err';if(!x.pick&&x.names.length){x.pick='';x.st='done'}}
+      catch(e){x.st='err';if(String(e&&e.message||e).includes('no_ai_key')){stop=true;box.querySelector('.bai-st').textContent='AI naming is not set up yet (the AI key is missing on the server).'}}
+      done++;if(!document.body.contains(ov))return;paintRow(i);prog();check()}};
+    prog();await Promise.all([worker(),worker(),worker()]);check()})();
+  box.querySelector('[data-go]').onclick=async()=>{const go=box.querySelector('[data-go]');go.disabled=true;go.textContent='Saving…';
+    const pick=rows.filter(x=>!x.skip&&x.st==='done'||(!x.skip&&x.pick.trim())).filter(x=>x.pick.trim()&&x.pick.trim()!==x.old);
+    const map={},pnPrev={},pnSet={};pick.forEach(x=>{map[x.k]=x.pick.trim();pnPrev[x.k]=x.old;pnSet[x.k]=x.pick.trim()});
+    const ok=await savePnames(map);if(!ok){go.disabled=false;check();return}
+    // the server may have refused a name another phone just took: keep only what was saved
+    Object.keys(pnSet).forEach(k=>{if(pnameOf(stockMap.get(k)||{key:k}).toLowerCase()!==pnSet[k].toLowerCase()){delete pnSet[k];delete pnPrev[k]}});
+    const dz=box.querySelector('[data-dz]').checked,pm={},pdPrev={};
+    if(dz)pick.forEach(x=>{if(!x.design||!(x.k in pnSet))return;const ds=jtGroupsFor(x.r.item?[x.r.item]:[]).flatMap(g=>g[1]);if(!ds.some(v=>v.toLowerCase()===x.design.toLowerCase()))return;const a0=pattrs[x.k]||null,a=attrOf(x.r);if(String(a.jt||'').toLowerCase()===x.design.toLowerCase())return;
+      pdPrev[x.k]=a0?JSON.parse(JSON.stringify(a0)):null;pm[x.k]={jt:x.design,sc:a.sc||[],mc:a.mc||'',st:a.st||[],sk:a.sk||'',sh:a.sh||[],ss:a.ss||[],cl:clArr(a.cl),x:a.x||{}}});
+    if(Object.keys(pm).length)await savePattrs(pm);
+    const keys=Object.keys(pnSet);let no='';
+    try{const r=await syncApi('bkdoc','POST',{doc:{keys,labels:keys.map(k=>(stockMap.get(k)||{}).barcode||k),what:`AI names · ${keys.length} item${keys.length===1?'':'s'}${Object.keys(pm).length?` · design on ${Object.keys(pm).length}`:''}`,ch:{},prev:{},pdPrev,pd:Object.keys(pm).length?{ai:1}:null,pnPrev,pnSet,miss:noPh.map(r=>r.key)},by:meName()},adminCreds);no=r.no}catch(e){}
+    close();toast(`${no?no+' · ':''}${keys.length} name${keys.length===1?'':'s'} saved${Object.keys(pm).length?` · ${Object.keys(pm).length} design${Object.keys(pm).length===1?'':'s'} set`:''} · all staff have it`);
+    if(otherChanges()){$('bkAiOn').checked=false;bypass=true;try{up.click()}finally{bypass=false}}else{try{store.set('bkDraft',null)}catch(e){}closeModal()}};
+}
+}
 
 })();
 </script>

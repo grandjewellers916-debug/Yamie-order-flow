@@ -491,7 +491,7 @@ export default async (req: Request) => {
         // V1.10.19 bulk update documents: list without the undo snapshots; one document in full with &id=
         const all: any[] = ((await st.get("bkdocs", { type: "json" })) as any[]) || [], id = new URL(req.url).searchParams.get("id")
         if (id) { const d = all.find((x) => x.id === id); return d ? json(req, { doc: d }) : json(req, { error: "not_found" }, 404) }
-        return json(req, { docs: all.map(({ prev, pdPrev, form, ...x }) => ({ ...x, keys: undefined, n: (x.keys || []).length })) })
+        return json(req, { docs: all.map(({ prev, pdPrev, form, pnPrev, pnSet, ...x }) => ({ ...x, keys: undefined, n: (x.keys || []).length })) })
       }
       if (op === "imgidx") return json(req, { v: Math.max(meta.imgs || 0, PC?.iv || 0), ...withP(PC, (await st.get("imgidx", { type: "json" })) || {}, (await st.get("imgn", { type: "json" })) || {}) })
       if (op === "img") {
@@ -950,7 +950,8 @@ export default async (req: Request) => {
       } else { d.rev = (d.rev || 1) + 1; d.edits = [{ at: now, by: me, what: cleanStr(x.what, 300), n: keys.length }, ...(d.edits || [])].slice(0, 30) }
       if (!x.draft && d.draft) d.applied = now
       Object.assign(d, { draft: !!x.draft, up: now, keys, labels: clean((x.labels || []).slice(0, 5000), 200000) || [], what: cleanStr(x.what, 600), ch: clean(x.ch || {}, 20000) || {}, pd: clean(x.pd || null, 20000), ph: cleanStr(x.ph, 120), miss: clean((x.miss || []).slice(0, 200), 10000) || [],
-        prev: clean(x.prev || {}, 1500000) || {}, pdPrev: clean(x.pdPrev || {}, 1500000) || {}, form: clean(x.form || {}, 30000) || {} })
+        prev: clean(x.prev || {}, 1500000) || {}, pdPrev: clean(x.pdPrev || {}, 1500000) || {}, form: clean(x.form || {}, 30000) || {},
+        pnPrev: clean(x.pnPrev || null, 500000), pnSet: clean(x.pnSet || null, 500000) })
       // keep the newest 400 documents
       all = all.slice(0, 400)
       await st.setJSON("bkdocs", all)
