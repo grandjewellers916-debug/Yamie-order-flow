@@ -8211,6 +8211,8 @@ let JT_GROUPS=[['Rings',['Solitaire Ring','Three Stone Ring','Halo Ring','Cluste
   ['Earrings',['Stud Earrings','Solitaire Studs','Hoop Earrings','Huggie Earrings','Drop Earrings','Dangler Earrings','Jhumka','Chandbali','Ear Cuff','Sui Dhaga','Climber Earrings']],
   ['Necklaces',['Chain','Chain and Pendant Necklace','Pendant','Solitaire Pendant','Lariat Necklace','Choker','Tennis Necklace','Layered Necklace','Station Necklace','Collar Necklace','Long Haram','Mangalsutra','Necklace Set']],
   ['Bracelets & bangles',['Tennis Bracelet','Chain Bracelet','Charm Bracelet','Cuff Bracelet','Cuff Bangle','Bangle','Kada','Kids Bangle','Bracelet Set']],
+  ['Pendants',['Solitaire Pendant','Halo Pendant','Cluster Pendant','Heart Pendant','Initial Pendant','Floral Pendant','Drop Pendant','Charm Pendant','Bar Pendant','Locket','Religious Pendant','Kids Pendant']],
+  ['Pendant & earring sets',['Solitaire Pendant Set','Halo Pendant Set','Cluster Pendant Set','Heart Pendant Set','Floral Pendant Set','Drop Pendant Set','Bridal Pendant Set','Kids Pendant Set']],
   ['Others',['Nosepin','Nose Ring','Anklet','Maang Tikka','Brooch','Waist Chain','Kids Jewellery']]];
 let SC_LIST=[['White','#F4F4F2'],['Pink','#F2A7C3'],['Red','#C8243B'],['Green','#1E8A4C'],['Blue','#2A56C6'],['Yellow','#F2C230'],['Purple','#7B3FA6'],['Orange','#EE7A2B'],['Black','#202020'],['Champagne','#E6C9A0'],['Multicolour','conic-gradient(#C8243B,#F2C230,#1E8A4C,#2A56C6,#7B3FA6,#C8243B)']];
 const SC_MAX=5;
@@ -8234,7 +8236,7 @@ const clChoices=()=>[...new Set([...CL_LIST,...[...stockMap.values()].flatMap(r=
 /* V1.9.23 Design groups linked to Item Names: picking an item shows only its group's designs.
    plists.jtl = {group: [item names]} for groups the admin linked; other groups match by name (Rings <-> any item name with "ring"). */
 let JT_LINK={};
-const JT_KEYS={rings:['ring','band'],earrings:['earring','stud','jhumk','hoop','drop','ear'],necklaces:['necklace','choker','haram','mala','mangalsutra'],chains:['chain'],pendants:['pendant','locket'],'bracelets & bangles':['bracelet','bangle','kada','kangan'],bangles:['bangle','kada'],bracelets:['bracelet'],anklets:['anklet','payal','kolusu'],'nose pins':['nose','nath','mookuthi'],'nosepins':['nose','nath','mookuthi']};
+const JT_KEYS={rings:['ring','band'],earrings:['earring','stud','jhumk','hoop','drop','ear'],necklaces:['necklace','choker','haram','mala','mangalsutra'],chains:['chain'],pendants:['pendant','locket'],'pendant & earring sets':['pendant set','earring set','pendant & earring','pendant and earring','pendant earring','pendant-earring'],'bracelets & bangles':['bracelet','bangle','kada','kangan'],bangles:['bangle','kada'],bracelets:['bracelet'],anklets:['anklet','payal','kolusu'],'nose pins':['nose','nath','mookuthi'],'nosepins':['nose','nath','mookuthi']};
 const jtKeys=g=>{const k=String(g||'').toLowerCase().trim();if(JT_KEYS[k])return JT_KEYS[k];return k.split(/\s*(?:&|,|\band\b)\s*/).map(w=>w.replace(/s$/,'')).filter(w=>w.length>2)};
 const itemNames=()=>{const m=new Map();for(const r of stockMap.values()){const v=String(r.item||'').replace(/\s+/g,' ').trim();if(v){const k=v.toLowerCase();m.set(k,[m.has(k)?m.get(k)[0]:v,(m.has(k)?m.get(k)[1]:0)+1])}}return [...m.values()].sort((a,b)=>a[0].localeCompare(b[0]))};
 function jtLinkSet(g,links){const L=links||JT_LINK;if(Array.isArray(L[g]))return new Set(L[g].map(x=>String(x).toLowerCase()));
@@ -10954,7 +10956,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.10.26',APP_BUILD='__BUILD__';
+const APP_VERSION='1.10.27',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};

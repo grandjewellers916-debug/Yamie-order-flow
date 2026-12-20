@@ -503,7 +503,17 @@ export default async (req: Request) => {
       if (op === "quotes") return json(req, { v: meta.quotes, quotes: (await st.get("quotes", { type: "json" })) || [] })
       if (op === "addrs") return json(req, { v: (meta as any).addrs || 0, list: (await st.get("addrs", { type: "json" })) || [], set: (await st.get("courierset", { type: "json" })) || null })
       if (op === "leads") return json(req, { v: meta.leads || 0, leads: (await st.get("leads", { type: "json" })) || [] })
-      if (op === "plists") return json(req, { v: (meta as any).plists || 0, lists: ((await st.get("plists", { type: "json" })) as any) || null })   // V1.9.5 product property lists
+      // V1.10.27 once (on any read): a saved design list gets the new Pendants and Pendant & earring sets groups (before Others)
+      if (!(meta as any).v11027) {
+        const lists: any = ((await st.get("plists", { type: "json" })) as any) || null
+        if (lists && Array.isArray(lists.jt)) {
+          const add: any[] = [["Pendants", ["Solitaire Pendant", "Halo Pendant", "Cluster Pendant", "Heart Pendant", "Initial Pendant", "Floral Pendant", "Drop Pendant", "Charm Pendant", "Bar Pendant", "Locket", "Religious Pendant", "Kids Pendant"]], ["Pendant & earring sets", ["Solitaire Pendant Set", "Halo Pendant Set", "Cluster Pendant Set", "Heart Pendant Set", "Floral Pendant Set", "Drop Pendant Set", "Bridal Pendant Set", "Kids Pendant Set"]]]
+          const have = new Set(lists.jt.map((g: any) => String(g?.[0] || "").toLowerCase())), miss = add.filter((g) => !have.has(g[0].toLowerCase()))
+          if (miss.length) { const i = lists.jt.findIndex((g: any) => String(g?.[0] || "").toLowerCase() === "others"); lists.jt.splice(i < 0 ? lists.jt.length : i, 0, ...miss); await st.setJSON("plists", lists); (meta as any).plists = Date.now() }
+        }
+        ;(meta as any).v11027 = 1; await st.setJSON("meta", meta)
+      }
+      if (op === "plists") return json(req, { v: (meta as any).plists || 0, lists: ((await st.get("plists", { type: "json" })) as any) || null })
       if (op === "pattrs") return json(req, { v: (meta as any).pattrs || 0, map: ((await st.get("pattrs", { type: "json" })) as any) || {} })
       if (op === "pnames") return json(req, { v: (meta as any).pnames || 0, map: ((await st.get("pnames", { type: "json" })) as any) || {} })
       if (op === "soldlist") {
