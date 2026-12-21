@@ -899,7 +899,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.28';
+const VERSION = '2.29';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -2702,7 +2702,7 @@ function countFlow(id, ctx) {
       $('#nx').disabled = true;
       try {
         let secWas = null; try { const o = orderFor(l.sec); const P0 = sessProgress(o); secWas = P0.done === P0.total; } catch {}
-        const r = await api('count', { test: !!S.testMode, date: S.D.date, locId: id, lines, wt: mode === 'count' ? null : K.wt, mode, note: K.note, reasons, sessionId: S.sess?.id || '', itemNotes: K.notes, photos: K.ph, locPhotos: lphOn ? K.lph : [], verifyAll: !!K.va, slots: slotMode ? K.slots.filter((r) => +r.n > 0).map((r) => ({ f: +r.f, n: +r.n, per: ins })) : null });
+        const r = await api('count', { test: !!S.testMode, date: S.D.date, locId: id, lines, zero: mode === 'weight' ? [] : rows.filter((t) => actual(t) === 0), wt: mode === 'count' ? null : K.wt, mode, note: K.note, reasons, sessionId: S.sess?.id || '', itemNotes: K.notes, photos: K.ph, locPhotos: lphOn ? K.lph : [], verifyAll: !!K.va, slots: slotMode ? K.slots.filter((r) => +r.n > 0).map((r) => ({ f: +r.f, n: +r.n, per: ins })) : null });
         if (r.test) { try { clearInterval(K.sv); } catch {} return testResult(l, r); }   // v1.77 test count: show the outcome, save nothing
         try { localStorage.removeItem(K.dk); clearInterval(K.sv); } catch {}
         toast(r.queued ? `📴 ${l.name} saved on this phone — will send when online` : r.count.result === 'ok' ? `✓ ${l.name} verified` : `⚠ ${l.name}: discrepancy sent for approval`, 2200);
@@ -2753,7 +2753,8 @@ function resultView(id, ctx) {
   modal(head(l), '', html, (ov) => {
     bindPhotos(ov, l, () => resultView(id, ctx));
     ov.querySelectorAll('[data-big3]').forEach((im) => im.onclick = () => lightbox(im.src));
-    $('#apprBtn') && ($('#apprBtn').onclick = async () => { const note = prompt('Approve: book stock becomes the counted figure. Note?', c.note || ''); if (note == null) return; const wipes = c.mode !== 'weight' && sumLines(e.lines) > 0 && !sumLines(c.lines); if (wipes && !confirm(`⚠ This count has 0 pieces. Approving writes off all ${fmt(sumLines(e.lines))} pcs in ${l.name}.\n\nIs the box / tray really empty?`)) return; try { await api('move', { kind: 'accept', date: S.D.date, locId: id, note, reason: 'Count approved', emptyOk: wipes }); toast('Approved — stock updated'); await load(true); resultView(id, ctx); } catch (er) { fail(er); } });
+    $('#apprBtn') && ($('#apprBtn').onclick = async () => { const note = prompt('Approve: book stock becomes the counted figure. Note?', c.note || ''); if (note == null) return; const wipes = c.mode !== 'weight' && sumLines(e.lines) > 0 && !sumLines(c.lines); const less = c.mode === 'weight' ? [] : Object.entries(st.diff).filter(([, n]) => n < 0);
+      if (less.length && !confirm(`${wipes ? `⚠ This count has 0 pieces. Is ${l.name} really empty?\n\n` : ''}Approving removes ${fmt(less.reduce((a, [, n]) => a - n, 0))} pcs from ${l.name}:\n${less.map(([k, n]) => `${keyText(l, k)} ${n}`).join('\n')}\n\nIf only the weight changed, press Cancel and ask for a recount.`)) return; try { await api('move', { kind: 'accept', date: S.D.date, locId: id, note, reason: 'Count approved', emptyOk: wipes }); toast('Approved — stock updated'); await load(true); resultView(id, ctx); } catch (er) { fail(er); } });
     $('#rcBtn') && ($('#rcBtn').onclick = async () => { try { await api('count/recount', { date: S.D.date, locId: id }); toast('Recount requested'); await load(true); resultView(id, ctx); } catch (er) { fail(er); } });
     $('#mrcBtn') && ($('#mrcBtn').onclick = () => countFlow(id, { ...ctx, recount: true }));
     $('#ovw') && ($('#ovw').onclick = sessionOverview);
@@ -2935,6 +2936,8 @@ const rowsFromLines = (loc, lines) => Object.entries(lines || {}).filter(([, n])
   .sort((a, b) => (ITYPES().indexOf(a.item) - ITYPES().indexOf(b.item)) || (LINE_JTYPES.indexOf(a.jt) - LINE_JTYPES.indexOf(b.jt)));
 const sameLines = (a, b) => { const ks = new Set([...Object.keys(a), ...Object.keys(b)]); for (const k of ks) if ((a[k] || 0) !== (b[k] || 0)) return false; return true; };
 
+// v2.29 setting a location that holds stock to 0 pcs always needs a clear yes
+const emptyAsk = (l, lines) => { const had = sumLines(expOf(l.id).lines); return !had || sumLines(lines) > 0 ? true : confirm(`⚠ This removes all ${fmt(had)} pcs from ${l.name}. Is it really empty?`); };
 function setCountForm(id) {
   const l = S.locById[id]; const e = expOf(id);
   const rows = rowsFromLines(l, e.lines); if (!rows.length) rows.push({ jt: defaultJt(l), pur: defaultPur(l), item: l.itemType || '', n: '' });
@@ -2949,7 +2952,8 @@ function setCountForm(id) {
     $('#sSave').onclick = async () => {
       const note = $('#sNote').value.trim(); if (!note) return toast('Enter a reason');
       if (ed.invalid()) return toast('Choose the item for every row with a quantity');
-      try { const r = await api('move', { kind: 'set', date: S.D.date, locId: id, lines: ed.toLines(l), wt: $('#sWt') ? +$('#sWt').value || 0 : null, note, reason: 'Count set' }); toast(r.nochange ? 'No change' : 'Items & stock saved'); await load(); locSheet(id); } catch (er) { fail(er); }
+      if (!emptyAsk(l, ed.toLines(l))) return;
+      try { const r = await api('move', { kind: 'set', emptyOk: true, date: S.D.date, locId: id, lines: ed.toLines(l), wt: $('#sWt') ? +$('#sWt').value || 0 : null, note, reason: 'Count set' }); toast(r.nochange ? 'No change' : 'Items & stock saved'); await load(); locSheet(id); } catch (er) { fail(er); }
     };
   });
   draw();
@@ -3030,6 +3034,7 @@ function locEdit(l) {
         if (canItems && ied.invalid()) return toast('Choose the item for every row with a quantity');
         const off = canItems ? [...new Set(iRows.filter((r) => +r.n > 0 && !jsel.includes(r.jt)).map((r) => JT_SHORT[r.jt]))] : [];
         if (off.length) return toast(`Items of ${off.join(', ')} are still here — tick ${off.length > 1 ? 'those types' : 'that type'} or change those items`);
+        if (canItems && !isNew && !emptyAsk(l, ied.toLines(l))) return;
         const saved = await saveLoc(loc);
         if (canItems) {
           const lines = ied.toLines(saved); const wt = isNew ? +($('#eWt')?.value || 0) : null;
@@ -3037,7 +3042,7 @@ function locEdit(l) {
           const before = isNew ? {} : Object.fromEntries(Object.entries(curLines).map(([k, n]) => [lineKey(saved, itemOf(k), jtOfLine(l, k), purOfLine(l, k)), n]));
           const rekey = !isNew && Object.keys(curLines).some((k) => lineKey(saved, itemOf(k), jtOfLine(l, k), purOfLine(l, k)) !== k);
           if (isNew ? (Object.keys(lines).length || wt) : (rekey || !sameLines(lines, before)))
-            await api('move', { kind: 'set', date: S.D.date, locId: saved.id, lines, wt, note: isNew ? 'Opening stock for new location' : 'Items edited (Edit location)', reason: 'Count set' });
+            await api('move', { kind: 'set', emptyOk: true, date: S.D.date, locId: saved.id, lines, wt, note: isNew ? 'Opening stock for new location' : 'Items edited (Edit location)', reason: 'Count set' });
         }
         closeModal(); await load();
         if (isNew) { toast(`✓ Added ${loc.name} to ${({ counter: 'Counter', tray: 'Buffer trays', box: 'Boxes' })[loc.sec]}`, 3500);
@@ -5989,7 +5994,7 @@ function locTable(sec, ls, lineF, matchPcs) {
     const ix = cols.findIndex((c) => c.k === 'items'); cols = [...cols.slice(0, ix), ...its.map((it) => ({ k: 'it:' + it, t: it, num: true, icol: true, v: (l) => cnt(l, it) })), ...cols.slice(ix + 1)]; }
   cols = trayOrd(cols);
   const so = (S.lsort ||= {})[sec]; const col = so && cols.find((x) => x.k === so.k);
-  const rows = sec === 'box' && (!col || col.k === 'name' || col.k === 'boxNo') ? [...ls].sort((a, b) => boxNoCmp(a, b) * (col ? so.dir || 1 : 1)) : col ? [...ls].sort((a, b) => {   // v2.00 boxes: by box number const x = col.k === 'pcs' && lineF ? matchPcs(a) : col.v(a), y = col.k === 'pcs' && lineF ? matchPcs(b) : col.v(b);
+  const rows = sec === 'box' && (!col || col.k === 'name' || col.k === 'boxNo') ? [...ls].sort((a, b) => boxNoCmp(a, b) * (col ? so.dir || 1 : 1)) : col ? [...ls].sort((a, b) => { const x = col.k === 'pcs' && lineF ? matchPcs(a) : col.v(a), y = col.k === 'pcs' && lineF ? matchPcs(b) : col.v(b);
     return (col.num ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' })) * (so.dir || 1); }) : ls;
   const cell = (c, l) => { const e = expOf(l.id);
     switch (c.k) {
@@ -6059,13 +6064,13 @@ const locJtAll = (l) => [...new Set([...locJts(l), ...heldOf(l).map(([k]) => jtO
 // v1.23 one place to start each add form (Admin → Locations buttons, section pages)
 // v1.24 book weight of a location: add / edit (set total) / delete — logged as a 'set' movement (items unchanged)
 async function weightAction(l, act, after) {
-  const cur = +expOf(l.id).wt || 0; const lines = { ...expOf(l.id).lines };
+  const cur = +expOf(l.id).wt || 0;
   let nw, reason, note = '';
   if (act === 'add') { const v = prompt(`Add weight to ${l.name} (grams)${cur ? `\nNow ${g3(cur)} g` : ''}`); if (v == null) return; const x = +String(v).replace(',', '.'); if (!(x > 0)) return toast('Enter grams more than 0'); nw = cur + x; reason = 'Weight added'; note = `+${g3(x)} g`; }
   else if (act === 'edit') { const v = prompt(`New total weight of ${l.name} (grams)`, cur ? String(cur) : ''); if (v == null) return; const x = +String(v).replace(',', '.'); if (!(x >= 0) || v === '') return toast('Enter the weight in grams'); nw = x; reason = 'Weight edited'; note = `${g3(cur)} → ${g3(x)} g`; }
   else { if (!cur) return toast('No weight recorded'); if (!confirm(`Delete the weight of ${l.name} (${g3(cur)} g)? Weight will no longer be checked here until set again.`)) return; nw = 0; reason = 'Weight removed'; note = `${g3(cur)} g removed`; }
   const why = act === 'add' ? '' : prompt('Reason (optional)', '') || ''; if (why) note += ' · ' + why;
-  try { await api('move', { kind: 'set', date: S.D.date, locId: l.id, lines, wt: Math.round(nw * 1000) / 1000, note, reason }); toast(`✓ ${reason}: ${g3(nw)} g`); await load(); after && after(S.locById[l.id]); } catch (e) { fail(e); }
+  try { await api('move', { kind: 'set', date: S.D.date, locId: l.id, wt: Math.round(nw * 1000) / 1000, note, reason }); toast(`✓ ${reason}: ${g3(nw)} g`); await load(); after && after(S.locById[l.id]); } catch (e) { fail(e); }
 }
 const wtPanel = (l) => { const w = +expOf(l.id).wt || 0; const ok = can('setup') && editable();
   return `<div class="wtp"><div><div class="mut sm">Book weight</div><div class="b" style="font-size:18px">${w ? g3(w) + ' g' : '<span class="mut">not set</span>'}</div></div>
