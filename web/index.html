@@ -4083,6 +4083,21 @@ body[data-view="store"] #dkHead,body[data-view="store"] #wtop,body[data-view="st
   .kc-sp2 b{font-size:20px}.kc-sa{width:100%;margin:0}.kc-b1,.kc-b2{flex:1;justify-content:center;min-height:46px;padding:0 12px;font-size:15px}
   .kc-asr{grid-template-columns:1fr}
 }
+/* V1.11.6 Catalogue tiles: page preview in Settings, photo position and zoom */
+.kcs-pvh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.kcs-pvh b{font-size:15px}.kcs-pvh span{font-size:13px;color:var(--muted)}.kcs-pvh i{font-style:normal;font-weight:700}
+.kcs-h4{margin:6px 0 0;font-size:15px}
+.kc-view.kcs-pv{display:block;padding:18px;border:1px dashed color-mix(in srgb,#B08D57 60%,transparent);border-radius:18px;background:#FDFBF9}
+.kcs-pv .kc-cat{position:relative;cursor:pointer;transition:none;user-select:none}
+.kcs-pv .kc-cat:hover{transform:none}
+.kcs-pv .kc-cat.pv-on{outline:3px solid #B08D57;outline-offset:3px}
+.kcs-pv .kc-cat.pv-on .kc-cph{cursor:grab}.kcs-pv .kc-cat.pv-pan .kc-cph{cursor:grabbing}
+.kcs-pv .kc-cat.pv-over{outline:3px dashed #5B1E24;outline-offset:3px}.kcs-pv .kc-cat.pv-drag{opacity:.45}
+.kcs-pv .kc-cph img{will-change:transform}
+.pv-mv{position:absolute;top:10px;left:10px;width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.94);color:#5B1E24;font-size:20px;line-height:1;cursor:grab;box-shadow:0 4px 12px -6px rgba(0,0,0,.4);z-index:2}
+.kcs-tb{position:sticky;top:8px;z-index:4;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 20px -16px rgba(0,0,0,.5);min-height:56px;font-size:13.5px}.pv-nm{font-size:15px;color:#5B1E24}.pv-hint{color:var(--muted);font-size:13px}.pv-z{min-width:200px}
+.pv-sz,.pv-b{display:flex;gap:5px;flex-wrap:wrap}
+.pv-sz button,.pv-b button{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid #E6DFD5;background:#fff;color:#1F191A;font:600 12.5px var(--body);cursor:pointer}.pv-sz button.on{background:#5B1E24;border-color:#5B1E24;color:#fff}
+.pv-z{display:flex;align-items:center;gap:8px}.pv-z input{flex:1;accent-color:#5B1E24}
 /* tablet */
 @media (max-width:1180px){.kc-lw{grid-template-columns:240px minmax(0,1fr)}.kc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1023px){.kc-cn{font-size:18px}.kc-cov{padding:30px 14px 14px}.kc-lw{grid-template-columns:1fr}.kc-fp{position:static}.kc-fd>summary{display:block}.kc-fd[open]{padding-bottom:4px}.kc-fd[open]>summary{border-bottom:1px solid var(--kln)}
@@ -11258,7 +11273,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.5',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.6',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -15038,7 +15053,7 @@ const kc={scr:'cats',cat:'',key:'',f:{},sort:'feat',lim:24,tab:'d',img:0,more:{}
 let kcPics=store.get('kcPics',{})||{},kcCfg=store.get('kcCfg',null)||null;
 const KC_DEF={cols:4,shape:'43',order:[],hide:[],size:{},count:true,gap:22};const kcC=()=>({...KC_DEF,...(kcCfg||{})});
 async function kcPull(){if(!sync.key||!navigator.onLine)return;try{const r=await syncApi('kccat');if(r&&r.cfg&&JSON.stringify(r.cfg)!==JSON.stringify(kcCfg)){kcCfg=r.cfg;try{store.set('kcCfg',kcCfg)}catch(e){}if(document.body.dataset.view==='store'&&kc.scr==='cats')kcPaint();try{kcSetPaint()}catch(e){}}
-  if(r&&r.pics&&typeof r.pics==='object'){const a=JSON.stringify(Object.keys(r.pics).map(k=>[k,r.pics[k].length]));const b=JSON.stringify(Object.keys(kcPics).map(k=>[k,kcPics[k].length]));kcPics=r.pics;try{store.set('kcPics',kcPics)}catch(e){}if(a!==b&&document.body.dataset.view==='store'&&kc.scr==='cats')kcPaint()}}catch(e){}}
+  if(r&&r.pics&&typeof r.pics==='object'){const a=JSON.stringify(Object.keys(r.pics).map(k=>[k,r.pics[k].length]));const b=JSON.stringify(Object.keys(kcPics).map(k=>[k,kcPics[k].length]));kcPics=r.pics;try{store.set('kcPics',kcPics)}catch(e){}if(a!==b){if(document.body.dataset.view==='store'&&kc.scr==='cats')kcPaint();try{kcSetPaint()}catch(e){}}}}catch(e){}}
 function kcFile(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return res(null);const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res(null);r.readAsDataURL(f)};i.click()})}
 async function kcSetPic(cat,img){
   if(!sync.key){if(img)kcPics[cat]=img;else delete kcPics[cat];store.set('kcPics',kcPics);kcPaint();return}
@@ -15063,12 +15078,14 @@ function kcSpec(r){return [kcKt(r),kcStone(r),num(r.nw)>0?fmtW(num(r.nw))+' g':'
 function kcRates(){return ['22k','18k','14k','9k','platinum','silver'].map(p=>{const v=rateFor(p);return v?`<span class="kc-rt" data-p="${p}"><b>${PLABEL[p]}</b> ${inr(v)}/g</span>`:''}).join('')}
 function kcGo(scr,o){Object.assign(kc,{scr},o||{});kcPaint();try{const m=$('kcView');(m.closest('main')||document.scrollingElement).scrollTo({top:0});window.scrollTo({top:0})}catch(e){}}
 window.kcGo=kcGo;
+function kcIS(c){const p=(kcC().pos||{})[c];if(!p)return '';return ` style="object-position:${p.x}% ${p.y}%;transform:scale(${p.z||1});transform-origin:${p.x}% ${p.y}%"`}
+function kcAutoPics(){const pics={};for(const r of kcRows()){if(!imgCount(r.key))continue;const t=kcType(r);if(!pics[t])pics[t]=r.key;const p=caratToPurity(r.carat);if(p==='9k'&&!pics.glow9)pics.glow9=r.key;if(p==='14k'&&!pics.y585)pics.y585=r.key}return pics}
 function kcOrder(ids){const c=kcC(),o=c.order||[],hid=new Set(c.hide||[]);return ids.filter(x=>!hid.has(x)).sort((a,b)=>{const i=o.indexOf(a),j=o.indexOf(b);return (i<0?100+KC_ORDER.indexOf(a):i)-(j<0?100+KC_ORDER.indexOf(b):j)})}
 function kcNav(on){const rows=kcRows(),n={};rows.forEach(r=>{const t=kcType(r);n[t]=(n[t]||0)+1;const p=caratToPurity(r.carat);if(p==='9k')n.glow9=(n.glow9||0)+1;if(p==='14k')n.y585=(n.y585||0)+1});
   return {n,html:`<nav class="kc-nav" aria-label="Categories">${kcOrder(KC_ORDER.filter(c=>n[c]&&c!=='others')).map(c=>`<button type="button" class="kc-nl${on===c?' on':''}" data-cat="${c}">${esc(KC_NAME[c])}</button>`).join('')}</nav>`}}
 function kcCrumb(a){return `<nav class="kc-bc" aria-label="Breadcrumb">${a.map((x,i)=>i<a.length-1?`<button type="button" data-bc="${i}">${esc(x[0])}</button><span aria-hidden="true">›</span>`:`<span aria-current="page">${esc(x[0])}</span>`).join('')}</nav>`}
 function kcImgFill(root){const els=[...root.querySelectorAll('[data-kimg]')];if(!els.length)return;
-  const load=el=>{const k=el.dataset.kimg;el.removeAttribute('data-kimg');getProdImg(k).then(u=>{if(u){el.innerHTML=`<img src="${u}" alt="" loading="lazy">`;el.classList.add('ph')}}).catch(()=>{})};
+  const load=el=>{const k=el.dataset.kimg,st=el.dataset.kis||'';el.removeAttribute('data-kimg');getProdImg(k).then(u=>{if(u){el.innerHTML=`<img src="${u}" alt="" loading="lazy"${st?` style="${st}"`:''}>`;el.classList.add('ph')}}).catch(()=>{})};
   if(!('IntersectionObserver' in window)){els.forEach(load);return}
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);load(e.target)}}),{rootMargin:'300px'});els.forEach(e=>io.observe(e))}
 function kcPaint(){const v=$('kcView');if(!v)return;
@@ -15083,7 +15100,7 @@ function kcCats(){const hd=kcHead(''),rows=kcRows(),pics={};
   const cats=kcOrder(KC_ORDER.filter(c=>hd.n[c])),cf=kcC(),SH={'43':'3 / 4','11':'1','169':'9 / 16','34':'4 / 3','32':'2 / 3'};
   return `${kcMH('Categories','')}${hd.html}<div class="kc-band">KLARO BY YAMIE — AUTHENTIC JEWELLERY &amp; FAIR VALUE PRICING</div>
   <section class="kc-pop"><h2 class="kc-h">Popular Categories</h2><span class="kc-rule" aria-hidden="true"></span><p class="kc-tag">Explore our most-loved curations</p>
-  ${cats.length?`<div class="kc-cgw"><div class="kc-cgrid" style="--kcols:${cf.cols};--kr:${SH[cf.shape]||'3 / 4'};--kgap:${cf.gap}px">${cats.map(c=>{const ph=kcPics[c]?`<span class="kc-cph ph"><img src="${kcPics[c]}" alt=""></span>`:`<span class="kc-cph"${pics[c]?` data-kimg="${esc(pics[c])}"`:''}>${icoFor(KC_NAME[c])}</span>`,sz=(cf.size||{})[c]||'n';
+  ${cats.length?`<div class="kc-cgw"><div class="kc-cgrid" style="--kcols:${cf.cols};--kr:${SH[cf.shape]||'3 / 4'};--kgap:${cf.gap}px">${cats.map(c=>{const ph=kcPics[c]?`<span class="kc-cph ph"><img src="${kcPics[c]}" alt=""${kcIS(c)}></span>`:`<span class="kc-cph"${pics[c]?` data-kimg="${esc(pics[c])}" data-kis="${esc(kcIS(c).replace(/^ style="|"$/g,''))}"`:''}>${icoFor(KC_NAME[c])}</span>`,sz=(cf.size||{})[c]||'n';
     return `<button type="button" class="kc-cat sz-${sz}" data-cat="${c}">${ph}<span class="kc-cov"><span class="kc-cn">${esc(KC_NAME[c])}${cf.count?`<small>${hd.n[c]} design${hd.n[c]===1?'':'s'}</small>`:''}</span><span class="kc-ca">${ICO.arr}</span></span></button>`}).join('')}</div></div>`
     :'<p class="kc-empty">No stock yet. Upload the stock file in Settings to fill the catalogue.</p>'}
   </section><p class="kc-trust">${ICO.ok}100% hallmarked gold <span>•</span> Transparent breakup <span>•</span> Daily fair value live rates</p>`}
@@ -15204,6 +15221,9 @@ function kcWire(v){
       <div class="kcs-f"><span>Tile shape</span><div class="kcs-seg">${KC_SHAPES.map(([v,l])=>`<button type="button" data-shape="${v}" class="${c.shape===v?'on':''}" aria-pressed="${c.shape===v}">${l}</button>`).join('')}</div></div>
       <div class="kcs-f"><span>Space between tiles</span><div class="kcs-seg">${[[8,'Tight'],[14,'Small'],[22,'Normal'],[30,'Airy']].map(([v,l])=>`<button type="button" data-gap="${v}" class="${c.gap===v?'on':''}" aria-pressed="${c.gap===v}">${l}</button>`).join('')}</div></div>
       <label class="kcs-ck"><input type="checkbox" id="kcsCount"${c.count?' checked':''}> Show the number of designs on each tile</label></div>
+      <div class="kcs-pvh"><b>Page preview</b><span>Drag <i>⠿</i> to move a tile · click a tile to choose it, then drag its photo to place it and use the zoom</span></div>
+      <div class="kcs-tb" id="kcsTb"></div><div class="kc-view kcs-pv" id="kcsPv"></div>
+      <h4 class="kcs-h4">All tiles</h4>
       <div class="kcs-list">${ids.map((id,i)=>`<div class="kcs-r${hid.has(id)?' off':''}"><span class="kcs-th">${kcPics[id]?`<img src="${kcPics[id]}" alt="">`:icoFor(KC_NAME[id])}</span>
         <span class="kcs-n"><b>${esc(KC_NAME[id])}</b><small>${n[id]||0} design${n[id]===1?'':'s'}${kcPics[id]?' · own photo':' · stock photo'}</small></span>
         <label class="kcs-sz"><span class="vh">Tile size of ${esc(KC_NAME[id])}</span><select data-size="${id}">${KC_SIZES.map(([v,l])=>`<option value="${v}"${((c.size||{})[id]||'n')===v?' selected':''}>${l}</option>`).join('')}</select></label>
@@ -15211,6 +15231,7 @@ function kcWire(v){
         <button type="button" class="kcs-i" data-up="${i}" aria-label="Move ${esc(KC_NAME[id])} up"${i===0?' disabled':''}>↑</button><button type="button" class="kcs-i" data-dn="${i}" aria-label="Move ${esc(KC_NAME[id])} down"${i===ids.length-1?' disabled':''}>↓</button>
         <label class="kcs-sh"><input type="checkbox" data-show="${id}"${hid.has(id)?'':' checked'}> Show</label></span></div>`).join('')}</div>
       <div class="kcs-x"><button type="button" class="btn primary" id="kcsOpen">Open Catalogue</button><button type="button" class="btn" id="kcsReset">Reset layout</button><small>Photo: landscape about 1200 × 900 px works best. Empty categories do not show.</small></div>`;
+    kcPvPaint(ids.filter(x=>!hid.has(x)&&n[x]),n);
     el.querySelectorAll('[data-cols]').forEach(b=>b.onclick=()=>upd(c=>c.cols=+b.dataset.cols));
     el.querySelectorAll('[data-shape]').forEach(b=>b.onclick=()=>upd(c=>c.shape=b.dataset.shape));
     el.querySelectorAll('[data-gap]').forEach(b=>b.onclick=()=>upd(c=>c.gap=+b.dataset.gap));
@@ -15222,7 +15243,43 @@ function kcWire(v){
     el.querySelectorAll('[data-kpic]').forEach(b=>b.onclick=()=>withPerm('images','Needs permission: product photos.',()=>kcPickPic(b.dataset.kpic),true));
     el.querySelectorAll('[data-kunpic]').forEach(b=>b.onclick=()=>withPerm('images','Needs permission: product photos.',()=>kcSetPic(b.dataset.kunpic,null),true));
     $('kcsOpen').onclick=()=>{setView('store');kcGo('cats')};
-    $('kcsReset').onclick=()=>upd(c=>{Object.assign(c,{cols:4,shape:'43',order:[],hide:[],size:{},count:true,gap:22})})};
+    $('kcsReset').onclick=()=>upd(c=>{Object.assign(c,{cols:4,shape:'43',order:[],hide:[],size:{},pos:{},count:true,gap:22})})};
+  let pvSel='';
+  function kcPvPaint(ids,n){const pv=$('kcsPv');if(!pv)return;const c=kcC(),pics=kcAutoPics(),SH={'43':'3 / 4','11':'1','169':'9 / 16','34':'4 / 3','32':'2 / 3'},SZ=[['n','Normal'],['w','Wide'],['t','Tall'],['l','Large']];
+    if(pvSel&&!ids.includes(pvSel))pvSel='';
+    pv.innerHTML=ids.length?`<div class="kc-cgw"><div class="kc-cgrid" style="--kcols:${c.cols};--kr:${SH[c.shape]||'3 / 4'};--kgap:${Math.round(c.gap*.7)}px">${ids.map(id=>{const sz=(c.size||{})[id]||'n',p=(c.pos||{})[id]||{x:50,y:50,z:1},on=pvSel===id,own=!!kcPics[id];
+      const img=own?`<span class="kc-cph ph"><img src="${kcPics[id]}" alt=""${kcIS(id)} draggable="false"></span>`:`<span class="kc-cph"${pics[id]?` data-kimg="${esc(pics[id])}" data-kis="${esc(kcIS(id).replace(/^ style="|"$/g,''))}"`:''}>${icoFor(KC_NAME[id])}</span>`;
+      return `<div class="kc-cat sz-${sz}${on?' pv-on':''}" data-pv="${id}" draggable="true">${img}<span class="kc-cov"><span class="kc-cn">${esc(KC_NAME[id])}${c.count?`<small>${n[id]||0} designs</small>`:''}</span></span>
+        <button type="button" class="pv-mv" data-pvmv="${id}" aria-label="Move ${esc(KC_NAME[id])}" title="Drag to move this tile">⠿</button>
+</div>`}).join('')}</div></div>`:'<p class="note">No categories to show.</p>';
+    {const id=pvSel,tb=$('kcsTb');if(tb){if(!id){tb.innerHTML='<span class="pv-hint">Click a tile in the preview to change its size, photo, position and zoom.</span>'}else{const sz=(c.size||{})[id]||'n',p=(c.pos||{})[id]||{x:50,y:50,z:1},own=!!kcPics[id];
+      tb.innerHTML=`<b class="pv-nm">${esc(KC_NAME[id])}</b><div class="pv-sz" role="group" aria-label="Tile size">${SZ.map(([v,l])=>`<button type="button" data-pvsz="${v}" class="${sz===v?'on':''}" aria-pressed="${sz===v}">${l}</button>`).join('')}</div>
+        <label class="pv-z"><span>Zoom</span><input type="range" min="1" max="3" step="0.05" value="${p.z||1}" data-pvz="${id}"></label>
+        <div class="pv-b"><button type="button" data-pvpic="${id}">${own?'Change photo':'Add photo'}</button><button type="button" data-pvc="${id}">Centre photo</button><button type="button" data-pvhide="${id}">Hide tile</button><button type="button" data-pvx="1">Done</button></div>
+        <span class="pv-hint">Drag the photo inside the tile to place it.</span>`}}}
+    kcImgFill(pv);
+    // choose a tile
+    pv.querySelectorAll('[data-pv]').forEach(t=>t.addEventListener('click',e=>{if(e.target.closest('.pv-mv')||t.classList.contains('pv-on'))return;if(pvSel!==t.dataset.pv){pvSel=t.dataset.pv;kcPvPaint(ids,n)}}));
+    // move a tile: drag the ⠿ handle onto another tile
+    let dragId='';pv.querySelectorAll('[data-pvmv]').forEach(h=>h.addEventListener('pointerdown',()=>{dragId=h.dataset.pvmv}));
+    pv.querySelectorAll('[data-pv]').forEach(t=>{t.addEventListener('dragstart',e=>{if(!dragId||dragId!==t.dataset.pv){e.preventDefault();return}e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId)}catch(_){}t.classList.add('pv-drag')});
+      t.addEventListener('dragend',()=>{t.classList.remove('pv-drag');dragId=''});
+      t.addEventListener('dragover',e=>{if(!dragId)return;e.preventDefault();t.classList.add('pv-over')});t.addEventListener('dragleave',()=>t.classList.remove('pv-over'));
+      t.addEventListener('drop',e=>{e.preventDefault();t.classList.remove('pv-over');const from=dragId,to=t.dataset.pv;dragId='';if(!from||from===to)return;
+        upd(c=>{const all=KC_ORDER.filter(x=>x!=='others'),o=c.order||[];const cur=all.slice().sort((a,b)=>{const i=o.indexOf(a),j=o.indexOf(b);return (i<0?100+KC_ORDER.indexOf(a):i)-(j<0?100+KC_ORDER.indexOf(b):j)});const a=cur.filter(x=>x!==from);a.splice(a.indexOf(to),0,from);c.order=a})})});
+    // place the photo: drag it inside the chosen tile
+    const sel=pv.querySelector('.pv-on');if(sel){const id=sel.dataset.pv;
+      const setP=(fn,saveIt)=>{const c=kcC();const p={x:50,y:50,z:1,...((c.pos||{})[id]||{})};fn(p);const img=sel.querySelector('.kc-cph img');if(img){img.style.objectPosition=`${p.x}% ${p.y}%`;img.style.transform=`scale(${p.z})`;img.style.transformOrigin=`${p.x}% ${p.y}%`}
+        if(saveIt)upd(cc=>{cc.pos={...(cc.pos||{}),[id]:p}});else{kcCfg={...c,pos:{...(c.pos||{}),[id]:p}}}};
+      const ph=sel.querySelector('.kc-cph');let st=null;
+      ph.addEventListener('pointerdown',e=>{if(!ph.querySelector('img'))return;e.preventDefault();const c=kcC(),p={x:50,y:50,z:1,...((c.pos||{})[id]||{})};st={x:e.clientX,y:e.clientY,p,w:ph.offsetWidth,h:ph.offsetHeight};ph.setPointerCapture(e.pointerId);sel.classList.add('pv-pan')});
+      ph.addEventListener('pointermove',e=>{if(!st)return;const k=1.6/(st.p.z||1);setP(p=>{p.x=Math.max(0,Math.min(100,Math.round((st.p.x-(e.clientX-st.x)/st.w*100*k)*10)/10));p.y=Math.max(0,Math.min(100,Math.round((st.p.y-(e.clientY-st.y)/st.h*100*k)*10)/10))},false)});
+      const end=()=>{if(!st)return;st=null;sel.classList.remove('pv-pan');setP(()=>{},true)};ph.addEventListener('pointerup',end);ph.addEventListener('pointercancel',end);
+      const tb=$('kcsTb');const z=tb.querySelector('[data-pvz]');const x=tb.querySelector('[data-pvx]');if(x)x.onclick=()=>{pvSel='';kcPvPaint(ids,n)};if(z){z.oninput=()=>setP(p=>p.z=+z.value,false);z.onchange=()=>setP(p=>p.z=+z.value,true)}
+      tb.querySelectorAll('[data-pvsz]').forEach(b=>b.onclick=()=>upd(c=>{c.size={...(c.size||{}),[id]:b.dataset.pvsz};if(b.dataset.pvsz==='n')delete c.size[id]}));
+      const pc=tb.querySelector('[data-pvc]');if(pc)pc.onclick=()=>upd(c=>{const p={...(c.pos||{})};delete p[id];c.pos=p});
+      const hd=tb.querySelector('[data-pvhide]');if(hd)hd.onclick=()=>upd(c=>{const h=new Set(c.hide||[]);h.add(id);c.hide=[...h]});
+      const pp=tb.querySelector('[data-pvpic]');if(pp)pp.onclick=()=>withPerm('images','Needs permission: product photos.',()=>kcPickPic(id),true)}}
   const sc=$('setKcat');if(sc)sc.addEventListener('toggle',()=>{if(sc.open){kcSetPaint();kcPull()}});
   try{kcSetPaint()}catch(e){}}
 // the view: a sidebar entry on computers and tablets
