@@ -2,8 +2,9 @@ import { getStore } from '@netlify/blobs';
 import crypto from 'node:crypto';
 import { buildSeed } from '../lib/seed.mjs';
 import { runDocReminders } from '../lib/reminders.mjs';
+import { runAutoBackup, listSnaps, validSnap, restoreMissingPhotos } from '../lib/autobackup.mjs';
 import {
-  DEFAULT_SETTINGS, erpIgnored, ROLE_PERMS, PERMS, SECTIONS, TXN_TYPES, deriveLocMeta, JTYPES, normJts, applyJewelleryTypes, mainLocsOf, placeLoc29, defaultPlace, keyText, lineKey, itemOf, jtOfLine, purOfLine, defaultPur, summarize, closingVerified, computeExpected, locHistoryDay, erpCompare,
+  DEFAULT_SETTINGS, erpIgnored, ROLE_PERMS, PERMS, SECTIONS, TXN_TYPES, deriveLocMeta, JTYPES, normJts, applyJewelleryTypes, mainLocsOf, placeLoc29, defaultPlace, keyText, lineKey, itemOf, jtOfLine, purOfLine, defaultPur, summarize, closingVerified, computeExpected, locHistoryDay, RESTORABLE, erpCompare,
   latestCounts, locStatus, sumLines, istDate, r3, CASH_DENOMS, cashCalc, cashBS, isMorning,
   teamsForLoc, CLAIM_MS, saOf, ccOf, periodCats, ccValidate, CC_LABEL,
 } from '../../web/core.mjs';
@@ -11,6 +12,7 @@ import {
 export const config = { path: '/api/*' };
 
 const store = () => getStore({ name: 'yamie-stock', consistency: 'strong' });
+const bstore = () => getStore({ name: 'yamie-stock-backup', consistency: 'strong' });   // v2.30 automatic backups, apart from the live data
 const J = (data: any, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (msg: string, status = 400) => J({ error: msg }, status);
 const rid = () => crypto.randomBytes(5).toString('hex');
@@ -1410,6 +1412,20 @@ const handle = async (req: Request) => {
       keys.forEach((k, i) => { const v = vals[i]; if (v == null) return; try { out[k] = { j: JSON.parse(v) }; } catch { out[k] = { t: v }; } });
       return J({ items: out });
     }
+    // v2.30 automatic backups: list, open one, make one now, put missing photos back
+    if (path.startsWith('backup/auto')) {
+      if (me.role !== 'admin') return err('Only admin can use backups', 403);
+      if (path === 'backup/auto' && method === 'GET') return J(await listSnaps(bstore()));
+      if (path === 'backup/auto/file' && method === 'GET') {
+        const n = url.searchParams.get('name') || ''; if (!validSnap(n)) return err('Unknown backup');
+        const f: any = await bstore().get(`snap/${n}`, { type: 'arrayBuffer' }); if (!f) return err('This backup is no longer kept', 404);
+        await audit(s, me, 'backup-opened', { name: n });
+        return new Response(f, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' } });
+      }
+      if (path === 'backup/auto/run' && method === 'POST') { const i = await runAutoBackup(s, bstore(), { tag: body.before ? 'before-restore' : 'manual', by: me.name }); await audit(s, me, 'backup-made', { name: i.name }); return J({ ok: true, info: i }); }
+      if (path === 'backup/auto/photos' && method === 'POST') return J({ ok: true, ...(await restoreMissingPhotos(s, bstore())) });
+      return err('Not found', 404);
+    }
     if (path === 'backup/done' && method === 'POST') {
       if (me.role !== 'admin') return err('Only admin can back up the database', 403);
       const rec = { at: now(), by: me.id, byName: me.name, keys: +body.keys || 0, images: +body.images || 0, bytes: +body.bytes || 0, photos: !!body.photos };
@@ -1418,7 +1434,6 @@ const handle = async (req: Request) => {
     }
     // ----- restore from backup (admin only) -----
     // Only these record types can be written by a restore; meta/secret and meta/* are never touched.
-    const RESTORABLE = /^(cfg\/(locs|users|settings)|day\/\d{4}-\d{2}-\d{2}|(mv|ct|ss|al)\/\d{4}-\d{2}-\d{2}\/[\w@#.\/-]+|erp\/\d{4}-\d{2}-\d{2}|seen\/[\w-]+|cash\/\d{4}-\d{2}-\d{2}\/[\w-]+|doc\/[\w-]+|sx\/boxes|sx[elid]\/[\w-]+\/[\w.@#-]+|rv\/\d{4}-\d{2}\/[\w-]+|rps\/\d{4}-\d{2}-\d{2}\/[\w-]+|coin\/(log|set))$/;
     if (path.startsWith('restore/') && me.role !== 'admin') return err('Only admin can restore the database', 403);
     if (path === 'restore/put' && method === 'POST') {
       const items = body.items || {}; let n = 0; const skipped: string[] = [];
