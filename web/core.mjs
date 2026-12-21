@@ -516,3 +516,39 @@ export function saOf(st) {
 
 // v2.30 record types a restore may write — one list for the app and the server (the app's own list used to miss bullion, Grand stock and reviews)
 export const RESTORABLE = /^(cfg\/(locs|users|settings)|day\/\d{4}-\d{2}-\d{2}|(mv|ct|ss|al)\/\d{4}-\d{2}-\d{2}\/[\w@#.\/-]+|erp\/\d{4}-\d{2}-\d{2}|seen\/[\w-]+|cash\/\d{4}-\d{2}-\d{2}\/[\w-]+|doc\/[\w-]+|sx\/boxes|sx[elid]\/[^\n]+|rv\/\d{4}-\d{2}\/[\w-]+|rps\/\d{4}-\d{2}-\d{2}\/[\w-]+|coin\/(log|set)|cch\/[\w-]+)$/;
+
+/** v2.31 the script the owner pastes into his own Google account (script.google.com). It only adds backup files to one folder. */
+export const driveScript = (key) => `// Yamie Core backup - saves the nightly backup in "Yamie Core Backups" in this Google Drive.
+// Keep this script private: the key below lets the app add files.
+const KEY = '${key}';
+
+function doPost(e) {
+  try {
+    const q = JSON.parse(e.postData.contents);
+    if (q.key !== KEY) return answer({ ok: false, error: 'Wrong key - copy the script from the app again and deploy a new version' });
+    const folder = backupFolder();
+    if (q.ping) return answer({ ok: true, folder: folder.getUrl() });
+    if (!/^yamie-core-backup-[0-9a-z-]+\\.json\\.gz$/.test(q.name)) return answer({ ok: false, error: 'Unknown file name' });
+    const bytes = Utilities.base64Decode(q.data);
+    const same = folder.getFilesByName(q.name);
+    while (same.hasNext()) { const f = same.next(); if (f.getSize() === bytes.length) return answer({ ok: true, size: f.getSize() }); }
+    const file = folder.createFile(Utilities.newBlob(bytes, 'application/gzip', q.name));
+    return answer({ ok: true, size: file.getSize() });
+  } catch (err) {
+    return answer({ ok: false, error: String(err) });
+  }
+}
+
+function backupFolder() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('FOLDER');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (err) {} }
+  const f = DriveApp.createFolder('Yamie Core Backups');
+  props.setProperty('FOLDER', f.getId());
+  return f;
+}
+
+function answer(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+`;

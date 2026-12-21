@@ -790,7 +790,7 @@ main:has(.rwr){max-width:none;padding-left:clamp(14px,2.2vw,44px);padding-right:
 <body>
 <div id="app"></div>
 <script type="module">
-import { RESTORABLE, DEFAULT_SETTINGS, erpIgnored, erpIgnoreList, itemsErpOrder, SA_TASKS, SA_TONES, saOf, ccOf, periodCats, ccValidate, CC_CATS, CC_LABEL, teamCovers, teamsForLoc, teamsOfUser, CLAIM_MS, itemLbl, DOC_TYPES, VEHICLE_DOC_TYPES, isVehicleDoc, docDaysLeft, docWatch, DOC_REMIND_DEFAULT, CASH_DENOMS, CASH_COUNTERS, CASH_SHIFTS, cashCalc, cashBS, cashNotes, isMorning, SECTIONS, PERMS, ROLE_PERMS, REASONS, TXN_TYPES, metalOf, erpMetal, JTYPES, LINE_JTYPES, JT_SHORT, JT_LABEL, JT_CLS, JT_METAL, JT_CODE, JT_FREE_CODES, applyJewelleryTypes, holidayOf, mainLocsOf, placesFor, defaultPlace, LOC_KINDS, METALS, jtMetal, locJts, normJts, itemOf, jtOfLine, purOfLine, defaultPur, lineKey, keyText, defaultJt, roundOf, roundCounts, summarize, sumLines, r3, locStatus, istDate, erpCompare, erpKey } from './core.mjs';
+import { RESTORABLE, driveScript, DEFAULT_SETTINGS, erpIgnored, erpIgnoreList, itemsErpOrder, SA_TASKS, SA_TONES, saOf, ccOf, periodCats, ccValidate, CC_CATS, CC_LABEL, teamCovers, teamsForLoc, teamsOfUser, CLAIM_MS, itemLbl, DOC_TYPES, VEHICLE_DOC_TYPES, isVehicleDoc, docDaysLeft, docWatch, DOC_REMIND_DEFAULT, CASH_DENOMS, CASH_COUNTERS, CASH_SHIFTS, cashCalc, cashBS, cashNotes, isMorning, SECTIONS, PERMS, ROLE_PERMS, REASONS, TXN_TYPES, metalOf, erpMetal, JTYPES, LINE_JTYPES, JT_SHORT, JT_LABEL, JT_CLS, JT_METAL, JT_CODE, JT_FREE_CODES, applyJewelleryTypes, holidayOf, mainLocsOf, placesFor, defaultPlace, LOC_KINDS, METALS, jtMetal, locJts, normJts, itemOf, jtOfLine, purOfLine, defaultPur, lineKey, keyText, defaultJt, roundOf, roundCounts, summarize, sumLines, r3, locStatus, istDate, erpCompare, erpKey } from './core.mjs';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -899,7 +899,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.30';
+const VERSION = '2.31';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -5835,7 +5835,7 @@ async function admBackup() {
     <div id="bkProg" class="mut sm" style="margin-top:10px"></div>
     <div class="mut sm" style="margin-top:10px">File: <b>yamie-stock-backup-&lt;date&gt;.json</b>. PINs are stored as secure hashes, not readable PINs. Only admins can download a backup.</div></div>
   <div class="card" style="margin-top:14px">${restoreCard(j)}</div>`;
-  bindRestore(j); bindAuto();
+  bindRestore(j); bindAuto(); if (AB.drive) bindDrive(AB.drive);
   $('#bkData').onclick = () => runBackup(j, false);
   $('#bkAll').onclick = () => runBackup(j, true);
 }
@@ -5875,7 +5875,38 @@ function autoCard(A) {
     <div class="mut" style="margin:4px 0 10px">Every night at 9:30 pm, without anyone opening the app. The last 30 days are kept, plus one per month for a year.</div>
     ${A.error ? `<div class="banner">Could not read the automatic backups: ${esc(A.error)}</div>` : failed ? `<div class="banner" style="background:var(--badb);color:var(--bad)">⚠ The last backup failed on ${bkT(A.fail.at)}: ${esc(A.fail.error)}. Tap “Back up now”.</div>` : old ? `<div class="banner">⚠ No automatic backup since ${bkT(last.at)}. Tap “Back up now”.</div>` : last ? `<div class="done-b">✓ Last automatic backup ${bkT(last.at)}</div>` : '<div class="mut sm">The first one is made tonight.</div>'}
     <div id="abP" class="mut sm" style="margin-top:8px"></div>
-    ${L.length ? `<div class="list" style="max-height:300px;overflow:auto;margin-top:6px">${L.map((x) => `<div class="lrow"><span class="grow"><b>${bkT(x.at)}</b><br><span class="mut sm">${KN[x.tag] ? `${KN[x.tag]} · ${esc(x.by)} · ` : ''}${fmt(x.records)} records · ${x.days} days · ${kb(x.bytes)}${x.photosAll ? ` · ${x.photos}/${x.photosAll} photos` : ''}</span></span><button class="btn sm ghost" data-abdl="${x.name}" title="Download">⬇</button><button class="btn sm sec" data-abrs="${x.name}">Restore…</button></div>`).join('')}</div>` : ''}</div>`;
+    ${L.length ? `<div class="list" style="max-height:300px;overflow:auto;margin-top:6px">${L.map((x) => `<div class="lrow"><span class="grow"><b>${bkT(x.at)}</b><br><span class="mut sm">${KN[x.tag] ? `${KN[x.tag]} · ${esc(x.by)} · ` : ''}${fmt(x.records)} records · ${x.days} days · ${kb(x.bytes)}${x.photosAll ? ` · ${x.photos}/${x.photosAll} photos` : ''}</span></span><button class="btn sm ghost" data-abdl="${x.name}" title="Download">⬇</button><button class="btn sm sec" data-abrs="${x.name}">Restore…</button></div>`).join('')}</div>` : ''}</div>${A.drive ? driveCard(A.drive) : ''}`;
+}
+// v2.31 second copy in the owner's own Google Drive
+function driveCard(D) {
+  const L = D.last; const bad = D.fail && (!L || D.fail.at > L.at); const old = L && Date.now() - L.at > 36 * 3600e3;
+  return `<div class="card" style="margin-bottom:14px"><div class="row sp wrap"><h3 style="margin:0">Google Drive copy</h3>${D.on ? '<div class="row" style="gap:6px"><button class="btn sm" id="gdSend">Send now</button><button class="btn sm ghost" id="gdOff" style="color:var(--bad)">Disconnect</button></div>' : '<button class="btn sm" id="gdSet">Connect Google Drive</button>'}</div>
+    <div class="mut" style="margin:4px 0 10px">${D.on ? `Every night's backup is also saved in the folder ${D.folder ? `<a href="${esc(D.folder)}" target="_blank" rel="noopener">Yamie Core Backups</a>` : '“Yamie Core Backups”'} in your Google Drive. The app never deletes files there.` : 'Not connected. Keeps a second copy outside Netlify, in case the app\'s own account is ever lost.'}</div>
+    ${!D.on ? '' : bad ? `<div class="banner" style="background:var(--badb);color:var(--bad)">⚠ The last copy failed on ${bkT(D.fail.at)}: ${esc(D.fail.error)}</div>` : old ? `<div class="banner">⚠ Nothing sent since ${bkT(L.at)}. Tap “Send now”.</div>` : L ? `<div class="done-b">✓ Last copy sent ${bkT(L.at)} · ${kb(L.bytes)}</div><div class="mut sm" style="margin-top:4px">${esc(L.name)}${L.big ? ' · photos are too large to send, download them with “Backup with photos”' : ''}</div>` : '<div class="mut sm">Nothing sent yet.</div>'}
+    <div id="gdP" class="mut sm" style="margin-top:8px"></div></div>`;
+}
+function driveSetup(D) {
+  modal('Connect Google Drive', 'One time, about 3 minutes. Easiest on a computer.', `<ol class="hlpol">
+      <li>Tap <b>Copy script</b>.<br><button class="btn sm" id="gsC" style="margin:6px 0">📋 Copy script</button></li>
+      <li>Open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a>, signed in to the Google account that should keep the backups. Delete everything in the editor, paste the script and press 💾 Save.</li>
+      <li>Top right: <b>Deploy → New deployment</b>. Next to “Select type” press ⚙ and choose <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>. Press <b>Deploy</b>.</li>
+      <li>Press <b>Authorise access</b> and choose the account. Google may say it hasn't verified the app, because it is your own script: <b>Advanced → Go to … → Allow</b>.</li>
+      <li>Copy the <b>Web app URL</b> and paste it here.</li></ol>
+    <input type="url" id="gsU" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+    <div class="mut sm" style="margin-top:6px">“Anyone” lets the app reach the script. It accepts files only with the secret key inside it, so keep the script private.</div>
+    <div id="gsP" class="sm" style="margin-top:8px"></div>
+    <button class="btn" id="gsGo" style="width:100%;margin-top:12px">Connect and send the first copy</button>`, () => {
+    $('#gsC').onclick = async () => { const t = driveScript(D.key); try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; $('#ov .md').appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } toast('✓ Script copied'); };
+    $('#gsGo').onclick = async () => { const P = $('#gsP'), b = $('#gsGo'); const url = $('#gsU').value.trim(); if (!url) return toast('Paste the Web app URL'); b.disabled = true;
+      try { P.textContent = 'Connecting…'; await api('backup/auto/drive', { act: 'connect', url }); P.textContent = 'Connected. Sending the first copy…';
+        try { await api('backup/auto/drive', { act: 'send' }); toast('✓ Google Drive connected — first copy saved', 4000); } catch (e) { toast('Connected, but the first copy failed: ' + e.message, 6000); }
+        closeModal(); admBackup(); } catch (e) { P.innerHTML = `<span style="color:var(--bad)">⚠ ${esc(e.message)}</span>`; b.disabled = false; } };
+  });
+}
+function bindDrive(D) {
+  $('#gdSet') && ($('#gdSet').onclick = () => driveSetup(D));
+  $('#gdSend') && ($('#gdSend').onclick = async () => { const b = $('#gdSend'); b.disabled = true; $('#gdP').textContent = 'Sending the newest backup…'; try { await api('backup/auto/drive', { act: 'send' }); toast('✓ Saved in Google Drive'); } catch (e) { fail(e); } admBackup(); });
+  $('#gdOff') && ($('#gdOff').onclick = async () => { if (!confirm('Stop saving copies in Google Drive?\n\nFiles already there stay. To connect again you need to copy the script again.')) return; try { await api('backup/auto/drive', { act: 'off' }); } catch (e) { fail(e); } admBackup(); });
 }
 async function autoFile(name) {
   const r = await fetch('/api/backup/auto/file?name=' + encodeURIComponent(name), { headers: { authorization: 'Bearer ' + S.token } });
@@ -5892,7 +5923,7 @@ const RS = { file: null, name: '', mode: 'replace', safety: true, busy: false };
 function restoreCard(j) {
   const f = RS.file; const L = j.lastRestore;
   const head = `<h3>Restore from backup</h3><div class="mut" style="margin:4px 0 12px">Load a backup file made here. <b>Replace</b> makes the database exactly as it was in the backup. <b>Merge</b> adds and overwrites records from the backup and keeps everything else.${L ? `<br>Last restore: ${new Date(L.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${esc(L.byName || '')} · ${L.mode} · ${esc(L.file || '')}` : ''}</div>`;
-  if (!f) return `${head}<label class="btn sec" style="width:max-content">📂 Choose backup file<input type="file" accept=".json,application/json" id="rsFile" hidden></label>`;
+  if (!f) return `${head}<label class="btn sec" style="width:max-content">📂 Choose backup file<input type="file" accept=".json,.gz,application/json,application/gzip" id="rsFile" hidden></label>`;
   const keys = Object.keys(f.data).filter((k) => RESTORABLE.test(k)); const days = [...new Set(keys.filter((k) => k.startsWith('day/')).map((k) => k.slice(4)))].sort();
   const cnt = (p) => keys.filter((k) => k.startsWith(p)).length;
   const users = f.data['cfg/users']?.j?.users || []; const locs = f.data['cfg/locs']?.j?.locs || [];
@@ -5920,7 +5951,8 @@ function bindRestore(j) {
   if (fi) fi.onchange = async () => {
     const file = fi.files[0]; if (!file) return;
     try {
-      const f = JSON.parse(await file.text());
+      const h = new Uint8Array(await file.slice(0, 2).arrayBuffer());   // v2.31 .json.gz from Google Drive
+      const f = JSON.parse(h[0] === 0x1f && h[1] === 0x8b ? await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).text() : await file.text());
       if (f?.format !== 'yamie-stock-backup' || !f.data || typeof f.data !== 'object') throw new Error('This is not a Yamie Stock Check backup file');
       RS.file = f; RS.name = file.name; RS.auto = false; admBackup();
     } catch (e) { fail(e.message.includes('JSON') ? new Error('Could not read the file — not a backup file') : e); }

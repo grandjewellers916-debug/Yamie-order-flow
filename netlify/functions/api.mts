@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { buildSeed } from '../lib/seed.mjs';
 import { runDocReminders } from '../lib/reminders.mjs';
 import { runAutoBackup, listSnaps, validSnap, restoreMissingPhotos } from '../lib/autobackup.mjs';
+import { driveStatus, driveConnect, driveOff, driveSend } from '../lib/drive.mjs';
 import {
   DEFAULT_SETTINGS, erpIgnored, ROLE_PERMS, PERMS, SECTIONS, TXN_TYPES, deriveLocMeta, JTYPES, normJts, applyJewelleryTypes, mainLocsOf, placeLoc29, defaultPlace, keyText, lineKey, itemOf, jtOfLine, purOfLine, defaultPur, summarize, closingVerified, computeExpected, locHistoryDay, RESTORABLE, erpCompare,
   latestCounts, locStatus, sumLines, istDate, r3, CASH_DENOMS, cashCalc, cashBS, isMorning,
@@ -1415,7 +1416,16 @@ const handle = async (req: Request) => {
     // v2.30 automatic backups: list, open one, make one now, put missing photos back
     if (path.startsWith('backup/auto')) {
       if (me.role !== 'admin') return err('Only admin can use backups', 403);
-      if (path === 'backup/auto' && method === 'GET') return J(await listSnaps(bstore()));
+      if (path === 'backup/auto' && method === 'GET') return J({ ...(await listSnaps(bstore())), drive: await driveStatus(bstore()) });
+      if (path === 'backup/auto/drive' && method === 'POST') {   // v2.31 second copy in the owner's Google Drive
+        try {
+          if (body.act === 'connect') { await driveConnect(bstore(), String(body.url || '').trim(), me.name); await audit(s, me, 'drive-connected'); }
+          else if (body.act === 'off') { await driveOff(bstore()); await audit(s, me, 'drive-disconnected'); }
+          else if (body.act === 'send') { await driveSend(bstore()); }
+          else return err('Unknown action');
+        } catch (e: any) { return err(e.message, 502); }
+        return J({ ok: true, drive: await driveStatus(bstore()) });
+      }
       if (path === 'backup/auto/file' && method === 'GET') {
         const n = url.searchParams.get('name') || ''; if (!validSnap(n)) return err('Unknown backup');
         const f: any = await bstore().get(`snap/${n}`, { type: 'arrayBuffer' }); if (!f) return err('This backup is no longer kept', 404);
@@ -1446,8 +1456,8 @@ const handle = async (req: Request) => {
     }
     if (path === 'restore/img' && method === 'POST') {
       const key = String(body.key || '').replace(/[^a-z0-9-]/gi, '');
-      const m = /^data:(image\/(?:jpeg|png|webp)|application\/pdf);base64,(.+)$/.exec(body.dataUrl || '');
-      if (!key || !m) return err('Bad photo');
+      const m = /^data:([\w.+\/-]+);base64,(.+)$/.exec(body.dataUrl || '');
+      if (!key || !m || !(body.doc ? DOC_MIMES.includes(m[1]) : /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(m[1]))) return err('Bad photo');
       if (body.onlyIfNew && (await s.getWithMetadata(`img/${key}`, { type: 'arrayBuffer' }))) return J({ ok: true, kept: true });
       await s.set(`img/${key}`, Buffer.from(m[2], 'base64'), { metadata: { type: m[1], by: me.id, at: now(), restored: true, ...(body.doc ? { doc: true } : {}) } });
       return J({ ok: true });
