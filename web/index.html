@@ -790,7 +790,7 @@ main:has(.rwr){max-width:none;padding-left:clamp(14px,2.2vw,44px);padding-right:
 <body>
 <div id="app"></div>
 <script type="module">
-import { DEFAULT_SETTINGS, erpIgnored, erpIgnoreList, itemsErpOrder, SA_TASKS, SA_TONES, saOf, ccOf, periodCats, ccValidate, CC_CATS, CC_LABEL, teamCovers, teamsForLoc, teamsOfUser, CLAIM_MS, itemLbl, DOC_TYPES, VEHICLE_DOC_TYPES, isVehicleDoc, docDaysLeft, docWatch, DOC_REMIND_DEFAULT, CASH_DENOMS, CASH_COUNTERS, CASH_SHIFTS, cashCalc, cashBS, cashNotes, isMorning, SECTIONS, PERMS, ROLE_PERMS, REASONS, TXN_TYPES, metalOf, erpMetal, JTYPES, LINE_JTYPES, JT_SHORT, JT_LABEL, JT_CLS, JT_METAL, JT_CODE, JT_FREE_CODES, applyJewelleryTypes, holidayOf, mainLocsOf, placesFor, defaultPlace, LOC_KINDS, METALS, jtMetal, locJts, normJts, itemOf, jtOfLine, purOfLine, defaultPur, lineKey, keyText, defaultJt, roundOf, roundCounts, summarize, sumLines, r3, locStatus, istDate, erpCompare, erpKey } from './core.mjs';
+import { RESTORABLE, DEFAULT_SETTINGS, erpIgnored, erpIgnoreList, itemsErpOrder, SA_TASKS, SA_TONES, saOf, ccOf, periodCats, ccValidate, CC_CATS, CC_LABEL, teamCovers, teamsForLoc, teamsOfUser, CLAIM_MS, itemLbl, DOC_TYPES, VEHICLE_DOC_TYPES, isVehicleDoc, docDaysLeft, docWatch, DOC_REMIND_DEFAULT, CASH_DENOMS, CASH_COUNTERS, CASH_SHIFTS, cashCalc, cashBS, cashNotes, isMorning, SECTIONS, PERMS, ROLE_PERMS, REASONS, TXN_TYPES, metalOf, erpMetal, JTYPES, LINE_JTYPES, JT_SHORT, JT_LABEL, JT_CLS, JT_METAL, JT_CODE, JT_FREE_CODES, applyJewelleryTypes, holidayOf, mainLocsOf, placesFor, defaultPlace, LOC_KINDS, METALS, jtMetal, locJts, normJts, itemOf, jtOfLine, purOfLine, defaultPur, lineKey, keyText, defaultJt, roundOf, roundCounts, summarize, sumLines, r3, locStatus, istDate, erpCompare, erpKey } from './core.mjs';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -899,7 +899,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.29';
+const VERSION = '2.30';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -5576,7 +5576,7 @@ function moreGroups() {
     ['Reports', [['rptacc', 'rep', 'Report access', 'Choose which reports each person can open', S.me.role === 'admin']]],
     ['Business', [['docs', 'doc', 'Documents', 'Licences, GST, bank, UPI, vehicles', can('docs') || can('docsEdit')]]],
     ['Stock setup', [[adm('lists', 'ml'), 'pin', 'Locations', 'Main & sub locations', can('setup')], [adm('lists', 'jt'), 'gem', 'Classifications', 'Gold, Diamond, Lab-grown…', can('setup')], [adm('lists', 'item'), 'ring', 'Products', 'Ring, Stud, Pendant…', can('setup')], [adm('lists', 'pur'), 'scale', 'Purities', '22K, 18K, 14K, PT950…', can('setup')], [adm('locs'), 'tray', 'Counters, trays & boxes', 'Add, edit, move', can('setup')], [adm('lists', 'lc'), 'tag', 'Label codes', 'ERP barcode prefixes', can('setup')], [adm('cc'), 'clock', 'Counting configuration', 'Morning / evening, categories, rules', S.me.role === 'admin']]],
-    ['Administration', [[adm('users'), 'user', 'Users', 'Logins & permissions', can('users')], [adm('settings'), 'gear', 'App & ERP settings', 'Tolerances, ERP mapping', can('setup')], [adm('teams'), 'user', 'Counting teams', 'Teams, locations, phones', can('users') || can('setup')], [adm('share'), 'share', 'Holidays & sharing', 'Report recipients, holidays', can('setup')], [adm('coins'), 'coin', 'Gold coin margin', 'Margin, rounding, disclaimers', can('coinSet')], [adm('snd'), 'bell', 'Sound alerts', 'Pending-task alarms, tone, times', S.me.role === 'admin'], [adm('backup'), 'dl', 'Backup', 'Download / restore data', S.me.role === 'admin']]],
+    ['Administration', [[adm('users'), 'user', 'Users', 'Logins & permissions', can('users')], [adm('settings'), 'gear', 'App & ERP settings', 'Tolerances, ERP mapping', can('setup')], [adm('teams'), 'user', 'Counting teams', 'Teams, locations, phones', can('users') || can('setup')], [adm('share'), 'share', 'Holidays & sharing', 'Report recipients, holidays', can('setup')], [adm('coins'), 'coin', 'Gold coin margin', 'Margin, rounding, disclaimers', can('coinSet')], [adm('snd'), 'bell', 'Sound alerts', 'Pending-task alarms, tone, times', S.me.role === 'admin'], [adm('backup'), 'dl', 'Backup', 'Automatic nightly backup, download, restore', S.me.role === 'admin']]],
   ];
 }
 
@@ -5821,10 +5821,10 @@ function admCC() {
 const kb = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 async function admBackup() {
   $('#adm').innerHTML = '<div class="mut" style="padding:20px">Loading…</div>';
-  let j; try { j = await api('backup/keys'); } catch (e) { $('#adm').innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
+  let j, AB; try { [j, AB] = await Promise.all([api('backup/keys'), api('backup/auto').catch((e) => ({ list: [], error: e.message }))]); } catch (e) { $('#adm').innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
   const days = j.data.filter((k) => k.startsWith('day/')).length; const L = j.last;
-  $('#adm').innerHTML = `<div class="card">
-    <h3>Database backup</h3>
+  $('#adm').innerHTML = `${autoCard(AB)}<div class="card">
+    <h3>Download a backup</h3>
     <div class="mut" style="margin:4px 0 12px">Downloads the whole shared database as one file: locations, items, users and roles, settings, every day's opening, entries, counts, count sessions, ERP data, alerts and history. Keep it on a computer or Google Drive.</div>
     <div class="kpis" style="margin-bottom:12px">
       <div class="kpi"><div class="l">Records</div><div class="v">${fmt(j.data.length)}</div></div>
@@ -5835,11 +5835,10 @@ async function admBackup() {
     <div id="bkProg" class="mut sm" style="margin-top:10px"></div>
     <div class="mut sm" style="margin-top:10px">File: <b>yamie-stock-backup-&lt;date&gt;.json</b>. PINs are stored as secure hashes, not readable PINs. Only admins can download a backup.</div></div>
   <div class="card" style="margin-top:14px">${restoreCard(j)}</div>`;
-  bindRestore(j);
+  bindRestore(j); bindAuto();
   $('#bkData').onclick = () => runBackup(j, false);
   $('#bkAll').onclick = () => runBackup(j, true);
 }
-const RESTORABLE = /^(cfg\/(locs|users|settings)|day\/\d{4}-\d{2}-\d{2}|(mv|ct|ss|al)\/\d{4}-\d{2}-\d{2}\/[\w@#.\/-]+|erp\/\d{4}-\d{2}-\d{2}|seen\/[\w-]+|cash\/\d{4}-\d{2}-\d{2}\/[\w-]+|doc\/[\w-]+|coin\/(log|set))$/;
 async function buildBackup(j, photos, P) {
   const data = {}; const keys = j.data;
   for (let i = 0; i < keys.length; i += 300) { P.textContent = `Reading records ${Math.min(i + 300, keys.length)} / ${keys.length}…`; Object.assign(data, (await api('backup/get', { keys: keys.slice(i, i + 300) })).items); }
@@ -5867,6 +5866,28 @@ async function runBackup(j, photos) {
   catch (e) { fail(e); P.textContent = ''; btns.forEach((b) => b && (b.disabled = false)); }
 }
 // ---------- restore ----------
+// v2.30 automatic nightly backups (kept on the server, apart from the live data)
+const bkT = (t) => new Date(t).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function autoCard(A) {
+  const L = A.list || []; const last = A.last || L[0]; const old = last && Date.now() - last.at > 36 * 3600e3; const failed = A.fail && (!last || A.fail.at > last.at);
+  const KN = { manual: 'Made by hand', 'before-restore': 'Before a restore' };
+  return `<div class="card" style="margin-bottom:14px"><div class="row sp wrap"><h3 style="margin:0">Automatic backup</h3><button class="btn sm" id="abNow">Back up now</button></div>
+    <div class="mut" style="margin:4px 0 10px">Every night at 9:30 pm, without anyone opening the app. The last 30 days are kept, plus one per month for a year.</div>
+    ${A.error ? `<div class="banner">Could not read the automatic backups: ${esc(A.error)}</div>` : failed ? `<div class="banner" style="background:var(--badb);color:var(--bad)">⚠ The last backup failed on ${bkT(A.fail.at)}: ${esc(A.fail.error)}. Tap “Back up now”.</div>` : old ? `<div class="banner">⚠ No automatic backup since ${bkT(last.at)}. Tap “Back up now”.</div>` : last ? `<div class="done-b">✓ Last automatic backup ${bkT(last.at)}</div>` : '<div class="mut sm">The first one is made tonight.</div>'}
+    <div id="abP" class="mut sm" style="margin-top:8px"></div>
+    ${L.length ? `<div class="list" style="max-height:300px;overflow:auto;margin-top:6px">${L.map((x) => `<div class="lrow"><span class="grow"><b>${bkT(x.at)}</b><br><span class="mut sm">${KN[x.tag] ? `${KN[x.tag]} · ${esc(x.by)} · ` : ''}${fmt(x.records)} records · ${x.days} days · ${kb(x.bytes)}${x.photosAll ? ` · ${x.photos}/${x.photosAll} photos` : ''}</span></span><button class="btn sm ghost" data-abdl="${x.name}" title="Download">⬇</button><button class="btn sm sec" data-abrs="${x.name}">Restore…</button></div>`).join('')}</div>` : ''}</div>`;
+}
+async function autoFile(name) {
+  const r = await fetch('/api/backup/auto/file?name=' + encodeURIComponent(name), { headers: { authorization: 'Bearer ' + S.token } });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Could not open the backup');
+  return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text();
+}
+function bindAuto() {
+  const P = $('#abP'); const A = $('#adm');
+  $('#abNow').onclick = async () => { const b = $('#abNow'); b.disabled = true; P.textContent = 'Making a backup…'; try { const r = await api('backup/auto/run', {}); toast(`✓ Backup made — ${fmt(r.info.records)} records`); admBackup(); } catch (e) { fail(e); P.textContent = ''; b.disabled = false; } };
+  A.querySelectorAll('[data-abdl]').forEach((b) => b.onclick = async () => { b.disabled = true; try { saveFile(`yamie-stock-backup-${b.dataset.abdl}.json`, 'application/json', await autoFile(b.dataset.abdl)); } catch (e) { fail(e); } b.disabled = false; });
+  A.querySelectorAll('[data-abrs]').forEach((b) => b.onclick = async () => { b.disabled = true; P.textContent = 'Opening the backup…'; try { RS.file = JSON.parse(await autoFile(b.dataset.abrs)); RS.name = `Automatic backup ${b.dataset.abrs}`; RS.auto = true; await admBackup(); $('#rsGo')?.scrollIntoView({ block: 'center' }); } catch (e) { fail(e); P.textContent = ''; b.disabled = false; } });
+}
 const RS = { file: null, name: '', mode: 'replace', safety: true, busy: false };
 function restoreCard(j) {
   const f = RS.file; const L = j.lastRestore;
@@ -5885,7 +5906,7 @@ function restoreCard(j) {
       <div class="kpi"><div class="l">Days</div><div class="v">${days.length}</div><div class="mut sm">${days.length ? `${days[0]} → ${days[days.length - 1]}` : ''}</div></div>
       <div class="kpi"><div class="l">Locations</div><div class="v">${locs.length}</div><div class="mut sm">${users.length} user${users.length === 1 ? '' : 's'}</div></div>
       <div class="kpi"><div class="l">Counts · entries</div><div class="v">${fmt(cnt('ct/'))} · ${fmt(cnt('mv/'))}</div><div class="mut sm">${fmt(cnt('al/'))} alerts · ${fmt(cnt('erp/'))} ERP</div></div>
-      <div class="kpi"><div class="l">Photos</div><div class="v">${photos}</div><div class="mut sm">${photos ? 'in file' : 'not in file — current photos kept'}</div></div></div></div>
+      <div class="kpi"><div class="l">Photos</div><div class="v">${photos}</div><div class="mut sm">${photos ? 'in file' : RS.auto ? 'missing ones are put back' : 'not in file — current photos kept'}</div></div></div></div>
     <label class="f">How to restore</label>
     <div class="seg" id="rsMode"><button data-m="replace" class="${RS.mode === 'replace' ? 'on' : ''}">Replace all</button><button data-m="merge" class="${RS.mode === 'merge' ? 'on' : ''}">Merge</button></div>
     <div class="banner" style="margin-top:10px"><span>${RS.mode === 'replace' ? `⚠ ${fmt(keys.length)} records will be written and <b>${fmt(del)} current records not in the backup will be removed</b>${newer.length ? ` (incl. days ${esc(newer.slice(0, 4).join(', '))}${newer.length > 4 ? '…' : ''})` : ''}. Users, PINs, locations and settings go back to the backup.` : `${fmt(keys.length)} records from the backup will be written over the current ones with the same key. Nothing is removed.`}</span></div>
@@ -5901,7 +5922,7 @@ function bindRestore(j) {
     try {
       const f = JSON.parse(await file.text());
       if (f?.format !== 'yamie-stock-backup' || !f.data || typeof f.data !== 'object') throw new Error('This is not a Yamie Stock Check backup file');
-      RS.file = f; RS.name = file.name; admBackup();
+      RS.file = f; RS.name = file.name; RS.auto = false; admBackup();
     } catch (e) { fail(e.message.includes('JSON') ? new Error('Could not read the file — not a backup file') : e); }
   };
   $('#rsClr') && ($('#rsClr').onclick = () => { RS.file = null; admBackup(); });
@@ -5917,6 +5938,8 @@ async function runRestore(j) {
   if (!confirm(msg)) return;
   RS.busy = true; $('#rsGo').disabled = true; $('#bkData') && ($('#bkData').disabled = true);
   try {
+    P.textContent = 'Keeping a copy of the current data on the server…';
+    try { await api('backup/auto/run', { before: true }); } catch (e) { if (!confirm(`A copy of the current data could not be kept on the server (${e.message}).\n\nRestore anyway?`)) throw new Error('cancelled'); }
     if (RS.safety) { P.textContent = 'Saving a backup of the current data…'; await buildBackup(j, false, P); }
     let written = 0; let batch = {}; let size = 0;
     const flush = async () => { if (!Object.keys(batch).length) return; const r = await api('restore/put', { items: batch }); written += r.written; batch = {}; size = 0; P.textContent = `Writing records ${written} / ${keys.length}…`; };
@@ -5930,6 +5953,7 @@ async function runRestore(j) {
       await Promise.all(ph.slice(i, i + 4).map(async ([k, d]) => { try { await api('restore/img', { key: k, dataUrl: d, onlyIfNew: RS.mode === 'merge', doc: docKeys.has(k) }); pn++; } catch {} }));
       P.textContent = `Restoring photos ${Math.min(i + 4, ph.length)} / ${ph.length}…`;
     }
+    if (RS.auto) { for (let i = 0; i < 20; i++) { const r = await api('backup/auto/photos', {}); pn += r.copied; P.textContent = `Putting back photos ${pn}…`; if (!r.left || !r.copied) break; } }
     await api('restore/done', { mode: RS.mode, file: RS.name, exportedAt: f.exportedAt, written, deleted, photos: pn });
     toast(`✓ Restored — ${written} records${deleted ? `, ${deleted} removed` : ''}${pn ? `, ${pn} photos` : ''}`, 5000);
     RS.file = null; RS.busy = false;

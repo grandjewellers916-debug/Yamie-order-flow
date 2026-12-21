@@ -513,3 +513,6 @@ export function saOf(st) {
   return { on: x.on ?? D.on, tone: SA_TONES[x.tone] ? x.tone : D.tone, vol: Math.max(0, Math.min(100, +(x.vol ?? D.vol) || 0)),
     repeat: [0, 5, 10, 15, 30, 60].includes(+x.repeat) ? +x.repeat : D.repeat, urgent: x.urgent ?? D.urgent, vib: x.vib ?? D.vib, al: x.al ?? D.al, lock: x.lock ?? D.lock, snooze: x.snooze ?? D.snooze, tasks };
 }
+
+// v2.30 record types a restore may write — one list for the app and the server (the app's own list used to miss bullion, Grand stock and reviews)
+export const RESTORABLE = /^(cfg\/(locs|users|settings)|day\/\d{4}-\d{2}-\d{2}|(mv|ct|ss|al)\/\d{4}-\d{2}-\d{2}\/[\w@#.\/-]+|erp\/\d{4}-\d{2}-\d{2}|seen\/[\w-]+|cash\/\d{4}-\d{2}-\d{2}\/[\w-]+|doc\/[\w-]+|sx\/boxes|sx[elid]\/[^\n]+|rv\/\d{4}-\d{2}\/[\w-]+|rps\/\d{4}-\d{2}-\d{2}\/[\w-]+|coin\/(log|set)|cch\/[\w-]+)$/;
