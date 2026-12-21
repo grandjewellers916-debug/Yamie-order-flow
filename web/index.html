@@ -396,6 +396,17 @@ details.settings .grid{margin-top:10px}
 .rate-pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .rate-pick button{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:8px 14px;font:600 14px var(--body);cursor:pointer;min-height:40px}
 .rate-pick button[aria-pressed="true"]{background:var(--maroon);border-color:var(--maroon);color:var(--maroon-ink)}
+/* V1.11.13 AI naming settings */
+body.ai-off .ai-nb,body.ai-off #bkAiRow,body.ai-off .ai-box{display:none!important}
+body.ai-nodz .bai-dz,body.ai-nodz .ai-ft label:has([data-dz]),body.ai-nodz .bai-ds{display:none!important}
+.ais-r{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ais-r:last-of-type{border-bottom:0}
+.ais-r>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}.ais-r b{font-size:15px}.ais-r small{color:var(--muted);font-size:13px;line-height:1.35}
+.ais-r .seg{flex:none;margin:0}
+.ais-run{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.ais-run .rs-acts{display:flex;gap:8px;flex-wrap:wrap}
+.ais-log{max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.ais-log div{display:flex;gap:8px;align-items:baseline}.ais-log b{min-width:84px}.ais-log .ok{color:var(--good,#1A7F5A)}.ais-log .no{color:var(--muted)}
 /* Backup & restore */
 .bk-prog{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .bk-bar{height:10px;border-radius:99px;background:var(--sunk);overflow:hidden}
@@ -11365,7 +11376,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.12',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.13',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -15477,6 +15488,77 @@ $('abNow').onclick=()=>withPerm('stock','Only an admin can make a backup.',async
 },true);
 $('setBackup').addEventListener('toggle',()=>{if($('setBackup').open){if(adminCreds&&sync.key)abLoad();else abPaint(null)}});
 abPaint(null);
+
+// ===================== V1.11.13 Settings › AI naming: turn ✨ suggestions and design picking on/off; auto-name photos =====================
+{
+const aiCfg=()=>{const a=settings.ai||{};return {on:a.on!==false,dz:a.dz!==false,auto:!!a.auto}};
+function aiApply(){const c=aiCfg();document.body.classList.toggle('ai-off',!c.on);document.body.classList.toggle('ai-nodz',!c.on||!c.dz)}
+// with design picking off, every "set design" box starts unticked
+new MutationObserver(ms=>{if(aiCfg().on&&aiCfg().dz)return;ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)n.querySelectorAll&&n.querySelectorAll('[data-dz]').forEach(c=>{c.checked=false})}))}).observe(document.body,{childList:true,subtree:true});
+const host=$('setImg');
+if(host&&!$('setAi')){host.insertAdjacentHTML('afterend',`<details class="card datacard setcard" id="setAi" data-pane="settings" data-perm="images"><summary><span class="dc-t">AI naming · design style</span><span class="dc-s" id="setAiMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>
+  <p class="note" style="margin-block:4px 0">The AI looks at the product photo, suggests a name that no other label has, and can pick the design style from your design list. Applies to every phone.</p>
+  <div class="ais-r"><div><b>✨ AI name suggestions</b><small>The Suggest button next to product names, and “Name with AI” in Bulk update.</small></div><div class="seg" data-ai="on"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div></div>
+  <div class="ais-r"><div><b>AI picks the design style</b><small>Sets the design (e.g. Stud Earrings, Halo Ring) along with the name.</small></div><div class="seg" data-ai="dz"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div></div>
+  <div class="ais-r"><div><b>Auto-name new photos</b><small>When a photo is added to an item without a name, the AI names it straight away and saves it. You can change it any time.</small></div><div class="seg" data-ai="auto"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div></div>
+  <div class="ais-run"><b>Name items that have a photo but no name</b><p class="note" id="aisCnt" style="margin:0"></p>
+    <div class="rs-acts"><button class="btn primary" type="button" id="aisGo">✨ Auto-name now</button><button class="btn" type="button" id="aisStop" hidden>Stop</button></div>
+    <div class="bk-prog" id="aisProg" hidden><div class="bk-bar"><i id="aisBar"></i></div><p class="note" id="aisTxt" aria-live="polite"></p></div>
+    <div class="ais-log" id="aisLog"></div>
+    <p class="note" style="margin:0">Saved as one entry in Bulk update › History — delete it there to put the old names back.</p></div>
+</details>`)}
+try{SET_ICO.setAi='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';SET_DESC.setAi='Name suggestions, design picking and auto-naming from photos';
+  const g=SET_GROUPS.find(x=>x[2].includes('setXp'));if(g&&!g[2].includes('setAi'))g[2].unshift('setAi')}catch(e){}
+const unnamed=()=>[...stockMap.values()].filter(r=>r&&r.key&&(imgIdx[r.key]||imgMem.get(r.key))&&!pnameOf(r));
+function aisPaint(){const c=aiCfg();
+  document.querySelectorAll('#setAi [data-ai]').forEach(sg=>{const v=c[sg.dataset.ai];sg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='1')===v)));sg.closest('.ais-r').style.opacity=sg.dataset.ai!=='on'&&!c.on?.45:1});
+  const n=unnamed().length;if($('aisCnt'))$('aisCnt').textContent=n?`${n} item${n===1?'':'s'} with a photo ${n===1?'has':'have'} no name yet.`:'Every item with a photo has a name.';
+  if($('aisGo'))$('aisGo').disabled=!c.on||!n||aisBusy;
+  if($('setAiMini'))$('setAiMini').textContent=!c.on?'Off':[c.dz?'Names + design':'Names only',c.auto?'auto':''].filter(Boolean).join(' · ')}
+let aisBusy=false,aisStop=false;
+document.querySelectorAll('#setAi [data-ai] button').forEach(b=>b.onclick=()=>withPerm('images','Needs a user allowed to name products.',()=>{
+  const k=b.closest('[data-ai]').dataset.ai;settings.ai={...aiCfg(),[k]:b.dataset.v==='1'};saveSettings();aiApply();aisPaint();toast('AI naming setting saved for all phones')},true));
+// one item: ask, pick the best free name (and design), return what to save
+async function aiOne(k,avoid){const r=stockMap.get(k)||{key:k},d=await aiAsk(k,{max:640,avoid});const taken=new Set((avoid||[]).map(x=>x.toLowerCase()));
+  const name=(d.names||[]).find(n=>!pnameUsers(n,k).length&&!taken.has(n.toLowerCase()))||'';
+  const design=aiCfg().dz?matchDesign(d.design,designsFor(r.item||r.category||'')):'';return {k,r,name,design}}
+async function aiSave(list,what){const ok=list.filter(x=>x.name);if(!ok.length)return 0;
+  const map={},pnPrev={},pnSet={};ok.forEach(x=>{map[x.k]=x.name;pnPrev[x.k]=pnameOf(x.r);pnSet[x.k]=x.name});
+  if(!(await savePnames(map)))return 0;
+  Object.keys(pnSet).forEach(k=>{if(pnameOf(stockMap.get(k)||{key:k}).toLowerCase()!==pnSet[k].toLowerCase()){delete pnSet[k];delete pnPrev[k]}});
+  const pm={},pdPrev={};ok.forEach(x=>{if(!x.design||!(x.k in pnSet))return;const a0=pattrs[x.k]||null,a=attrOf(x.r);if(a.jt)return;   // a design already set is kept
+    pdPrev[x.k]=a0?JSON.parse(JSON.stringify(a0)):null;pm[x.k]={jt:x.design,sc:a.sc||[],mc:a.mc||'',st:a.st||[],sk:a.sk||'',sh:a.sh||[],ss:a.ss||[],cl:clArr(a.cl),x:a.x||{}}});
+  if(Object.keys(pm).length)await savePattrs(pm);
+  const keys=[...new Set([...Object.keys(pnSet),...Object.keys(pm)])];
+  if(keys.length)try{await syncApi('bkdoc','POST',{doc:{keys,labels:keys.map(k=>(stockMap.get(k)||{}).barcode||k),what:`${what} · ${Object.keys(pnSet).length} name${Object.keys(pnSet).length===1?'':'s'}${Object.keys(pm).length?` · ${Object.keys(pm).length} design${Object.keys(pm).length===1?'':'s'}`:''}`,ch:{},prev:{},pdPrev,pd:Object.keys(pm).length?{ai:1}:null,pnPrev,pnSet,miss:[]},by:meName()},adminCreds)}catch(e){}
+  return Object.keys(pnSet).length}
+// Auto-name now: every item with a photo and no name, 3 at a time, saved in batches of 10
+$('aisGo').onclick=()=>withPerm('images','Needs a user allowed to name products.',async()=>{
+  if(aisBusy)return;if(!sync.key||!navigator.onLine){toast('Needs the internet and the shared database',null,true);return}
+  const L=unnamed();if(!L.length){aisPaint();return}
+  aisBusy=true;aisStop=false;$('aisStop').hidden=false;$('aisGo').disabled=true;$('aisProg').hidden=false;$('aisLog').innerHTML='';
+  const used=[],pend=[];let done=0,saved=0,next=0,fatal='';
+  const txt=()=>{$('aisBar').style.width=Math.round(done/L.length*100)+'%';$('aisTxt').textContent=fatal||`${aisStop?'Stopping… ':''}Named ${saved} · looked at ${done} of ${L.length}`};
+  const log=(x,ok)=>$('aisLog').insertAdjacentHTML('afterbegin',`<div><b>${esc(x.r.barcode||x.k)}</b><span class="${ok?'ok':'no'}">${ok?esc(x.name)+(x.design?' · '+esc(x.design):''):'No free name — skipped'}</span></div>`);
+  const flush=async()=>{if(!pend.length)return;const b=pend.splice(0);saved+=await aiSave(b,'Auto AI names');txt()};
+  const worker=async()=>{while(!aisStop&&!fatal&&next<L.length){const r=L[next++];
+    try{const x=await aiOne(r.key,used);if(x.name){used.push(x.name);pend.push(x)}log(x,!!x.name)}
+    catch(e){const m=String(e&&e.message||e);if(m.includes('no_ai_key'))fatal='AI naming is not set up yet (the AI key is missing on the server).';else if(e&&e.status===403)fatal='Needs a user allowed to name products.';else log({r,k:r.key},false)}
+    done++;txt();if(pend.length>=10)await flush()}};
+  txt();await Promise.all([worker(),worker(),worker()]);await flush();
+  aisBusy=false;$('aisStop').hidden=true;txt();if(!fatal)$('aisTxt').textContent=`Done · ${saved} item${saved===1?'':'s'} named${done<L.length?` · stopped after ${done} of ${L.length}`:''}.`;
+  toast(`${saved} item${saved===1?'':'s'} named by AI · all staff have it`);aisPaint()},true);
+$('aisStop').onclick=()=>{aisStop=true;$('aisTxt').textContent='Stopping…'};
+// Auto-name a photo as soon as it is added to an item with no name
+const aiQ=[];let aiQRun=0;
+async function aiQPump(){while(aiQ.length&&aiQRun<2){const k=aiQ.shift();aiQRun++;
+  (async()=>{try{const r=stockMap.get(k);if(!r||pnameOf(r))return;const x=await aiOne(k,[]);if(x.name&&await aiSave([x],'Auto AI name'))toast(`✨ Named ${r.barcode||k}: ${x.name}${x.design&&!attrOf(r).jt?' · '+x.design:''}`)}catch(e){}finally{aiQRun--;aiQPump()}})()}}
+{const _ia=imgAct;imgAct=async function(k,act,i,u){const ok=await _ia.apply(this,arguments);
+  try{const c=aiCfg();if(ok&&u&&(act==='add'||act==='set')&&c.on&&c.auto&&sync.key&&navigator.onLine&&stockMap.get(k)&&!pnameOf(stockMap.get(k))&&!aiQ.includes(k)){aiQ.push(k);aiQPump()}}catch(e){}
+  return ok}}
+$('setAi').addEventListener('toggle',()=>{if($('setAi').open)aisPaint()});
+aiApply();aisPaint();setInterval(aiApply,4000);
+}
 
 })();
 </script>
