@@ -792,7 +792,7 @@ export default async (req: Request) => {
         let items: any[] = (c.items || []).filter((x: any) => !rm.has(x.k))
         const add = (Array.isArray(body?.add) ? body.add : []).slice(0, 300).map((x: any) => ({
           k: cleanStr(x?.k, 40).toUpperCase().replace(/[^A-Z0-9]/g, ""), t: cleanStr(x?.t, 80), c: cleanStr(x?.c, 40), n: Math.max(0, Math.min(IMG_MAX, cleanNum(x?.n) || 0)),
-          p: cleanNum(x?.p) || 0, f: cleanNum(x?.f) || 0, pu: cleanStr(x?.pu, 20), it: cleanStr(x?.it, 60), m: cleanNum(x?.m) || 0,
+          p: cleanNum(x?.p) || 0, f: cleanNum(x?.f) || 0, pu: cleanStr(x?.pu, 20), it: cleanStr(x?.it, 60), g: cleanStr(x?.g, 40), m: cleanNum(x?.m) || 0,
           l: (Array.isArray(x?.l) ? x.l : []).slice(0, 16).map((r: any) => [cleanStr(r?.[0], 30), cleanStr(r?.[1], 80)]).filter((r: any) => r[0] && r[1]) })).filter((x: any) => x.k)
         const have = new Set(items.map((x: any) => x.k)); add.forEach((x: any) => { if (!have.has(x.k)) { items.push(x); have.add(x.k) } })
         items = items.slice(0, 300)
@@ -815,7 +815,7 @@ export default async (req: Request) => {
       const id = Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("")
       const items = (Array.isArray(c.items) ? c.items : []).slice(0, 300).map((x: any) => ({
         k: cleanStr(x?.k, 40).toUpperCase().replace(/[^A-Z0-9]/g, ""), t: cleanStr(x?.t, 80), c: cleanStr(x?.c, 40), n: Math.max(0, Math.min(IMG_MAX, cleanNum(x?.n) || 0)),
-        p: cleanNum(x?.p) || 0, f: cleanNum(x?.f) || 0, pu: cleanStr(x?.pu, 20), it: cleanStr(x?.it, 60), m: cleanNum(x?.m) || 0,
+        p: cleanNum(x?.p) || 0, f: cleanNum(x?.f) || 0, pu: cleanStr(x?.pu, 20), it: cleanStr(x?.it, 60), g: cleanStr(x?.g, 40), m: cleanNum(x?.m) || 0,
         l: (Array.isArray(x?.l) ? x.l : []).slice(0, 16).map((r: any) => [cleanStr(r?.[0], 30), cleanStr(r?.[1], 80)]).filter((r: any) => r[0] && r[1]) })).filter((x: any) => x.k)
       if (!items.length) return json(req, { error: "no_items" }, 400)
       const days = Math.max(1, Math.min(90, cleanNum(c.days) || 7))

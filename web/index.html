@@ -6083,8 +6083,8 @@ function icoFor(name){
   const n=String(name||'').toUpperCase();
   const k=/NAVARATNA|NAVRATNA/.test(n)?'navratna':/BIRTH|STONE RING|GEM/.test(n)?'gemring':/BANGLE|KADA/.test(n)?'bangle':/BRACELET/.test(n)?'bracelet':/CHAIN/.test(n)?'chain':
     /LOCKET/.test(n)?'locket':/THALI|MANGAL/.test(n)?'thali':/SET/.test(n)?'set':/NECK|NLC/.test(n)?'necklace':/NOSE/.test(n)?'nosepin':/STUD|EAR/.test(n)?'stud':
-    /DIAMOND|CVD/.test(n)?'diamond':/HOOK|FINDING/.test(n)?'hook':/PENDANT/.test(n)?'pendant':/RING/.test(n)?'ring':'tag';
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
+    /DIAMOND|CVD/.test(n)?'diamond':/HOOK|FINDING/.test(n)?'hook':/PLATINUM|GOLD PART/.test(n)?'ring':/COIN/.test(n)?'coin':/PENDANT/.test(n)?'pendant':/RING/.test(n)?'ring':'tag';
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${k==='coin'?'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5.5"/><path d="M10.5 10h3M10.5 12h3m-1.5 0-2 2.5"/>':ICO[k]}</svg>`;
 }
 let manCode='';
 // Picture for an item code (bundled photos; other shops' codes match by name)
@@ -11386,7 +11386,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.17',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.18',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -13456,7 +13456,7 @@ paintMkView();if($('setMk'))$('setMk').addEventListener('toggle',()=>{if($('setM
 
 // ===================== V1.9.64 edit a live customer web link =====================
 function cwItemOf(r,v,fvOk){const o=stPrice(r);let pu='';try{pu=String(shVal(r,'carat')||'')}catch(e){}
-  return {k:r.key,t:shTitle(r),c:r.category||r.item||'',pu,it:r.item||'',m:!isNaN(o.mk)?Math.round(o.mk*(1+gstPct()/100)):0,n:imgCount(r.key),p:!isNaN(o.lp)?Math.round(o.lp):0,f:fvOk&&!isNaN(o.fv)?Math.round(o.fv):0,
+  return {k:r.key,t:shTitle(r),c:r.category||r.item||'',g:(window.kcCatName&&window.kcCatName(r))||'',pu,it:r.item||'',m:!isNaN(o.mk)?Math.round(o.mk*(1+gstPct()/100)):0,n:imgCount(r.key),p:!isNaN(o.lp)?Math.round(o.lp):0,f:fvOk&&!isNaN(o.fv)?Math.round(o.fv):0,
     l:(v||[]).filter(k=>!['img','item','pname','price','fv','save','key','shop','category'].includes(k)).map(k=>{const x=shVal(r,k);const f=SH_F.find(c=>c[0]===k);return x&&f?[f[1],String(x)]:null}).filter(Boolean)}}
 async function cwEdit(id){
   let c;try{const r=await syncApi('colget&id='+encodeURIComponent(id));c=r.col}catch(e){toast(e.status===404?'This link has expired':'Could not open the link — check the internet',null,true);return}
@@ -15145,13 +15145,21 @@ function klPaint(){const pc=$('prodCard');if(!pc)return;const k=pc.dataset.kt||'
 try{DESK.addEventListener('change',klTabs)}catch(e){}
 
 // ===================== V1.11.1 KLARO Catalogue: popular categories, category page and product page (computer and tablet) =====================
-{const KC_TYPES=[['earrings','Earrings',/ear ?rings?|\bstuds?\b|jhumk|\bhoops?\b|huggie|\btops\b|ear ?cuff|\bbali\b/],['nosepins','Nose Pins',/nose|\bnath\b|\bmookuthi/],
-  ['mangalsutras','Mangalsutras',/mangal|\bthali\b|\bminnu\b/],['solitaires','Solitaires',/solitaire/],['pendants','Pendants',/pendant|locket/],
-  ['necklaces','Necklaces',/necklace|\bchains?\b|haram|choker|\bmala\b|necklet/],['bangles','Bangles',/bangle|\bkadas?\b/],['bracelets','Bracelets',/bracelet/],
-  ['anklets','Anklets',/anklet|\bpayal|kolusu|\bkolus\b/],['rings','Rings',/\brings?\b/],['coins','Gold Coins',/\bcoins?\b/]];
-const KC_ORDER=['rings','earrings','bangles','bracelets','solitaires','mangalsutras','necklaces','pendants','nosepins','anklets','glow9','y585','coins','others'];
+{// V1.11.18 Yamie's purchase categories (the stock file's item name): G-Ring, G-Earring … MM - GOLD PART (platinum), Tanih - CVD Jewellery, Findings
+const KC_ITEM=[['rings','Rings',/^g ?- ?rings?$/],['earrings','Earrings',/^g ?- ?ear ?rings?$/],['bangles','Bangles',/^g ?- ?bangles?$/],['bracelets','Bracelets',/^g ?- ?bracelets?$/],
+  ['chains','Chains',/^g ?- ?chains?$/],['necklaces','Necklaces',/^g ?- ?necklaces?$/],['pendants','Pendants',/^g ?- ?pendants?$/],['nosepins','Nose Pins',/^g ?- ?nose ?pins?$/],
+  ['sets','Jewellery Sets',/jewell?e?ry ?sets?$|^g ?- ?sets?$/],['diamond','Diamond Jewellery',/diamond jewell?e?ry/],['cvd','Tanih CVD Jewellery',/tanih|\bcvd\b|lab ?-?grown/],
+  ['platinum','Platinum',/^mm\b|gold ?part|platinum/],['coins','Gold Coins',/gold ?coins?|^g ?- ?coins?$/],['findings','Findings',/^findings?$|hooks? ?& ?findings/]];
+// for items not named the Yamie way: read the name / type
+const KC_TYPES=[['earrings','Earrings',/ear ?rings?|\bstuds?\b|jhumk|\bhoops?\b|huggie|\btops\b|ear ?cuff|\bbali\b/],['nosepins','Nose Pins',/nose|\bnath\b|\bmookuthi/],
+  ['pendants','Pendants',/pendant|locket/],['chains','Chains',/\bchains?\b/],['necklaces','Necklaces',/necklace|haram|choker|\bmala\b|necklet|mangal|\bthali\b/],['bangles','Bangles',/bangle|\bkadas?\b/],['bracelets','Bracelets',/bracelet/],
+  ['rings','Rings',/\brings?\b|solitaire/],['coins','Gold Coins',/\bcoins?\b/],['findings','Findings',/finding|\bhooks?\b/]];
+const KC_ORDER=['rings','earrings','bangles','bracelets','chains','necklaces','pendants','nosepins','sets','diamond','cvd','platinum','coins','findings','glow9','y585','others'];
+const kcItemKey=r=>String(r&&r.item||'').toLowerCase().replace(/\s+/g,' ').trim();
+// a tidy name for an item with no product name: "G-Ring" → "Ring", "MM - GOLD PART" → "Platinum"
+const kcItemLabel=it=>{const t=String(it||'').trim(),k=t.toLowerCase();if(/^mm\b|gold ?part/.test(k))return 'Platinum';if(/tanih/.test(k))return 'CVD Jewellery';return t.replace(/^G\s*-\s*/i,'').trim()||t};
 const KC_PU={glow9:['Glow 9 • 9K','9k'],y585:['Yamie 585 • 14K','14k']};
-const KC_NAME=Object.fromEntries([...KC_TYPES.map(([i,n])=>[i,n]),['glow9','Glow 9 • 9K'],['y585','Yamie 585 • 14K'],['others','More Jewellery'],['all','All Jewellery']]);
+const KC_NAME=Object.fromEntries([...KC_TYPES.map(([i,n])=>[i,n]),...KC_ITEM.map(([i,n])=>[i,n]),['glow9','Glow 9 • 9K'],['y585','Yamie 585 • 14K'],['others','More Jewellery'],['all','All Jewellery']]);
 const KC_PRICE=[[0,5000],[5001,10000],[10001,15000],[15001,20000],[20001,30000],[30001,50000],[50001,75000],[75001,100000],[100001,200000],[200001,Infinity]];
 const KC_WT=[[0,2,'Under 2 g'],[2,5,'2 – 5 g'],[5,10,'5 – 10 g'],[10,20,'10 – 20 g'],[20,Infinity,'20 g and above']];
 const ICO={arr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
@@ -15176,15 +15184,16 @@ async function kcSetPic(cat,img){
 window.kcSetPic=(c,i)=>kcSetPic(c,i);
 async function kcPickPic(cat){const u=await kcFile();if(!u)return;let j=u;try{j=await shrinkUrl(u,1400)}catch(e){}kcSetPic(cat,j)}
 const kcTxt=r=>[r.item,r.category,pnameOf(r),attrOf(r).jt,r.design].filter(Boolean).join(' ').toLowerCase();
-function kcKind(r){const t=[kcTxt(r),r.stoneName,attrOf(r).st.join(' '),attrOf(r).cl.join(' '),r.category].filter(Boolean).join(' ').toLowerCase();if(/lab ?-?grown|\blgd\b|\bcvd\b|\bhpht\b|lab diamond|\blab\b/.test(t))return 'lab';if(num(r.dw)>0||/diamond|\bdia\b|solitaire|\bvvs|\bvs1|\bsi1/.test(t)||/^DIA/i.test(String(r.key||'')))return 'dia';return 'gold'}
-const KC_KIND=[['','All'],['gold','Gold Jewellery'],['dia','Diamond Jewellery'],['lab','Lab-grown Jewellery']];
-function kcType(r){const t=kcTxt(r);for(const [id,,re] of KC_TYPES)if(re.test(t))return id;return 'others'}
+function kcKind(r){const ty=kcType(r);if(ty==='cvd')return 'lab';if(ty==='platinum')return 'pt';const t=[kcTxt(r),r.stoneName,attrOf(r).st.join(' '),attrOf(r).cl.join(' '),r.category].filter(Boolean).join(' ').toLowerCase();if(/lab ?-?grown|\blgd\b|\bcvd\b|\bhpht\b|lab diamond|\blab\b/.test(t))return 'lab';if(num(r.dw)>0||/diamond|\bdia\b|solitaire|\bvvs|\bvs1|\bsi1/.test(t)||/^DIA/i.test(String(r.key||'')))return 'dia';return 'gold'}
+const KC_KIND=[['','All'],['gold','Gold Jewellery'],['dia','Diamond Jewellery'],['lab','Lab-grown Jewellery'],['pt','Platinum Jewellery']];
+function kcType(r){const it=kcItemKey(r);if(it)for(const [id,,re] of KC_ITEM)if(re.test(it))return id;const t=kcTxt(r);for(const [id,,re] of KC_TYPES)if(re.test(t))return id;return 'others'}
 function kcQ(r){const q=kc.q.toLowerCase().trim();if(!q)return true;const t=[r.key,r.barcode,kcTxt(r),kcStone(r),attrOf(r).mc,attrOf(r).cl.join(' ')].filter(Boolean).join(' ').toLowerCase();return q.split(/\s+/).every(w=>t.includes(w))}
 function kcRows(){const out=[];for(const r of stockMap.values()){if(!r||r.pg||r.own||!r.key)continue;try{if(soldInfo(r.key))continue}catch(e){}out.push(r)}return out}
 function kcPrice(r){const o=stPrice(r);const lp=o.lp,fv=o.fv;const sale=!isNaN(fv)&&fv>0&&fv<lp?fv:lp;return {sale,mrp:sale<lp?lp:NaN,save:sale<lp?lp-sale:0,ok:!isNaN(sale),o}}
 function kcIn(r,cat){if(!kcQ(r))return false;if(cat==='all')return true;if(KC_PU[cat])return caratToPurity(r.carat)===KC_PU[cat][1];return kcType(r)===cat}
-function kcName(r){return String(pnameOf(r)||r.item||r.category||'Jewellery').trim()}
-function kcPu(r){return PLABEL[caratToPurity(r.carat)]||''}
+window.kcCatName=r=>{try{const t=kcType(r);return t==='others'?'':KC_NAME[t]||''}catch(e){return ''}};
+function kcName(r){return String(pnameOf(r)||kcItemLabel(r.item)||r.category||'Jewellery').trim()}
+function kcPu(r){const p=PLABEL[caratToPurity(r.carat)];if(p&&p!=='—')return p;if(kcType(r)==='platinum')return /^9[05]/.test(String(r.carat||'').trim())?'PT950':'Platinum';return ''}
 function kcKt(r){const p=kcPu(r);return /K$/.test(p)?p.replace('K',' KT'):p}
 function kcStone(r){const a=attrOf(r);return a.st.join(', ')||(num(r.dw)>0?'Diamond':'')||String(r.stoneName||'').trim()}
 function kcSpec(r){return [kcKt(r),kcStone(r),num(r.nw)>0?fmtW(num(r.nw))+' g':''].filter(Boolean).join(' • ')}

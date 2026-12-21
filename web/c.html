@@ -457,7 +457,7 @@ fetch(api('col'),{cache:'no-store'}).then(async r=>{const j=await r.json().catch
 let KK={kind:'',pu:'',cat:'',sort:''};
 const lv=(x,re)=>{const r=(x.l||[]).find(z=>re.test(z[0]));return r?r[1]:''};
 const kTxt=x=>[x.t,x.c,x.it,x.k,...(x.l||[]).map(z=>z[1])].join(' ').toLowerCase();
-const kKind=x=>{const t=kTxt(x);if(/lab ?-?grown|\blgd\b|\bcvd\b|\bhpht\b|lab diamond/.test(t))return 'lab';if(/diamond|\bdia\b|solitaire|\bvvs|\d\s*ct\b/.test(t)||/^DIA/i.test(x.k))return 'dia';return 'gold'};
+const kKind=x=>{if(/platinum/i.test(x.g||''))return 'pt';if(/cvd/i.test(x.g||'')||/tanih/i.test(x.it||''))return 'lab';const t=kTxt(x);if(/lab ?-?grown|\blgd\b|\bcvd\b|\bhpht\b|lab diamond/.test(t))return 'lab';if(/diamond|\bdia\b|solitaire|\bvvs|\d\s*ct\b/.test(t)||/^DIA/i.test(x.k))return 'dia';return 'gold'};
 const kKt=x=>String(x.pu||'').replace(/^(\d+)K$/i,'$1 KT');
 const kWt=x=>lv(x,/^net/i)||lv(x,/^gross/i);
 const kStone=x=>{const s=lv(x,/^stone type/i);if(s)return s.split(/[,·]/)[0].trim();const d=lv(x,/stone \/ diamond/i);return /ct\b/.test(d)?'Diamond':''};
@@ -481,12 +481,12 @@ function klInit(cp){
   document.title=`${ttl} · ${shop()}`;
 }
 function klPaint(){
-  const all=C.items,KN={gold:'Gold Jewellery',dia:'Diamond Jewellery',lab:'Lab-grown Jewellery'};
-  const kinds=['gold','dia','lab'].map(k=>[k,all.filter(x=>kKind(x)===k).length]).filter(z=>z[1]);
+  const all=C.items,KN={gold:'Gold Jewellery',dia:'Diamond Jewellery',lab:'Lab-grown Jewellery',pt:'Platinum Jewellery'};
+  const kinds=['gold','dia','lab','pt'].map(k=>[k,all.filter(x=>kKind(x)===k).length]).filter(z=>z[1]);
   const byKind=all.filter(x=>!KK.kind||kKind(x)===KK.kind);
   $('kKind').innerHTML=kinds.length>1||kinds.length&&kinds[0][0]!=='gold'?[['','All',all.length],...kinds.map(([k,n])=>[k,KN[k],n])].map(([v,l,n])=>`<button type="button" class="kch" data-kind="${v}" aria-pressed="${KK.kind===v}">${esc(l)} <small>${n}</small></button>`).join(''):'';
   const pus=[...new Set(byKind.map(x=>x.pu).filter(Boolean))].sort((a,b)=>(parseInt(b)||0)-(parseInt(a)||0));
-  const cats=[...new Set(byKind.map(x=>x.c||'Other'))];
+  const grp=x=>x.g||x.c||'Other',cats=[...new Set(byKind.map(grp))];
   if(KK.pu&&!pus.includes(KK.pu))KK.pu='';if(KK.cat&&!cats.includes(KK.cat))KK.cat='';
   $('kRow2').innerHTML=(pus.length>1?pus.map(p=>`<button type="button" class="kch s" data-pu="${esc(p)}" aria-pressed="${KK.pu===p}">${esc(p)}</button>`).join(''):'')
     +(pus.length>1&&cats.length>1?'<span class="ksep" aria-hidden="true"></span>':'')
@@ -496,7 +496,7 @@ function klPaint(){
   $('kKind').querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{KK.kind=b.dataset.kind;klPaint()});
   $('kRow2').querySelectorAll('[data-pu]').forEach(b=>b.onclick=()=>{KK.pu=KK.pu===b.dataset.pu?'':b.dataset.pu;klPaint()});
   $('kRow2').querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{KK.cat=KK.cat===b.dataset.cat?'':b.dataset.cat;klPaint()});
-  let L=byKind.filter(x=>(!KK.pu||x.pu===KK.pu)&&(!KK.cat||(x.c||'Other')===KK.cat));
+  let L=byKind.filter(x=>(!KK.pu||x.pu===KK.pu)&&(!KK.cat||grp(x)===KK.cat));
   const pv=x=>nowOf(x)||0,wv=x=>parseFloat(kWt(x))||0;
   if(KK.sort==='lo')L=[...L].sort((a,b)=>(pv(a)||1e12)-(pv(b)||1e12));else if(KK.sort==='hi')L=[...L].sort((a,b)=>pv(b)-pv(a));else if(KK.sort==='wt')L=[...L].sort((a,b)=>wv(b)-wv(a));
   $('count').textContent=`${L.length} design${L.length===1?'':'s'}`;
