@@ -4139,6 +4139,13 @@ body[data-view="store"] #dkHead,body[data-view="store"] #wtop,body[data-view="st
   :root:not(#_)[data-brand="yamie"] body:not(.tbl)[data-view="home"] #band .rates>*{border-radius:999px!important;background:color-mix(in srgb,#B08D57 14%,var(--surface))!important;border-color:color-mix(in srgb,#B08D57 32%,transparent)!important}
 }
 /* phone and narrow screens */
+/* V1.11.17 phone & small tablet: big Scan barcode / Pick by hand buttons under the search box */
+.kl-big{display:none}
+:root:not(#_)[data-brand="yamie"] body.kl-m[data-view="home"] .kl-big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 0}
+.kl-big button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border-radius:16px;border:1px solid color-mix(in srgb,#5B1E24 30%,transparent);background:var(--surface);color:#5B1E24;font:600 16px var(--body);cursor:pointer;padding:0 12px}
+.kl-big button svg{width:24px;height:24px;flex:none}
+.kl-big button.p{background:#5B1E24;border-color:#5B1E24;color:#fff}
+:root:not(#_)[data-brand="yamie"] body.kl-m[data-view="home"] .kl-ql [data-kq="scan"],:root:not(#_)[data-brand="yamie"] body.kl-m[data-view="home"] .kl-ql [data-kq="pick"],:root:not(#_)[data-brand="yamie"] body.kl-m[data-view="home"] .kl-ql [data-kq="scan"]+i,:root:not(#_)[data-brand="yamie"] body.kl-m[data-view="home"] .kl-ql [data-kq="pick"]+i{display:none!important}
 .kl-go,.kl-ql{display:none}
 :root[data-brand="yamie"] body.kl-m[data-view="home"] .wrap>*{order:20}
 :root[data-brand="yamie"] body.kl-m[data-view="home"] .wrap>.scan-card{order:1}
@@ -11379,7 +11386,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.16',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.17',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -15562,6 +15569,17 @@ async function aiQPump(){while(aiQ.length&&aiQRun<2){const k=aiQ.shift();aiQRun+
 $('setAi').addEventListener('toggle',()=>{if($('setAi').open)aisPaint()});
 aiApply();aisPaint();setInterval(aiApply,4000);
 }
+
+// ===== V1.11.17 Pick by hand back on phones and tablets =====
+{const HAND='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-1V4.5a1.5 1.5 0 0 1 3 0V12m0-.5V6.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7l-2.6-4a1.5 1.5 0 0 1 2.5-1.7L8 14"/></svg>',
+  CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 8v8M10 8v8M13.5 8v8M17 8v8"/></svg>';
+  const bt=document.querySelector('.bc-type');
+  if(bt&&!document.querySelector('.kl-big')){bt.insertAdjacentHTML('afterend',`<div class="kl-big"><button type="button" class="p" data-kb="scan">${CAM}Scan barcode</button><button type="button" data-kb="pick">${HAND}Pick by hand</button></div>`);
+    document.querySelector('[data-kb=scan]').onclick=()=>$('scanBc').click();document.querySelector('[data-kb=pick]').onclick=()=>$('manBc').click()}
+  // touch tablets: a hand button next to the camera in the top bar, on every page
+  const add=()=>{const sw=document.querySelector('#tbBar .tb-sw');if(!sw||sw.querySelector('.tb-pick'))return;const b=document.createElement('button');b.type='button';b.className='tb-scan tb-pick';b.title='Pick by hand';b.setAttribute('aria-label','Pick the item code by hand');b.innerHTML=HAND;
+    b.onclick=()=>{if(document.body.dataset.view!=='home')setView('home');setTimeout(()=>$('manBc').click(),60)};const cam=sw.querySelector('.tb-scan:not(.tb-sbtn)');cam?cam.after(b):sw.appendChild(b)};
+  add();setTimeout(add,1500);setTimeout(add,4000)}
 
 })();
 </script>
