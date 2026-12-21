@@ -270,6 +270,23 @@ export function closingVerified(locs, opening, mvs, counts, settings) {
   return close;
 }
 
+/** v2.28 One day of every location for the date-wise history: opening, in, out, corrections, closing (pcs + g) and the entries behind them.
+ *  Closing is the figure carried to the next day (the saved closing of a closed day, else the live book stock). */
+export function locHistoryDay(day, mvs, only) {
+  const opening = day.opening || {}; const book = computeExpected(opening, mvs);
+  const close = day.status === 'closed' && day.closing ? day.closing : book; const out = {};
+  const at = (id) => (out[id] ||= { op: { ...(opening[id]?.lines || {}) }, opWt: r3(opening[id]?.wt), in: 0, out: 0, adj: 0, cl: { ...(close[id]?.lines || {}) }, clWt: r3(close[id]?.wt), ev: [] });
+  for (const id of new Set([...Object.keys(opening), ...Object.keys(close)])) if (!only || id === only) at(id);
+  for (const m of mvs || []) for (const g of m.legs || []) {
+    if (only && g.locId !== only) continue;
+    const L = Object.fromEntries(Object.entries(g.lines || {}).filter(([, n]) => n)); if (!Object.keys(L).length && !g.wt) continue;
+    const X = at(g.locId);
+    if (!m.void) for (const n of Object.values(L)) { if (m.kind === 'set' || m.kind === 'accept') X.adj += n; else if (n > 0) X.in += n; else X.out -= n; }
+    X.ev.push({ at: m.at, by: m.by, kind: m.kind, reason: m.reason || '', note: m.note || '', lines: L, wt: r3(g.wt), ...(m.void ? { void: m.void.byName || m.void.by || true } : {}) });
+  }
+  return out;
+}
+
 /** ERP match. ERP rows are per ornament (e.g. "G-Ring", "G-Diamond Jewellery").
  *  App stock is mapped: category map wins (Diamond, Lab-grown, Platinum), else item-type map.
  *  A category mapped to '-' is not in the ERP report and is kept out of the match.

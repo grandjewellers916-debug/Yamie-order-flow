@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { buildSeed } from '../lib/seed.mjs';
 import { runDocReminders } from '../lib/reminders.mjs';
 import {
-  DEFAULT_SETTINGS, erpIgnored, ROLE_PERMS, PERMS, SECTIONS, TXN_TYPES, deriveLocMeta, JTYPES, normJts, applyJewelleryTypes, mainLocsOf, placeLoc29, defaultPlace, keyText, lineKey, itemOf, jtOfLine, purOfLine, defaultPur, summarize, closingVerified, computeExpected, erpCompare,
+  DEFAULT_SETTINGS, erpIgnored, ROLE_PERMS, PERMS, SECTIONS, TXN_TYPES, deriveLocMeta, JTYPES, normJts, applyJewelleryTypes, mainLocsOf, placeLoc29, defaultPlace, keyText, lineKey, itemOf, jtOfLine, purOfLine, defaultPur, summarize, closingVerified, computeExpected, locHistoryDay, erpCompare,
   latestCounts, locStatus, sumLines, istDate, r3, CASH_DENOMS, cashCalc, cashBS, isMorning,
   teamsForLoc, CLAIM_MS, saOf, ccOf, periodCats, ccValidate, CC_LABEL,
 } from '../../web/core.mjs';
@@ -723,6 +723,22 @@ const handle = async (req: Request) => {
       return J({ days, hist, names: Object.fromEntries(users.map((u) => [u.id, u.name])) });
     }
 
+    // v2.28 date-wise history of every location: opening → in / out / corrections → closing, with who changed it (read only, from the saved day records)
+    if (path === 'loc/history' && method === 'GET') {
+      need('reports');
+      const okD = (x: string | null) => (/^\d{4}-\d{2}-\d{2}$/.test(x || '') ? x! : today);
+      const from = okD(url.searchParams.get('from')), to = okD(url.searchParams.get('to')), only = url.searchParams.get('loc') || '';
+      const inRange = (await dayKeys(s)).filter((k: string) => k >= from && k <= to); const keys = inRange.slice(-92);
+      const locs = await getLocs(s);
+      const days = await Promise.all(keys.map(async (k: string) => {
+        const [day, mvs]: any[] = await Promise.all([s.get(`day/${k}`, { type: 'json' }), listJSON(s, `mv/${k}/`)]); if (!day) return null;
+        mvs.sort((a: any, b: any) => a.at - b.at);
+        return { date: k, status: day.status, locs: locHistoryDay(day, mvs, only) };
+      }));
+      return J({ days: days.filter(Boolean), cut: inRange.length > keys.length ? keys[0] : null, names: Object.fromEntries(users.map((u) => [u.id, u.name])),
+        locs: locs.map((l: any) => ({ id: l.id, sec: l.sec, name: l.name, boxNo: l.boxNo || '', group: l.group || '', area: l.area || '', sub: l.sub || '', jtype: l.jtype, jtypes: l.jtypes, purity: l.purity, cat: l.cat, itemType: l.itemType, active: l.active !== false })) });
+    }
+
     if (path === 'erp' && method === 'POST') {
       need('erp'); await openDay(body.date);
       const n = (v: any) => (v === null || v === undefined || v === '' || !isFinite(+v) ? null : +v);
@@ -846,6 +862,7 @@ const handle = async (req: Request) => {
         if (body.kind === 'set') target = { lines: clean(body.lines), wt: body.wt == null ? exp.wt : r3(body.wt) };
         else {
           const c = latestCounts(counts)[loc.id]; if (!c) return err('No count to accept');
+          if (c.mode !== 'weight' && sumLines(exp.lines) > 0 && !sumLines(c.lines) && !body.emptyOk) return err(`This count has 0 pieces but ${loc.name} should hold ${sumLines(exp.lines)}. Ask for a recount — or update the app and confirm that it is empty.`, 409);   // v2.28
           target = { lines: c.mode === 'weight' ? exp.lines : c.lines, wt: c.mode === 'count' ? exp.wt : c.wt }; body.countId = c.id;
         }
         const d: any = {}; for (const t of new Set([...Object.keys(exp.lines), ...Object.keys(target.lines)])) { const v = (target.lines[t] || 0) - (exp.lines[t] || 0); if (v) d[t] = v; }
