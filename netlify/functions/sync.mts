@@ -1,5 +1,6 @@
 import { getStore } from "@netlify/blobs"
 import { backupOp } from "../lib/backup.mts"
+import { autoOp } from "../lib/autobk.mts"
 import type { Config } from "@netlify/functions"
 
 // Shared database for all Yamie Price Check phones (Android app, iPhone home-screen app).
@@ -621,6 +622,12 @@ export default async (req: Request) => {
           },
         }))
       } catch (e: any) { return json(req, { error: e?.message || "backup_failed" }, e?.status || 500) }
+    }
+    // V1.11.11 automatic nightly backups (admins only)
+    if (op.startsWith("ab_")) {
+      if ((await callerRole()) !== "admin") return json(req, { error: "bad_pin" }, 403)
+      try { return json(req, await autoOp(st, getStore({ name: "yamie-price-check-autobk", consistency: "strong" }), op.slice(3), body || {})) }
+      catch (e: any) { return json(req, { error: e?.message || "autobk_failed" }, 400) }
     }
     if (op === "login") {
       const u = await verifyUser(body?.username, String(body?.pin || ""))

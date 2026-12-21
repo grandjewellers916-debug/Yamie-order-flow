@@ -404,6 +404,14 @@ details.settings .grid{margin-top:10px}
 .bk-rs h3{color:var(--warn)}
 .bk-warn{color:var(--bad);font-weight:600}
 .bk-chk{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
+.ab-box{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.ab-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ab-list{display:flex;flex-direction:column;gap:6px}
+.ab-row{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface)}
+.ab-row>div{flex:1;min-width:0;display:flex;flex-direction:column}
+.ab-row b{font-size:14px}.ab-row small{color:var(--muted);font-size:12px}
+.ab-row .btn{flex:none}
+.ab-run{color:var(--warn);font-size:13px}
 .bk-chk input{width:20px;height:20px;flex:none;accent-color:var(--maroon);margin:0}
 /* Pop-up */
 .modal{position:fixed;inset:0;z-index:20;background:rgba(20,8,8,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
@@ -4768,6 +4776,11 @@ body[data-view="store"] #dkHead,body[data-view="store"] #wtop,body[data-view="st
         <div class="rs-acts" style="margin-top:8px"><button class="btn danger" type="button" id="bkGo" disabled>Restore now</button><button class="btn" type="button" id="bkCancel">Cancel</button></div>
       </div>
       <p class="note" id="bkLast" style="margin-top:6px"></p>
+      <div class="ab-box" id="abBox">
+        <div class="ab-h"><h3>Automatic backups</h3><button class="btn sm" type="button" id="abNow">Back up now</button></div>
+        <p class="note" style="margin:0">Every night from 10:30 pm the server saves a copy of the whole shared database, photos included. Only changes are copied, so it is quick. The last 14 nights and one backup a month for 6 months are kept.</p>
+        <div class="ab-list" id="abList"></div>
+      </div>
   </details>
   <details class="card datacard setcard" id="dataCard" data-pane="settings" data-perm="stock">
     <summary><span class="dc-t">Stock data</span><span class="dc-s" id="dataMini">No stock loaded</span><span class="dc-chev" aria-hidden="true">▾</span></summary>
@@ -11278,20 +11291,20 @@ function bkPaintMode(){[...$('bkMode').children].forEach(b=>b.setAttribute('aria
 [...$('bkMode').children].forEach(b=>b.onclick=()=>{bkMode=b.dataset.m;bkPaintMode()});
 $('bkConfirm').addEventListener('input',()=>{$('bkGo').disabled=bkBusy||$('bkConfirm').value.trim().toUpperCase()!=='RESTORE'});
 $('bkCancel').onclick=()=>{bkPicked=null;$('bkRs').hidden=true;$('bkProg').hidden=true};
-$('bkFile').onchange=async e=>{
-  const f=e.target.files&&e.target.files[0];if(!f)return;
+$('bkFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)bkOpen(f,f.name)};
+async function bkOpen(f,fname){
   bkLock(true);bkProg('Reading the backup…',0);
   try{
     const bk=await YBK.read(f),m=bk.manifest;
     if(!/^price-check-/.test(m.appId||''))throw new Error(`This backup is from ${m.app||'another app'}, not Price Check.`);
     if(m.appId!==BK_APP)throw new Error(`This backup is from ${m.appId==='price-check-grand'?'Grand Jewellers':'Yamie'}. This app is ${BRAND.full||BRAND.name}.`);
     bkPicked=bk;$('bkProg').hidden=true;
-    $('bkInfo').innerHTML=`<dt>Made</dt><dd>${esc(new Date(m.created).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}))}${m.by?' · '+esc(m.by):''}</dd><dt>App</dt><dd>${esc(m.app)} ${esc(m.version||'')}</dd><dt>Shared</dt><dd>${m.shared.length} records · ${m.totals.photos} photos · ${YBK.fmtMB(m.totals.bytes||0)}</dd><dt>Phone</dt><dd>${m.phone?'Included':'Not included'}</dd><dt>File</dt><dd>${esc(f.name)} · ${YBK.fmtMB(f.size)}</dd>`;
+    $('bkInfo').innerHTML=`<dt>Made</dt><dd>${esc(new Date(m.created).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}))}${m.by?' · '+esc(m.by):''}</dd><dt>App</dt><dd>${esc(m.app)} ${esc(m.version||'')}</dd><dt>Shared</dt><dd>${m.shared.length} records · ${m.totals.photos} photos · ${YBK.fmtMB(m.totals.bytes||0)}</dd><dt>Phone</dt><dd>${m.phone?'Included':'Not included'}</dd><dt>File</dt><dd>${esc(fname)} · ${YBK.fmtMB(f.size)}</dd>`;
     $('bkShared').checked=!!m.shared.length;$('bkShared').disabled=!m.shared.length;$('bkPhone').checked=!!m.phone;$('bkPhone').disabled=!m.phone;
     bkMode='replace';bkPaintMode();$('bkConfirm').value='';$('bkRs').hidden=false;$('bkRs').scrollIntoView({behavior:'smooth',block:'center'});
   }catch(er){bkPicked=null;bkProg(YBK.errText(er),0)}
   finally{bkLock(false)}
-};
+}
 $('bkGo').onclick=()=>withPerm('stock','Only an admin can restore a backup.',async()=>{
   const bk=bkPicked;if(!bk||bkBusy)return;
   const shared=$('bkShared').checked&&bk.manifest.shared.length,phone=$('bkPhone').checked&&!!bk.manifest.phone;
@@ -11352,7 +11365,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.10',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.11',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -15419,6 +15432,51 @@ if(BRAND.klaro){try{
   const hh=document.querySelector('#hCalc .hc-h');if(hh){const t=[...hh.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(t)t.textContent='Valuation & Value Breakdown'}
   VIEW_SUB.home='Home › Valuation & Price Check';
 }catch(e){appErr(e,'klPc')}}
+
+// ---------- V1.11.11 Automatic nightly backups (made by the server; download or restore any of them) ----------
+const abCall=(op,a)=>syncApi('ab_'+op,'POST',a||{},adminCreds);
+const abDayText=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+let abBusy=false;
+function abPaint(r){
+  const box=$('abList');
+  if(!r){box.innerHTML=sync.key?'<button class="btn sm" type="button" id="abShow">Show automatic backups</button>':'<p class="note">Connect the shared database to use automatic backups.</p>';
+    const b=$('abShow');if(b)b.onclick=()=>withPerm('stock','Only an admin can see backups.',abLoad,true);return}
+  const run=r.run?`<p class="ab-run">Backing up ${esc(abDayText(r.run.day))}: ${r.run.i} of ${r.run.n} records done. It finishes on its own.</p>`:'';
+  box.innerHTML=run+(r.snaps.length?r.snaps.map(x=>`<div class="ab-row" data-d="${esc(x.day)}"><div><b>${esc(abDayText(x.day))}</b><small>${x.n} records · ${YBK.fmtMB(x.bytes||0)} · saved ${esc(new Date(x.at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}))}</small></div><button class="btn sm" type="button" data-a="dl">Download</button><button class="btn sm" type="button" data-a="rs">Restore…</button></div>`).join(''):'<p class="note">No automatic backup yet. The first one is made tonight, or tap Back up now.</p>');
+  box.querySelectorAll('.ab-row button').forEach(b=>b.onclick=()=>abUse(b.closest('.ab-row').dataset.d,b.dataset.a==='rs'));
+  const last=r.snaps[0];if(last)$('bkMini').textContent='Auto: '+abDayText(last.day);
+}
+async function abLoad(){
+  if(!sync.key){abPaint(null);return}
+  $('abList').innerHTML='<p class="note">Loading…</p>';
+  try{abPaint(await abCall('list'))}catch(e){$('abList').innerHTML=`<p class="note">Could not load automatic backups: ${esc(syncErrText(e))}</p>`}
+}
+async function abUse(day,restore){
+  if(abBusy||bkBusy)return;abBusy=true;bkLock(true);$('bkRs').hidden=true;
+  const name=`${BRAND.id==='grand'?'grand':'yamie'}-price-check-auto-${day}.zip`;
+  try{
+    const r=await YBK.backup({app:BRAND.app||'Price Check',appId:BK_APP,fileBase:(BRAND.id==='grand'?'grand':'yamie')+'-price-check',version:APP_VERSION,by:'Automatic backup',
+      call:(op,a)=>abCall(op==='list'?'keys':'get',Object.assign({},a,{day})),shared:true,phone:null,progress:bkProg});
+    if(restore){bkLock(false);abBusy=false;await bkOpen(r.blob,name);return}
+    bkProg('Saving the file…',1);
+    const how=await YBK.save(r.blob,name,NATIVE);
+    bkProg(`Saved ${name} · ${r.manifest.totals.records} records, ${r.manifest.totals.photos} photos, ${YBK.fmtMB(r.blob.size)}${how==='native'?' · in Downloads':''}.`,1);
+  }catch(e){bkProg('Could not open that backup: '+YBK.errText(e),0);toast('Backup failed',null,true)}
+  finally{abBusy=false;bkLock(false)}
+}
+$('abNow').onclick=()=>withPerm('stock','Only an admin can make a backup.',async()=>{
+  if(!sync.key){toast('Connect the shared database first',null,true);return}
+  if(abBusy)return;abBusy=true;$('abNow').disabled=true;
+  try{
+    let r,first=true;
+    do{r=await abCall('now',{force:first});first=false;
+      bkProg(r.done?'Automatic backup saved.':`Backing up on the server: ${r.i} of ${r.n} records…`,r.done?1:(r.i/Math.max(1,r.n)))}while(!r.done);
+    toast('Backup saved on the server');await abLoad();
+  }catch(e){bkProg('Backup stopped: '+syncErrText(e)+' Tap Back up now again to continue.',0);toast('Backup stopped',null,true)}
+  finally{abBusy=false;$('abNow').disabled=false}
+},true);
+$('setBackup').addEventListener('toggle',()=>{if($('setBackup').open){if(adminCreds&&sync.key)abLoad();else abPaint(null)}});
+abPaint(null);
 
 })();
 </script>
