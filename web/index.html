@@ -4092,7 +4092,7 @@ body[data-view="store"] #dkHead,body[data-view="store"] #wtop,body[data-view="st
 .kcs-pv .kc-cat.pv-on{outline:3px solid #B08D57;outline-offset:3px}
 .kcs-pv .kc-cat.pv-on .kc-cph{cursor:grab}.kcs-pv .kc-cat.pv-pan .kc-cph{cursor:grabbing}
 .kcs-pv .kc-cat.pv-over{outline:3px dashed #5B1E24;outline-offset:3px}.kcs-pv .kc-cat.pv-drag{opacity:.45}
-.kcs-pv .kc-cph img{will-change:transform}
+.kcs-pv .kc-cph img{will-change:transform;-webkit-user-drag:none;user-select:none;pointer-events:none}.kcs-pv .pv-on .kc-cph{touch-action:none}
 .pv-mv{position:absolute;top:10px;left:10px;width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.94);color:#5B1E24;font-size:20px;line-height:1;cursor:grab;box-shadow:0 4px 12px -6px rgba(0,0,0,.4);z-index:2}
 .kcs-tb{position:sticky;top:8px;z-index:4;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 20px -16px rgba(0,0,0,.5);min-height:56px;font-size:13.5px}.pv-nm{font-size:15px;color:#5B1E24}.pv-hint{color:var(--muted);font-size:13px}.pv-z{min-width:200px}
 .pv-sz,.pv-b{display:flex;gap:5px;flex-wrap:wrap}
@@ -11273,7 +11273,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.6',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.7',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -15078,7 +15078,9 @@ function kcSpec(r){return [kcKt(r),kcStone(r),num(r.nw)>0?fmtW(num(r.nw))+' g':'
 function kcRates(){return ['22k','18k','14k','9k','platinum','silver'].map(p=>{const v=rateFor(p);return v?`<span class="kc-rt" data-p="${p}"><b>${PLABEL[p]}</b> ${inr(v)}/g</span>`:''}).join('')}
 function kcGo(scr,o){Object.assign(kc,{scr},o||{});kcPaint();try{const m=$('kcView');(m.closest('main')||document.scrollingElement).scrollTo({top:0});window.scrollTo({top:0})}catch(e){}}
 window.kcGo=kcGo;
-function kcIS(c){const p=(kcC().pos||{})[c];if(!p)return '';return ` style="object-position:${p.x}% ${p.y}%;transform:scale(${p.z||1});transform-origin:${p.x}% ${p.y}%"`}
+// V1.11.7 photo placement: x,y = the point of the photo (in %) that sits in the middle of the tile; the zoom grows on its own so the tile stays covered
+function kcPosCss(p){const x=+p.x,y=+p.y,m=Math.max(1e-3,Math.min(x,100-x,y,100-y)),z=Math.min(4,Math.max(+p.z||1,50/m));return `object-position:50% 50%;transform-origin:50% 50%;transform:scale(${z.toFixed(3)}) translate(${(50-x).toFixed(2)}%,${(50-y).toFixed(2)}%)`}
+function kcIS(c){const p=(kcC().pos||{})[c];if(!p)return '';return ` style="${kcPosCss(p)}"`}
 function kcAutoPics(){const pics={};for(const r of kcRows()){if(!imgCount(r.key))continue;const t=kcType(r);if(!pics[t])pics[t]=r.key;const p=caratToPurity(r.carat);if(p==='9k'&&!pics.glow9)pics.glow9=r.key;if(p==='14k'&&!pics.y585)pics.y585=r.key}return pics}
 function kcOrder(ids){const c=kcC(),o=c.order||[],hid=new Set(c.hide||[]);return ids.filter(x=>!hid.has(x)).sort((a,b)=>{const i=o.indexOf(a),j=o.indexOf(b);return (i<0?100+KC_ORDER.indexOf(a):i)-(j<0?100+KC_ORDER.indexOf(b):j)})}
 function kcNav(on){const rows=kcRows(),n={};rows.forEach(r=>{const t=kcType(r);n[t]=(n[t]||0)+1;const p=caratToPurity(r.carat);if(p==='9k')n.glow9=(n.glow9||0)+1;if(p==='14k')n.y585=(n.y585||0)+1});
@@ -15249,31 +15251,34 @@ function kcWire(v){
     if(pvSel&&!ids.includes(pvSel))pvSel='';
     pv.innerHTML=ids.length?`<div class="kc-cgw"><div class="kc-cgrid" style="--kcols:${c.cols};--kr:${SH[c.shape]||'3 / 4'};--kgap:${Math.round(c.gap*.7)}px">${ids.map(id=>{const sz=(c.size||{})[id]||'n',p=(c.pos||{})[id]||{x:50,y:50,z:1},on=pvSel===id,own=!!kcPics[id];
       const img=own?`<span class="kc-cph ph"><img src="${kcPics[id]}" alt=""${kcIS(id)} draggable="false"></span>`:`<span class="kc-cph"${pics[id]?` data-kimg="${esc(pics[id])}" data-kis="${esc(kcIS(id).replace(/^ style="|"$/g,''))}"`:''}>${icoFor(KC_NAME[id])}</span>`;
-      return `<div class="kc-cat sz-${sz}${on?' pv-on':''}" data-pv="${id}" draggable="true">${img}<span class="kc-cov"><span class="kc-cn">${esc(KC_NAME[id])}${c.count?`<small>${n[id]||0} designs</small>`:''}</span></span>
-        <button type="button" class="pv-mv" data-pvmv="${id}" aria-label="Move ${esc(KC_NAME[id])}" title="Drag to move this tile">⠿</button>
+      return `<div class="kc-cat sz-${sz}${on?' pv-on':''}" data-pv="${id}">${img}<span class="kc-cov"><span class="kc-cn">${esc(KC_NAME[id])}${c.count?`<small>${n[id]||0} designs</small>`:''}</span></span>
+        <button type="button" class="pv-mv" data-pvmv="${id}" draggable="true" aria-label="Move ${esc(KC_NAME[id])}" title="Drag to move this tile">⠿</button>
 </div>`}).join('')}</div></div>`:'<p class="note">No categories to show.</p>';
     {const id=pvSel,tb=$('kcsTb');if(tb){if(!id){tb.innerHTML='<span class="pv-hint">Click a tile in the preview to change its size, photo, position and zoom.</span>'}else{const sz=(c.size||{})[id]||'n',p=(c.pos||{})[id]||{x:50,y:50,z:1},own=!!kcPics[id];
       tb.innerHTML=`<b class="pv-nm">${esc(KC_NAME[id])}</b><div class="pv-sz" role="group" aria-label="Tile size">${SZ.map(([v,l])=>`<button type="button" data-pvsz="${v}" class="${sz===v?'on':''}" aria-pressed="${sz===v}">${l}</button>`).join('')}</div>
-        <label class="pv-z"><span>Zoom</span><input type="range" min="1" max="3" step="0.05" value="${p.z||1}" data-pvz="${id}"></label>
+        <label class="pv-z"><span>Zoom</span><input type="range" min="1" max="4" step="0.05" value="${p.z||1}" data-pvz="${id}"></label>
         <div class="pv-b"><button type="button" data-pvpic="${id}">${own?'Change photo':'Add photo'}</button><button type="button" data-pvc="${id}">Centre photo</button><button type="button" data-pvhide="${id}">Hide tile</button><button type="button" data-pvx="1">Done</button></div>
-        <span class="pv-hint">Drag the photo inside the tile to place it.</span>`}}}
+        <span class="pv-hint">Drag the photo to bring the jewellery to the middle — it zooms in as needed so the tile stays filled. Use Zoom for more.</span>`}}}
     kcImgFill(pv);
     // choose a tile
     pv.querySelectorAll('[data-pv]').forEach(t=>t.addEventListener('click',e=>{if(e.target.closest('.pv-mv')||t.classList.contains('pv-on'))return;if(pvSel!==t.dataset.pv){pvSel=t.dataset.pv;kcPvPaint(ids,n)}}));
     // move a tile: drag the ⠿ handle onto another tile
-    let dragId='';pv.querySelectorAll('[data-pvmv]').forEach(h=>h.addEventListener('pointerdown',()=>{dragId=h.dataset.pvmv}));
-    pv.querySelectorAll('[data-pv]').forEach(t=>{t.addEventListener('dragstart',e=>{if(!dragId||dragId!==t.dataset.pv){e.preventDefault();return}e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId)}catch(_){}t.classList.add('pv-drag')});
-      t.addEventListener('dragend',()=>{t.classList.remove('pv-drag');dragId=''});
+    let dragId='';pv.querySelectorAll('[data-pvmv]').forEach(h=>{const t=h.closest('[data-pv]');
+      h.addEventListener('dragstart',e=>{dragId=h.dataset.pvmv;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId);e.dataTransfer.setDragImage(t,30,30)}catch(_){}t.classList.add('pv-drag')});
+      h.addEventListener('dragend',()=>{t.classList.remove('pv-drag');dragId=''})});
+    pv.querySelectorAll('img').forEach(i=>{i.draggable=false;i.addEventListener('dragstart',e=>e.preventDefault())});
+    pv.querySelectorAll('[data-pv]').forEach(t=>{
       t.addEventListener('dragover',e=>{if(!dragId)return;e.preventDefault();t.classList.add('pv-over')});t.addEventListener('dragleave',()=>t.classList.remove('pv-over'));
       t.addEventListener('drop',e=>{e.preventDefault();t.classList.remove('pv-over');const from=dragId,to=t.dataset.pv;dragId='';if(!from||from===to)return;
         upd(c=>{const all=KC_ORDER.filter(x=>x!=='others'),o=c.order||[];const cur=all.slice().sort((a,b)=>{const i=o.indexOf(a),j=o.indexOf(b);return (i<0?100+KC_ORDER.indexOf(a):i)-(j<0?100+KC_ORDER.indexOf(b):j)});const a=cur.filter(x=>x!==from);a.splice(a.indexOf(to),0,from);c.order=a})})});
     // place the photo: drag it inside the chosen tile
     const sel=pv.querySelector('.pv-on');if(sel){const id=sel.dataset.pv;
-      const setP=(fn,saveIt)=>{const c=kcC();const p={x:50,y:50,z:1,...((c.pos||{})[id]||{})};fn(p);const img=sel.querySelector('.kc-cph img');if(img){img.style.objectPosition=`${p.x}% ${p.y}%`;img.style.transform=`scale(${p.z})`;img.style.transformOrigin=`${p.x}% ${p.y}%`}
+      const setP=(fn,saveIt)=>{const c=kcC();const p={x:50,y:50,z:1,...((c.pos||{})[id]||{})};fn(p);const img=sel.querySelector('.kc-cph img');if(img)img.setAttribute('style',kcPosCss(p))
         if(saveIt)upd(cc=>{cc.pos={...(cc.pos||{}),[id]:p}});else{kcCfg={...c,pos:{...(c.pos||{}),[id]:p}}}};
       const ph=sel.querySelector('.kc-cph');let st=null;
-      ph.addEventListener('pointerdown',e=>{if(!ph.querySelector('img'))return;e.preventDefault();const c=kcC(),p={x:50,y:50,z:1,...((c.pos||{})[id]||{})};st={x:e.clientX,y:e.clientY,p,w:ph.offsetWidth,h:ph.offsetHeight};ph.setPointerCapture(e.pointerId);sel.classList.add('pv-pan')});
-      ph.addEventListener('pointermove',e=>{if(!st)return;const k=1.6/(st.p.z||1);setP(p=>{p.x=Math.max(0,Math.min(100,Math.round((st.p.x-(e.clientX-st.x)/st.w*100*k)*10)/10));p.y=Math.max(0,Math.min(100,Math.round((st.p.y-(e.clientY-st.y)/st.h*100*k)*10)/10))},false)});
+      ph.addEventListener('dragstart',e=>e.preventDefault());ph.addEventListener('pointerdown',e=>{const im=ph.querySelector('img');if(!im)return;e.preventDefault();im.draggable=false;const c=kcC(),p={x:50,y:50,z:1,...((c.pos||{})[id]||{})};
+st={x:e.clientX,y:e.clientY,p,w:ph.offsetWidth,h:ph.offsetHeight};ph.setPointerCapture(e.pointerId);sel.classList.add('pv-pan')});
+      ph.addEventListener('pointermove',e=>{if(!st)return;const m=Math.max(1e-3,Math.min(st.p.x,100-st.p.x,st.p.y,100-st.p.y)),ze=Math.min(4,Math.max(st.p.z||1,50/m));setP(p=>{p.x=Math.max(12.5,Math.min(87.5,Math.round((st.p.x-(e.clientX-st.x)/st.w*100/ze)*10)/10));p.y=Math.max(12.5,Math.min(87.5,Math.round((st.p.y-(e.clientY-st.y)/st.h*100/ze)*10)/10))},false)});
       const end=()=>{if(!st)return;st=null;sel.classList.remove('pv-pan');setP(()=>{},true)};ph.addEventListener('pointerup',end);ph.addEventListener('pointercancel',end);
       const tb=$('kcsTb');const z=tb.querySelector('[data-pvz]');const x=tb.querySelector('[data-pvx]');if(x)x.onclick=()=>{pvSel='';kcPvPaint(ids,n)};if(z){z.oninput=()=>setP(p=>p.z=+z.value,false);z.onchange=()=>setP(p=>p.z=+z.value,true)}
       tb.querySelectorAll('[data-pvsz]').forEach(b=>b.onclick=()=>upd(c=>{c.size={...(c.size||{}),[id]:b.dataset.pvsz};if(b.dataset.pvsz==='n')delete c.size[id]}));

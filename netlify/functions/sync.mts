@@ -943,7 +943,7 @@ export default async (req: Request) => {
       // V1.11.4 catalogue tile layout: columns, tile shape, order, hidden and size of each category
       const c = body.cfg || {}, ids = (a: any) => (Array.isArray(a) ? a : []).map((x: any) => String(x)).filter((x: string) => /^[a-z0-9]{2,20}$/.test(x)).slice(0, 40)
       const size: any = {}; Object.entries(c.size || {}).forEach(([k, v]) => { if (/^[a-z0-9]{2,20}$/.test(k) && ["n", "w", "l", "t"].includes(String(v))) size[k] = String(v) })
-      const pos: any = {}; Object.entries(c.pos || {}).forEach(([k, v]: [string, any]) => { if (/^[a-z0-9]{2,20}$/.test(k) && v && typeof v === "object") { const n = (x: any, lo: number, hi: number, d: number) => { const f = Number(x); return isFinite(f) ? Math.min(hi, Math.max(lo, Math.round(f * 100) / 100)) : d }; pos[k] = { x: n(v.x, 0, 100, 50), y: n(v.y, 0, 100, 50), z: n(v.z, 1, 3, 1) } } })
+      const pos: any = {}; Object.entries(c.pos || {}).forEach(([k, v]: [string, any]) => { if (/^[a-z0-9]{2,20}$/.test(k) && v && typeof v === "object") { const n = (x: any, lo: number, hi: number, d: number) => { const f = Number(x); return isFinite(f) ? Math.min(hi, Math.max(lo, Math.round(f * 100) / 100)) : d }; pos[k] = { x: n(v.x, 12.5, 87.5, 50), y: n(v.y, 12.5, 87.5, 50), z: n(v.z, 1, 4, 1) } } })
       const cfg = { cols: [2, 3, 4, 5, 6].includes(Number(c.cols)) ? Number(c.cols) : 4, shape: ["43", "11", "169", "34", "32"].includes(String(c.shape)) ? String(c.shape) : "43", order: ids(c.order), hide: ids(c.hide), size, pos, count: c.count !== false, gap: [8, 14, 22, 30].includes(Number(c.gap)) ? Number(c.gap) : 22, at: Date.now() }
       await st.setJSON("kccfg", cfg)
       return json(req, { ok: true, cfg })
