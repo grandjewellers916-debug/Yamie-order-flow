@@ -8831,11 +8831,11 @@ async function openLists(){
   paint();
   // V1.9.32 the shop's live customer links
   try{const r=await syncApi('cols&all=1');const L=(r&&r.cols)||[],OLD=(r&&r.old)||[];const box=document.createElement('div');box.className='cw-live';
-    box.innerHTML=`<h5>Customer web links <small class="note">· live</small></h5>`+(L.length?L.map(c=>`<div class="il-row" data-c="${esc(c.id)}"><div class="il-t"><b>${esc(c.title)}</b><small>${c.n} item${c.n===1?'':'s'} · ${esc(c.byName||'')} · opened ${c.views||0}× · till ${new Date(c.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small></div><div class="il-a"><select class="cw-pm" data-cp aria-label="Prices on the page">${cwPmOpts(c.pm||'both')}</select><a class="btn sm" target="_blank" rel="noopener" href="${esc(cwUrl(c.id))}">Open</a><button type="button" class="btn sm" data-cc>Copy</button><button type="button" class="btn sm" data-ced>Edit</button><button type="button" class="btn sm primary" data-csend>Send…</button><button type="button" class="btn sm pl-del" data-cs>Delete</button></div><div class="cw-send" hidden><input data-sn maxlength="60" autocomplete="off" placeholder="Customer name (optional)" aria-label="Customer name"><input data-sp inputmode="tel" autocomplete="off" placeholder="Customer WhatsApp no." aria-label="Customer WhatsApp number"><a class="btn sm wa-btn" data-sgo target="_blank" rel="noopener" href="#">Send on WhatsApp</a></div></div>`).join(''):'<p class="note">No live links. Make one from Share… › Customer web link.</p>');
+    box.innerHTML=`<h5>Customer web links <small class="note">· live</small></h5>`+(L.length?L.map(c=>`<div class="il-row" data-c="${esc(c.id)}"><div class="il-t"><b>${esc(c.title)}</b><small>${c.n} item${c.n===1?'':'s'} · ${esc(c.byName||'')} · opened ${c.views||0}× · till ${new Date(c.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small></div><div class="il-a"><select class="cw-pm" data-cp aria-label="Prices on the page">${cwPmOpts(c.pm||'both')}</select><a class="btn sm" target="_blank" rel="noopener" href="${esc((c.su||cwUrl(c.id)))}">Open</a><button type="button" class="btn sm" data-cc>Copy</button><button type="button" class="btn sm" data-ced>Edit</button><button type="button" class="btn sm primary" data-csend>Send…</button><button type="button" class="btn sm pl-del" data-cs>Delete</button></div><div class="cw-send" hidden><input data-sn maxlength="60" autocomplete="off" placeholder="Customer name (optional)" aria-label="Customer name"><input data-sp inputmode="tel" autocomplete="off" placeholder="Customer WhatsApp no." aria-label="Customer WhatsApp number"><a class="btn sm wa-btn" data-sgo target="_blank" rel="noopener" href="#">Send on WhatsApp</a></div></div>`).join(''):'<p class="note">No live links. Make one from Share… › Customer web link.</p>');
     $('modalBody').appendChild(box);
     try{linksExtras(box,L)}catch(e){appErr(e,'linksExtras')}
     try{linksOld(box,OLD)}catch(e){appErr(e,'linksOld')}
-    box.querySelectorAll('[data-c]').forEach(row=>{const c=L.find(x=>x.id===row.dataset.c),url=cwUrl(c.id);
+    box.querySelectorAll('[data-c]').forEach(row=>{const c=L.find(x=>x.id===row.dataset.c),url=c.su||cwUrl(c.id);
       row.querySelector('[data-cc]').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){prompt('Copy the link:',url)}};
       row.querySelector('[data-ced]').onclick=()=>cwEdit(c.id);
       // V1.9.38 send a live link to another customer, number from the phone book
@@ -8995,7 +8995,7 @@ function openShareSel(only){
     store.set('cwFields',v);const items=list.slice(0,300).map(r=>cwItemOf(r,v,fvOk));
     $('cwGo').disabled=true;$('cwOut').textContent='Making the link…';
     try{const r=await syncApi('colnew','POST',{col:{title,days,wa,pm,brand:BRAND.id,note:$('cwNote').value.trim(),shop:BRAND.full||BRAND.name,by:curUser?curUser.id:'',byName:meName(),items}});
-      const url=cwUrl(r.id);
+      const url=r.su||cwUrl(r.id);
       // V1.9.38 customer number (phone book) for this link; read when Send is tapped so it can be changed after
       const toMsg=()=>{const nm=$('cwToName').value.trim();return `${nm?`Hi ${nm.split(' ')[0]}, `:''}${title}`};
       const msg0=`${title} — ${items.length} design${items.length===1?'':'s'} from ${BRAND.full||BRAND.name}:\n${url}\n(Link valid till ${new Date(r.exp).toLocaleDateString('en-IN',{day:'numeric',month:'short'})})`;
@@ -11352,7 +11352,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.9',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.10',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};

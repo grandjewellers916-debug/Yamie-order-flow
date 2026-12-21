@@ -792,13 +792,17 @@ export default async (req: Request) => {
         if (!items.length) return json(req, { error: "no_items" }, 400)
         c.items = items; c.edited = Date.now()
         await st.setJSON("col/" + id, c)
-        const row = { id, title: c.title, pm: c.pm || "both", n: items.length, by: c.by || "", byName: c.byName || "", at: c.at, exp: c.exp }
+        const row = { id, title: c.title, pm: c.pm || "both", n: items.length, by: c.by || "", byName: c.byName || "", at: c.at, exp: c.exp, su: c.su || "" }
         const next = idx.some((x) => x.id === id) ? idx.map((x) => (x.id === id ? { ...x, ...row, priced: x.priced, rk: x.rk } : x)) : [row, ...idx].slice(0, 300); await st.setJSON("cols", next)
         return json(req, { ok: 1, col: c, cols: next })
       }
       if (op === "colrevoke") {   // V1.9.73 ids: delete several (e.g. all expired links)
         const ids = new Set((Array.isArray(body?.ids) ? body.ids.slice(0, 400) : [body?.id]).map((x: any) => cleanStr(x, 32)).filter(Boolean))
-        for (const id of ids) await st.delete("col/" + id)
+        for (const id of ids) {
+          // V1.11.10 also remove the yamie.in redirect of a deleted link (best effort)
+          try { const old: any = await st.get("col/" + id, { type: "json" }); if (old?.rid) { const { gql } = await shopifyApi(); await Promise.race([gql(`mutation($id:ID!){urlRedirectDelete(id:$id){deletedUrlRedirectId}}`, { id: old.rid }), new Promise((r) => setTimeout(r, 4000))]) } } catch (e) {}
+          await st.delete("col/" + id)
+        }
         const next = idx.filter((x) => !ids.has(x.id)); await st.setJSON("cols", next); return json(req, { cols: next, n: ids.size }) }
       const c = body?.col || {}
       const id = Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("")
@@ -809,10 +813,27 @@ export default async (req: Request) => {
       if (!items.length) return json(req, { error: "no_items" }, 400)
       const days = Math.max(1, Math.min(90, cleanNum(c.days) || 7))
       const col = { id, title: cleanStr(c.title, 80) || "Our collection", note: cleanStr(c.note, 400), shop: cleanStr(c.shop, 60), wa: cleanStr(c.wa, 20).replace(/[^\d+]/g, ""), by: cleanStr(c.by, 40), byName: cleanStr(c.byName, 60), at: Date.now(), exp: Date.now() + days * 864e5, items, views: 0, pm: pmOf(c.pm), brand: c.brand === "grand" ? "grand" : "yamie" }
+      // V1.11.10 Yamie links also open from the shop's own website address (yamie.in/c/<id>) through a Shopify redirect
+      if (col.brand === "yamie" && process.env.SHOPIFY_STORE_DOMAIN) {
+        try {
+          const origin = new URL(req.url).origin
+          const run = (async () => {
+            const { gql } = await shopifyApi()
+            const d: any = await gql(`mutation($r:UrlRedirectInput!){urlRedirectCreate(urlRedirect:$r){urlRedirect{id} userErrors{message}}}`, { r: { path: "/c/" + id, target: origin + "/c/" + id } })
+            const rr = d?.urlRedirectCreate
+            if (rr?.urlRedirect?.id) {
+              const sh: any = await gql(`{shop{primaryDomain{url}}}`)
+              const base = String(sh?.shop?.primaryDomain?.url || "").replace(/\/+$/, "")
+              if (base) { (col as any).su = base + "/c/" + id; (col as any).rid = rr.urlRedirect.id }
+            }
+          })()
+          await Promise.race([run, new Promise((r) => setTimeout(r, 7000))])
+        } catch (e) { /* the normal link still works */ }
+      }
       await st.setJSON("col/" + id, col)
-      const next = [{ id, title: col.title, pm: col.pm, n: items.length, by: col.by, byName: col.byName, at: col.at, exp: col.exp }, ...idx.filter((x) => x.exp > Date.now())].slice(0, 300)
+      const next = [{ id, title: col.title, pm: col.pm, n: items.length, by: col.by, byName: col.byName, at: col.at, exp: col.exp, su: (col as any).su || "" }, ...idx.filter((x) => x.exp > Date.now())].slice(0, 300)
       await st.setJSON("cols", next)
-      return json(req, { id, exp: col.exp, cols: next })
+      return json(req, { id, exp: col.exp, su: (col as any).su || "", cols: next })
     }
     if (op === "ilists") {
       // V1.9.31 saved item lists (label numbers) shared by the shop: {list} adds / renames, {del} removes
