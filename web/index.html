@@ -4169,6 +4169,14 @@ body[data-view="store"] #dkHead,body[data-view="store"] #wtop,body[data-view="st
 :root:not(#_)[data-brand="yamie"] body.kl-m .hero .hero-bar{background:#5B1E24!important}
 :root:not(#_)[data-brand="yamie"] body.kl-m[data-view="home"] .hero-row,:root:not(#_)[data-brand="yamie"] body.kl-m[data-view="dash"] .hero-row{display:none!important}
 :root:not(#_)[data-brand="yamie"] body.kl-m .hero-mark{display:block!important;height:46px!important;width:auto!important;max-width:60vw}
+/* V1.11.9 select and share designs from the Catalogue */
+.kc-shb{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#5B1E24;color:#fff;font-size:15px;font-weight:600}.kc-shb svg{width:18px;height:18px}.kc-shb:disabled{opacity:.45;cursor:default}
+.kc-ck{position:absolute;top:12px;right:12px;z-index:2;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.95);display:grid;place-items:center;box-shadow:0 4px 12px -6px rgba(0,0,0,.4);cursor:pointer}.kc-ck input{width:20px;height:20px;accent-color:#5B1E24;margin:0;cursor:pointer}
+.kc-card.sel{outline:3px solid #5B1E24;outline-offset:-1px}
+.kc-selbar{position:sticky;top:8px;z-index:5;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--kln);box-shadow:0 10px 24px -18px rgba(0,0,0,.6)}
+.kc-selbar>button:not(.kc-shb){border:1px solid var(--kln);background:var(--surface);color:var(--fg);border-radius:999px;min-height:40px;padding:0 14px;font-size:14px}.kc-selbar .kc-shb{margin-left:auto}
+.sh-sec.kc-cwhi{outline:2px solid #B08D57;outline-offset:4px;border-radius:12px}
+@media (max-width:767px){.kc-selbar{top:64px}}
 /* tablet */
 @media (max-width:1180px){.kc-lw{grid-template-columns:240px minmax(0,1fr)}.kc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1023px){.kc-cn{font-size:18px}.kc-cov{padding:30px 14px 14px}.kc-lw{grid-template-columns:1fr}.kc-fp{position:static}.kc-fd>summary{display:block}.kc-fd[open]{padding-bottom:4px}.kc-fd[open]>summary{border-bottom:1px solid var(--kln)}
@@ -11344,7 +11352,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.8',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.9',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -15119,7 +15127,7 @@ const ICO={arr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
   info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>',
   ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>',
   store:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M13.5 17.25h7.5M17.25 13.5V21"/></svg>'};
-const kc={scr:'cats',cat:'',key:'',f:{},sort:'feat',lim:24,tab:'d',img:0,more:{},q:'',edit:false,kind:''};window.kcState=kc;
+const kc={scr:'cats',cat:'',key:'',f:{},sort:'feat',lim:24,tab:'d',img:0,more:{},q:'',edit:false,kind:'',sel:new Set(),selm:false,rows:[]};window.kcState=kc;
 // V1.11.2 the photo for each category tile, chosen by management and shared by every phone and computer
 let kcPics=store.get('kcPics',{})||{},kcCfg=store.get('kcCfg',null)||null;
 const KC_DEF={cols:4,shape:'43',order:[],hide:[],size:{},count:true,gap:22};const kcC=()=>({...KC_DEF,...(kcCfg||{})});
@@ -15205,6 +15213,7 @@ function kcList(){const hd=kcHead(kc.cat),{all,pass}=kcFiltered(),f=kc.f;
   const km=cnt('kind',r=>kcKind(r)),phm=cnt('ph',r=>imgCount(r.key)?'y':'n');
   const phs=[['y','With photo',phm.get('y')||0],['n','Without photo',phm.get('n')||0]],kinds=[['gold','Gold Jewellery',km.get('gold')||0],['dia','Diamond Jewellery',km.get('dia')||0],['lab','Lab-grown Jewellery',km.get('lab')||0]];
   const chips=[];Object.entries(f).forEach(([id,s])=>s&&s.forEach(v=>chips.push([id,v,id==='price'?prices[v][1]:id==='wt'?KC_WT[v][2]:id==='pu'?PLABEL[v]:id==='ph'?(v==='y'?'With photo':'Without photo'):v])));
+  kc.rows=rows;
   const shown=rows.slice(0,kc.lim),ttl=kc.q?`Results for “${kc.q}”`:KC_NAME[kc.cat],fo=kc.more.fd!=null?kc.more.fd:false,allN=[...km.values()].reduce((a,b)=>a+b,0);
   const puSel=f.pu||new Set();
   return `${kcMH(`${esc(ttl)} <small>(${rows.length.toLocaleString('en-IN')})</small>`,'cats')}${hd.html}
@@ -15212,13 +15221,16 @@ function kcList(){const hd=kcHead(kc.cat),{all,pass}=kcFiltered(),f=kc.f;
   <div class="kc-tops" role="group" aria-label="Jewellery type">${KC_KIND.map(([k,l])=>{const n=k?(km.get(k)||0):allN;return n||!k||kc.kind===k?`<button type="button" class="kc-tc${(kc.kind||'')===k?' on':''}" data-kind="${k}" aria-pressed="${(kc.kind||'')===k}">${esc(l)}<small>${n}</small></button>`:''}).join('')}</div>
   <div class="kc-fbar"><div class="kc-pus">${pus.filter(x=>x[2]||puSel.has(x[0])).map(([v,l])=>`<button type="button" class="kc-pc${puSel.has(v)?' on':''}" data-pu="${v}" aria-pressed="${puSel.has(v)}">${esc(l)}</button>`).join('')}</div><span class="kc-sep" aria-hidden="true"></span>
     <button type="button" class="kc-fb${fo?' on':''}" data-ftog="1" aria-expanded="${fo}">Filters${chips.length?` <small>${chips.length}</small>`:''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    ${can('shareItems')?`<button type="button" class="kc-fb${kc.selm?' on':''}" data-selm="1" aria-pressed="${kc.selm}">${kc.selm?'Done selecting':'Select'}</button><button type="button" class="kc-shb" data-share="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>${kc.sel.size?`Share ${kc.sel.size} selected`:`Share ${Math.min(rows.length,300).toLocaleString('en-IN')} design${rows.length===1?'':'s'}`}</button>`:''}
     <label class="kc-sort"><span class="vh">Sort</span><select id="kcSort"><option value="feat"${kc.sort==='feat'?' selected':''}>Sort: Featured</option><option value="lo"${kc.sort==='lo'?' selected':''}>Sort: Low to High</option><option value="hi"${kc.sort==='hi'?' selected':''}>Sort: High to Low</option><option value="wt"${kc.sort==='wt'?' selected':''}>Sort: Heaviest first</option></select></label>
     ${chips.length?`<div class="kc-chips">${chips.map(([id,v,l])=>`<button type="button" class="kc-chip" data-rm="${id}" data-v="${esc(String(v))}">${esc(l)}<span aria-hidden="true">×</span><span class="vh">Remove filter</span></button>`).join('')}<button type="button" class="kc-clr" data-clr="1">Clear All</button></div>`:''}</div>
   <div class="kc-lw${fo?' fo':''}">${fo?`<aside class="kc-fp" aria-label="Filters"><div class="kc-fd">
     ${kcFacet(all,pass,'ph','Photo',phs)}${kcFacet(all,pass,'price','Price',prices)}${kcFacet(all,pass,'pu','Gold purity',pus)}${kcFacet(all,pass,'jt','Design',jt)}${kcFacet(all,pass,'mc','Metal colour',mc)}${kcFacet(all,pass,'st','Stone type',st)}${kcFacet(all,pass,'wt','Weight range',wts)}</div></aside>`:''}
+  ${kc.selm?`<div class="kc-selbar"><b>${kc.sel.size} selected</b><button type="button" data-selall="1">Select all ${shown.length} shown</button>${kc.sel.size?'<button type="button" data-selclr="1">Clear</button>':''}<button type="button" class="kc-shb" data-share="1"${kc.sel.size?'':' disabled'}>Share selected</button></div>`:''}
   <div class="kc-gw">${shown.length?`<div class="kc-grid">${shown.map(kcCard).join('')}</div>${rows.length>shown.length?`<button type="button" class="kc-more" data-lim="1">Show more designs <small>${(rows.length-shown.length).toLocaleString('en-IN')} left</small></button>`:''}`:`<div class="kc-empty">No designs match these filters.${chips.length||kc.kind?' <button type="button" class="kc-clr" data-clr="1">Clear all filters</button>':''}</div>`}</div></div>`}
 function kcCard(r){const p=kcPrice(r),nm=kcName(r);
-  return `<article class="kc-card"><div class="kc-cw"><button type="button" class="kc-ci" data-open="${esc(r.key)}" aria-label="${esc(nm)} · ${esc(r.barcode||r.key)}"><span class="kc-cim"${imgCount(r.key)?` data-kimg="${esc(r.key)}"`:''}>${icoFor(nm)}</span></button>${kcPu(r)?`<span class="kc-bdg">${esc(kcPu(r))}</span>`:''}<button type="button" class="kc-plus" data-add="${esc(r.key)}" aria-label="Add ${esc(nm)} to bag" title="Add to bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  const on=kc.sel.has(r.key);
+  return `<article class="kc-card${on?' sel':''}"><div class="kc-cw">${kc.selm?`<label class="kc-ck"><input type="checkbox" data-sel="${esc(r.key)}"${on?' checked':''}><span class="vh">Select ${esc(nm)}</span></label>`:''}<button type="button" class="kc-ci" data-open="${esc(r.key)}" aria-label="${esc(nm)} · ${esc(r.barcode||r.key)}"><span class="kc-cim"${imgCount(r.key)?` data-kimg="${esc(r.key)}"`:''}>${icoFor(nm)}</span></button>${kcPu(r)?`<span class="kc-bdg">${esc(kcPu(r))}</span>`:''}<button type="button" class="kc-plus" data-add="${esc(r.key)}" aria-label="Add ${esc(nm)} to bag" title="Add to bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
   <div class="kc-cb"><div class="kc-r1"><button type="button" class="kc-cn2" data-open="${esc(r.key)}">${esc(nm)}</button><span class="kc-pr">${p.ok?`<b>${inr(p.sale)}</b>${!isNaN(p.mrp)?`<s>${inr(p.mrp)}</s>`:''}`:'<b class="na">On request</b>'}</span></div>
   <div class="kc-r2"><span class="kc-sp">${esc([kcKt(r),num(r.nw)>0?fmtW(num(r.nw))+' g':''].filter(Boolean).join(' • '))}</span>${p.save>0?`<span class="kc-svc">Save ${inr(p.save)}</span>`:''}</div>
   <div class="kc-r3">${esc(r.barcode||r.key)}${kcStone(r)?` · ${esc(kcStone(r))}`:''}</div><button type="button" class="kc-pit" data-price="${esc(r.key)}">Price It</button></div></article>`}
@@ -15249,12 +15261,28 @@ function kcGallery(){const r=stockMap.get(kc.key);if(!r)return;const k=r.key,nm=
   getProdImgs(k).then(a=>{if(kc.scr!=='item'||kc.key!==k||!a.length)return;const m=$('kcMain'),th=$('kcTh');if(!m)return;kc.img=Math.min(kc.img,a.length-1);
     const show=i=>{kc.img=i;m.querySelector('img')?m.querySelector('img').src=a[i]:m.insertAdjacentHTML('afterbegin',`<img src="${a[i]}" alt="${esc(nm)}">`);m.classList.add('ph');[...m.childNodes].forEach(n=>{if(n.nodeName==='svg')n.remove()});th.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===i))};
     th.innerHTML=a.length>1?a.map((u,i)=>`<button type="button" aria-label="Photo ${i+1}"><img src="${u}" alt=""></button>`).join(''):'';th.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>show(i));show(kc.img)}).catch(()=>{})}
+
+// V1.11.9 share the chosen (or filtered) designs: WhatsApp cards, PDF or a customer web page, through the usual share window
+function kcShareTitle(){const p=[];if(kc.q)p.push(`“${kc.q}”`);else if(kc.cat&&kc.cat!=='all')p.push(KC_NAME[kc.cat]);const kd=(KC_KIND.find(x=>x[0]===kc.kind)||[])[1];if(kc.kind&&kd)p.push(kd.replace(' Jewellery',''));
+  const pu=[...(kc.f.pu||[])].map(x=>PLABEL[x]).filter(Boolean);if(pu.length)p.push(pu.join(' / '));return (p.join(' · ')||'Designs for you').slice(0,80)}
+function kcShare(){withPerm('shareItems','Needs permission: share items.',()=>{
+  const sel=kc.sel.size?[...kc.sel].map(k=>stockMap.get(k)).filter(Boolean):kc.rows.slice();
+  if(!sel.length){toast('No designs to share',null,true);return}
+  if(sel.length>300)toast(`A customer page holds 300 designs — the first 300 of ${sel.length.toLocaleString('en-IN')} go on it. Narrow the filters for a smaller page.`,null,true);
+  const list=sel.slice(0,300),ttl=kcShareTitle();openShareSel(list);
+  setTimeout(()=>{const t=$('cwTitle');if(!t)return;t.value=ttl;const sec=t.closest('.sh-sec');if(sec){sec.classList.add('kc-cwhi');sec.scrollIntoView({block:'center',behavior:'smooth'})}},60)})}
 function kcPriceIt(k,add){const r=stockMap.get(k);if(!r)return;setView('home');useScannedCode(r.barcode||r.key);try{paintBarcode()}catch(e){}
   // the label check and Add to Cart stay with staff, as for any scanned label
   if(add)setTimeout(()=>toast('Check the label, then tap Add to Cart'),700)}
 function kcWire(v){
-  v.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>kcGo('list',{cat:b.dataset.cat,f:{},lim:24,more:{},q:'',kind:''}));
+  v.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{kc.sel.clear();kc.selm=false;kcGo('list',{cat:b.dataset.cat,f:{},lim:24,more:{},q:'',kind:''})});
   v.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const t=b.dataset.back;if(t==='cats')kc.q='';kcGo(t==='list'&&kc.cat?'list':'cats')});
+  v.querySelectorAll('[data-selm]').forEach(b=>b.onclick=()=>{kc.selm=!kc.selm;kcPaint()});
+  v.querySelectorAll('[data-sel]').forEach(i=>i.onchange=()=>{i.checked?kc.sel.add(i.dataset.sel):kc.sel.delete(i.dataset.sel);const y=window.scrollY;kcPaint();window.scrollTo({top:y})});
+  v.querySelectorAll('[data-selall]').forEach(b=>b.onclick=()=>{kc.rows.slice(0,kc.lim).forEach(r=>kc.sel.add(r.key));const y=window.scrollY;kcPaint();window.scrollTo({top:y})});
+  v.querySelectorAll('[data-selclr]').forEach(b=>b.onclick=()=>{kc.sel.clear();const y=window.scrollY;kcPaint();window.scrollTo({top:y})});
+  v.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>kcShare());
+  if(kc.selm)v.querySelectorAll('.kc-card [data-open]').forEach(b=>b.onclick=e=>{e.preventDefault();const k=b.dataset.open;kc.sel.has(k)?kc.sel.delete(k):kc.sel.add(k);const y=window.scrollY;kcPaint();window.scrollTo({top:y})});
   v.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{kc.kind=b.dataset.kind;kc.lim=24;kcPaint()});
   v.querySelectorAll('[data-pu]').forEach(b=>b.onclick=()=>{const s=kc.f.pu||(kc.f.pu=new Set());s.has(b.dataset.pu)?s.delete(b.dataset.pu):s.add(b.dataset.pu);kc.lim=24;kcPaint()});
   v.querySelectorAll('[data-ftog]').forEach(b=>b.onclick=()=>{kc.more.fd=!(kc.more.fd!=null?kc.more.fd:false);kcPaint()});
