@@ -535,6 +535,9 @@ const handle = async (req: Request) => {
       if (LD) { const t = await loadDay(s, today); if ((t.mvs || []).some((m: any) => !m.void && (m.legs || []).some((g: any) => g.locId === loc.id))) return err(`${loc.name} already has stock entries today — count it in today's count instead.`, 409); }
       const mode = loc.sec === 'box' ? (body.mode || 'both') : 'count';
       const lines: any = {}; for (const [t, n] of Object.entries(body.lines || {})) if (+(n as any) > 0) lines[t] = Math.round(+(n as any));
+      // v2.29 every expected item must be answered: counted, given a reason, or explicitly entered as 0 — never taken as 0 because it is missing
+      if (mode !== 'weight') { const zero = new Set((Array.isArray(body.zero) ? body.zero : []).map(String)); const miss = Object.entries(exp.lines).filter(([k, n]: any) => n > 0 && !(k in lines) && !zero.has(k) && !(body.reasons || {})[k]).map(([k]) => keyText(loc, k));
+        if (miss.length) return err(`${loc.name}: not counted — ${miss.join(', ')}. Open it again and count these items.`, 409); }
       const rec: any = { id: `${now()}-${rid()}`, date: wd, locId: loc.id, sec: loc.sec, mode, lines: mode === 'weight' ? null : lines, wt: mode === 'count' ? null : r3(body.wt), note: String(body.note || '').slice(0, 300), by: me.id, at: now(), round: LD ? 'evening' : day.round || 'morning', expected: exp, sessionId: String(body.sessionId || '').slice(0, 40), reasons: {} as any };
       if (Array.isArray(body.slots)) rec.slots = body.slots.slice(0, 20).map((x: any) => ({ f: Math.max(0, Math.round(+x.f || 0)), n: Math.max(0, Math.round(+x.n || 0)), per: Math.max(0, Math.round(+x.per || 0)) }));
       for (const [t, r] of Object.entries(body.reasons || {})) rec.reasons[String(t).slice(0, 30)] = String(r).slice(0, 80);
@@ -859,7 +862,8 @@ const handle = async (req: Request) => {
         const { day, mvs, counts } = await loadDay(s, today);
         const exp = computeExpected(day.opening, mvs)[loc.id] || { lines: {}, wt: 0 };
         let target: any;
-        if (body.kind === 'set') target = { lines: clean(body.lines), wt: body.wt == null ? exp.wt : r3(body.wt) };
+        if (body.kind === 'set' && body.lines != null && sumLines(exp.lines) > 0 && !sumLines(clean(body.lines)) && !body.emptyOk) return err(`This would remove all ${sumLines(exp.lines)} pcs from ${loc.name}. Reload the app and confirm that it is empty.`, 409);   // v2.29
+        if (body.kind === 'set') target = { lines: body.lines == null ? exp.lines : clean(body.lines), wt: body.wt == null ? exp.wt : r3(body.wt) };
         else {
           const c = latestCounts(counts)[loc.id]; if (!c) return err('No count to accept');
           if (c.mode !== 'weight' && sumLines(exp.lines) > 0 && !sumLines(c.lines) && !body.emptyOk) return err(`This count has 0 pieces but ${loc.name} should hold ${sumLines(exp.lines)}. Ask for a recount — or update the app and confirm that it is empty.`, 409);   // v2.28
