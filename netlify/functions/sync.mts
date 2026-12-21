@@ -487,6 +487,10 @@ export default async (req: Request) => {
       }
       // Product photos: one small JPEG per label, plus an index of which labels have one
       // V1.8.2 several photos per label: photo 1 is img/K, more are img/K/2, img/K/3 …; "imgn" counts them (labels with 2 or more)
+      if (op === "kccat") {
+        // V1.11.2 KLARO Catalogue: the photo chosen for each category tile, shared by every phone and computer
+        return json(req, { pics: ((await st.get("kccat", { type: "json" })) as any) || {} })
+      }
       if (op === "bkdocs") {
         // V1.10.19 bulk update documents: list without the undo snapshots; one document in full with &id=
         const all: any[] = ((await st.get("bkdocs", { type: "json" })) as any[]) || [], id = new URL(req.url).searchParams.get("id")
@@ -924,7 +928,7 @@ export default async (req: Request) => {
       }
       return json(req, { error: "not_linked" }, 400)
     }
-    const OP_PERM: Record<string, string> = { arrivals: "newArr", audit: "audit", staffset: "audit", addrdel: "addrDel", courierset: "courierSet", imgmany: "images", plists: "plists", coins: "coins", coindel: "coinSet", coinset: "coinSet", unsell: "stock", release: "approve", img: "images", quotedel: "delQuote", stock: "stock", stockdel: "stockdel", ratelog: "rates", pubrates: "rates", stockrow: "stockEdit", stocksold: "closeSale", pname: "images", pattr: "images", bkdoc: "stockBulk", bkdocdel: "stockBulk" }
+    const OP_PERM: Record<string, string> = { arrivals: "newArr", audit: "audit", staffset: "audit", addrdel: "addrDel", courierset: "courierSet", imgmany: "images", plists: "plists", coins: "coins", coindel: "coinSet", coinset: "coinSet", unsell: "stock", release: "approve", img: "images", quotedel: "delQuote", stock: "stock", stockdel: "stockdel", ratelog: "rates", pubrates: "rates", stockrow: "stockEdit", stocksold: "closeSale", pname: "images", pattr: "images", bkdoc: "stockBulk", bkdocdel: "stockBulk", kccat: "images" }
     const role = await callerRole()
     if (op === "settings") { if (!role || ![...SETTINGS_PERMS, "theme", "footer", "apprSet", "promos", "rules"].some((p) => roleHas(role, p))) return json(req, { error: "bad_pin" }, 403) }
     else if (op === "incent") { if (role !== "admin") return json(req, { error: "bad_pin" }, 403) }
@@ -935,6 +939,15 @@ export default async (req: Request) => {
     else if (op === "stockrow") { if (!(await permOk("stockEdit")) && !(await permOk("stockAdd")) && !(await permOk("stockBulk"))) return json(req, { error: "bad_pin" }, 403) }
     else if (!(await permOk(OP_PERM[op] || "users"))) return json(req, { error: "bad_pin" }, 403)
 
+    if (op === "kccat") {
+      const cat = String(body?.cat || ""), img = body?.img
+      if (!/^[a-z0-9]{2,20}$/.test(cat)) return json(req, { error: "bad_cat" }, 400)
+      if (img != null && !(typeof img === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(img) && img.length < 900000)) return json(req, { error: "bad_img" }, 400)
+      const pics: any = ((await st.get("kccat", { type: "json" })) as any) || {}
+      if (img) pics[cat] = img; else delete pics[cat]
+      await st.setJSON("kccat", pics)
+      return json(req, { ok: true, cats: Object.keys(pics) })
+    }
     if (op === "bkdoc" || op === "bkdocdel") {
       // V1.10.19 bulk update documents with numbers (BU-0001…), edits and delete (the phone sets the items back first)
       let all: any[] = ((await st.get("bkdocs", { type: "json" })) as any[]) || []
