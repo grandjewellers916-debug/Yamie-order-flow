@@ -489,7 +489,7 @@ export default async (req: Request) => {
       // V1.8.2 several photos per label: photo 1 is img/K, more are img/K/2, img/K/3 …; "imgn" counts them (labels with 2 or more)
       if (op === "kccat") {
         // V1.11.2 KLARO Catalogue: the photo chosen for each category tile, shared by every phone and computer
-        return json(req, { pics: ((await st.get("kccat", { type: "json" })) as any) || {} })
+        return json(req, { pics: ((await st.get("kccat", { type: "json" })) as any) || {}, cfg: ((await st.get("kccfg", { type: "json" })) as any) || null })
       }
       if (op === "bkdocs") {
         // V1.10.19 bulk update documents: list without the undo snapshots; one document in full with &id=
@@ -939,6 +939,14 @@ export default async (req: Request) => {
     else if (op === "stockrow") { if (!(await permOk("stockEdit")) && !(await permOk("stockAdd")) && !(await permOk("stockBulk"))) return json(req, { error: "bad_pin" }, 403) }
     else if (!(await permOk(OP_PERM[op] || "users"))) return json(req, { error: "bad_pin" }, 403)
 
+    if (op === "kccat" && body?.cfg) {
+      // V1.11.4 catalogue tile layout: columns, tile shape, order, hidden and size of each category
+      const c = body.cfg || {}, ids = (a: any) => (Array.isArray(a) ? a : []).map((x: any) => String(x)).filter((x: string) => /^[a-z0-9]{2,20}$/.test(x)).slice(0, 40)
+      const size: any = {}; Object.entries(c.size || {}).forEach(([k, v]) => { if (/^[a-z0-9]{2,20}$/.test(k) && ["n", "w", "l", "t"].includes(String(v))) size[k] = String(v) })
+      const cfg = { cols: [2, 3, 4, 5, 6].includes(Number(c.cols)) ? Number(c.cols) : 4, shape: ["43", "11", "169", "34", "32"].includes(String(c.shape)) ? String(c.shape) : "43", order: ids(c.order), hide: ids(c.hide), size, count: c.count !== false, gap: [8, 14, 22, 30].includes(Number(c.gap)) ? Number(c.gap) : 22, at: Date.now() }
+      await st.setJSON("kccfg", cfg)
+      return json(req, { ok: true, cfg })
+    }
     if (op === "kccat") {
       const cat = String(body?.cat || ""), img = body?.img
       if (!/^[a-z0-9]{2,20}$/.test(cat)) return json(req, { error: "bad_cat" }, 400)
