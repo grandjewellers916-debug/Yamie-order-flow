@@ -1324,9 +1324,16 @@ export default async (req: Request) => {
       const grpRule = grp === "dia" ? "This piece is from the DIAMOND JEWELLERY group: you may use the word \"Diamond\" for its stones."
         : grp === "lab" ? "This piece is from the LAB-GROWN DIAMOND JEWELLERY group: call its stones \"Lab-grown Diamond\" (never just \"Diamond\")."
         : grp === "pt" ? "This piece is PLATINUM jewellery: every name must contain the word \"Platinum\". Never call it gold. Never use the word \"Diamond\"."
-        : "This piece is NOT from the diamond jewellery group: NEVER use the word \"Diamond\" (say Stone, Sparkle, CZ, Crystal or the stone colour instead)."
+        : "This piece is NOT from the diamond jewellery group: NEVER use the word \"Diamond\"."
+      // V1.11.22 white stones are AAA cubic zirconia: a chosen word for them, and words never to use (Settings › AI naming)
+      const czWord = cleanStr(body?.cz, 30) || "Zircon"
+      const ban = [...new Set(["crystal", "glass", "fake", "imitation", "artificial", ...(Array.isArray(body?.ban) ? body.ban : []).map((x: any) => cleanStr(x, 30).toLowerCase()).filter(Boolean)])].slice(0, 40)
+      const banRe = ban.length ? new RegExp("\\b(" + ban.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")s?\\b", "i") : null
+      const czRule = `White or coloured stones that are not real diamonds are AAA-quality cubic zirconia: when you name the stone, use "${czWord}" (or a word for its sparkle or colour such as Brilliant, Radiant, Gleam, Ruby Red, Emerald Green). Never write "CZ", "Cubic Zirconia", "Crystal", "Glass", "Fake" or "Imitation".` + (ban.length ? `\nWords you must NEVER use in a name: ${ban.join(", ")}.` : "")
       const fixName = (x: string) => {
         let n = x.replace(/\s+/g, " ").trim()
+        if (banRe && banRe.test(n)) return ""
+        if (/\bcz\b|cubic zircon/i.test(n)) n = n.replace(/\bcubic zirconi?a?s?\b|\bcz\b/gi, czWord).replace(/\s+/g, " ").trim()
         if (grp === "lab") { if (/diamond/i.test(n) && !/lab/i.test(n)) n = n.replace(/\bdiamonds?\b/i, "Lab-grown Diamond") }
         else if (grp !== "dia") { if (/diamond/i.test(n)) return "" }
         if (grp === "pt" && !/platinum/i.test(n)) n = "Platinum " + n
@@ -1335,7 +1342,7 @@ export default async (req: Request) => {
       const facts = ["Item: " + (grp === "pt" ? "Platinum jewellery" : grp === "lab" ? "Lab-grown diamond jewellery (" + itemRaw + ")" : itemRaw), "Purity: " + cleanStr(body?.purity, 20), body?.stones ? "Stones on the tag: " + cleanStr(body.stones, 120) : "", body?.collection ? "Collection: " + cleanStr(body.collection, 60) : ""].filter((x) => x && !/: $/.test(x)).join("\n")
       const free = (x: string) => { const o = owner.get(x.toLowerCase()); return !o || o === lk }
       const ask = async (avoid: string[]) => {
-        const prompt = `You name jewellery products for Yamie Fine Jewellery, Kerala, India. Look at the photo of ONE piece.\n${facts}\n\nDesign list for this item — "design" MUST be copied exactly from this list (the closest one; "" only if nothing is close):\n${designs.join(" | ") || "(none)"}\n\n${grpRule}\nNaming rule: [Motif] [Stone or colour] [Design or item], 2 to 4 words (5 if needed for "Lab-grown Diamond" or "Platinum"), Title Case, elegant and simple. No purity, karat, weight, price, brand or numbers. Each name must be new.\nNames already used (do not use, do not just change the plural): ${[...near, ...avoid].slice(0, 200).join(" | ") || "(none)"}\n\nReply with JSON only: {"design":"","motif":"","stones":"","colour":"","names":["","","","",""]} — 5 different names, best first.`
+        const prompt = `You name jewellery products for Yamie Fine Jewellery, Kerala, India. Look at the photo of ONE piece.\n${facts}\n\nDesign list for this item — "design" MUST be copied exactly from this list (the closest one; "" only if nothing is close):\n${designs.join(" | ") || "(none)"}\n\n${grpRule}\n${czRule}\nNaming rule: [Motif] [Stone or colour] [Design or item], 2 to 4 words (5 if needed for "Lab-grown Diamond" or "Platinum"), Title Case, elegant and simple. No purity, karat, weight, price, brand or numbers. Each name must be new.\nNames already used (do not use, do not just change the plural): ${[...near, ...avoid].slice(0, 200).join(" | ") || "(none)"}\n\nReply with JSON only: {"design":"","motif":"","stones":"","colour":"","names":["","","","",""]} — 5 different names, best first.`
         const ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000)
         try {
           const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: ac.signal, headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },

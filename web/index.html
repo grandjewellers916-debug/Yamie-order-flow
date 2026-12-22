@@ -403,6 +403,7 @@ body.ai-nodz .bai-dz,body.ai-nodz .ai-ft label:has([data-dz]),body.ai-nodz .bai-
 .ais-r:last-of-type{border-bottom:0}
 .ais-r>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}.ais-r b{font-size:15px}.ais-r small{color:var(--muted);font-size:13px;line-height:1.35}
 .ais-r .seg{flex:none;margin:0}
+.ais-w{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}.ais-w>div{display:flex;flex-direction:column;gap:2px}.ais-w b{font-size:15px}.ais-w small{color:var(--muted);font-size:13px;line-height:1.35}.ais-w input{max-width:280px}.ais-w .btn{align-self:flex-start}
 .ais-run{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
 .ais-run .rs-acts{display:flex;gap:8px;flex-wrap:wrap}
 .ais-log{max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:13px}
@@ -11406,7 +11407,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.21',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.22',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -15033,7 +15034,7 @@ function matchDesign(ai,list){const n=s=>String(s||'').toLowerCase().replace(/[^
 async function aiAsk(k,o){o=o||{};const u=await getProdImg(k);if(!u)throw new Error('no photo');const img=await aiShrink(u,o.max||768),r=stockMap.get(k)||{},item=o.item||r.item||r.category||'',a=attrOf(r);
   const designs=o.designs||designsFor(item);const it=String(item).toLowerCase();
   const near=[...new Set([...stockMap.values()].filter(x=>x.key!==k&&String(x.item||'').toLowerCase()===it).map(pnameOf).filter(Boolean))].slice(0,120).concat(o.avoid||[]);
-  return syncApi('ainame','POST',{key:k,img,item,purity:PLABEL[caratToPurity(r.carat)]||r.carat||'',stones:[r.stoneName,(a.st||[]).join(', '),(a.sc||[]).join(', ')].filter(Boolean).join(' · '),collection:(a.cl||[]).join(', '),designs,near},adminCreds)}
+  const _ai=settings.ai||{};return syncApi('ainame','POST',{key:k,img,item,cz:_ai.cz||'',ban:Array.isArray(_ai.ban)?_ai.ban:['Crystal'],purity:PLABEL[caratToPurity(r.carat)]||r.carat||'',stones:[r.stoneName,(a.st||[]).join(', '),(a.sc||[]).join(', ')].filter(Boolean).join(' · '),collection:(a.cl||[]).join(', '),designs,near},adminCreds)}
 function aiNameBtn(inp,key,px,ctxFn){if(!inp||inp.dataset.ai)return;inp.dataset.ai=1;
   const wrap=document.createElement('div');wrap.className='ai-nw';inp.parentNode.insertBefore(wrap,inp);wrap.appendChild(inp);
   const b=document.createElement('button');b.type='button';b.className='ai-nb';b.innerHTML='✨ <span>Suggest</span>';b.title='Suggest a name from the photo';wrap.appendChild(b);
@@ -15595,6 +15596,8 @@ if(host&&!$('setAi')){host.insertAdjacentHTML('afterend',`<details class="card d
   <div class="ais-r"><div><b>✨ AI name suggestions</b><small>The Suggest button next to product names, and “Name with AI” in Bulk update.</small></div><div class="seg" data-ai="on"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div></div>
   <div class="ais-r"><div><b>AI picks the design style</b><small>Sets the design (e.g. Stud Earrings, Halo Ring) along with the name.</small></div><div class="seg" data-ai="dz"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div></div>
   <div class="ais-r"><div><b>Auto-name new photos</b><small>When a photo is added to an item without a name, the AI names it straight away and saves it. You can change it any time.</small></div><div class="seg" data-ai="auto"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div></div>
+  <div class="ais-w"><div><b>Word for CZ stones</b><small>Most stones are AAA cubic zirconia. The AI uses this word for them — never “CZ”, “Crystal” or “Diamond” (Diamond only for the Diamond Jewellery group).</small></div><input class="kcl-t" id="aisCz" maxlength="30" placeholder="Zircon"></div>
+  <div class="ais-w"><div><b>Words never to use</b><small>One per line or separated by commas. A suggestion with any of these words is dropped.</small></div><textarea class="kcl-ta" id="aisBan" placeholder="Crystal&#10;Glass"></textarea><button type="button" class="btn sm" id="aisWSave">Save words</button></div>
   <div class="ais-run"><b>Name items that have a photo but no name</b><p class="note" id="aisCnt" style="margin:0"></p>
     <div class="rs-acts"><button class="btn primary" type="button" id="aisGo">✨ Auto-name now</button><button class="btn" type="button" id="aisStop" hidden>Stop</button></div>
     <div class="bk-prog" id="aisProg" hidden><div class="bk-bar"><i id="aisBar"></i></div><p class="note" id="aisTxt" aria-live="polite"></p></div>
@@ -15643,6 +15646,9 @@ $('aisGo').onclick=()=>withPerm('images','Needs a user allowed to name products.
   aisBusy=false;$('aisStop').hidden=true;txt();if(!fatal)$('aisTxt').textContent=`Done · ${saved} item${saved===1?'':'s'} named${done<L.length?` · stopped after ${done} of ${L.length}`:''}.`;
   toast(`${saved} item${saved===1?'':'s'} named by AI · all staff have it`);aisPaint()},true);
 $('aisStop').onclick=()=>{aisStop=true;$('aisTxt').textContent='Stopping…'};
+const aisWPaint=()=>{const a=settings.ai||{};if($('aisCz')&&document.activeElement!==$('aisCz'))$('aisCz').value=a.cz||'';if($('aisBan')&&document.activeElement!==$('aisBan'))$('aisBan').value=(Array.isArray(a.ban)?a.ban:['Crystal']).join('\n')};
+$('aisWSave').onclick=()=>withPerm('images','Needs a user allowed to name products.',()=>{const ban=[...new Set($('aisBan').value.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean))].slice(0,40);settings.ai={...(settings.ai||{}),cz:$('aisCz').value.trim().slice(0,30),ban};saveSettings();aisWPaint();toast('Naming words saved for all phones')},true);
+$('aisCz').onchange=()=>$('aisWSave').click();
 // Auto-name a photo as soon as it is added to an item with no name
 const aiQ=[];let aiQRun=0;
 async function aiQPump(){while(aiQ.length&&aiQRun<2){const k=aiQ.shift();aiQRun++;
@@ -15650,7 +15656,7 @@ async function aiQPump(){while(aiQ.length&&aiQRun<2){const k=aiQ.shift();aiQRun+
 {const _ia=imgAct;imgAct=async function(k,act,i,u){const ok=await _ia.apply(this,arguments);
   try{const c=aiCfg();if(ok&&u&&(act==='add'||act==='set')&&c.on&&c.auto&&sync.key&&navigator.onLine&&stockMap.get(k)&&!pnameOf(stockMap.get(k))&&!aiQ.includes(k)){aiQ.push(k);aiQPump()}}catch(e){}
   return ok}}
-$('setAi').addEventListener('toggle',()=>{if($('setAi').open)aisPaint()});
+$('setAi').addEventListener('toggle',()=>{if($('setAi').open){aisPaint();aisWPaint()}});
 aiApply();aisPaint();setInterval(aiApply,4000);
 }
 
