@@ -1314,10 +1314,24 @@ export default async (req: Request) => {
       const lk = cleanStr(body?.key, 40).toUpperCase().replace(/[^A-Z0-9]/g, "")
       const near = (Array.isArray(body?.near) ? body.near : []).slice(0, 150).map((x: any) => cleanStr(x, 80)).filter(Boolean)
       const designs = (Array.isArray(body?.designs) ? body.designs : []).slice(0, 120).map((x: any) => cleanStr(x, 60)).filter(Boolean)
-      const facts = ["Item: " + cleanStr(body?.item, 60), "Purity: " + cleanStr(body?.purity, 20), body?.stones ? "Stones on the tag: " + cleanStr(body.stones, 120) : "", body?.collection ? "Collection: " + cleanStr(body.collection, 60) : ""].filter((x) => x && !/: $/.test(x)).join("\n")
+      // V1.11.19 the item group decides the stone words: only Diamond Jewellery may say "Diamond"; Tanih / CVD says "Lab-grown Diamond"; MM - GOLD PART is platinum
+      const itemRaw = cleanStr(body?.item, 60), itl = itemRaw.toLowerCase()
+      const grp = /diamond jewell?e?ry/.test(itl) ? "dia" : /tanih|\bcvd\b|lab ?-?grown/.test(itl) ? "lab" : /^mm\b|gold ?part|platinum/.test(itl) ? "pt" : "gold"
+      const grpRule = grp === "dia" ? "This piece is from the DIAMOND JEWELLERY group: you may use the word \"Diamond\" for its stones."
+        : grp === "lab" ? "This piece is from the LAB-GROWN DIAMOND JEWELLERY group: call its stones \"Lab-grown Diamond\" (never just \"Diamond\")."
+        : grp === "pt" ? "This piece is PLATINUM jewellery: every name must contain the word \"Platinum\". Never call it gold. Never use the word \"Diamond\"."
+        : "This piece is NOT from the diamond jewellery group: NEVER use the word \"Diamond\" (say Stone, Sparkle, CZ, Crystal or the stone colour instead)."
+      const fixName = (x: string) => {
+        let n = x.replace(/\s+/g, " ").trim()
+        if (grp === "lab") { if (/diamond/i.test(n) && !/lab/i.test(n)) n = n.replace(/\bdiamonds?\b/i, "Lab-grown Diamond") }
+        else if (grp !== "dia") { if (/diamond/i.test(n)) return "" }
+        if (grp === "pt" && !/platinum/i.test(n)) n = "Platinum " + n
+        return n
+      }
+      const facts = ["Item: " + (grp === "pt" ? "Platinum jewellery" : grp === "lab" ? "Lab-grown diamond jewellery (" + itemRaw + ")" : itemRaw), "Purity: " + cleanStr(body?.purity, 20), body?.stones ? "Stones on the tag: " + cleanStr(body.stones, 120) : "", body?.collection ? "Collection: " + cleanStr(body.collection, 60) : ""].filter((x) => x && !/: $/.test(x)).join("\n")
       const free = (x: string) => { const o = owner.get(x.toLowerCase()); return !o || o === lk }
       const ask = async (avoid: string[]) => {
-        const prompt = `You name jewellery products for Yamie Fine Jewellery, Kerala, India. Look at the photo of ONE piece.\n${facts}\n\nDesign list for this item — "design" MUST be copied exactly from this list (the closest one; "" only if nothing is close):\n${designs.join(" | ") || "(none)"}\n\nNaming rule: [Motif] [Stone or colour] [Design or item], 2 to 4 words, Title Case, elegant and simple. No purity, karat, weight, price, brand or numbers. Each name must be new.\nNames already used (do not use, do not just change the plural): ${[...near, ...avoid].slice(0, 200).join(" | ") || "(none)"}\n\nReply with JSON only: {"design":"","motif":"","stones":"","colour":"","names":["","","","",""]} — 5 different names, best first.`
+        const prompt = `You name jewellery products for Yamie Fine Jewellery, Kerala, India. Look at the photo of ONE piece.\n${facts}\n\nDesign list for this item — "design" MUST be copied exactly from this list (the closest one; "" only if nothing is close):\n${designs.join(" | ") || "(none)"}\n\n${grpRule}\nNaming rule: [Motif] [Stone or colour] [Design or item], 2 to 4 words (5 if needed for "Lab-grown Diamond" or "Platinum"), Title Case, elegant and simple. No purity, karat, weight, price, brand or numbers. Each name must be new.\nNames already used (do not use, do not just change the plural): ${[...near, ...avoid].slice(0, 200).join(" | ") || "(none)"}\n\nReply with JSON only: {"design":"","motif":"","stones":"","colour":"","names":["","","","",""]} — 5 different names, best first.`
         const ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000)
         try {
           const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: ac.signal, headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -1338,7 +1352,7 @@ export default async (req: Request) => {
       }
       try {
         let out: any = await ask([]), seen = new Set<string>(), names: string[] = [], dropped: string[] = []
-        const take = (a: any) => { for (const x0 of Array.isArray(a) ? a : []) { const x = cleanStr(x0, 60).replace(/\s+/g, " ").trim(); if (!x || seen.has(x.toLowerCase())) continue; seen.add(x.toLowerCase()); if (free(x)) names.push(x); else dropped.push(x) } }
+        const take = (a: any) => { for (const x0 of Array.isArray(a) ? a : []) { const x = fixName(cleanStr(x0, 60)).slice(0, 60).trim(); if (!x || seen.has(x.toLowerCase())) continue; seen.add(x.toLowerCase()); if (free(x)) names.push(x); else dropped.push(x) } }
         take(out.names)
         // taken names never reach the phone: ask once more for new words
         if (names.length < 3) { const o2: any = await ask(dropped.concat(names)); take(o2.names); out = { ...o2, ...Object.fromEntries(Object.entries(out).filter(([, v]) => v)) } }

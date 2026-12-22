@@ -3790,6 +3790,11 @@ tr.pc-in>td:first-child{box-shadow:inset 4px 0 0 var(--pc1)}
 .bk-ai input{width:18px!important;height:18px!important;margin:2px 0 0!important;flex:none}.bk-ai span{display:flex;flex-direction:column;gap:2px;font-size:14px}.bk-ai small{font-size:12px;color:#6E655F}
 .bai{max-width:820px}.bai .fvp-b{display:flex;flex-direction:column;gap:10px}
 .bai-pr{height:6px;border-radius:99px;background:#F0EAE2;overflow:hidden}.bai-pr i{display:block;height:100%;background:#491525;transition:width .3s}
+.bai-mode{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font:600 13px/1.2 system-ui}.bai-mode>span{color:#7a6e6a;margin-right:2px}
+.bai-mode label{display:inline-flex;align-items:center;gap:6px;border:1px solid #E6DFD5;border-radius:999px;padding:7px 12px;background:#fff;cursor:pointer}
+.bai-mode label:has(input:checked){border-color:#5B1E24;background:#5B1E24;color:#fff}.bai-mode input{width:15px!important;height:15px!important;margin:0!important;accent-color:#B08D57}
+body.ai-nodz .bai-mdz,body.ai-nodz .bai-mode label:first-of-type{display:none!important}
+.bai.m-name .bai-ds{display:none}.bai.m-design .bai-in,.bai.m-design .bai-ch{opacity:.4;pointer-events:none}
 .bai-np{color:#B7791F}.bai-dz{display:flex!important;gap:8px;align-items:center;font:600 13px/1.2 system-ui!important}.bai-dz input{width:16px!important;height:16px!important;margin:0!important}
 .bai-l{display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow:auto}
 .bai-r{display:flex;gap:12px;padding:10px;border:1px solid #E6DFD5;border-radius:14px;background:#fff}.bai-r.bad{border-color:#B3261E;background:#FFF6F5}.bai-r.sk{opacity:.5}
@@ -11386,7 +11391,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.18',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.19',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -15072,17 +15077,22 @@ function review(up){
   box.innerHTML=`<div class="fvp-h"><div><div class="fvp-k">Bulk update · ✨ Name with AI</div><h3>${withPh.length} item${withPh.length===1?'':'s'} to name</h3></div><button type="button" class="fvp-x" data-x aria-label="Close">✕</button></div>
     <div class="fvp-b"><div class="bai-pr"><i style="width:0%"></i></div><p class="note bai-st">Looking at the photos…</p>
     ${noPh.length?`<p class="note bai-np">Needs a photo first (skipped): ${esc(noPh.map(r=>r.barcode||r.key).join(', '))}</p>`:''}
-    <label class="bai-dz"><input type="checkbox" data-dz checked> Also set the design (the AI picks it from your design list — change it on any row)</label>
+    <div class="bai-mode" role="radiogroup" aria-label="What to save"><span>Save</span><label><input type="radio" name="baiM" value="both" checked> Name + design</label><label><input type="radio" name="baiM" value="name"> Name only</label><label class="bai-mdz"><input type="radio" name="baiM" value="design"> Design only</label></div><input type="checkbox" data-dz checked hidden>
     <div class="bai-l">${rows.map((x,i)=>`<div class="bai-r" data-i="${i}"><span class="bai-im" data-im="${esc(x.k)}">${icoFor(x.r.category||x.r.item||'')}</span><div class="bai-m"><div class="bai-t"><b>${esc(x.r.barcode||x.k)}</b><small>${esc([x.r.item,PLABEL[caratToPurity(x.r.carat)]].filter(Boolean).join(' · '))}${x.old?' · now: '+esc(x.old):''}</small><label class="bai-sk"><input type="checkbox" data-sk> Skip</label></div>
       <div class="bai-ir"><input class="bai-in" data-in placeholder="Waiting…" disabled maxlength="60"><select class="bai-ds" data-ds title="Design" disabled><option value="">Design…</option></select></div><div class="bai-ch" data-ch></div><small class="bai-n" data-n></small></div></div>`).join('')}</div></div>
     <div class="fvp-f"><button type="button" data-x2>Cancel</button><button type="button" class="pr" data-go disabled>Approve &amp; save</button></div>`;
   box.querySelectorAll('[data-x],[data-x2]').forEach(b=>b.onclick=close);
   box.querySelectorAll('[data-im]').forEach(x=>getProdImg(x.dataset.im).then(u=>{if(u)x.innerHTML=`<img src="${u}" alt="">`}));
   const row=i=>box.querySelector(`.bai-r[data-i="${i}"]`);
+  // V1.11.19 choose what gets saved: name + design, name only, or design only
+  let mode=document.body.classList.contains('ai-nodz')?'name':'both';
+  if(mode==='name'){const r0=box.querySelector('input[name=baiM][value=name]');if(r0)r0.checked=true}
+  const setMode=m=>{mode=m;box.querySelector('[data-dz]').checked=m!=='name';box.classList.toggle('m-name',m==='name');box.classList.toggle('m-design',m==='design');check()};
+  box.querySelectorAll('input[name=baiM]').forEach(r=>r.onchange=()=>{if(r.checked)setMode(r.value)});
   // a name is free if no other label has it and no other row in this batch uses it
   const clash=(i,n)=>{n=String(n||'').trim().toLowerCase();if(!n)return '';const u=pnameUsers(n,rows[i].k);if(u.length)return 'Already the name of '+u.slice(0,2).join(', ');const j=rows.findIndex((y,jj)=>jj!==i&&!y.skip&&y.pick.trim().toLowerCase()===n);return j>=0?'Same as '+(rows[j].r.barcode||rows[j].k)+' in this list':''};
   const chips=()=>rows.forEach((x,i)=>{if(x.st==='done'){const el=row(i),inp=el&&el.querySelector('[data-in]');if(inp&&document.activeElement!==inp)paintRow(i)}});
-  const check=()=>{let bad=0,ok=0;rows.forEach((x,i)=>{const el=row(i);if(!el)return;const m=x.skip||x.st!=='done'?'':clash(i,x.pick);el.querySelector('[data-n]').textContent=m;el.classList.toggle('bad',!!m);el.classList.toggle('sk',x.skip);if(m)bad++;else if(!x.skip&&((x.pick.trim()&&x.pick.trim()!==x.old)||(x.design&&x.design!==x.oldD)))ok++});
+  const check=()=>{let bad=0,ok=0;rows.forEach((x,i)=>{const el=row(i);if(!el)return;const m=x.skip||x.st!=='done'||mode==='design'?'':clash(i,x.pick);el.querySelector('[data-n]').textContent=m;el.classList.toggle('bad',!!m);el.classList.toggle('sk',x.skip);if(m)bad++;else if(!x.skip&&((mode!=='design'&&x.pick.trim()&&x.pick.trim()!==x.old)||(mode!=='name'&&x.design&&x.design!==x.oldD)))ok++});
     const go=box.querySelector('[data-go]');const busy=rows.some(x=>x.st==='wait'||x.st==='run');go.disabled=busy||bad>0||!ok;go.textContent=busy?'Approve & save':bad?`Fix ${bad} name${bad===1?'':'s'}`:`Approve & save ${ok} item${ok===1?'':'s'}`};
   const paintRow=i=>{const x=rows[i],el=row(i);if(!el)return;const inp=el.querySelector('[data-in]'),ch=el.querySelector('[data-ch]');
     if(x.st==='err'){inp.placeholder='No suggestion — type a name or skip';inp.disabled=false}
@@ -15099,13 +15109,13 @@ function review(up){
       done++;if(!document.body.contains(ov))return;paintRow(i);prog();check()}};
     prog();await Promise.all([worker(),worker(),worker()]);check()})();
   box.querySelector('[data-go]').onclick=async()=>{const go=box.querySelector('[data-go]');go.disabled=true;go.textContent='Saving…';
-    const pick=rows.filter(x=>!x.skip&&x.pick.trim()&&x.pick.trim()!==x.old);
+    const pick=mode==='design'?[]:rows.filter(x=>!x.skip&&x.pick.trim()&&x.pick.trim()!==x.old);
     const map={},pnPrev={},pnSet={};pick.forEach(x=>{map[x.k]=x.pick.trim();pnPrev[x.k]=x.old;pnSet[x.k]=x.pick.trim()});
-    const ok=await savePnames(map);if(!ok){go.disabled=false;check();return}
+    const ok=pick.length?await savePnames(map):true;if(!ok){go.disabled=false;check();return}
     // the server may have refused a name another phone just took: keep only what was saved
     Object.keys(pnSet).forEach(k=>{if(pnameOf(stockMap.get(k)||{key:k}).toLowerCase()!==pnSet[k].toLowerCase()){delete pnSet[k];delete pnPrev[k]}});
     const dz=box.querySelector('[data-dz]').checked,pm={},pdPrev={};
-    if(dz)rows.forEach(x=>{if(x.skip||!x.design||(x.pick.trim()&&x.pick.trim()!==x.old&&!(x.k in pnSet)))return;const a0=pattrs[x.k]||null,a=attrOf(x.r);if(String(a.jt||'').toLowerCase()===x.design.toLowerCase())return;
+    if(dz)rows.forEach(x=>{if(x.skip||!x.design||(mode!=='design'&&x.pick.trim()&&x.pick.trim()!==x.old&&!(x.k in pnSet)))return;const a0=pattrs[x.k]||null,a=attrOf(x.r);if(String(a.jt||'').toLowerCase()===x.design.toLowerCase())return;
       pdPrev[x.k]=a0?JSON.parse(JSON.stringify(a0)):null;pm[x.k]={jt:x.design,sc:a.sc||[],mc:a.mc||'',st:a.st||[],sk:a.sk||'',sh:a.sh||[],ss:a.ss||[],cl:clArr(a.cl),x:a.x||{}}});
     if(Object.keys(pm).length)await savePattrs(pm);
     const keys=[...new Set([...Object.keys(pnSet),...Object.keys(pm)])];if(!keys.length){close();toast('Nothing changed');return}let no='';
