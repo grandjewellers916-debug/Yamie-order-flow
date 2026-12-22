@@ -211,6 +211,12 @@ async function shopLocsCached(s: any) {
   const v = (await listJSON(s, 'doc/')).filter((x: any) => x.type === 'Shop Location' && x.place).map((x: any) => ({ id: x.id, title: x.title, type: x.type, place: x.place }));
   docsMemo = { at: Date.now(), v }; return v;
 }
+// v2.35 every stock transaction gets its own number (T + date + running no. of the day, e.g. T261222-0007). The number is claimed with a write-if-new marker, so two phones saving at the same moment can never get the same one.
+async function txnNo(s: any, date: string, id: string) {
+  const ymd = date.slice(2).replace(/-/g, ''); let n = (await s.list({ prefix: `seq/${date}/` })).blobs.length + 1;
+  for (let i = 0; i < 50; i++, n++) { const r: any = await s.setJSON(`seq/${date}/${String(n).padStart(4, '0')}`, { id, at: now() }, { onlyIfNew: true }); if (!r || r.modified !== false) return `T${ymd}-${String(n).padStart(4, '0')}`; }
+  return `T${ymd}-${id.slice(-6)}`;
+}
 async function dayKeys(s: any) {
   const { blobs } = await s.list({ prefix: 'day/' });
   return blobs.map((b: any) => b.key.slice(4)).sort();
@@ -848,6 +854,7 @@ const handle = async (req: Request) => {
         const mv = { id: `${now()}-${rid()}`, date: today, kind: sign > 0 ? 'in' : 'out', txn: r.T.k, reason: r.T.label, ref: r.ref, note: r.note, qty: r.qty, wtTotal: r.wt,
           legs: [{ locId: r.loc.id, lines: r.qty ? { [r.item]: sign * r.qty } : {}, wt: r.loc.sec === 'box' && ((expAll[r.loc.id]?.wt || 0) > 0 || sign > 0) ? sign * r.wt : 0 }]   /* v1.28: weight for boxes only */, by: me.id, at: now(), eod: true };
         const L0 = (expAll[r.loc.id] ||= { lines: {}, wt: 0 }); L0.wt = r3(L0.wt + mv.legs[0].wt);
+        (mv as any).no = await txnNo(s, today, mv.id);
         await s.setJSON(`mv/${today}/${mv.id}`, mv); saved.push(mv);
       }
       { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }
@@ -895,6 +902,7 @@ const handle = async (req: Request) => {
       }
       const mv = { id: `${now()}-${rid()}`, date: today, kind: body.kind, txn: TXN_TYPES.find((t: any) => t.label === body.reason)?.k, wtTotal: r3(body.wtTotal ?? body.wt), reason: String(body.reason || '').slice(0, 60), ref: String(body.ref || '').slice(0, 60), note: String(body.note || '').slice(0, 300), legs, by: me.id, at: now(), ...(body.kind === 'accept' ? { countId: body.countId } : {}), ...(body.kind === 'move' && body.revOf ? { revOf: String(body.revOf).slice(0, 40) } : {}) };   // v1.98 revOf = reversal of a refill / transfer
       if (body.kind === 'move') (mv as any).recv = { state: 'pending' };   // v1.74 phase 10: the receiving side confirms the transfer
+      (mv as any).no = await txnNo(s, today, mv.id);
       await s.setJSON(`mv/${today}/${mv.id}`, mv);
       if (body.kind === 'set' || body.kind === 'accept') await audit(s, me, body.kind === 'accept' ? 'count-approved' : 'stock-set', { locId: body.locId });
       { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }   // v1.74 a new movement needs re-confirming
@@ -1109,6 +1117,7 @@ const handle = async (req: Request) => {
           if (!String(body.reason || '').trim()) return err('Give a reason to delete a location that still has stock', 409);
           const neg: any = {}; for (const [t, n] of Object.entries(e.lines)) if (n) neg[t] = -(n as number);
           const mv = { id: `${now()}-${rid()}`, date: today, kind: 'set', reason: 'Location deleted', note: String(body.reason).slice(0, 200), legs: [{ locId: loc.id, lines: neg, wt: -(e.wt || 0) }], by: me.id, at: now() };
+          (mv as any).no = await txnNo(s, today, mv.id);
           await s.setJSON(`mv/${today}/${mv.id}`, mv);
           await addAlert(s, { type: 'info', title: `Location deleted · ${loc.name}`, body: `${me.name} deleted ${loc.name} with ${sumLines(e.lines)} pcs${e.wt ? ` / ${e.wt} g` : ''} written off. Reason: ${body.reason}`, by: me.id });
         }
