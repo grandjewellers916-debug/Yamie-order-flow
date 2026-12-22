@@ -3786,6 +3786,12 @@ tr.pc-in>td:first-child{box-shadow:inset 4px 0 0 var(--pc1)}
 .bkh-ed{font-size:12.5px;color:#6E655F;display:flex;flex-direction:column;gap:3px}.bkh-tag{font:800 11px/1 system-ui;color:#fff;background:#B3261E;padding:4px 8px;border-radius:99px;vertical-align:middle}
 .bkh .fvp-f .pc-del{color:#B3261E;margin-right:auto}.bkh .fvp-f .pc-del.on{background:#B3261E;color:#fff;border-color:#B3261E;margin-right:0}.bkh-cf{margin-right:auto;font-weight:700;font-size:13.5px}
 .bkh-edn{background:#FFF6E5;border:1px solid #F0D9A8;border-radius:10px;padding:8px 10px}
+.bk-aim{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:-2px 0 6px;padding:10px 12px;border:1px solid #E6D3A8;border-top:0;border-radius:0 0 12px 12px;background:#FFF9EE;font:600 14px/1.2 system-ui}
+.bk-aim[hidden]{display:none}.bk-aim>span{color:#7a6e6a;margin-right:2px}
+.bk-aim label{display:inline-flex;align-items:center;gap:6px;border:1px solid #E6DFD5;border-radius:999px;padding:8px 14px;background:#fff;cursor:pointer;min-height:40px}
+.bk-aim label:has(input:checked){border-color:#5B1E24;background:#5B1E24;color:#fff}.bk-aim input{width:16px!important;height:16px!important;margin:0!important;accent-color:#B08D57}
+body.ai-nodz .bk-aim .bai-dzo{display:none!important}
+.bk-ai:has(+.bk-aim:not([hidden])){border-radius:12px 12px 0 0;margin-bottom:0}
 .bk-ai{display:flex;gap:10px;align-items:flex-start;margin:10px 0 4px;padding:10px 12px;border:1px solid #E6D3A8;border-radius:12px;background:#FFF9EE;cursor:pointer;grid-column:1/-1}
 .bk-ai input{width:18px!important;height:18px!important;margin:2px 0 0!important;flex:none}.bk-ai span{display:flex;flex-direction:column;gap:2px;font-size:14px}.bk-ai small{font-size:12px;color:#6E655F}
 .bai{max-width:820px}.bai .fvp-b{display:flex;flex-direction:column;gap:10px}
@@ -11400,7 +11406,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.20',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.21',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -15070,7 +15076,9 @@ const B=document.body;let bypass=false;
     const f=$('bkfJt');if(f&&part){const w=f.value,o0=(f.querySelector('option[value=""]')||{}).textContent||'Any',d=new Map();GS.forEach(([,l])=>l.forEach(v=>d.set(v.toLowerCase(),v)));for(const r of stockMap.values()){const j=attrOf(r).jt;if(j&&(ok.has(j.toLowerCase())||itS.has(lcT(r.item))))d.set(j.toLowerCase(),j)}
       f.innerHTML=`<option value="">${esc(o0)}</option>`+[...d.entries()].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,v])=>`<option value="${esc(k)}"${k===w?' selected':''}>${esc(v)}</option>`).join('')+'<option value="__none">Not set</option>';if(w&&w!=='__none'&&!d.has(w))f.value=''}};
   {const fi=$('bkfItem');if(fi)fi.addEventListener('change',()=>setTimeout(dsync,30));ta.addEventListener('input',()=>{clearTimeout(dsync.t);dsync.t=setTimeout(dsync,400)});setTimeout(dsync,200);if(typeof bulkAdd==='function'){const _b=bulkAdd;bulkAdd=c=>{_b(c);clearTimeout(dsync.t);dsync.t=setTimeout(dsync,400)};bulkAdd.__g=1}}
-  const lf=ta.closest('.lead-f');lf.insertAdjacentHTML('afterend',`<label class="bk-ai" id="bkAiRow"><input type="checkbox" id="bkAiOn"><span><b>✨ Name with AI</b><small>Suggests a product name (and design) from each item's photo. You check every name before it is saved.</small></span></label>`);
+  const lf=ta.closest('.lead-f');lf.insertAdjacentHTML('afterend',`<label class="bk-ai" id="bkAiRow"><input type="checkbox" id="bkAiOn"><span><b>✨ Name with AI</b><small>Suggests a product name (and design) from each item's photo. You check every name before it is saved.</small></span></label><div class="bk-aim" id="bkAiMode" role="radiogroup" aria-label="What the AI should fill" hidden><span>AI fills</span>${[['both','Name + design'],['name','Name only'],['design','Design only']].map(([v,l])=>`<label class="${v!=='name'?'bai-dzo':''}"><input type="radio" name="bkAiM" value="${v}"${(store.get('baiMode')||'both')===v?' checked':''}> ${l}</label>`).join('')}</div>`);
+  {const on=$('bkAiOn'),md=$('bkAiMode');if(document.body.classList.contains('ai-nodz')){const n=md.querySelector('[value=name]');if(n)n.checked=true}
+   const sh=()=>{md.hidden=!on.checked};on.addEventListener('change',sh);sh();md.querySelectorAll('input').forEach(r=>r.onchange=()=>{if(r.checked)store.set('baiMode',r.value)})}
   const up=$('modalActs')&&$('modalActs').querySelector('.btn.primary');if(!up)return;
   up.addEventListener('click',e=>{if(bypass||!$('bkAiOn')||!$('bkAiOn').checked)return;e.preventDefault();e.stopImmediatePropagation();
     withPerm('images','Needs a user allowed to name products.',()=>review(up),true)},true)},120);return r}}
@@ -15094,8 +15102,8 @@ function review(up){
   box.querySelectorAll('[data-im]').forEach(x=>getProdImg(x.dataset.im).then(u=>{if(u)x.innerHTML=`<img src="${u}" alt="">`}));
   const row=i=>box.querySelector(`.bai-r[data-i="${i}"]`);
   // V1.11.19 choose what gets saved: name + design, name only, or design only
-  let mode=document.body.classList.contains('ai-nodz')?'name':'both';
-  if(mode==='name'){const r0=box.querySelector('input[name=baiM][value=name]');if(r0)r0.checked=true}
+  let mode=document.body.classList.contains('ai-nodz')?'name':(document.querySelector('input[name=bkAiM]:checked')||{}).value||store.get('baiMode')||'both';
+  {const r0=box.querySelector(`input[name=baiM][value=${mode}]`);if(r0)r0.checked=true;box.querySelector('[data-dz]').checked=mode!=='name';box.classList.toggle('m-name',mode==='name');box.classList.toggle('m-design',mode==='design')}
   const setMode=m=>{mode=m;box.querySelector('[data-dz]').checked=m!=='name';box.classList.toggle('m-name',m==='name');box.classList.toggle('m-design',m==='design');check()};
   box.querySelectorAll('input[name=baiM]').forEach(r=>r.onchange=()=>{if(r.checked)setMode(r.value)});
   // a name is free if no other label has it and no other row in this batch uses it
