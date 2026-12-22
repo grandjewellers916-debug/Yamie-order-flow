@@ -899,7 +899,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.35';
+const VERSION = '2.36';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1645,10 +1645,10 @@ function vEod() {
   <div class="tw"><table><tr><th>Type</th><th>Entries</th><th>Qty in</th><th>Qty out</th><th>Weight g</th></tr>
   ${Object.entries(byT).map(([k, x]) => `<tr><td class="b">${esc(k)}</td><td>${x.n}</td><td class="${x.qin ? 'pos' : ''}">${x.qin ? '+' + fmt(x.qin) : '—'}</td><td class="${x.qout ? 'neg' : ''}">${x.qout ? '−' + fmt(x.qout) : '—'}</td><td>${g3(x.wt)}</td></tr>`).join('') || `<tr><td colspan="5" class="mut" style="text-align:center">No entries yet</td></tr>`}
   ${mvs.length ? `<tr class="tot"><td>Total</td><td>${mvs.length}</td><td>+${fmt(Object.values(byT).reduce((a, x) => a + x.qin, 0))}</td><td>−${fmt(Object.values(byT).reduce((a, x) => a + x.qout, 0))}</td><td>${g3(Object.values(byT).reduce((a, x) => a + x.wt, 0))}</td></tr>` : ''}</table></div>
-  ${mvs.length ? `<h3 style="margin:18px 0 8px">Entries</h3><div class="card list" style="padding:0">${[...mvs].reverse().map((m) => mvLine(m)).join('')}</div>` : ''}
+  ${mvs.length ? `<div class="row sp" style="margin:18px 0 8px;align-items:center"><h3 style="margin:0">Entries</h3>${ed && isAdmin ? `<button class="btn sm ghost" id="dupBtn">🔍 Find duplicates${mvDupGroups(mvs).length ? ` · ${mvDupGroups(mvs).length}` : ''}</button>` : ''}</div><div class="card list" style="padding:0">${[...mvs].reverse().map((m) => mvLine(m)).join('')}</div>` : ''}
   ${ed ? (ev ? `<div class="done-b" style="margin-top:18px">🌙 Evening count is on — ${R.evening.done}/${R.evening.locs} verified. <button class="btn sm" id="goCount">Go to evening count ›</button></div>${isAdmin ? '<button class="btn sm ghost" id="backMorning" style="margin-top:8px">Back to morning count (admin)</button>' : ''}`
     : `<div class="card" style="margin-top:18px"><div class="b">Entries finished?</div><div class="mut sm">Morning count: ${R.morning.done}/${R.morning.locs} verified${R.morning.done < R.morning.locs ? ' — not complete' : ' ✓'}. Starting the evening count checks every tray against stock after these entries.</div><button class="btn" style="margin-top:10px;width:100%" id="startEve">🌙 Done — start evening count</button></div>`) : ''}</div></div>`;
-  bindBanner(); bindVoid($('#main'), () => vEod());
+  bindBanner(); bindVoid($('#main'), () => vEod()); $('#dupBtn') && ($('#dupBtn').onclick = () => mvDupModal(() => vEod()));
   const tot = () => { let q = 0, w = 0; rows.forEach((r) => { q += +r.qty || 0; w += +r.wt || 0; }); const t = $('#eTot'); if (t) t.textContent = `${rows.length} row${rows.length > 1 ? 's' : ''} · ${fmt(q)} pcs · ${g3(w)} g`; }; tot();
   const updCl = () => rows.forEach((r, i) => { const c = $(`[data-cl="${i}"]`); if (!c) return; const oc = eodCalc(rows, i); c.innerHTML = eodClHtml(oc, S.locById[r.locId]?.sec === 'box'); c.classList.toggle('neg', !!oc && oc.cl < 0); });
   $('#main').querySelectorAll('[data-f]').forEach((el) => { const h = () => { const r = rows[el.dataset.i]; r[el.dataset.f] = el.value;
@@ -2774,6 +2774,31 @@ function resultView(id, ctx) {
   });
 }
 
+// v2.36 duplicate entries (the same stock entry saved twice): same type, location(s), items, weight and bill no. — entered close together, or with the same bill no.
+function mvDupGroups(mvs) {
+  const sig = (m) => [m.kind, m.txn || m.reason || '', String(m.ref || '').trim().toLowerCase(), (m.legs || []).map((g) => g.locId + ':' + Object.entries(g.lines || {}).filter(([, n]) => n).sort().map(([k, n]) => k + '=' + n).join(',') + ':' + (+g.wt || 0)).join('>'), +m.wtTotal || 0].join('|');
+  const by = {}; for (const m of mvs) { if (m.void || m.kind === 'set' || m.kind === 'accept') continue; (by[sig(m)] ||= []).push(m); }
+  const out = [];
+  for (const g of Object.values(by)) { if (g.length < 2) continue; g.sort((a, b) => a.at - b.at);
+    const cl = [[g[0]]]; for (let i = 1; i < g.length; i++) { const last = cl[cl.length - 1]; const near = g[i].at - last[last.length - 1].at <= 15 * 60e3; if (near || String(g[i].ref || '').trim()) last.push(g[i]); else cl.push([g[i]]); }
+    cl.filter((c) => c.length > 1).forEach((c) => out.push(c)); }
+  return out.sort((a, b) => a[0].at - b[0].at);
+}
+function mvDupModal(after) {
+  const G = mvDupGroups(S.D.mvs || []);
+  const html = G.length ? `<div class="mut sm">The same entry saved more than once. The first of each set is kept; the ticked ones are reversed (kept in the log as reversed, with your reason).</div>
+    ${G.map((c, gi) => `<div class="card" style="margin-top:8px;padding:8px">${c.map((m, i) => `<label class="li" style="gap:8px;align-items:flex-start"><input type="checkbox" data-dup="${esc(m.id)}" ${i ? 'checked' : 'disabled'} style="margin-top:3px">${mvLine(m).replace(/<button[^>]*>.*?<\/button>/g, '')}</label>`).join('')}</div>`).join('')}
+    <label class="f">Reason *</label><input type="text" id="dpWhy" value="Duplicate entry">
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost grow" id="dpNo">Close</button><button class="btn grow" id="dpGo">Reverse ticked duplicates</button></div>`
+    : '<div class="card"><b>No duplicates found.</b><div class="mut sm" style="margin-top:4px">No two entries of today have the same type, location, items, weight and bill no.</div></div><div class="row" style="margin-top:12px"><button class="btn ghost grow" id="dpNo">Close</button></div>';
+  modal('🔍 Duplicate entries', `Today · ${G.length} set${G.length === 1 ? '' : 's'}`, html, (ov) => {
+    ov.querySelector('#dpNo').onclick = () => { closeModal(); render(); };
+    const go = ov.querySelector('#dpGo'); if (!go) return;
+    go.onclick = async () => { const ids = [...ov.querySelectorAll('[data-dup]:checked')].map((x) => x.dataset.dup); const why = ov.querySelector('#dpWhy').value.trim();
+      if (!ids.length) return toast('Nothing ticked'); if (!why) return toast('Give a reason'); go.disabled = true;
+      try { for (const id of ids) await api('move/void', { date: S.D.date, id, why }); closeModal(); toast(`✓ ${ids.length} duplicate${ids.length === 1 ? '' : 's'} reversed`); await load(); after && after(); } catch (e) { go.disabled = false; fail(e); } };
+  });
+}
 function mvLine(m, focus) {
   const K = { in: ['＋', 'var(--ok)'], out: ['−', 'var(--bad)'], move: ['⇄', 'var(--m)'], set: ['✎', 'var(--warn)'], accept: ['✓', 'var(--warn)'] }[m.kind] || ['•', 'var(--mut)'];
   const legs = m.legs.map((g) => `${esc(S.locById[g.locId]?.name || g.locId)}: ${esc(diffTxt(g.lines, S.locById[g.locId]) || '0')}${g.wt ? ` ${g.wt > 0 ? '+' : ''}${g.wt} g` : ''}`).join(' → ');
