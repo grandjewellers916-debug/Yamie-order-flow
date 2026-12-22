@@ -2622,6 +2622,7 @@ body.cartm .ct-fab.on{display:flex}
 .xs-seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;min-height:38px}
 .xs-seg button{border:0;background:var(--bg,#fff);padding:0 12px;cursor:pointer;font-size:13.5px;color:var(--fg)}
 .xs-seg button[aria-pressed="true"]{background:#5B3A8C;color:#fff}
+.xs-adds{display:flex;gap:8px;flex-wrap:wrap}.xs-adds .xs-add{flex:1 1 140px}
 .xs-add{margin-top:8px;border:1px dashed #B79AD6;background:none;color:#5B3A8C;border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:600}
 .xs-ft{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .xs-ft small{display:block;font-size:12px;color:var(--muted)}.xs-ft b{font:700 18px var(--mono,monospace);color:#7A2E2E}
@@ -4535,7 +4536,7 @@ body[data-view="store"] #dkHead,body[data-view="store"] #wtop,body[data-view="st
     </div>
 
     <div class="card q-ded" id="qDed" data-qs="urd sr adv">
-      <div class="qd-sec" id="qUrdSec" data-qs="urd"><div class="sec-head"><h3>URD · old gold &amp; buy-back</h3><span class="qd-adds"><button class="linkbtn" type="button" id="addOld">+ Old gold</button><button class="linkbtn" type="button" id="addBb">+ Diamond / stone buy-back</button></span></div><div id="oldList" class="ded-list"></div></div>
+      <div class="qd-sec" id="qUrdSec" data-qs="urd"><div class="sec-head"><h3>URD · old gold, platinum, silver &amp; buy-back</h3><span class="qd-adds"><button class="linkbtn" type="button" id="addOld">+ Old gold</button><button class="linkbtn" type="button" id="addBb">+ Diamond / stone buy-back</button></span></div><div id="oldList" class="ded-list"></div></div>
       <div class="qd-sec" id="qSrSec" data-qs="sr"><div class="sec-head"><h3>Sales return</h3><button class="linkbtn" type="button" id="addRet">+ Add return</button></div><div id="retList" class="ded-list"></div></div>
       <div class="qd-sec" id="qAdvSec" data-qs="adv"><div class="sec-head"><h3>Advance</h3><button class="linkbtn" type="button" id="addAdv">+ Add advance</button></div><div id="advList" class="ded-list"></div></div>
     </div>
@@ -5751,6 +5752,10 @@ const RND=50;
 function quotedValue(t,p){p=p||priceTag(t);const q=quotedRaw(t,p);if(!p.ok||bill.round===false)return q;
   const G=1+gstPct()/100,f=q*G;if(!(f>=RND))return q;return Math.round(f/RND)*RND/G}
 function itemRound(t,p,q){p=p||priceTag(t);q=q==null?quotedValue(t,p):q;return p.ok?quotedRaw(t,p)-q:0}   // round-off before GST (+ = discount)
+// V1.11.24 old platinum and old silver can be taken in exchange too
+const URD_P=cur=>PURITIES.filter(p=>SHOWN().includes(p)||p.id==='platinum'||p.id==='silver'||p.id===cur);
+const urdMetal=id=>id==='platinum'?'platinum':id==='silver'?'silver':'gold';
+function urdLabel(list){const m=[...new Set(list.filter(o=>o.kind!=='stone'&&num(o.wt)>0).map(o=>urdMetal(o.purity)))];if(!m.length||(m.length===1&&m[0]==='gold'))return 'gold';return m.length===1?m[0]:m.slice(0,-1).join(', ')+' & '+m[m.length-1]}
 function oldRate(o){const r=num(o.rate);return !isNaN(r)?r:o.kind==='stone'?null:rateFor(o.purity)}
 function oldValue(o){if(o.kind==='stone'){const c=num(o.ct),r=num(o.rate);return isNaN(c)||isNaN(r)?NaN:c*r}const w=num(o.wt),r=oldRate(o);return isNaN(w)||r==null?NaN:w*r}
 function totals(){
@@ -5768,7 +5773,7 @@ function totals(){
   {const pr=bestPromo(s);s.promo=pr?pr.p:null;s.promoAmt=pr?pr.amt:0}
   s.taxable=s.sub-s.promoAmt+s.delivery;
   s.gst=s.taxable*gstP/100;s.total=s.taxable+s.gst;
-  s.old=0;s.oldW=0;
+  s.old=0;s.oldW=0;s.oldLbl=urdLabel(bill.oldGold||[]);
   s.bb=0;s.bbCt=0;
   bill.oldGold.forEach(o=>{const v=oldValue(o);if(isNaN(v))return;if(o.kind==='stone'){s.bb+=v;s.bbCt+=num(o.ct)}else{s.old+=v;s.oldW+=num(o.wt)}});
   s.ret=0;bill.returns.forEach(r=>{const v=num(r.amount);if(!isNaN(v))s.ret+=v});
@@ -6575,7 +6580,7 @@ function renderBill(keepInputs){
   L.push([`GST (${fmtN(g)}%)`,inr(s.gst)]);
   if(s.flat)L.push(['Additional discount','−'+inr(s.flat),'minus','disc']);
   L.push(['Final Amount',inr(s.final),'strong final']);
-  if(s.old)L.push([`Less old gold (URD) ${fmtW(s.oldW)} g`,'−'+inr(s.old),'minus']);
+  if(s.old)L.push([`Less old ${s.oldLbl||'gold'} (URD) ${fmtW(s.oldW)} g`,'−'+inr(s.old),'minus']);
   if(s.bb)L.push([`Less diamond / stone buy-back ${fmtN(s.bbCt)} ct`,'−'+inr(s.bb),'minus']);
   if(s.ret)L.push(['Less sales return','−'+inr(s.ret),'minus']);
   L.push(['Advance','−'+inr(s.adv),'minus','adv']);
@@ -6655,7 +6660,7 @@ function renderDeductions(){
       <div class="ded-val" data-val>${esc(oldLine(o))}</div>
     </div>`;
     return `<div class="ded" data-id="${o.id}">
-      <div class="f"><label for="op_${o.id}">Purity</label><select id="op_${o.id}" data-k="purity"${closed?' disabled':''}>${PURITIES.filter(p=>SHOWN().includes(p)||p.id===o.purity).map(p=>`<option value="${p.id}"${p.id===o.purity?' selected':''}>${p.label}</option>`).join('')}</select></div>
+      <div class="f"><label for="op_${o.id}">Purity</label><select id="op_${o.id}" data-k="purity"${closed?' disabled':''}>${URD_P(o.purity).map(p=>`<option value="${p.id}"${p.id===o.purity?' selected':''}>${p.name||p.label}</option>`).join('')}</select></div>
       <div class="f"><label for="ow_${o.id}">Net wt (g)</label><input class="num" id="ow_${o.id}" data-k="wt" inputmode="decimal" value="${esc(o.wt)}"${closed?' readonly':''}></div>
       <div class="f"><label for="or_${o.id}">Rate ₹/g</label><input class="num" id="or_${o.id}" data-k="rate" inputmode="decimal" value="${esc(o.rate)}" placeholder="${r==null?'':r}"${closed?' readonly':''}></div>
       ${closed?'':'<button class="x" type="button" data-x aria-label="Remove URD">×</button>'}
@@ -7007,7 +7012,7 @@ function shareText(){
   out.push(`Taxable value: ${inr(s.taxable)}`,`GST ${fmtN(g)}%: ${inr(s.gst)}`);
   if(s.flat>0.5)out.push(`Discount: −${inr(s.flat)}`);
   out.push(`*Final amount: ${inr(s.final)}*`);
-  if(s.old)out.push(`Less old gold (URD) ${fmtW(s.oldW)} g: −${inr(s.old)}`);
+  if(s.old)out.push(`Less old ${s.oldLbl||'gold'} (URD) ${fmtW(s.oldW)} g: −${inr(s.old)}`);
   if(s.bb)out.push(`Less diamond / stone buy-back ${fmtN(s.bbCt)} ct: −${inr(s.bb)}`);
   if(s.ret)out.push(`Less sales return: −${inr(s.ret)}`);
   if(s.adv)out.push(`Advance paid: −${inr(s.adv)}`);
@@ -7138,7 +7143,7 @@ async function makeQuoteImage(withPhotos){
   sumRows.push(['Taxable value',inr(s.taxable),1],[`GST (${fmtN(g)}%)`,inr(s.gst)]);
   if(s.flat>0.5)sumRows.push(['Extra savings','−'+inr(s.flat),2]);
   sumRows.push(['Final amount',inr(s.final),1]);
-  if(s.old)sumRows.push([`Old gold (URD) ${fmtW(s.oldW)} g`,'−'+inr(s.old)]);
+  if(s.old)sumRows.push([`Old ${s.oldLbl||'gold'} (URD) ${fmtW(s.oldW)} g`,'−'+inr(s.old)]);
   if(s.bb)sumRows.push([`Diamond / stone buy-back ${fmtN(s.bbCt)} ct`,'−'+inr(s.bb)]);
   if(s.ret)sumRows.push(['Sales return','−'+inr(s.ret)]);
   if(s.adv)sumRows.push(['Advance paid','−'+inr(s.adv)]);
@@ -8377,7 +8382,7 @@ function paintQOv(){
     L.push(['Total value (incl. GST)',inr(Math.round(tot)),'tot','items']);
     L.push(['Discount',disc>=1?'−'+inr(Math.round(disc)):inr(0),'minus','items']);
     if(bill.channel!=='online'){
-      if(stepOk('urd')||s.old)L.push([`URD · old gold${s.oldW?` <small>${fmtW(s.oldW)} g</small>`:''}`,s.old?'−'+inr(s.old):inr(0),'minus','urd',1]);
+      if(stepOk('urd')||s.old)L.push([`URD · old ${s.oldLbl||'gold'}${s.oldW?` <small>${fmtW(s.oldW)} g</small>`:''}`,s.old?'−'+inr(s.old):inr(0),'minus','urd',1]);
       if(s.bb)L.push([`Diamond / stone buy-back <small>${fmtN(s.bbCt)} ct</small>`,'−'+inr(s.bb),'minus','urd',1]);
       if(stepOk('sr')||s.ret)L.push(['Sales return',s.ret?'−'+inr(s.ret):inr(0),'minus','sr']);
     }
@@ -10009,7 +10014,7 @@ function a4Rows(){const {s,g}=quoteSums(),R=[['Value at label price',inr(s.listS
   R.push(['Taxable value',inr(s.taxable)],[`GST (${fmtN(g)}%)`,inr(s.gst)]);
   if(s.flat>0.5)R.push(['Extra savings','−'+inr(s.flat),'sv']);
   R.push(['Final amount',inr(s.final),'fin']);
-  if(s.old)R.push([`Old gold (URD) ${fmtW(s.oldW)} g`,'−'+inr(s.old)]);
+  if(s.old)R.push([`Old ${s.oldLbl||'gold'} (URD) ${fmtW(s.oldW)} g`,'−'+inr(s.old)]);
   if(s.bb)R.push([`Diamond / stone buy-back ${fmtN(s.bbCt)} ct`,'−'+inr(s.bb)]);
   if(s.ret)R.push(['Sales return','−'+inr(s.ret)]);
   if(s.adv)R.push(['Advance paid','−'+inr(s.adv)]);
@@ -11425,7 +11430,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.23',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.24',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -12675,7 +12680,7 @@ function paintCart(){
     if(m.s.flat>0.5)L.push([`Extra discount${num(bill.discPct)>0?' · '+num(bill.discPct)+'%':''}${locked?'':' <button type="button" class="ct-ed" data-ce="disc">Edit</button>'}`,'−'+inr(m.s.flat),'sv']);
     if(ro)L.push([`Round off${bill.roundMan!=null&&bill.roundMan!==''?'':' (to ₹50)'}${locked?'':' <button type="button" class="ct-ed" data-ce="ro">Edit</button>'}`,(ro>0?'−':'+')+inr(Math.abs(ro)),ro>0?'sv':'']);
     L.push(['Value incl. GST',inr(m.fair),'sub']);
-    L.push(['Less URD · old gold',m.s.old?'−'+inr(m.s.old):inr(0),'cr']);
+    L.push([`Less URD · old ${m.s.oldLbl||'gold'}`,m.s.old?'−'+inr(m.s.old):inr(0),'cr']);
     L.push(['Less diamond / gemstone buy-back',m.s.bb?'−'+inr(m.s.bb):inr(0),'cr']);
     L.push(['Less sales return',m.s.ret?'−'+inr(m.s.ret):inr(0),'cr']);
     L.push(['Less advance',m.s.adv?'−'+inr(m.s.adv):inr(0),'cr']);
@@ -12759,19 +12764,19 @@ function paintExchange(){
   const yn=(k,on)=>`<span class="xs-yn" role="group" aria-label="Yes or no"><button type="button" data-yn="${k}" data-v="1" aria-pressed="${!!on}">Yes</button><button type="button" data-yn="${k}" data-v="0" aria-pressed="${!on}">No</button></span>`;
   const m=cartMoney()||{s:{}};
   $('xsBody').innerHTML=`
-   <div class="xs-sec"><div class="xs-sh"><h3>Old gold · URD</h3><span class="amt">${m.s.old?'−'+inr(m.s.old):''}</span></div>
+   <div class="xs-sec"><div class="xs-sh"><h3>Old gold, platinum &amp; silver · URD</h3><span class="amt">${m.s.old?'−'+inr(m.s.old):''}</span></div>
     ${urd.map(o=>{const c=urdCalc(o),r=oldRate(o),v=c.nw&&r!=null?c.nw*r:NaN;return `<div class="xs-e" data-o="${o.id}">
-      <div class="f"><label>Purity</label><select data-k="purity">${P.concat(PURITIES.filter(p=>p.id===o.purity&&!P.includes(p))).map(p=>`<option value="${p.id}"${p.id===o.purity?' selected':''}>${p.label}</option>`).join('')}</select></div>
+      <div class="f"><label>Metal / purity</label><select data-k="purity">${URD_P(o.purity).map(p=>`<option value="${p.id}"${p.id===o.purity?' selected':''}>${p.name||p.label}</option>`).join('')}</select></div>
       <div class="f"><label>Gross wt (g)</label><input class="num" data-k="gw" inputmode="decimal" value="${esc(o.gw??(o.wt||''))}"></div>
       <div class="f"><label>Deduction</label><span class="xs-seg"><button type="button" data-dm="pct" aria-pressed="${o.dm!=='wt'}">%</button><button type="button" data-dm="wt" aria-pressed="${o.dm==='wt'}">g</button></span></div>
       <div class="f"><label>${o.dm==='wt'?'Deduct (g)':'Deduct (%)'}</label><input class="num" data-k="dv" inputmode="decimal" value="${esc(o.dv||'')}" placeholder="0"></div>
       <div class="f"><label>Board rate ₹/g${o.rateBy?` <i class="xs-rby">· ${esc(o.rateBy)}</i>`:''}</label>${rateBox('rate',o.rate,r)}</div>
-      <div class="f w2"><label>Description</label><input data-k="desc" maxlength="80" value="${esc(o.desc||'')}" placeholder="e.g. old chain"></div>
+      <div class="f w2"><label>Description</label><input data-k="desc" maxlength="80" value="${esc(o.desc||'')}" placeholder="${urdMetal(o.purity)==='gold'?'e.g. old chain':urdMetal(o.purity)==='silver'?'e.g. old silver anklet':'e.g. old platinum ring'}"></div>
       <div class="f w2"><label>Remarks</label><input data-k="rem" maxlength="120" value="${esc(o.rem||'')}"></div>
       ${c.err?`<div class="err">${esc(c.err)}</div>`:''}
       <div class="out"><span>Deduction <b>${c.dw!=null?fmtW(c.dw)+' g':'—'}</b></span><span>Net <b>${c.nw!=null?fmtW(c.nw)+' g':'—'}</b></span><span>Value <b>${isNaN(v)?'—':inr(v)}</b></span></div>
       <button type="button" class="rm" data-rm="${o.id}">Remove</button></div>`}).join('')}
-    <button type="button" class="xs-add" data-add="urd">+ Old gold</button></div>
+    <span class="xs-adds"><button type="button" class="xs-add" data-add="urd">+ Old gold</button><button type="button" class="xs-add" data-add="urd" data-pu="platinum">+ Old platinum</button><button type="button" class="xs-add" data-add="urd" data-pu="silver">+ Old silver</button></span></div>
    <div class="xs-sec"><div class="xs-sh"><h3>Diamond / gemstone buy-back</h3><span class="amt">${m.s.bb?'−'+inr(m.s.bb):''}</span></div>
     ${bb.map(o=>{const v=oldValue(o);return `<div class="xs-e" data-o="${o.id}">
       <div class="f"><label>Stone</label><select data-k="name">${['Diamond','Solitaire','Ruby','Emerald','Sapphire','Other stone'].map(x=>`<option${x===(o.name||'Diamond')?' selected':''}>${x}</option>`).join('')}</select></div>
@@ -12824,7 +12829,7 @@ function paintExchange(){
     else{bill.advOn=on;if(on&&!bill.advances.length)bill.advances.push({id:uid(),amount:'',mode:'Cash',note:''});if(!on)bill.advances=[]}
     rp()});
   B.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const k=b.dataset.add;
-    if(k==='urd'){const p=(SHOWN()[0]||PURITIES[0]).id,r=rateFor(p);bill.oldGold.push({id:uid(),purity:p,gw:'',dm:'pct',dv:'',wt:'',rate:r==null?'':String(r),rateAuto:true,rateAt:Date.now(),desc:'',rem:''})}
+    if(k==='urd'){const p=b.dataset.pu||(SHOWN()[0]||PURITIES[0]).id,r=rateFor(p);bill.oldGold.push({id:uid(),purity:p,gw:'',dm:'pct',dv:'',wt:'',rate:r==null?'':String(r),rateAuto:true,rateAt:Date.now(),desc:'',rem:''})}
     else if(k==='bb')bill.oldGold.push({id:uid(),kind:'stone',name:'Diamond',ct:'',rate:'',desc:''});
     else if(k==='sr')bill.returns.push({id:uid(),amount:'',bill:'',note:''});
     else bill.advances.push({id:uid(),amount:'',mode:'Cash',note:''});
