@@ -204,6 +204,13 @@ async function listJSON(s: any, prefix: string) {
   const out = await Promise.all(blobs.map((b: any) => s.get(b.key, { type: 'json' })));
   return out.filter(Boolean);
 }
+// v2.33 shop-location documents rarely change: keep the small list for a minute per running instance (cleared whenever a document is saved or deleted)
+let docsMemo: { at: number; v: any[] } | null = null;
+async function shopLocsCached(s: any) {
+  if (docsMemo && Date.now() - docsMemo.at < 60e3) return docsMemo.v;
+  const v = (await listJSON(s, 'doc/')).filter((x: any) => x.type === 'Shop Location' && x.place).map((x: any) => ({ id: x.id, title: x.title, type: x.type, place: x.place }));
+  docsMemo = { at: Date.now(), v }; return v;
+}
 async function dayKeys(s: any) {
   const { blobs } = await s.list({ prefix: 'day/' });
   return blobs.map((b: any) => b.key.slice(4)).sort();
@@ -216,6 +223,13 @@ async function loadDay(s: any, date: string, round?: string) {
   // Two compulsory counts a day: 'morning' then 'evening'. Checks always use the current round.
   const r = round || day?.round || 'morning';
   return { day, mvs, counts: counts.filter((c: any) => (c.round || 'morning') === r), allCounts: counts, round: r };
+}
+// v2.33 count save: only the counts of this one location are read (not every count of the day)
+async function loadDayLoc(s: any, date: string, locId: string) {
+  const [day, mvs, cts] = await Promise.all([s.get(`day/${date}`, { type: 'json' }), listJSON(s, `mv/${date}/`), listJSON(s, `ct/${date}/${locId}/`)]);
+  mvs.sort((a: any, b: any) => a.at - b.at);
+  const r = day?.round || 'morning';
+  return { day, mvs, counts: cts.filter((c: any) => (c.round || 'morning') === r) };
 }
 function roundsDone(locs: any[], day: any, mvs: any[], morning: any[], evening: any[], settings: any) {
   // v1.60 only the categories each period has to count (counting configuration); a period that is off is not required
@@ -439,31 +453,32 @@ const handle = async (req: Request) => {
     }
 
     if (path === 'state') {
-      try { await runDocReminders(s); } catch {}
-      await syncSopToday(s, today);   // v1.20 fallback if the scheduled run did not happen today
+      // v2.33 speed: the once-a-day jobs and every independent read now run side by side instead of one after another
+      const bg = Promise.all([runDocReminders(s).catch(() => {}), syncSopToday(s, today)]);
       const date = url.searchParams.get('date') || today;
       if (date > today) return err('That date has not started yet');
       if (date === today) await ensureToday(s);
-      const [locs, settings, d] = await Promise.all([getLocs(s), getSettings(s), loadDay(s, date)]);
+      const isMgrS = me.role === 'admin' || can('accept');
+      const [locs, settings, d, days, alerts, rpSent, grandDE, shopLocs, claims, prevDay, sessErp] = await Promise.all([
+        getLocs(s), getSettings(s), loadDay(s, date), dayKeys(s),
+        (async () => { let a = { unread: 0 }; if (can('alerts')) { const [seen, list] = await Promise.all([s.get(`seen/${me.id}`), listJSON(s, `al/${today}/`)]); a.unread = list.filter((x: any) => x.at > +(seen || 0) && x.by !== me.id).length; } return a; })(),
+        can('share') ? listJSON(s, `rps/${today}/`) : Promise.resolve([]),
+        can('special') || can('grandBul') ? s.get(`sxd/gbul/${today}`, { type: 'json' }).then((x: any) => x || false) : Promise.resolve(null),   // v1.37 Grand bullion day-end received?
+        shopLocsCached(s),   // v1.33 everyone can share the shop location
+        date === today ? listJSON(s, `cl/${today}/`).then((l: any[]) => l.filter((c: any) => now() - c.at < CLAIM_MS)) : Promise.resolve([]),   // v1.56 who is counting what right now
+        (async () => {   // v1.94 the previous day: evening count / evening cash left unfinished → admin / manager can reopen it for late completion
+          if (!(date === today && isMgrS)) return null;
+          const pk = (await dayKeys(s)).filter((k: string) => k < today).slice(-1)[0]; if (!pk) return null;
+          const [pd, cr]: any[] = await Promise.all([s.get(`day/${pk}`, { type: 'json' }), listJSON(s, `cash/${pk}/`)]);
+          const ev = pd?.summary?.rounds?.evening || null; const eveCash = cr.filter((r: any) => r.shift !== 'Morning');
+          return { date: pk, status: pd?.status, autoClosed: !!pd?.autoClosed, ev: ev ? { done: ev.done, locs: ev.locs, off: !!ev.off } : null, late: pd?.late || null, dismissed: pd?.lateDismissed || null,
+            cashEve: { n: eveCash.length, closed: eveCash.filter((r: any) => r.state === 'closed').length } };
+        })(),
+        Promise.all([listJSON(s, `ss/${date}/`), s.get(`erp/${date}`, { type: 'json' })]),
+      ]);
       if (!d.day) return err(`No stock record for ${date}`, 404);
-      let alerts = { unread: 0 };
-      if (can('alerts')) {
-        const seen = +((await s.get(`seen/${me.id}`)) || 0);
-        const list = await listJSON(s, `al/${today}/`);
-        alerts.unread = list.filter((a: any) => a.at > seen && a.by !== me.id).length;
-      }
-      const days = await dayKeys(s);
-      // v1.94 the previous day: evening count / evening cash left unfinished → admin / manager can reopen it for late completion
-      let prevDay: any = null;
-      if (date === today && (me.role === 'admin' || can('accept'))) { const pk = days.filter((k: string) => k < today).slice(-1)[0];
-        if (pk) { const pd: any = await s.get(`day/${pk}`, { type: 'json' }); const ev = pd?.summary?.rounds?.evening || null;
-          const cr = await listJSON(s, `cash/${pk}/`); const eveCash = cr.filter((r: any) => r.shift !== 'Morning');
-          prevDay = { date: pk, status: pd?.status, autoClosed: !!pd?.autoClosed, ev: ev ? { done: ev.done, locs: ev.locs, off: !!ev.off } : null, late: pd?.late || null, dismissed: pd?.lateDismissed || null,
-            cashEve: { n: eveCash.length, closed: eveCash.filter((r: any) => r.state === 'closed').length } }; } }
-      const [sessions, erp] = await Promise.all([listJSON(s, `ss/${date}/`), s.get(`erp/${date}`, { type: 'json' })]);
-      const rpSent = can('share') ? await listJSON(s, `rps/${today}/`) : [];
-      const grandDE = can('special') || can('grandBul') ? ((await s.get(`sxd/gbul/${today}`, { type: 'json' })) || false) : null;   // v1.37 Grand bullion day-end received?
-      const shopLocs = (await listJSON(s, 'doc/')).filter((x: any) => x.type === 'Shop Location' && x.place).map((x: any) => ({ id: x.id, title: x.title, type: x.type, place: x.place }));   // v1.33 everyone can share the shop location
+      const [sessions, erp] = sessErp;
+      await bg;
       if (date === today && d.day.status !== 'closed') { try {   // v1.60 reminders before the deadline and overdue alerts for counting periods that are on
         const cc = ccOf(settings); const hm = new Date(now() + 5.5 * 3600e3).toISOString().slice(11, 16); const mins = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3);
         const rd = roundsDone(locs, d.day, d.mvs, d.allCounts.filter((c: any) => (c.round || 'morning') === 'morning'), d.allCounts.filter((c: any) => c.round === 'evening'), settings);
@@ -475,7 +490,6 @@ const handle = async (req: Request) => {
         }
         if (ch) { d.day.ccAlerts = flags; await s.setJSON(`day/${today}`, d.day); }
       } catch {} }
-      const claims = date === today ? (await listJSON(s, `cl/${today}/`)).filter((c: any) => now() - c.at < CLAIM_MS) : [];   // v1.56 who is counting what right now
       return J({ prevDay, today, date, day: d.day, mvs: d.mvs, counts: d.allCounts, sessions, erp, claims, locs, settings, me: pubUser(me), alerts, days, rpSent, shopLocs, grandDE, userNames: Object.fromEntries(users.map((u) => [u.id, u.name])) });
     }
 
@@ -511,22 +525,21 @@ const handle = async (req: Request) => {
     if (path === 'count' && method === 'POST') {
       const LD = body.date && body.date < today ? await lateDay(body.date) : null; const wd = LD ? body.date : today;   // v1.94 late evening count on a reopened past day
       need('count');
-      if (!LD) await openDay(body.date);
-      const locs = await getLocs(s); const settings = await getSettings(s);
+      const [locs, settings, openD] = await Promise.all([getLocs(s), getSettings(s), LD ? Promise.resolve(LD) : openDay(body.date)]);   // v2.33 side by side
       const loc = locs.find((l) => l.id === body.locId); if (!loc) return err('Unknown location');
       // v1.56 teams: when "only the assigned team" is on, other staff can't count a team's locations (managers can)
       const tf = teamsForLoc(settings, loc);
       if (settings.teamStrict && tf.length && !can('accept') && !tf.some((t: any) => (t.members || []).includes(me.id))) return err(`${loc.name} is assigned to ${tf.map((t: any) => t.name).join(' / ')}. Ask a manager.`, 403);
       const TEST = !!body.test; if (TEST && !can('testCount')) return err('You do not have permission to use test counts', 403);   // v1.77 test count: computed, never saved
       if (!TEST) { // v1.60 counting configuration: period on, category part of this period, staff assigned to it
-        const cday = LD || await ensureToday(s); const period = LD ? 'evening' : cday.round || 'morning'; const cc = ccOf(settings); const P = cc[period]; const pn = period === 'morning' ? 'Morning' : 'Evening';
+        const cday = LD || openD; const period = LD ? 'evening' : cday.round || 'morning'; const cc = ccOf(settings); const P = cc[period]; const pn = period === 'morning' ? 'Morning' : 'Evening';
         if (!P.on) return err(`${pn} count is turned off in the counting configuration.`, 409);
         if (!periodCats(cc, period).includes(loc.sec)) return err(`${CC_LABEL[loc.sec]} are not part of the ${pn.toLowerCase()} count.`, 409);
         if (P.staff.length && !P.staff.includes(me.id) && !can('accept')) return err(`You are not assigned to the ${pn.toLowerCase()} count.`, 403);
       }
-      const clm: any = await s.get(`cl/${wd}/${loc.id}`, { type: 'json' });
+      const [clm, DYL]: any[] = await Promise.all([s.get(`cl/${wd}/${loc.id}`, { type: 'json' }), loadDayLoc(s, wd, loc.id)]);
       if (!TEST && clm && clm.by !== me.id && now() - clm.at < CLAIM_MS && !can('accept')) return err(`${users.find((u) => u.id === clm.by)?.name || 'Someone'} is counting ${loc.name} on another phone.`, 409);
-      const { day, mvs, counts } = await loadDay(s, wd);
+      const { day, mvs, counts } = DYL;
       const exp = computeExpected(day.opening, mvs)[loc.id] || { lines: {}, wt: 0 };
       const prev = latestCounts(counts)[loc.id];
       if (!TEST && prev && prev.recountAllowed?.spot && prev.by === me.id) return err('A random check needs a different person to recount this — ask a colleague.', 409);
@@ -1577,14 +1590,14 @@ const handle = async (req: Request) => {
           return { key: String(f.key || '').replace(/[^a-z0-9-]/gi, ''), mime: str(f.mime, 120), label: str(f.label, 80), name: str(f.name, 120), size: Math.max(0, +f.size || 0) }; }).filter((f: any) => f && (f.key || f.url)),
         order: D.order ?? old?.order, createdAt: old?.createdAt || now(), createdBy: old?.createdBy || me.id, updatedAt: now(), updatedBy: me.id, updatedByName: me.name };
       if (!doc.title) doc.title = doc.vehicle ? `${doc.type.replace('Vehicle ', '')} · ${doc.vehicle}` : doc.type;
-      await s.setJSON(`doc/${id}`, doc);
+      await s.setJSON(`doc/${id}`, doc); docsMemo = null;
       return J({ ok: true, doc });
     }
     if (path === 'docs/remind-now' && method === 'POST') { if (me.role !== 'admin') return err('Admin only', 403); return J(await runDocReminders(s, { force: true })); }
     if (path === 'docs/delete' && method === 'POST') {
       need('docsEdit');
       const id = String(body.id || ''); const d = await s.get(`doc/${id}`, { type: 'json' }); if (!d) return err('Not found', 404);
-      await s.delete(`doc/${id}`); for (const f of d.files || []) await s.delete(`img/${f.key}`);
+      await s.delete(`doc/${id}`); docsMemo = null; for (const f of d.files || []) await s.delete(`img/${f.key}`);
       await addAlert(s, { type: 'info', title: `Document deleted · ${d.title}`, body: `${me.name} deleted ${d.type} “${d.title}”.`, by: me.id });
       return J({ ok: true });
     }
