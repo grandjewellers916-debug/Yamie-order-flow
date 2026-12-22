@@ -899,7 +899,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.36';
+const VERSION = '2.37';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1635,7 +1635,7 @@ function vEod() {
       <input type="number" inputmode="numeric" min="0" data-f="qty" data-i="${i}" value="${esc(r.qty)}" placeholder="Qty">
       <input type="number" inputmode="decimal" step="0.001" min="0" data-f="wt" data-i="${i}" value="${r.sec === 'box' ? esc(r.wt) : ''}" placeholder="${r.sec === 'box' ? 'Weight g' : 'No weight'}" ${r.sec === 'box' ? '' : 'disabled'}>
       <div class="oc cl ${oc && oc.cl < 0 ? 'neg' : ''}" data-cl="${i}">${eodClHtml(oc, box)}</div>
-      <input type="text" data-f="ref" data-i="${i}" value="${esc(r.ref)}" placeholder="Invoice / voucher">
+      <input type="text" data-f="ref" data-i="${i}" value="${esc(r.ref)}" placeholder="${['sale', 'salesReturn', 'newStock'].includes(r.type) ? 'Bill / document no. *' : 'Invoice / voucher'}">
       <button class="x" data-del="${i}" title="Remove">×</button></div>`; }).join('')}
     <div class="row wrap sp" style="margin-top:10px"><button class="btn sm ghost" id="addRow">＋ Add row</button>
       <div class="row"><span class="mut sm" id="eTot"></span><button class="btn" id="saveRows">Save entries</button></div></div>
@@ -1663,6 +1663,8 @@ function vEod() {
   $('#saveRows') && ($('#saveRows').onclick = async () => {
     const send = rows.filter((r) => r.locId || r.qty || r.wt);
     if (!send.length) return toast('Enter at least one row');
+    { const bad = send.findIndex((r) => ['sale', 'salesReturn', 'newStock'].includes(r.type) && !String(r.ref || '').trim());   // v2.37 document number is required
+      if (bad >= 0) { toast(`Row ${rows.indexOf(send[bad]) + 1}: enter the bill / document number`, 3500); const el = document.querySelector(`[data-f="ref"][data-i="${rows.indexOf(send[bad])}"]`); el && el.focus(); return; } }
     const neg = rows.map((r, i) => [r, eodCalc(rows, i)]).filter(([r, oc]) => oc && oc.cl < 0);
     if (neg.length && !confirm(`Closing goes below zero for ${neg.map(([r]) => `${S.locById[r.locId].name} · ${r.item}`).join(', ')}. Save anyway?`)) return;
     try { const r = await api('txns', { date: S.D.date, rows: send }); toast(`✓ ${r.saved} entr${r.saved === 1 ? 'y' : 'ies'} saved`); S.eodRows = null; await load(true); vEod(); } catch (e) { fail(e); }
@@ -2864,6 +2866,7 @@ function mvEdit(id, after) {
       ov.querySelector('#meNo').onclick = () => { closeModal(); render(); };
       ov.querySelector('#meOk').onclick = async () => { read(); if (!E.why.trim()) return toast('Give a reason for the change');
         if (E.rows.some((r) => r.k && +r.n > 0 && r.np)) return toast('Select the purity for each item');
+        if (['sale', 'salesReturn', 'newStock'].includes(E.txn) && !String(E.ref || '').trim()) return toast('Enter the bill / document number');
         const lines = {}; for (const r of E.rows) if (r.k && +r.n > 0) lines[r.k] = (lines[r.k] || 0) + Math.round(+r.n);
         if (!Object.keys(lines).length && !(+E.wt > 0)) return toast('Enter a quantity or weight');
         try { await api('move/edit', { date: S.D.date, id: m.id, txn: E.txn || undefined, reason: m.txn ? undefined : E.reason, locId: E.from, toLocId: E.to || undefined, lines, wt: +E.wt || 0, ref: E.ref, note: E.note, why: E.why.trim() });
@@ -2872,11 +2875,31 @@ function mvEdit(id, after) {
   draw();
 }
 async function shrink(file, max = 1280) {
-  const bmp = await createImageBitmap(file);
-  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
-  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', 0.78);
+  // v2.37 photos: decode safely (phones sometimes refuse big camera pictures), keep the picture upright, and make the file small enough to always upload
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { try { bmp = await createImageBitmap(file); } catch {
+    bmp = await new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error('This photo could not be read — take it again')); }; im.src = u; }); } }
+  const w0 = bmp.width || bmp.naturalWidth, h0 = bmp.height || bmp.naturalHeight;
+  let k = Math.min(1, max / Math.max(w0, h0)), q = 0.78, out = '';
+  for (let i = 0; i < 5; i++) {
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    out = c.toDataURL('image/jpeg', q);
+    if (out.length < 1_100_000) break;   // about 800 KB
+    k *= 0.8; q = Math.max(0.55, q - 0.06);
+  }
+  bmp.close && bmp.close();
+  return out;
+}
+// v2.37 photo upload with retries: a weak signal on the phone no longer loses the photo
+async function upImage(dataUrl, extra = {}) {
+  let last;
+  for (let i = 0; i < 4; i++) {
+    try { return await api('img', { dataUrl, ...extra }); }
+    catch (e) { last = e; const m = String(e?.message || e); if (/Bad image|too large|permission|log in|Not allowed|Forbidden/i.test(m)) throw e; await new Promise((r) => setTimeout(r, 700 * (i + 1))); }
+  }
+  throw last;
 }
 async function saveLoc(loc) { const r = await api('loc', { loc }); await load(true); return r.loc; }
 
@@ -2913,7 +2936,7 @@ function moveForm(kind, locId, keep) {
     <button class="btn sm ghost" id="addLn">＋ Another item type</button>
     ${needWt ? `<div class="row"><div class="grow"><label class="f">Weight ${k.kind === 'move' && from?.sec !== 'box' ? 'into box' : k.kind === 'in' ? 'added' : 'taken out'} (g)</label><input type="number" inputmode="decimal" step="0.001" id="mWt" value="${esc(k.wt)}" placeholder="0.000"></div>${k.kind === 'move' && from?.sec === 'box' && to?.sec === 'box' ? '' : ''}</div><div class="mut sm">${boxWt ? 'Box weight is tracked — enter the gross weight of these pieces.' : 'Gross weight of these pieces (recorded with the entry).'}</div>` : ''}
     <div class="row"><div class="grow"><label class="f">Reason</label><select id="mReason">${(k.kind === 'move' ? ['Counter refill', 'Back to buffer', 'Box to tray', 'Tray to box', 'Rearrange'] : REASONS[k.kind].filter((r) => r !== 'Stock withdrawal' || S.me.role === 'admin')).map((r) => `<option ${r === k.reason ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
-    <div class="grow"><label class="f">Bill / ref no.</label><input type="text" id="mRef" value="${esc(k.ref)}" placeholder="Invoice, SKU…"></div></div>
+    <div class="grow"><label class="f">Bill / document no.${k.kind !== 'move' && ['Sales', 'Sales returns', 'New stock in'].includes(k.reason) ? ' *' : ''}</label><input type="text" id="mRef" value="${esc(k.ref)}" placeholder="Invoice, SKU…"></div></div>
     <label class="f">Note</label><input type="text" id="mNote" value="${esc(k.note)}">
     <button class="btn" style="width:100%;margin-top:14px" id="mSave">Save ${T.toLowerCase()}</button>`;
   modal(T, 'Updates expected stock for today', html, (ov) => {
@@ -2928,6 +2951,7 @@ function moveForm(kind, locId, keep) {
       if ([...ov.querySelectorAll('[data-lt]')].some((sl, i) => sl.value && +ov.querySelector(`[data-ln="${i}"]`).value > 0 && !ov.querySelector(`[data-lp="${i}"]`).value && !purKnown(from, sl.value))) return toast('Select the purity for each item');
       for (const x of g.lines) if (x.t && +x.n > 0) lines[x.t] = (lines[x.t] || 0) + +x.n;
       if (!g.locId) return toast('Choose a location');
+      if (g.kind !== 'move' && ['Sales', 'Sales returns', 'New stock in'].includes(g.reason) && !String(g.ref || '').trim()) { $('#mRef').focus(); return toast(`Enter the bill / document number for ${g.reason}`, 3500); }   // v2.37
       if (!Object.keys(lines).length && !(+g.wt)) return toast('Enter item type and pieces');
       if (g.kind === 'move' && !g.toLocId) return toast('Choose where it goes');
       const toBox = S.locById[g.toLocId]?.sec === 'box', fromBox = S.locById[g.locId]?.sec === 'box';
@@ -4366,7 +4390,10 @@ function cashWizard() {
   $('#cLock') && ($('#cLock').onclick = async () => { read(); if (!c.counter) return toast('Select the counter'); if (!(cashCalc({ ...c, bs }).gt > 0) && !confirm('Total is ₹0. Confirm?')) return;
     if (!confirm(`Confirm the physical count ${inr(cashCalc({ ...c, bs }).gt)}?\n\nIt is locked after this${mor ? '' : ' — before the ERP balance is entered'}.`)) return;
     try { const r = await put({ physLocked: true, submitted: mor, countedBy: c.countedBy || S.me.id }); toast(r.state === 'closed' ? '✓ Opening matches — done' : mor ? 'Difference — a manager must approve' : 'Count locked — now the ERP balance'); drawCash(); } catch (e) { fail(e); } });
-  $('#cPhIn') && ($('#cPhIn').onchange = async (ev) => { const f = ev.target.files[0]; if (!f) return; try { toast('Uploading photo…', 1500); const { key } = await api('img', { dataUrl: await shrink(f, 1600), cash: true }); c.erpPhoto = { key, byName: S.me.name, at: Date.now() }; read(); S.cashDirty = true; drawCash(); } catch (e) { fail(e); } });
+  $('#cPhIn') && ($('#cPhIn').onchange = async (ev) => { const inp = ev.target, f = inp.files[0]; if (!f) return; inp.value = '';   // v2.37 reset so the same / next photo always fires again
+    try { toast('Uploading photo…', 4000); const { key } = await upImage(await shrink(f, 1600), { cash: true }); c.erpPhoto = { key, byName: S.me.name, at: Date.now() }; read(); S.cashDirty = true; drawCash();
+      try { await put({ erpPhoto: c.erpPhoto }); } catch {}   // keep the photo on the chit straight away, not only when Submit is pressed
+      toast('✓ Photo uploaded', 2000); } catch (e) { toast('⚠ Photo NOT uploaded — ' + (e?.message || 'check the signal') + '. Tap Retake to try again.', 6000); } });
   $('#cPh') && ($('#cPh').onclick = () => lightbox($('#cPh').src));
   $('#cAcme') && $('#cAcme').addEventListener('input', () => { S.cashDirty = true; read(); const kk = cashCalc({ ...c, bs }); document.querySelector('.cdiff strong').textContent = kk.variance == null ? '—' : (kk.variance > 0 ? '+' : '') + inr(kk.variance); });
   $('#cAcme') && $('#cAcme').addEventListener('change', () => drawCash());

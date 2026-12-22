@@ -211,6 +211,14 @@ async function shopLocsCached(s: any) {
   const v = (await listJSON(s, 'doc/')).filter((x: any) => x.type === 'Shop Location' && x.place).map((x: any) => ({ id: x.id, title: x.title, type: x.type, place: x.place }));
   docsMemo = { at: Date.now(), v }; return v;
 }
+// v2.37 Sales, Sales returns and New stock in need the document (bill) number; the same number cannot be entered twice for the same type, location and item
+const DOC_TXN = new Set(['sale', 'salesReturn', 'newStock']);
+const docNorm = (r: any) => String(r || '').trim().toLowerCase().replace(/\s+/g, '');
+function docDup(mvs: any[], txn: string, ref: string, locId: string, item: string, exceptId = '') {
+  const n = docNorm(ref);
+  return (mvs || []).find((m: any) => !m.void && m.id !== exceptId && m.txn === txn && docNorm(m.ref) === n && (m.legs || [])[0]?.locId === locId && (Object.keys((m.legs || [])[0]?.lines || {})[0] || '') === (item || ''));
+}
+const docMsg = (label: string, ref: string) => `${label} ${ref}: this document number is already entered for the same location and item. Open the earlier entry — reverse it first if it was wrong, or use the correct document number.`;
 // v2.35 every stock transaction gets its own number (T + date + running no. of the day, e.g. T261222-0007). The number is claimed with a write-if-new marker, so two phones saving at the same moment can never get the same one.
 async function txnNo(s: any, date: string, id: string) {
   const ymd = date.slice(2).replace(/-/g, ''); let n = (await s.list({ prefix: `seq/${date}/` })).blobs.length + 1;
@@ -849,6 +857,11 @@ const handle = async (req: Request) => {
       }
       const saved = [];
       const dd = await loadDay(s, today); const expAll = computeExpected(dd.day.opening, dd.mvs);
+      { const seen = [...dd.mvs];   // v2.37 document number required + no repeats (also inside this batch)
+        for (const [i, r] of out.entries()) { if (!DOC_TXN.has(r.T.k)) continue;
+          if (!r.ref.trim()) return err(`Row ${i + 1}: enter the document / bill number for ${r.T.label}`);
+          if (docDup(seen, r.T.k, r.ref, r.loc.id, r.item)) return err(`Row ${i + 1}: ` + docMsg(r.T.label, r.ref), 409);
+          seen.push({ txn: r.T.k, ref: r.ref, legs: [{ locId: r.loc.id, lines: r.item ? { [r.item]: 1 } : {} }] }); } }
       for (const r of out) {
         const sign = r.T.dir;
         const mv = { id: `${now()}-${rid()}`, date: today, kind: sign > 0 ? 'in' : 'out', txn: r.T.k, reason: r.T.label, ref: r.ref, note: r.note, qty: r.qty, wtTotal: r.wt,
@@ -900,6 +913,11 @@ const handle = async (req: Request) => {
         const { day: sd, mvs: sm } = await loadDay(s, today); const have = (computeExpected(sd.opening, sm)[body.locId] || { lines: {} }).lines;
         for (const [k, n] of Object.entries(lines)) if ((n as number) > (have[k] || 0)) return err(`${byId[body.locId].name} only has ${have[k] || 0} ${keyText(byId[body.locId], k)}`, 409);
       }
+      { const tk = TXN_TYPES.find((t: any) => t.label === body.reason)?.k;   // v2.37
+        if ((body.kind === 'in' || body.kind === 'out') && tk && DOC_TXN.has(tk)) {
+          if (!String(body.ref || '').trim()) return err(`Enter the document / bill number for ${body.reason}`);
+          const { mvs: tm0 } = await loadDay(s, today);
+          for (const l of legs) for (const k of (Object.keys(l.lines).length ? Object.keys(l.lines) : [''])) if (docDup(tm0, tk, String(body.ref), l.locId, k)) return err(docMsg(String(body.reason), String(body.ref)), 409); } }
       const mv = { id: `${now()}-${rid()}`, date: today, kind: body.kind, txn: TXN_TYPES.find((t: any) => t.label === body.reason)?.k, wtTotal: r3(body.wtTotal ?? body.wt), reason: String(body.reason || '').slice(0, 60), ref: String(body.ref || '').slice(0, 60), note: String(body.note || '').slice(0, 300), legs, by: me.id, at: now(), ...(body.kind === 'accept' ? { countId: body.countId } : {}), ...(body.kind === 'move' && body.revOf ? { revOf: String(body.revOf).slice(0, 40) } : {}) };   // v1.98 revOf = reversal of a refill / transfer
       if (body.kind === 'move') (mv as any).recv = { state: 'pending' };   // v1.74 phase 10: the receiving side confirms the transfer
       (mv as any).no = await txnNo(s, today, mv.id);
@@ -1038,6 +1056,11 @@ const handle = async (req: Request) => {
         legs = [{ locId: loc.id, lines: sign > 0 ? lines : neg(lines), wt: keepWt ? sign * wt : 0 }];
       }
       if (!legs.some((l) => Object.keys(l.lines).length || l.wt)) return err('Enter a quantity or weight');
+      if (kind !== 'move' && DOC_TXN.has(txn)) {   // v2.37
+        const nref = body.ref != null ? String(body.ref) : String(mv.ref || '');
+        if (!nref.trim()) return err(`Enter the document / bill number for ${reason}`);
+        const { mvs: em } = await loadDay(s, today);
+        for (const k of (Object.keys(lines).length ? Object.keys(lines) : [''])) if (docDup(em, txn, nref, legs[0].locId, k, mv.id)) return err(docMsg(reason, nref), 409); }
       const before = { kind: mv.kind, txn: mv.txn, reason: mv.reason, ref: mv.ref, note: mv.note, legs: mv.legs, qty: mv.qty, wtTotal: mv.wtTotal };
       const touched = [...new Set([...(mv.legs || []), ...legs].map((l: any) => l.locId))];
       Object.assign(mv, { kind, txn, reason, legs, ref: body.ref != null ? String(body.ref).slice(0, 60) : mv.ref, note: body.note != null ? String(body.note).slice(0, 200) : mv.note,
@@ -1144,7 +1167,7 @@ const handle = async (req: Request) => {
       if (isDoc) need('docsEdit'); else if (!isCash && !can('setup') && !can('count')) need('setup');
       const m = /^data:([\w.+\/-]+);base64,(.+)$/.exec(body.dataUrl || '');
       if (!m || !(isDoc ? DOC_MIMES.includes(m[1]) : /^image\/(jpeg|png|webp)$/.test(m[1]))) return err(isDoc ? 'This file type is not supported — use a photo, PDF, Excel, Word, PowerPoint, text, zip or 3D (GLB) file' : 'Bad image');
-      const buf = Buffer.from(m[2], 'base64'); if (buf.length > (isDoc ? 4_000_000 : 1_500_000)) return err(isDoc ? 'File too large (max 4 MB)' : 'Image too large');
+      const buf = Buffer.from(m[2], 'base64'); if (buf.length > (isDoc ? 4_000_000 : 3_000_000)) return err(isDoc ? 'File too large (max 4 MB)' : 'Image too large');
       const key = crypto.randomUUID();
       await s.set(`img/${key}`, buf, { metadata: { type: m[1], by: me.id, at: now(), ...(isDoc ? { doc: true, name: String(body.name || '').replace(/[\r\n"]/g, '').slice(0, 120) } : {}), ...(isCash ? { cash: true } : {}) } });
       return J({ key });
