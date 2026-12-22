@@ -3938,7 +3938,25 @@ body:not([data-view="store"]) #kcView{display:none!important}
 .kc-off{font-size:13.5px;color:var(--kok)}.kc-off.mute{color:var(--muted)}
 .kc-add{margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;background:color-mix(in srgb,var(--kb) 9%,var(--surface));color:var(--kb);font-size:15.5px;font-weight:600;min-height:46px}.kc-add svg{width:19px;height:19px}
 .kc-add:hover{background:var(--kb);color:#fff}
-.kc-sec{margin-top:34px}.kc-popg{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kc-sec{margin-top:34px}
+.kc-gpc{position:absolute;left:12px;bottom:12px;z-index:2;background:rgba(31,25,26,.72);color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}
+.kc-pr small{font-size:12px;font-weight:500;color:var(--muted)}
+.kc-pcs{display:flex;flex-direction:column;gap:10px;margin:14px 0 6px;padding:14px;border:1px solid color-mix(in srgb,#B08D57 35%,transparent);border-radius:16px;background:color-mix(in srgb,#B08D57 7%,var(--surface))}
+.kc-pcs p{margin:0;display:flex;flex-direction:column;gap:2px}.kc-pcs p b{font-size:15px;color:#5B1E24}.kc-pcs p span{font-size:13px;color:var(--muted)}
+.kc-pcl{display:flex;gap:8px;flex-wrap:wrap}
+.kc-pce{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 12px;min-height:48px;cursor:pointer;font:inherit;color:var(--fg)}
+.kc-pce b{font-size:14px}.kc-pce small{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.kc-pce.on{border-color:#5B1E24;background:#5B1E24;color:#fff}.kc-pce.on small{color:rgba(255,255,255,.8)}
+.kg-g{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
+.kg-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.kg-h input[type=text]{flex:1;min-width:160px}.kg-h small{color:var(--muted)}
+.kg-ps{display:flex;gap:8px;flex-wrap:wrap}
+.kg-p{position:relative;width:96px;display:flex;flex-direction:column;gap:4px;font-size:12px;cursor:pointer}
+.kg-p .kg-im{width:96px;height:96px;border-radius:10px;background:color-mix(in srgb,#B08D57 8%,var(--surface));display:grid;place-items:center;overflow:hidden;color:#5B1E24}.kg-p .kg-im img{width:100%;height:100%;object-fit:cover}
+.kg-p input{position:absolute;top:6px;left:6px;width:18px;height:18px;accent-color:#5B1E24}.kg-p small{color:var(--muted)}
+.kg-p.off .kg-im{opacity:.35}
+.kg-l{display:flex;flex-direction:column;gap:10px;max-height:70vh;overflow:auto}
+.kg-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.kc-popg{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:1180px){.kc-popg{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:899px){.kc-popg{grid-template-columns:repeat(2,minmax(0,1fr))}.kc-colg{--kcols:2!important}}
 .kcl-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.kcl-r:last-child{border-bottom:0}
@@ -11407,7 +11425,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.22',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.23',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -15201,7 +15219,7 @@ const kc={scr:'cats',cat:'',key:'',f:{},sort:'feat',lim:24,tab:'d',img:0,more:{}
 // V1.11.2 the photo for each category tile, chosen by management and shared by every phone and computer
 let kcPics=store.get('kcPics',{})||{},kcCfg=store.get('kcCfg',null)||null;
 const KC_DEF={cols:4,shape:'43',order:[],hide:[],size:{},count:true,gap:22};const kcC=()=>({...KC_DEF,...(kcCfg||{})});
-async function kcPull(){if(!sync.key||!navigator.onLine)return;try{const r=await syncApi('kccat');if(r&&r.cfg&&JSON.stringify(r.cfg)!==JSON.stringify(kcCfg)){kcCfg=r.cfg;try{store.set('kcCfg',kcCfg)}catch(e){}if(document.body.dataset.view==='store'&&kc.scr==='cats')kcPaint();try{kcSetPaint()}catch(e){}}
+async function kcPull(){kcGPull();if(!sync.key||!navigator.onLine)return;try{const r=await syncApi('kccat');if(r&&r.cfg&&JSON.stringify(r.cfg)!==JSON.stringify(kcCfg)){kcCfg=r.cfg;try{store.set('kcCfg',kcCfg)}catch(e){}if(document.body.dataset.view==='store'&&kc.scr==='cats')kcPaint();try{kcSetPaint()}catch(e){}}
   if(r&&r.pics&&typeof r.pics==='object'){const a=JSON.stringify(Object.keys(r.pics).map(k=>[k,r.pics[k].length]));const b=JSON.stringify(Object.keys(kcPics).map(k=>[k,kcPics[k].length]));kcPics=r.pics;try{store.set('kcPics',kcPics)}catch(e){}if(a!==b){if(document.body.dataset.view==='store'&&kc.scr==='cats')kcPaint();try{kcSetPaint()}catch(e){}}}}catch(e){}}
 function kcFile(){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return res(null);const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res(null);r.readAsDataURL(f)};i.click()})}
 async function kcSetPic(cat,img){
@@ -15263,7 +15281,7 @@ function kcCats(){const hd=kcHead(''),rows=kcRows(),pics={};
     return `<button type="button" class="kc-cat sz-${sz}" data-cat="${c}">${ph}<span class="kc-cov"><span class="kc-cn">${esc(KC_NAME[c])}${cf.count?`<small>${hd.n[c]} design${hd.n[c]===1?'':'s'}</small>`:''}</span><span class="kc-ca">${ICO.arr}</span></span></button>`}).join('')}</div></div>`
     :'<p class="kc-empty">No stock yet. Upload the stock file in Settings to fill the catalogue.</p>'}
   </section>${kcExtra(pics)}<p class="kc-trust">${ICO.ok}100% hallmarked gold <span>•</span> Transparent breakup <span>•</span> Daily fair value live rates</p>`}
-function kcExtra(){const c=kcC(),cl=c.coll||{},pp=c.pop||{};let h='';
+function kcExtra(){kc.gm=null;const c=kcC(),cl=c.coll||{},pp=c.pop||{};let h='';
   const cols=cl.on!==false?kcCollList():[];
   if(cols.length){const n=Math.min(4,cols.length);h+=`<section class="kc-pop kc-sec" id="kcColl"><h2 class="kc-h">${esc(cl.title||'Shop by Collection')}</h2><span class="kc-rule" aria-hidden="true"></span><p class="kc-tag">Curated stories, one look at a time</p>
     <div class="kc-cgw"><div class="kc-cgrid kc-colg" style="--kcols:${n};--kr:3 / 4;--kgap:${c.gap}px">${cols.map(({n:nm,rows})=>{const id='cl'+String(nm).toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,18),ph=rows.find(r=>imgCount(r.key));
@@ -15286,6 +15304,17 @@ function kcFiltered(){const all=kc.cat==='popular'?kcPopular(60).filter(r=>kcQ(r
   return {all,pass}}
 function kcFacet(all,pass,id,label,vals){const items=vals.filter(x=>x[2]>0);if(!items.length)return '';const sel=kc.f[id]||new Set(),open=kc.more[id+'o']!==false,many=items.length>5&&!kc.more[id];
   return `<div class="kc-fs"><button type="button" class="kc-fh" data-fo="${id}" aria-expanded="${open}">${esc(label)}<span class="kc-fc${open?' up':''}">${ICO.chev}</span></button>${open?`<div class="kc-fl">${(many?items.slice(0,4):items).map(([v,l,c])=>`<label class="kc-fi"><input type="checkbox" data-f="${id}" value="${esc(String(v))}"${sel.has(v)?' checked':''}><span>${esc(l)}</span><small>${c}</small></label>`).join('')}${many?`<button type="button" class="kc-fm" data-fm="${id}">${items.length-4} more</button>`:''}</div>`:''}</div>`}
+// V1.11.23 Same-design groups: several labels of one design shown as one product with N pieces (Settings › Same design groups)
+let kcGrp=(()=>{try{const g=store.get('kcGrp');return g&&Array.isArray(g.groups)?g:{on:true,groups:[]}}catch(e){return {on:true,groups:[]}}})(),kcGM=null;
+function kcGMap(){if(kcGM)return kcGM;kcGM=new Map();if(kcGrp.on!==false)for(const g of kcGrp.groups||[])for(const k of g.k)kcGM.set(k,g);return kcGM}
+function kcGSet(d){kcGrp=d&&Array.isArray(d.groups)?d:{on:true,groups:[]};kcGM=null;try{store.set('kcGrp',kcGrp)}catch(e){}}
+async function kcGPull(){if(!sync.key||!navigator.onLine)return;try{const r=await syncApi('kcgrp');if(r&&Array.isArray(r.groups)&&JSON.stringify(r)!==JSON.stringify(kcGrp)){kcGSet(r);if(document.body.dataset.view==='store')kcPaint();if(window.kgPaint)kgPaint()}}catch(e){}}
+function kcCollapse(rows){kc.gm=null;const M=kcGMap();if(!M.size)return rows;const out=[],lead=new Map();
+  for(const r of rows){const g=M.get(r.key);if(!g){out.push(r);continue}const L=lead.get(g.id);
+    if(!L){lead.set(g.id,{i:out.length,r,m:[r]});out.push(r)}else{L.m.push(r);if(!imgCount(L.r.key)&&imgCount(r.key)){out[L.i]=r;L.r=r}}}
+  kc.gm=new Map([...lead.values()].filter(L=>L.m.length>1).map(L=>[L.r.key,L.m]));return out}
+function kcGPieces(r){const g=kcGMap().get(r.key);if(!g)return null;const ok=new Set(kcRows().map(x=>x.key));const m=g.k.map(k=>stockMap.get(k)).filter(x=>x&&ok.has(x.key));return m.length>1?{g,m}:null}
+function kcGPhotoKey(r){if(imgCount(r.key))return r.key;const g=kcGMap().get(r.key);return (g&&g.k.find(k=>imgCount(k)))||r.key}
 function kcList(){const hd=kcHead(kc.cat),{all,pass}=kcFiltered(),f=kc.f;
   const cnt=(skip,fn)=>{const m=new Map();for(const r of all){if(!pass(r,skip))continue;for(const v of [].concat(fn(r)))if(v!==''&&v!=null)m.set(v,(m.get(v)||0)+1)}return m};
   const pm=cnt('price',r=>{const p=kcPrice(r);if(!p.ok)return [];const i=KC_PRICE.findIndex(b=>p.sale>=b[0]&&p.sale<=b[1]);return i<0?[]:[i]});
@@ -15297,10 +15326,11 @@ function kcList(){const hd=kcHead(kc.cat),{all,pass}=kcFiltered(),f=kc.f;
   const wm=cnt('wt',r=>{const w=num(r.nw)||num(r.gw)||0;const i=KC_WT.findIndex(b=>w>=b[0]&&w<b[1]);return w>0&&i>=0?[i]:[]});const wts=KC_WT.map((b,i)=>[i,b[2],wm.get(i)||0]);
   let rows=all.filter(r=>pass(r));const P=r=>{const p=kcPrice(r);return p.ok?p.sale:Infinity};
   if(kc.sort==='lo')rows.sort((a,b)=>P(a)-P(b));else if(kc.sort==='hi')rows.sort((a,b)=>(P(b)===Infinity?-1:P(b))-(P(a)===Infinity?-1:P(a)));else if(kc.sort==='wt')rows.sort((a,b)=>(num(b.nw)||0)-(num(a.nw)||0));
+  const fullRows=rows;rows=kcCollapse(rows);
   const km=cnt('kind',r=>kcKind(r)),phm=cnt('ph',r=>imgCount(r.key)?'y':'n');
   const phs=[['y','With photo',phm.get('y')||0],['n','Without photo',phm.get('n')||0]],kinds=[['gold','Gold Jewellery',km.get('gold')||0],['dia','Diamond Jewellery',km.get('dia')||0],['lab','Lab-grown Jewellery',km.get('lab')||0]];
   const chips=[];Object.entries(f).forEach(([id,s])=>s&&s.forEach(v=>chips.push([id,v,id==='price'?prices[v][1]:id==='wt'?KC_WT[v][2]:id==='pu'?PLABEL[v]:id==='ph'?(v==='y'?'With photo':'Without photo'):v])));
-  kc.rows=rows;
+  kc.rows=fullRows;
   const shown=rows.slice(0,kc.lim),ttl=kc.q?`Results for “${kc.q}”`:kcTitle(kc.cat),fo=kc.more.fd!=null?kc.more.fd:false,allN=[...km.values()].reduce((a,b)=>a+b,0);
   const puSel=f.pu||new Set();
   return `${kcMH(`${esc(ttl)} <small>(${rows.length.toLocaleString('en-IN')})</small>`,'cats')}${hd.html}
@@ -15315,12 +15345,16 @@ function kcList(){const hd=kcHead(kc.cat),{all,pass}=kcFiltered(),f=kc.f;
     ${kcFacet(all,pass,'ph','Photo',phs)}${kcFacet(all,pass,'price','Price',prices)}${kcFacet(all,pass,'pu','Gold purity',pus)}${kcFacet(all,pass,'jt','Design',jt)}${kcFacet(all,pass,'mc','Metal colour',mc)}${kcFacet(all,pass,'st','Stone type',st)}${kcFacet(all,pass,'wt','Weight range',wts)}</div></aside>`:''}
   ${kc.selm?`<div class="kc-selbar"><b>${kc.sel.size} selected</b><button type="button" data-selall="1">Select all ${shown.length} shown</button>${kc.sel.size?'<button type="button" data-selclr="1">Clear</button>':''}<button type="button" class="kc-shb" data-share="1"${kc.sel.size?'':' disabled'}>Share selected</button></div>`:''}
   <div class="kc-gw">${shown.length?`<div class="kc-grid">${shown.map(kcCard).join('')}</div>${rows.length>shown.length?`<button type="button" class="kc-more" data-lim="1">Show more designs <small>${(rows.length-shown.length).toLocaleString('en-IN')} left</small></button>`:''}`:`<div class="kc-empty">No designs match these filters.${chips.length||kc.kind?' <button type="button" class="kc-clr" data-clr="1">Clear all filters</button>':''}</div>`}</div></div>`}
-function kcCard(r){const p=kcPrice(r),nm=kcName(r);
-  const on=kc.sel.has(r.key);
-  return `<article class="kc-card${on?' sel':''}"><div class="kc-cw">${kc.selm?`<label class="kc-ck"><input type="checkbox" data-sel="${esc(r.key)}"${on?' checked':''}><span class="vh">Select ${esc(nm)}</span></label>`:''}<button type="button" class="kc-ci" data-open="${esc(r.key)}" aria-label="${esc(nm)} · ${esc(r.barcode||r.key)}"><span class="kc-cim"${imgCount(r.key)?` data-kimg="${esc(r.key)}"`:''}>${icoFor(nm)}</span></button>${kcPu(r)?`<span class="kc-bdg">${esc(kcPu(r))}</span>`:''}<button type="button" class="kc-plus" data-add="${esc(r.key)}" aria-label="Add ${esc(nm)} to bag" title="Add to bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
-  <div class="kc-cb"><div class="kc-r1"><button type="button" class="kc-cn2" data-open="${esc(r.key)}">${esc(nm)}</button><span class="kc-pr">${p.ok?`<b>${inr(p.sale)}</b>${!isNaN(p.mrp)?`<s>${inr(p.mrp)}</s>`:''}`:'<b class="na">On request</b>'}</span></div>
-  <div class="kc-r2"><span class="kc-sp">${esc([kcKt(r),num(r.nw)>0?fmtW(num(r.nw))+' g':''].filter(Boolean).join(' • '))}</span>${p.save>0?`<span class="kc-svc">Save ${inr(p.save)}</span>`:''}</div>
-  <div class="kc-r3">${esc(r.barcode||r.key)}${kcStone(r)?` · ${esc(kcStone(r))}`:''}</div><button type="button" class="kc-pit" data-price="${esc(r.key)}">Price It</button></div></article>`}
+function kcCard(r){const p=kcPrice(r),gm=kc.gm&&kc.gm.get(r.key),nm=(gm&&(kcGMap().get(r.key)||{}).n)||kcName(r);
+  const on=kc.sel.has(r.key),pk=gm?kcGPhotoKey(r):r.key;
+  let prHtml=p.ok?`<b>${inr(p.sale)}</b>${!isNaN(p.mrp)?`<s>${inr(p.mrp)}</s>`:''}`:'<b class="na">On request</b>',wtx=num(r.nw)>0?fmtW(num(r.nw))+' g':'';
+  if(gm){const ps=gm.map(x=>kcPrice(x)).filter(x=>x.ok).map(x=>x.sale),ws=gm.map(x=>num(x.nw)).filter(x=>x>0);
+    if(ps.length){const lo=Math.min(...ps),hi=Math.max(...ps);prHtml=`<b>${lo<hi?'<small>From</small> ':''}${inr(lo)}</b>`}
+    if(ws.length){const a=Math.min(...ws),b=Math.max(...ws);wtx=a<b?`${fmtW(a)}–${fmtW(b)} g`:fmtW(a)+' g'}}
+  return `<article class="kc-card${on?' sel':''}"><div class="kc-cw">${kc.selm?`<label class="kc-ck"><input type="checkbox" data-sel="${esc(r.key)}"${on?' checked':''}><span class="vh">Select ${esc(nm)}</span></label>`:''}<button type="button" class="kc-ci" data-open="${esc(r.key)}" aria-label="${esc(nm)} · ${esc(r.barcode||r.key)}"><span class="kc-cim"${imgCount(pk)?` data-kimg="${esc(pk)}"`:''}>${icoFor(nm)}</span></button>${kcPu(r)?`<span class="kc-bdg">${esc(kcPu(r))}</span>`:''}${gm?`<span class="kc-gpc">${gm.length} pieces</span>`:''}<button type="button" class="kc-plus" data-add="${esc(r.key)}" aria-label="Add ${esc(nm)} to bag" title="Add to bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <div class="kc-cb"><div class="kc-r1"><button type="button" class="kc-cn2" data-open="${esc(r.key)}">${esc(nm)}</button><span class="kc-pr">${prHtml}</span></div>
+  <div class="kc-r2"><span class="kc-sp">${esc([kcKt(r),wtx].filter(Boolean).join(' • '))}</span>${p.save>0&&!gm?`<span class="kc-svc">Save ${inr(p.save)}</span>`:''}</div>
+  <div class="kc-r3">${gm?`${esc(r.barcode||r.key)} +${gm.length-1} more`:esc(r.barcode||r.key)}${kcStone(r)?` · ${esc(kcStone(r))}`:''}</div><button type="button" class="kc-pit" data-price="${esc(r.key)}">Price It</button></div></article>`}
 function kcItem(){const r=stockMap.get(kc.key),cat=kc.cat&&kc.cat!=='all'?kc.cat:kcType(r),hd=kcHead(cat),p=kcPrice(r),nm=kcName(r),a=attrOf(r),t=recItem(r),pt=priceTag(t),G=gstPct();
   const det=[['Purity',kcKt(r)],['Metal colour',mcLabel(r)],['Gross weight',num(r.gw)>0?fmtW(num(r.gw))+' g':''],['Stone weight',num(r.sw)>0?fmtW(num(r.sw))+' g':''],['Net weight',num(r.nw)>0?fmtW(num(r.nw))+' g':'']].filter(x=>x[1]);
   const sto=[['Stone type',a.st.join(', ')],['Diamonds',[num(r.dw)>0?fmtN(num(r.dw))+' ct':'',num(r.dq)>0?fmtN(num(r.dq))+' pcs':''].filter(Boolean).join(' · ')],['Stone colour',a.sc.join(', ')],['Design',a.jt],['Collection',a.cl.join(', ')],['Item',r.item]].filter(x=>x[1]);
@@ -15335,6 +15369,7 @@ function kcItem(){const r=stockMap.get(kc.key),cat=kc.cat&&kc.cat!=='all'?kc.cat
   return `${kcMH(esc(nm),kc.cat?'list':'cats')}${hd.html}${kcCrumb([['Catalogue'],[KC_NAME[cat]+' Designs'],[nm]])}
   <div class="kc-pp"><section class="kc-gal" aria-label="Photos"><div class="kc-th" id="kcTh"></div><div class="kc-main" id="kcMain">${icoFor(nm)}${kcPu(r)?`<span class="kc-bdg">${esc(kcPu(r))}</span>`:''}</div></section>
   <section class="kc-info"><h1 class="kc-pn">${esc(nm)}</h1><p class="kc-ps">Set in ${esc(kcKt(r))} ${esc(a.mc||'Gold')}${num(r.nw)>0?` (${fmtW(num(r.nw))} g)`:''} <span class="kc-sku">SKU ${esc(r.barcode||r.key)}</span></p>
+  ${(()=>{const G=kcGPieces(r);if(!G)return '';return `<div class="kc-pcs"><p><b>${G.m.length} pieces of this design</b><span>Pick a piece — weight and price change with each one</span></p><div class="kc-pcl" role="list">${G.m.map(x=>{const xp=kcPrice(x);return `<button type="button" role="listitem" class="kc-pce${x.key===r.key?' on':''}" data-open="${esc(x.key)}" aria-current="${x.key===r.key}"><b>${esc(x.barcode||x.key)}</b><small>${num(x.nw)>0?fmtW(num(x.nw))+' g':'—'}${xp.ok?' · '+inr(xp.sale):''}</small></button>`}).join('')}</div></div>`})()}
   <div class="kc-pb">${p.ok?`<b>${inr(p.sale)}</b>${!isNaN(p.mrp)?`<s>${inr(p.mrp)}</s><span class="kc-sv">${ICO.ok}You save ${inr(p.save)}</span>`:''}`:'<b>Price on request</b>'}</div><p class="kc-mrp">${p.save>0?'Fair value price · label price':'Label price'} inclusive of all taxes</p>
   ${p.save>0?`<div class="kc-offer">${ICO.tag}<b>Fair value pricing applied</b><span>• ${esc(p.o.fl||'Lower making on this piece')}</span></div>`:''}
   ${kcPu(r)?`<div class="kc-pul"><span>Gold Purity</span><span class="kc-pill"><i data-p="${esc(caratToPurity(r.carat))}"></i>${esc(kcKt(r))}${a.mc?' - '+esc(a.mc):''}</span></div>`:''}
@@ -15344,8 +15379,8 @@ function kcItem(){const r=stockMap.get(kc.key),cat=kc.cat&&kc.cat!=='all'?kc.cat
     <div class="kc-dg"><div><h3>Gold</h3>${det.map(([l,v])=>`<p><span>${esc(l)}</span><b>${esc(v)}</b></p>`).join('')}</div><div><h3>Stones &amp; design</h3>${sto.length?sto.map(([l,v])=>`<p><span>${esc(l)}</span><b>${esc(v)}</b></p>`).join(''):'<p><span>Plain gold</span><b>No stones</b></p>'}</div></div>`:`<div class="kc-bd">${bd}</div>`}</div></div>
   <div class="kc-asr"><div><b>BIS Hallmarked</b><span>HUID on every piece</span></div><div><b>Live Fair Pricing</b><span>Today’s gold rate</span></div><div><b>Lifetime Exchange</b><span>At any Yamie store</span></div></div></section></div>
   <div class="kc-sbar"><div class="kc-sp2">${p.ok?`<b>${inr(p.sale)}</b>${!isNaN(p.mrp)?`<s>${inr(p.mrp)}</s><span class="kc-sv">Save ${inr(p.save)}</span>`:''}`:''}</div><div class="kc-sa"><button type="button" class="kc-b2" data-price="${esc(r.key)}">Price It / Print Label</button><button type="button" class="kc-b1" data-add="${esc(r.key)}">${ICO.bag}Add to Bag</button></div></div>`}
-function kcGallery(){const r=stockMap.get(kc.key);if(!r)return;const k=r.key,nm=kcName(r);if(!imgCount(k))return;
-  getProdImgs(k).then(a=>{if(kc.scr!=='item'||kc.key!==k||!a.length)return;const m=$('kcMain'),th=$('kcTh');if(!m)return;kc.img=Math.min(kc.img,a.length-1);
+function kcGallery(){const r=stockMap.get(kc.key);if(!r)return;const k=kcGPhotoKey(r),nm=kcName(r);if(!imgCount(k))return;
+  getProdImgs(k).then(a=>{if(kc.scr!=='item'||kc.key!==r.key||!a.length)return;const m=$('kcMain'),th=$('kcTh');if(!m)return;kc.img=Math.min(kc.img,a.length-1);
     const show=i=>{kc.img=i;m.querySelector('img')?m.querySelector('img').src=a[i]:m.insertAdjacentHTML('afterbegin',`<img src="${a[i]}" alt="${esc(nm)}">`);m.classList.add('ph');[...m.childNodes].forEach(n=>{if(n.nodeName==='svg')n.remove()});th.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===i))};
     th.innerHTML=a.length>1?a.map((u,i)=>`<button type="button" aria-label="Photo ${i+1}"><img src="${u}" alt=""></button>`).join(''):'';th.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>show(i));show(kc.img)}).catch(()=>{})}
 
@@ -15392,6 +15427,70 @@ function kcWire(v){
   v.querySelectorAll('[data-lim]').forEach(b=>b.onclick=()=>{kc.lim+=24;const y=window.scrollY;kcPaint();window.scrollTo({top:y})});
   if(kc.scr==='item')kcGallery()}
 
+// V1.11.23 Settings › Same design groups: find similar photos, group them, manage groups
+{const host=$('setPcLay');if(host&&!$('setKgrp')){host.insertAdjacentHTML('afterend',`<details class="card datacard setcard" id="setKgrp" data-pane="settings" data-perm="images"><summary><span class="dc-t">Same design groups</span><span class="dc-s" id="setKgMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>
+    <p class="note" style="margin-block:4px 10px">Labels of the same design are shown in the Catalogue as <b>one product with several pieces</b> — the product page lists every piece with its weight and price. The app compares product photos (same item type and purity, similar weight) and suggests groups; you tick what to keep. Shared with all phones and computers.</p><div id="kgSet"></div></details>`)}
+  try{SET_ICO.setKgrp=ICO.store;SET_DESC.setKgrp='Group labels of the same design as one product';const g=SET_GROUPS.find(x=>x[2].includes('setPcLay'));if(g&&!g[2].includes('setKgrp'))g[2].splice(g[2].indexOf('setPcLay')+1,0,'setKgrp')}catch(e){}
+  const HC=new Map();let sug=[],busy=false,stop=false,lvl=store.get('kgLvl')||'n';
+  const LV={s:[34,0.18,'Strict'],n:[52,0.3,'Normal'],l:[70,0.45,'Loose']};
+  async function hashOf(k){if(HC.has(k))return HC.get(k);const u=await getProdImg(k);if(!u){HC.set(k,null);return null}
+    const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
+    const W=17,H=16,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});
+    const sz=Math.min(im.naturalWidth,im.naturalHeight)*.86,ox=(im.naturalWidth-sz)/2,oy=(im.naturalHeight-sz)/2;x.drawImage(im,ox,oy,sz,sz,0,0,W,H);
+    const d=x.getImageData(0,0,W,H).data,g=[],bits=new Uint8Array(256);let R=0,G=0,B=0;
+    for(let i=0;i<W*H;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2];g.push(.299*r+.587*gg+.114*b);R+=r;G+=gg;B+=b}
+    let n=0;for(let y=0;y<H;y++)for(let xx=0;xx<16;xx++)bits[n++]=g[y*W+xx]>g[y*W+xx+1]?1:0;
+    const h={bits,col:[R/(W*H),G/(W*H),B/(W*H)]};HC.set(k,h);return h}
+  const ham=(a,b)=>{let n=0;for(let i=0;i<256;i++)if(a[i]!==b[i])n++;return n};
+  const save=async(groups,on)=>{const body={on:on!=null?on:kcGrp.on!==false,groups};if(!sync.key){kcGSet({...body,at:Date.now()});kgPaint();if(document.body.dataset.view==='store')kcPaint();return true}
+    try{const r=await syncApi('kcgrp','POST',body,adminCreds);kcGSet(r);kgPaint();if(document.body.dataset.view==='store')kcPaint();return true}catch(e){toast(e&&e.status===403?'Not allowed for this user':'Not saved. '+syncErrText(e),null,true);return false}};
+  const thumbs=root=>root.querySelectorAll('[data-kgi]').forEach(el=>{const k=el.dataset.kgi;el.removeAttribute('data-kgi');getProdImg(k).then(u=>{if(u)el.innerHTML=`<img src="${u}" alt="" loading="lazy">`}).catch(()=>{})});
+  const pc=(r,ck,dk)=>`<label class="kg-p${ck===false?' off':''}">${ck!=null?`<input type="checkbox" ${dk}="${esc(r.key)}"${ck?' checked':''}>`:''}<span class="kg-im" data-kgi="${esc(r.key)}">${icoFor(kcName(r))}</span><b>${esc(r.barcode||r.key)}</b><small>${num(r.nw)>0?fmtW(num(r.nw))+' g':''} ${esc(kcPu(r))}</small></label>`;
+  async function find(){if(busy)return;busy=true;stop=false;const [TH,WR]=LV[lvl];const rows=kcRows().filter(r=>imgCount(r.key));const box=$('kgRes');
+    const st=t=>{const e=$('kgTxt');if(e)e.textContent=t};let done=0;const H=new Map(),q=[...rows];
+    const work=async()=>{while(q.length&&!stop){const r=q.shift();try{const h=await hashOf(r.key);if(h)H.set(r.key,h)}catch(e){}done++;if(done%8===0)st(`Comparing photos… ${done} of ${rows.length}`)}};
+    st(`Comparing photos… 0 of ${rows.length}`);await Promise.all([work(),work(),work(),work()]);
+    const M=kcGMap(),buckets=new Map();for(const r of rows){if(!H.has(r.key))continue;const b=kcType(r)+'|'+(caratToPurity(r.carat)||'');(buckets.get(b)||buckets.set(b,[]).get(b)).push(r)}
+    const P=new Map(),fd=k=>{while(P.get(k)!==k){P.set(k,P.get(P.get(k)));k=P.get(k)}return k};
+    for(const L of buckets.values()){L.forEach(r=>P.set(r.key,r.key));for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];
+      const ga=M.get(a.key),gb=M.get(b.key);if(ga&&gb&&ga.id===gb.id)continue;
+      const ja=attrOf(a).jt,jb=attrOf(b).jt;if(ja&&jb&&ja!==jb)continue;
+      const wa=num(a.nw)||num(a.gw),wb=num(b.nw)||num(b.gw);if(wa>0&&wb>0&&Math.abs(wa-wb)/Math.max(wa,wb)>WR)continue;
+      const ha=H.get(a.key),hb=H.get(b.key);if(Math.hypot(ha.col[0]-hb.col[0],ha.col[1]-hb.col[1],ha.col[2]-hb.col[2])>45)continue;
+      if(ham(ha.bits,hb.bits)<=TH){const x=fd(a.key),y=fd(b.key);if(x!==y)P.set(x,y)}}}
+    const C=new Map();for(const k of P.keys()){const r=fd(k);(C.get(r)||C.set(r,[]).get(r)).push(k)}
+    sug=[...C.values()].filter(ks=>ks.length>1).map(ks=>{const ex=ks.map(k=>M.get(k)).find(Boolean);const keys=[...new Set([...(ex?ex.k:[]),...ks])];return {keys,ex:ex||null,ck:new Set(keys),n:ex?ex.n:kcName(stockMap.get(ks[0]))}}).filter(s=>!(s.ex&&s.keys.length===s.ex.k.length)).sort((a,b)=>b.keys.length-a.keys.length).slice(0,150);
+    busy=false;st(stop?'Stopped.':sug.length?`${sug.length} suggested group${sug.length===1?'':'s'} — untick any piece that is not the same design.`:'No new similar designs found. Try “Loose”.');kgPaintSug()}
+  function kgPaintSug(){const box=$('kgRes');if(!box)return;
+    box.innerHTML=sug.length?`<div class="kg-bar"><button type="button" class="btn primary" id="kgAll">Group all ${sug.length}</button></div><div class="kg-l">${sug.map((s,i)=>`<div class="kg-g" data-si="${i}"><div class="kg-h"><input type="text" class="kcl-t" data-sn="${i}" maxlength="80" value="${esc(s.n)}" aria-label="Product name"><small>${s.ex?'Adds to an existing group · ':''}${s.keys.length} pieces</small><button type="button" class="btn sm primary" data-sok="${i}">Group</button><button type="button" class="btn sm" data-sno="${i}">Skip</button></div><div class="kg-ps">${s.keys.map(k=>stockMap.get(k)).filter(Boolean).map(r=>pc(r,s.ck.has(r.key),'data-sp'+i)).join('')}</div></div>`).join('')}</div>`:'';
+    thumbs(box);
+    box.querySelectorAll('.kg-g').forEach(el=>{const i=+el.dataset.si,s=sug[i];el.querySelectorAll(`[data-sp${i}]`).forEach(c=>c.onchange=()=>{c.checked?s.ck.add(c.getAttribute('data-sp'+i)):s.ck.delete(c.getAttribute('data-sp'+i));c.closest('.kg-p').classList.toggle('off',!c.checked)});
+      el.querySelector('[data-sn]').oninput=e=>{s.n=e.target.value}});
+    const apply=async list=>withPerm('images','Needs permission: product photos.',async()=>{let G=(kcGrp.groups||[]).map(g=>({...g,k:[...g.k]}));
+      for(const s of list){const keys=[...s.ck];if(keys.length<2)continue;const id=s.ex?s.ex.id:Math.random().toString(36).slice(2,10);G=G.map(g=>({...g,k:g.k.filter(k=>!keys.includes(k))})).filter(g=>g.k.length>1||g.id===id);
+        const ex=G.find(g=>g.id===id);if(ex){ex.k=keys;ex.n=s.n}else G.push({id,n:s.n,k:keys,at:Date.now()})}
+      G=G.filter(g=>g.k.length>1);if(await save(G)){const n=list.length;sug=sug.filter(s=>!list.includes(s));kgPaintSug();toast(`${n} group${n===1?'':'s'} saved for everyone`)}},true);
+    box.querySelectorAll('[data-sok]').forEach(b=>b.onclick=()=>apply([sug[+b.dataset.sok]]));
+    box.querySelectorAll('[data-sno]').forEach(b=>b.onclick=()=>{sug.splice(+b.dataset.sno,1);kgPaintSug()});
+    const all=$('kgAll');if(all)all.onclick=()=>apply([...sug])}
+  function kgPaint(){const el=$('kgSet');const G=kcGrp.groups||[];const m=$('setKgMini');if(m)m.textContent=kcGrp.on===false?'Off':`${G.length} group${G.length===1?'':'s'}`;if(!el)return;
+    el.innerHTML=`<div class="kcs-l"><div class="kcs-f"><span>Show grouped in the Catalogue</span><div class="kcs-seg"><button type="button" data-gon="1" class="${kcGrp.on!==false?'on':''}">On</button><button type="button" data-gon="0" class="${kcGrp.on===false?'on':''}">Off</button></div></div>
+      <div class="kcs-f"><span>How alike</span><div class="kcs-seg">${Object.entries(LV).map(([k,v])=>`<button type="button" data-lv="${k}" class="${lvl===k?'on':''}">${v[2]}</button>`).join('')}</div></div>
+      <div class="kg-bar"><button type="button" class="btn primary" id="kgFind">Find similar designs</button><button type="button" class="btn" id="kgStop" hidden>Stop</button><span class="note" id="kgTxt"></span></div><div id="kgRes"></div>
+      <h3 class="kcl-h">Group by label numbers</h3><textarea class="kcl-ta" id="kgKeys" placeholder="Scan or type the labels of one design, one per line"></textarea><div class="kg-bar"><input type="text" class="kcl-t" id="kgName" maxlength="80" placeholder="Product name (optional)" style="flex:1;min-width:180px"><button type="button" class="btn" id="kgMake">Group these labels</button></div>
+      <h3 class="kcl-h">Groups (${G.length})</h3><div class="kg-l" id="kgList">${G.length?G.slice().reverse().map(g=>{const rs=g.k.map(k=>stockMap.get(k)).filter(Boolean);return `<div class="kg-g"><div class="kg-h"><b style="flex:1">${esc(g.n||kcName(rs[0]||{}))}</b><small>${g.k.length} pieces</small><button type="button" class="btn sm" data-ung="${esc(g.id)}">Ungroup</button></div><div class="kg-ps">${rs.map(r=>`<div class="kg-p">${pc(r,null).replace(/^<label class="kg-p">|<\/label>$/g,'')}<button type="button" class="btn sm" data-gx="${esc(g.id)}" data-k="${esc(r.key)}" aria-label="Take ${esc(r.barcode||r.key)} out of this group">Remove</button></div>`).join('')}</div></div>`}).join(''):'<p class="note">No groups yet.</p>'}</div></div>`;
+    thumbs(el);if(sug.length)kgPaintSug();
+    el.querySelectorAll('[data-gon]').forEach(b=>b.onclick=()=>withPerm('images','Needs permission: product photos.',()=>save(kcGrp.groups||[],b.dataset.gon==='1'),true));
+    el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{lvl=b.dataset.lv;store.set('kgLvl',lvl);kgPaint()});
+    $('kgFind').onclick=async()=>{$('kgFind').disabled=true;$('kgStop').hidden=false;try{await find()}finally{$('kgFind').disabled=false;$('kgStop').hidden=true}};
+    $('kgStop').onclick=()=>{stop=true};
+    $('kgMake').onclick=()=>withPerm('images','Needs permission: product photos.',async()=>{const keys=[],bad=[];$('kgKeys').value.split(/[\s,;]+/).filter(Boolean).forEach(l=>{const r=findStock(l);r?(keys.includes(r.key)||keys.push(r.key)):bad.push(l)});
+      if(bad.length)toast('Not found: '+bad.slice(0,5).join(', '),null,true);if(keys.length<2){toast('Give at least two labels',null,true);return}
+      const G=(kcGrp.groups||[]).map(g=>({...g,k:g.k.filter(k=>!keys.includes(k))})).filter(g=>g.k.length>1);G.push({id:Math.random().toString(36).slice(2,10),n:$('kgName').value.trim()||kcName(stockMap.get(keys[0])),k:keys,at:Date.now()});
+      if(await save(G)){toast(`${keys.length} labels grouped`)}},true);
+    el.querySelectorAll('[data-ung]').forEach(b=>b.onclick=()=>withPerm('images','Needs permission: product photos.',()=>save((kcGrp.groups||[]).filter(g=>g.id!==b.dataset.ung)),true));
+    el.querySelectorAll('[data-gx]').forEach(b=>b.onclick=()=>withPerm('images','Needs permission: product photos.',()=>save((kcGrp.groups||[]).map(g=>g.id===b.dataset.gx?{...g,k:g.k.filter(k=>k!==b.dataset.k)}:g).filter(g=>g.k.length>1)),true))}
+  window.kgPaint=kgPaint;$('setKgrp')&&$('setKgrp').addEventListener('toggle',()=>{if($('setKgrp').open){kgPaint();kcGPull()}});kgPaint()}
 // V1.11.20 Settings › Collections & popular jewellery (shared)
 {const host=$('setPcLay');if(host&&!$('setKcol')){host.insertAdjacentHTML('afterend',`<details class="card datacard setcard" id="setKcol" data-pane="settings" data-perm="images"><summary><span class="dc-t">Collections &amp; popular jewellery</span><span class="dc-s" id="setKclMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>
     <p class="note" style="margin-block:4px 10px">Two sections under Popular Categories in the Catalogue. <b>Shop by Collection</b> shows a tile for every collection set on your items (product details › Collection); tapping one opens a page with all its items. <b>Popular jewellery</b> shows the items you pick here. Shared with all phones and computers.</p><div id="kclSet"></div></details>`)}

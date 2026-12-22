@@ -492,6 +492,10 @@ export default async (req: Request) => {
         // V1.11.2 KLARO Catalogue: the photo chosen for each category tile, shared by every phone and computer
         return json(req, { pics: ((await st.get("kccat", { type: "json" })) as any) || {}, cfg: ((await st.get("kccfg", { type: "json" })) as any) || null })
       }
+      if (op === "kcgrp") {
+        // V1.11.23 same-design groups: several labels shown as one product with N pieces
+        return json(req, ((await st.get("kcgrp", { type: "json" })) as any) || { on: true, groups: [] })
+      }
       if (op === "bkdocs") {
         // V1.10.19 bulk update documents: list without the undo snapshots; one document in full with &id=
         const all: any[] = ((await st.get("bkdocs", { type: "json" })) as any[]) || [], id = new URL(req.url).searchParams.get("id")
@@ -956,7 +960,7 @@ export default async (req: Request) => {
       }
       return json(req, { error: "not_linked" }, 400)
     }
-    const OP_PERM: Record<string, string> = { arrivals: "newArr", audit: "audit", staffset: "audit", addrdel: "addrDel", courierset: "courierSet", imgmany: "images", plists: "plists", coins: "coins", coindel: "coinSet", coinset: "coinSet", unsell: "stock", release: "approve", img: "images", quotedel: "delQuote", stock: "stock", stockdel: "stockdel", ratelog: "rates", pubrates: "rates", stockrow: "stockEdit", stocksold: "closeSale", pname: "images", pattr: "images", bkdoc: "stockBulk", bkdocdel: "stockBulk", kccat: "images" }
+    const OP_PERM: Record<string, string> = { arrivals: "newArr", audit: "audit", staffset: "audit", addrdel: "addrDel", courierset: "courierSet", imgmany: "images", plists: "plists", coins: "coins", coindel: "coinSet", coinset: "coinSet", unsell: "stock", release: "approve", img: "images", quotedel: "delQuote", stock: "stock", stockdel: "stockdel", ratelog: "rates", pubrates: "rates", stockrow: "stockEdit", stocksold: "closeSale", pname: "images", pattr: "images", bkdoc: "stockBulk", bkdocdel: "stockBulk", kccat: "images", kcgrp: "images" }
     const role = await callerRole()
     if (op === "settings") { if (!role || ![...SETTINGS_PERMS, "theme", "footer", "apprSet", "promos", "rules"].some((p) => roleHas(role, p))) return json(req, { error: "bad_pin" }, 403) }
     else if (op === "incent") { if (role !== "admin") return json(req, { error: "bad_pin" }, 403) }
@@ -979,6 +983,19 @@ export default async (req: Request) => {
         at: Date.now() }
       await st.setJSON("kccfg", cfg)
       return json(req, { ok: true, cfg })
+    }
+    if (op === "kcgrp") {
+      const seen = new Set<string>(), groups: any[] = []
+      for (const g of Array.isArray(body?.groups) ? body.groups : []) {
+        const keys = (Array.isArray(g?.k) ? g.k : []).map((x: any) => cleanStr(x, 40)).filter((k: string) => k && !seen.has(k)).slice(0, 60)
+        if (keys.length < 2) continue
+        keys.forEach((k: string) => seen.add(k))
+        groups.push({ id: cleanStr(g?.id, 20) || Math.random().toString(36).slice(2, 10), n: cleanStr(g?.n, 80), k: keys, at: Number(g?.at) || Date.now() })
+        if (groups.length >= 3000) break
+      }
+      const doc = { on: body?.on !== false, groups, at: Date.now(), by: cleanStr(req.headers.get("x-user"), 40) }
+      await st.setJSON("kcgrp", doc)
+      return json(req, doc)
     }
     if (op === "kccat") {
       const cat = String(body?.cat || ""), img = body?.img
