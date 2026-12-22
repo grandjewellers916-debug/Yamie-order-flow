@@ -899,7 +899,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.30';
+const VERSION = '2.31';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -2025,9 +2025,14 @@ function modal(title, sub, html, onBind) {
   const ov = document.createElement('div'); ov.className = 'ov' + (S.view === 'floor' && S.flCount ? ' drw' : ''); ov.id = 'ov';   // v2.17 floor counting: side drawer, map stays visible
   ov.innerHTML = `<div class="md ${title.startsWith('<') ? 'wide' : ''}"><div class="mh"><div class="grow" style="min-width:0">${title.startsWith('<') ? title : `<h2>${title}</h2>`}${sub ? `<div class="mut sm">${sub}</div>` : ''}</div><button class="x" id="xBtn">×</button></div><div class="mb">${html}</div></div>`;
   document.body.appendChild(ov);
-  ov.onclick = (e) => { if (e.target === ov && !ov.classList.contains('drw')) { closeModal(); render(); } };
+  // v2.31 a window stays open until Save / Close / × is pressed: touching the dimmed background does nothing (it used to close the window and led to duplicate entries)
   $('#xBtn').onclick = () => { closeModal(); render(); };
+  // a second tap on the same button within a second is ignored (double-tap = duplicate entry)
+  let lastBtn = null, lastAt = 0;
+  ov.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button.btn'); if (!b || !/save|confirm|submit|done|ok\b|send|accept|delete|record|finish|apply|close|add stock|start/i.test(b.textContent)) return; const n = Date.now(); if (b === lastBtn && n - lastAt < 900 && !b.hasAttribute('data-rep')) { e.stopImmediatePropagation(); e.preventDefault(); return; } lastBtn = b; lastAt = n; }, true);
   onBind && onBind(ov);
+  // every window ends with a button: add Close when the window has no button of its own
+  const mb = ov.querySelector('.mb'); if (mb && !mb.querySelector('button.btn, button.big, .btn')) { const c = document.createElement('div'); c.className = 'row'; c.style.cssText = 'margin-top:14px'; c.innerHTML = '<button class="btn ghost grow" data-rep="1" id="mClose">Close</button>'; mb.appendChild(c); c.querySelector('button').onclick = () => { closeModal(); render(); }; }
   return ov;
 }
 function closeModal() { $('#ov')?.remove(); S.modal = false; }
@@ -2048,7 +2053,7 @@ function askText(title, sub, opt = {}) {   // in-app replacement for prompt(); r
       ov.querySelector('#akOk').onclick = () => { const v = i.value.trim(); if (!v && !opt.optional) return i.focus(); fin(v); };
       ov.querySelector('#akNo').onclick = () => fin(null);
       i.onkeydown = (e) => { if (e.key === 'Enter') ov.querySelector('#akOk').click(); };
-      ov.onclick = (e) => { if (e.target === ov) fin(null); }; ov.querySelector('#xBtn').onclick = () => fin(null);
+      ov.querySelector('#xBtn').onclick = () => fin(null);
     }); });
 }
 function lightbox(src) { const d = document.createElement('div'); d.className = 'lb'; d.innerHTML = `<img src="${src}">`; d.onclick = () => d.remove(); document.body.appendChild(d); }
