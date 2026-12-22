@@ -3931,6 +3931,14 @@ body:not([data-view="store"]) #kcView{display:none!important}
 .kc-off{font-size:13.5px;color:var(--kok)}.kc-off.mute{color:var(--muted)}
 .kc-add{margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;background:color-mix(in srgb,var(--kb) 9%,var(--surface));color:var(--kb);font-size:15.5px;font-weight:600;min-height:46px}.kc-add svg{width:19px;height:19px}
 .kc-add:hover{background:var(--kb);color:#fff}
+.kc-sec{margin-top:34px}.kc-popg{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1180px){.kc-popg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:899px){.kc-popg{grid-template-columns:repeat(2,minmax(0,1fr))}.kc-colg{--kcols:2!important}}
+.kcl-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.kcl-r:last-child{border-bottom:0}
+.kcl-r label{flex:1;display:flex;align-items:center;gap:10px;font-weight:600;min-width:0}.kcl-r label small{color:var(--muted);font-weight:500}
+.kcl-r input[type=checkbox]{width:18px;height:18px;accent-color:#5B1E24}.kcl-r .btn{min-height:36px;padding:0 10px}
+.kcl-h{margin:16px 0 6px;font-size:16px}.kcl-t{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;background:var(--surface);color:var(--fg)}
+.kcl-ta{width:100%;min-height:90px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;background:var(--surface);color:var(--fg)}
 .kc-more{align-self:center;margin:22px auto 0;display:flex;flex-direction:column;align-items:center;border:1.5px solid var(--kb);background:var(--surface);color:var(--kb);border-radius:999px;padding:11px 30px;font-size:15.5px;font-weight:600}.kc-more small{font-weight:400;color:var(--muted)}
 .kc-gw{display:flex;flex-direction:column}
 /* product page */
@@ -4086,6 +4094,7 @@ body[data-view="store"] #dkHead,body[data-view="store"] #wtop,body[data-view="st
   .kc-mb{flex:none;width:44px;height:44px;border:0;background:none;color:var(--fg);display:grid;place-items:center;margin-left:-8px}.kc-mb svg{width:24px;height:24px}
   .kc-mr{flex:none;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:#6B4A1E;background:color-mix(in srgb,var(--kg) 18%,var(--surface));border:1px solid color-mix(in srgb,var(--kg) 40%,transparent);border-radius:999px;padding:6px 11px}
   .kc-bar,.kc-band,.kc-view .kc-bc,.kc-pop>.kc-h,.kc-pop>.kc-rule,.kc-pop>.kc-tag,.kc-lh{display:none!important}
+  .kc-pop.kc-sec>.kc-h{display:block!important;font-size:20px!important;text-align:left!important;margin:0 0 10px!important}.kc-sec{margin-top:26px}
   .kc-top{border:0;padding:0;gap:10px}.kc-srch{flex-basis:100%;height:48px}
   .kc-view .kc-rts{display:none!important}.kc-view.kc-it .kc-top{display:none}
   .kc-view .kc-cgrid{--kcols:2!important;--kgap:12px!important;grid-auto-rows:auto!important}
@@ -11391,7 +11400,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.19',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.20',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -15200,7 +15209,14 @@ function kcType(r){const it=kcItemKey(r);if(it)for(const [id,,re] of KC_ITEM)if(
 function kcQ(r){const q=kc.q.toLowerCase().trim();if(!q)return true;const t=[r.key,r.barcode,kcTxt(r),kcStone(r),attrOf(r).mc,attrOf(r).cl.join(' ')].filter(Boolean).join(' ').toLowerCase();return q.split(/\s+/).every(w=>t.includes(w))}
 function kcRows(){const out=[];for(const r of stockMap.values()){if(!r||r.pg||r.own||!r.key)continue;try{if(soldInfo(r.key))continue}catch(e){}out.push(r)}return out}
 function kcPrice(r){const o=stPrice(r);const lp=o.lp,fv=o.fv;const sale=!isNaN(fv)&&fv>0&&fv<lp?fv:lp;return {sale,mrp:sale<lp?lp:NaN,save:sale<lp?lp-sale:0,ok:!isNaN(sale),o}}
-function kcIn(r,cat){if(!kcQ(r))return false;if(cat==='all')return true;if(KC_PU[cat])return caratToPurity(r.carat)===KC_PU[cat][1];return kcType(r)===cat}
+// V1.11.20 Collections (each item's Collection attribute) and Popular jewellery (picked labels, then newest items with a photo)
+function kcColls(){const m=new Map();for(const r of kcRows()){for(const c of clArr(attrOf(r).cl)){const n=String(c||'').trim();if(n)m.set(n,(m.get(n)||[]).concat(r))}}return m}
+function kcCollList(all){const c=kcC().coll||{},m=kcColls(),o=c.order||[],hid=new Set(c.hide||[]);return [...m.keys()].filter(x=>all||!hid.has(x)).sort((a,b)=>{const i=o.indexOf(a),j=o.indexOf(b);return (i<0?1e4-m.get(a).length:i)-(j<0?1e4-m.get(b).length:j)}).map(n=>({n,rows:m.get(n),hid:hid.has(n)}))}
+function kcPopular(lim){const p=kcC().pop||{},N=lim||p.n||8,out=[],seen=new Set(),ok=new Map(kcRows().map(r=>[r.key,r]));
+  for(const l of p.keys||[]){const r=findStock(l);if(r&&ok.has(r.key)&&!seen.has(r.key)){seen.add(r.key);out.push(r)}if(out.length>=N)return out}
+  if(p.auto!==false){const rs=[...ok.values()].filter(r=>!seen.has(r.key)).reverse(),wp=rs.filter(r=>imgCount(r.key));for(const r of wp.concat(rs.filter(r=>!imgCount(r.key)))){if(out.length>=N)break;out.push(r)}}return out}
+function kcTitle(cat){if(cat==='popular')return (kcC().pop||{}).title||'Popular Jewellery';if(String(cat).startsWith('col:'))return String(cat).slice(4);return KC_NAME[cat]||'Catalogue'}
+function kcIn(r,cat){if(!kcQ(r))return false;if(cat==='all')return true;if(String(cat).startsWith('col:'))return clArr(attrOf(r).cl).includes(String(cat).slice(4));if(KC_PU[cat])return caratToPurity(r.carat)===KC_PU[cat][1];return kcType(r)===cat}
 window.kcCatName=r=>{try{const t=kcType(r);return t==='others'?'':KC_NAME[t]||''}catch(e){return ''}};
 function kcName(r){return String(pnameOf(r)||kcItemLabel(r.item)||r.category||'Jewellery').trim()}
 function kcPu(r){const p=PLABEL[caratToPurity(r.carat)];if(p&&p!=='—')return p;if(kcType(r)==='platinum')return /^9[05]/.test(String(r.carat||'').trim())?'PT950':'Platinum';return ''}
@@ -15237,8 +15253,17 @@ function kcCats(){const hd=kcHead(''),rows=kcRows(),pics={};
   ${cats.length?`<div class="kc-cgw"><div class="kc-cgrid" style="--kcols:${cf.cols};--kr:${SH[cf.shape]||'3 / 4'};--kgap:${cf.gap}px">${cats.map(c=>{const ph=kcPics[c]?`<span class="kc-cph ph"><img src="${kcPics[c]}" alt=""${kcIS(c)}></span>`:`<span class="kc-cph"${pics[c]?` data-kimg="${esc(pics[c])}" data-kis="${esc(kcIS(c).replace(/^ style="|"$/g,''))}"`:''}>${icoFor(KC_NAME[c])}</span>`,sz=(cf.size||{})[c]||'n';
     return `<button type="button" class="kc-cat sz-${sz}" data-cat="${c}">${ph}<span class="kc-cov"><span class="kc-cn">${esc(KC_NAME[c])}${cf.count?`<small>${hd.n[c]} design${hd.n[c]===1?'':'s'}</small>`:''}</span><span class="kc-ca">${ICO.arr}</span></span></button>`}).join('')}</div></div>`
     :'<p class="kc-empty">No stock yet. Upload the stock file in Settings to fill the catalogue.</p>'}
-  </section><p class="kc-trust">${ICO.ok}100% hallmarked gold <span>•</span> Transparent breakup <span>•</span> Daily fair value live rates</p>`}
-function kcFiltered(){const all=kcRows().filter(r=>kcIn(r,kc.cat)),f=kc.f;
+  </section>${kcExtra(pics)}<p class="kc-trust">${ICO.ok}100% hallmarked gold <span>•</span> Transparent breakup <span>•</span> Daily fair value live rates</p>`}
+function kcExtra(){const c=kcC(),cl=c.coll||{},pp=c.pop||{};let h='';
+  const cols=cl.on!==false?kcCollList():[];
+  if(cols.length){const n=Math.min(4,cols.length);h+=`<section class="kc-pop kc-sec" id="kcColl"><h2 class="kc-h">${esc(cl.title||'Shop by Collection')}</h2><span class="kc-rule" aria-hidden="true"></span><p class="kc-tag">Curated stories, one look at a time</p>
+    <div class="kc-cgw"><div class="kc-cgrid kc-colg" style="--kcols:${n};--kr:3 / 4;--kgap:${c.gap}px">${cols.map(({n:nm,rows})=>{const id='cl'+String(nm).toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,18),ph=rows.find(r=>imgCount(r.key));
+      return `<button type="button" class="kc-cat" data-cat="${esc('col:'+nm)}">${kcPics[id]?`<span class="kc-cph ph"><img src="${kcPics[id]}" alt=""></span>`:`<span class="kc-cph"${ph?` data-kimg="${esc(ph.key)}"`:''}>${icoFor(rows[0]?kcName(rows[0]):'')}</span>`}<span class="kc-cov"><span class="kc-cn">${esc(nm)}${c.count!==false?`<small>${rows.length} design${rows.length===1?'':'s'}</small>`:''}</span><span class="kc-ca">${ICO.arr}</span></span></button>`}).join('')}</div></div></section>`}
+  const pops=pp.on!==false?kcPopular(pp.n||8):[];
+  if(pops.length)h+=`<section class="kc-pop kc-sec" id="kcPopJ"><h2 class="kc-h">${esc(pp.title||'Popular Jewellery')}</h2><span class="kc-rule" aria-hidden="true"></span><p class="kc-tag">Most-loved designs in the showroom</p>
+    <div class="kc-gw"><div class="kc-grid kc-popg">${pops.map(kcCard).join('')}</div><button type="button" class="kc-more" data-cat="popular">View all popular jewellery</button></div></section>`;
+  return h}
+function kcFiltered(){const all=kc.cat==='popular'?kcPopular(60).filter(r=>kcQ(r)):kcRows().filter(r=>kcIn(r,kc.cat)),f=kc.f;
   const pass=(r,skip)=>{const pr=kcPrice(r);
     if(skip!=='kind'&&kc.kind&&kcKind(r)!==kc.kind)return false;
     if(skip!=='ph'&&f.ph&&f.ph.size&&!f.ph.has(imgCount(r.key)?'y':'n'))return false;
@@ -15267,7 +15292,7 @@ function kcList(){const hd=kcHead(kc.cat),{all,pass}=kcFiltered(),f=kc.f;
   const phs=[['y','With photo',phm.get('y')||0],['n','Without photo',phm.get('n')||0]],kinds=[['gold','Gold Jewellery',km.get('gold')||0],['dia','Diamond Jewellery',km.get('dia')||0],['lab','Lab-grown Jewellery',km.get('lab')||0]];
   const chips=[];Object.entries(f).forEach(([id,s])=>s&&s.forEach(v=>chips.push([id,v,id==='price'?prices[v][1]:id==='wt'?KC_WT[v][2]:id==='pu'?PLABEL[v]:id==='ph'?(v==='y'?'With photo':'Without photo'):v])));
   kc.rows=rows;
-  const shown=rows.slice(0,kc.lim),ttl=kc.q?`Results for “${kc.q}”`:KC_NAME[kc.cat],fo=kc.more.fd!=null?kc.more.fd:false,allN=[...km.values()].reduce((a,b)=>a+b,0);
+  const shown=rows.slice(0,kc.lim),ttl=kc.q?`Results for “${kc.q}”`:kcTitle(kc.cat),fo=kc.more.fd!=null?kc.more.fd:false,allN=[...km.values()].reduce((a,b)=>a+b,0);
   const puSel=f.pu||new Set();
   return `${kcMH(`${esc(ttl)} <small>(${rows.length.toLocaleString('en-IN')})</small>`,'cats')}${hd.html}
   <div class="kc-lh"><h2 class="kc-lt">${esc(ttl)}</h2><span class="kc-ln">${rows.length.toLocaleString('en-IN')} design${rows.length===1?'':'s'}</span>${kcCrumb([['Catalogue'],[ttl]])}</div>
@@ -15316,7 +15341,7 @@ function kcGallery(){const r=stockMap.get(kc.key);if(!r)return;const k=r.key,nm=
     th.innerHTML=a.length>1?a.map((u,i)=>`<button type="button" aria-label="Photo ${i+1}"><img src="${u}" alt=""></button>`).join(''):'';th.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>show(i));show(kc.img)}).catch(()=>{})}
 
 // V1.11.9 share the chosen (or filtered) designs: WhatsApp cards, PDF or a customer web page, through the usual share window
-function kcShareTitle(){const p=[];if(kc.q)p.push(`“${kc.q}”`);else if(kc.cat&&kc.cat!=='all')p.push(KC_NAME[kc.cat]);const kd=(KC_KIND.find(x=>x[0]===kc.kind)||[])[1];if(kc.kind&&kd)p.push(kd.replace(' Jewellery',''));
+function kcShareTitle(){const p=[];if(kc.q)p.push(`“${kc.q}”`);else if(kc.cat&&kc.cat!=='all')p.push(kcTitle(kc.cat));const kd=(KC_KIND.find(x=>x[0]===kc.kind)||[])[1];if(kc.kind&&kd)p.push(kd.replace(' Jewellery',''));
   const pu=[...(kc.f.pu||[])].map(x=>PLABEL[x]).filter(Boolean);if(pu.length)p.push(pu.join(' / '));return (p.join(' · ')||'Designs for you').slice(0,80)}
 function kcShare(){withPerm('shareItems','Needs permission: share items.',()=>{
   const sel=kc.sel.size?[...kc.sel].map(k=>stockMap.get(k)).filter(Boolean):kc.rows.slice();
@@ -15358,6 +15383,38 @@ function kcWire(v){
   v.querySelectorAll('[data-lim]').forEach(b=>b.onclick=()=>{kc.lim+=24;const y=window.scrollY;kcPaint();window.scrollTo({top:y})});
   if(kc.scr==='item')kcGallery()}
 
+// V1.11.20 Settings › Collections & popular jewellery (shared)
+{const host=$('setPcLay');if(host&&!$('setKcol')){host.insertAdjacentHTML('afterend',`<details class="card datacard setcard" id="setKcol" data-pane="settings" data-perm="images"><summary><span class="dc-t">Collections &amp; popular jewellery</span><span class="dc-s" id="setKclMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>
+    <p class="note" style="margin-block:4px 10px">Two sections under Popular Categories in the Catalogue. <b>Shop by Collection</b> shows a tile for every collection set on your items (product details › Collection); tapping one opens a page with all its items. <b>Popular jewellery</b> shows the items you pick here. Shared with all phones and computers.</p><div id="kclSet"></div></details>`)}
+  try{SET_ICO.setKcol=ICO.store;SET_DESC.setKcol='Collection pages and the popular jewellery section';const g=SET_GROUPS.find(x=>x[2].includes('setPcLay'));if(g&&!g[2].includes('setKcol'))g[2].splice(g[2].indexOf('setPcLay')+2,0,'setKcol')}catch(e){}
+  let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(async()=>{try{store.set('kcCfg',kcCfg)}catch(e){}if(!sync.key){toast('Saved');return}
+    try{const r=await syncApi('kccat','POST',{cfg:kcCfg},adminCreds);if(r&&r.cfg){kcCfg=r.cfg;store.set('kcCfg',kcCfg)}toast('Saved for everyone')}catch(e){toast(e&&e.status===403?'Not allowed for this user':'Not saved. '+syncErrText(e),null,true)}},500)};
+  const upd=fn=>withPerm('images','Needs permission: product photos.',()=>{const c=kcC();c.coll={on:true,order:[],hide:[],title:'',...(c.coll||{})};c.pop={on:true,auto:true,keys:[],n:8,title:'',...(c.pop||{})};fn(c);kcCfg=c;kclPaint();if(document.body.dataset.view==='store')kcPaint();save()},true);
+  const seg=(k,v,opts)=>`<div class="kcs-seg">${opts.map(([x,l])=>`<button type="button" data-${k}="${x}" class="${String(v)===String(x)?'on':''}" aria-pressed="${String(v)===String(x)}">${l}</button>`).join('')}</div>`;
+  function kclPaint(){const el=$('kclSet');if(!el)return;const c=kcC(),cl=c.coll||{},pp=c.pop||{},L=kcCollList(true),pops=kcPopular(pp.n||8);
+    const m=$('setKclMini');if(m)m.textContent=`${L.filter(x=>!x.hid).length} collection${L.length===1?'':'s'} · ${pp.on===false?'popular off':pops.length+' popular'}`;
+    el.innerHTML=`<h3 class="kcl-h">Shop by Collection</h3><div class="kcs-l">
+      <div class="kcs-f"><span>Show on the Catalogue</span>${seg('clon',cl.on!==false?1:0,[[1,'On'],[0,'Off']])}</div>
+      <div class="kcs-f"><span>Heading</span><input class="kcl-t" id="kclT1" maxlength="60" placeholder="Shop by Collection" value="${esc(cl.title||'')}" style="flex:1;max-width:360px"></div>
+      <div>${L.length?L.map((x,i)=>`<div class="kcl-r"><label><input type="checkbox" data-clshow="${esc(x.n)}"${x.hid?'':' checked'}>${esc(x.n)} <small>${x.rows.length} item${x.rows.length===1?'':'s'}</small></label><button type="button" class="btn sm" data-clup="${i}" aria-label="Move ${esc(x.n)} up"${i?'':' disabled'}>↑</button><button type="button" class="btn sm" data-cldn="${i}" aria-label="Move ${esc(x.n)} down"${i<L.length-1?'':' disabled'}>↓</button></div>`).join(''):'<p class="note">No collections yet. Set a Collection on items in product details (or Bulk update) and they appear here.</p>'}</div></div>
+      <h3 class="kcl-h">Popular jewellery</h3><div class="kcs-l">
+      <div class="kcs-f"><span>Show on the Catalogue</span>${seg('ppon',pp.on!==false?1:0,[[1,'On'],[0,'Off']])}</div>
+      <div class="kcs-f"><span>Heading</span><input class="kcl-t" id="kclT2" maxlength="60" placeholder="Popular Jewellery" value="${esc(pp.title||'')}" style="flex:1;max-width:360px"></div>
+      <div class="kcs-f"><span>How many to show</span>${seg('ppn',pp.n||8,[[4,'4'],[8,'8'],[12,'12'],[16,'16']])}</div>
+      <div class="kcs-f"><span>Fill the rest</span>${seg('ppauto',pp.auto!==false?1:0,[[1,'Newest items (photos first)'],[0,'Only my picks']])}</div>
+      <div><label class="note" for="kclKeys" style="display:block;margin-bottom:6px">Your picks — label numbers in the order to show (scan or type, one per line)</label><textarea class="kcl-ta" id="kclKeys" placeholder="RNG7000&#10;ERG7001">${esc((pp.keys||[]).join('\n'))}</textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="kclSaveK">Save picks</button><span class="note" id="kclNow" style="align-self:center">Showing now: ${pops.length?esc(pops.map(r=>r.barcode||r.key).join(', ')):'nothing'}</span></div></div></div>`;
+    el.querySelectorAll('[data-clon]').forEach(b=>b.onclick=()=>upd(c=>{c.coll.on=b.dataset.clon==='1'}));
+    el.querySelectorAll('[data-ppon]').forEach(b=>b.onclick=()=>upd(c=>{c.pop.on=b.dataset.ppon==='1'}));
+    el.querySelectorAll('[data-ppn]').forEach(b=>b.onclick=()=>upd(c=>{c.pop.n=+b.dataset.ppn}));
+    el.querySelectorAll('[data-ppauto]').forEach(b=>b.onclick=()=>upd(c=>{c.pop.auto=b.dataset.ppauto==='1'}));
+    $('kclT1').onchange=e=>upd(c=>{c.coll.title=e.target.value.trim()});$('kclT2').onchange=e=>upd(c=>{c.pop.title=e.target.value.trim()});
+    el.querySelectorAll('[data-clshow]').forEach(b=>b.onchange=()=>upd(c=>{const n=b.dataset.clshow,h=new Set(c.coll.hide||[]);b.checked?h.delete(n):h.add(n);c.coll.hide=[...h]}));
+    const mv=(i,d)=>upd(c=>{const o=kcCollList(true).map(x=>x.n),j=i+d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];c.coll.order=o});
+    el.querySelectorAll('[data-clup]').forEach(b=>b.onclick=()=>mv(+b.dataset.clup,-1));el.querySelectorAll('[data-cldn]').forEach(b=>b.onclick=()=>mv(+b.dataset.cldn,1));
+    $('kclSaveK').onclick=()=>{const raw=$('kclKeys').value.split(/[\s,;]+/).filter(Boolean),keys=[],bad=[];raw.forEach(l=>{const r=findStock(l);if(r){if(!keys.includes(r.key))keys.push(r.key)}else bad.push(l)});
+      upd(c=>{c.pop.keys=keys.slice(0,60)});if(bad.length)toast(`Not found: ${bad.slice(0,5).join(', ')}`,null,true)}}
+  window.kclPaint=kclPaint;$('setKcol')&&$('setKcol').addEventListener('toggle',()=>{if($('setKcol').open)kclPaint()})}
 // V1.11.4 Settings › Catalogue tiles: photo, size, order and visibility of each category tile, columns and tile shape (shared)
 {const KC_SHAPES=[['43','Landscape 4:3'],['11','Square'],['169','Wide 16:9'],['32','Classic 3:2'],['34','Portrait 3:4']],KC_SIZES=[['n','Normal'],['w','Wide (2 columns)'],['t','Tall (2 rows)'],['l','Large (2 × 2)']];
   const host=$('setPcLay');if(host&&!$('setKcat')){host.insertAdjacentHTML('afterend',`<details class="card datacard setcard" id="setKcat" data-pane="settings" data-perm="images"><summary><span class="dc-t">Catalogue tiles</span><span class="dc-s" id="setKcMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>

@@ -972,7 +972,11 @@ export default async (req: Request) => {
       const c = body.cfg || {}, ids = (a: any) => (Array.isArray(a) ? a : []).map((x: any) => String(x)).filter((x: string) => /^[a-z0-9]{2,20}$/.test(x)).slice(0, 40)
       const size: any = {}; Object.entries(c.size || {}).forEach(([k, v]) => { if (/^[a-z0-9]{2,20}$/.test(k) && ["n", "w", "l", "t"].includes(String(v))) size[k] = String(v) })
       const pos: any = {}; Object.entries(c.pos || {}).forEach(([k, v]: [string, any]) => { if (/^[a-z0-9]{2,20}$/.test(k) && v && typeof v === "object") { const n = (x: any, lo: number, hi: number, d: number) => { const f = Number(x); return isFinite(f) ? Math.min(hi, Math.max(lo, Math.round(f * 100) / 100)) : d }; pos[k] = { x: n(v.x, 12.5, 87.5, 50), y: n(v.y, 12.5, 87.5, 50), z: n(v.z, 1, 4, 1) } } })
-      const cfg = { cols: [2, 3, 4, 5, 6].includes(Number(c.cols)) ? Number(c.cols) : 4, shape: ["43", "11", "169", "34", "32"].includes(String(c.shape)) ? String(c.shape) : "43", order: ids(c.order), hide: ids(c.hide), size, pos, count: c.count !== false, gap: [8, 14, 22, 30].includes(Number(c.gap)) ? Number(c.gap) : 22, at: Date.now() }
+      const cfg = { cols: [2, 3, 4, 5, 6].includes(Number(c.cols)) ? Number(c.cols) : 4, shape: ["43", "11", "169", "34", "32"].includes(String(c.shape)) ? String(c.shape) : "43", order: ids(c.order), hide: ids(c.hide), size, pos, count: c.count !== false, gap: [8, 14, 22, 30].includes(Number(c.gap)) ? Number(c.gap) : 22,
+        // V1.11.20 Collections section and Popular jewellery section
+        coll: { on: c.coll?.on !== false, order: (Array.isArray(c.coll?.order) ? c.coll.order : []).map((x: any) => cleanStr(x, 60)).filter(Boolean).slice(0, 60), hide: (Array.isArray(c.coll?.hide) ? c.coll.hide : []).map((x: any) => cleanStr(x, 60)).filter(Boolean).slice(0, 60), title: cleanStr(c.coll?.title, 60) },
+        pop: { on: c.pop?.on !== false, auto: c.pop?.auto !== false, keys: (Array.isArray(c.pop?.keys) ? c.pop.keys : []).map((x: any) => cleanStr(x, 40).toUpperCase().replace(/[^A-Z0-9]/g, "")).filter(Boolean).slice(0, 60), n: [4, 8, 12, 16].includes(Number(c.pop?.n)) ? Number(c.pop.n) : 8, title: cleanStr(c.pop?.title, 60) },
+        at: Date.now() }
       await st.setJSON("kccfg", cfg)
       return json(req, { ok: true, cfg })
     }
