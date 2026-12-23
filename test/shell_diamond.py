@@ -10,7 +10,7 @@ with sync_playwright() as p:
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(BASE); pg.wait_for_timeout(1500)
         pg.fill('#siWho', 'Praveen'); pg.fill('#siPin', '4321')
-        if pg.is_visible('#siGo') and pg.is_enabled('#siGo'): pg.click('#siGo')
+        pg.evaluate("(()=>{const b=document.getElementById('siGo');if(b&&b.offsetParent&&!b.disabled)b.click()})()")
         pg.wait_for_timeout(2500)
         lazy = pg.evaluate("!document.getElementById('f-diamond').getAttribute('src')")
         tiles = pg.locator('.qt:has-text("Diamond Size")').count()

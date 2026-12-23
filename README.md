@@ -67,3 +67,12 @@ Moved here from Yamie Core at Praveen's request. Orders list → **New stock** (
 - Permissions (Orders → Permissions): `newStock` (enter, own bills), `newStockAll` (all bills, edit any, delete), `nsAcct` (accounts). Admin has all; managers get newStock by default; newStockAll and nsAcct only when ticked.
 - Tests: `node test/newstock.mjs` 11/11 (fresh server), `python3 test/newstock_ui.py`.
 - v3.3: **📦 Packing list** on each New stock bill — A4 portrait, weights only (item, purity, pcs, gross, tag, stone, net, note, totals, Packed / Checked / Received by). No making, fine weight or amounts. `nsPack()`.
+
+## CZ → diamond weight converter (23 Dec 2026) — Orders v3.4, shared with Price Check 1.11.25
+- **Engine** `netlify/lib/cz.mjs` (one copy, used by the server, the Orders page and Price Check): diamond ct = CZ ct × 3.52 ÷ SG (5.60–6.00, default 5.80); full precision, `czFmt` rounds for display only and adds decimals for tiny stones. **Window** `src/cz/ui.js` + `src/cz/ui.css` (`CZU`). `node build.mjs` puts both in the Orders page and writes `web/cz/cz.js`; copy that file to `web/cz/cz.js` on the `price-check` branch after any change.
+- **Where**: Enquiry / Edit items → 10. Stones → Convert CZ Weight (every CZ stone of the item is a stone group: Centre, Side, Halo, Pavé…); shell → CZ to Diamond (sidebar, Home, More); Orders → More.
+- **Data** (no migration): the CZ stone row becomes a diamond row, so only one is priced. `stone.cz` = original CZ weight + unit, SG, type, count, estimated ct / g / cents, average, range, rate, value, `at`, `by`, `byId`, `orig` (the CZ row, for Restore CZ); `stone.grp` = group name. The server recalculates the record and stamps time and staff (`czStamp`). `stoneCharge()` uses the full-precision estimate while `ct` still shows its rounded text.
+- **Actual weight**: `stone.act` = { ct, at, by }, typed at Receive in store (`recv.dia`) or in Final price; a scanned tag fills it when there is one group. The server refuses `final_ok` while a converted stone has no actual weight. The estimate stays in `stone.cz`; Overview compares both.
+- **Diamond rates**: More → Diamond rates (`settings.diaRates` = { natural, lab: [{ upto, rate }] }, by the weight of one stone; permission rates or settings; `/api/o/diarates`). Copy from Price Check reads its `diaCard`.
+- **From Price Check**: `/api/o/pc-order` items may carry `cz: [{ grp, wt, unit, sg, type, n, rate }]`.
+- Tests: `node test/cz-engine.mjs`, `python3 test/cz_ui.py` (fresh server on :8789); Price Check: `tools/cz_ui.py` on its branch.

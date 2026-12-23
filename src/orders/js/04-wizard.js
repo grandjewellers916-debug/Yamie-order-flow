@@ -102,7 +102,7 @@ const PK = {};                    // click handlers for picture cards, by id
 const pk = (id, fn) => { PK[id] = fn; return `PK[${esc(JSON.stringify(id))}]`; };
 function setIt(i, k, v) { wiz.o.items[i][k] = v; keepDraft(); }
 function setSpec(i, k, v) { const it = wiz.o.items[i]; it.spec = it.spec || {}; it.spec[k] = v; keepDraft(); }
-function setSt(i, j, k, v) { const s = wiz.o.items[i].stones[j]; s[k] = v; keepDraft(); const el = $(`stc${i}_${j}`); if (el) el.textContent = rupee(stoneCharge(s)); }
+function setSt(i, j, k, v) { const s = wiz.o.items[i].stones[j]; s[k] = v; czSync(s, k); keepDraft(); const el = $(`stc${i}_${j}`); if (el) el.textContent = rupee(stoneCharge(s)); }
 function addItem() { wiz.o.items.push(newItem()); wizItems(); }
 function dupItem(i) { const c = clone(wiz.o.items[i]); c.id = uid(); c.rev = 1; wiz.o.items.splice(i + 1, 0, c); wizItems(); }
 function delItem(i) { if (wiz.o.items.length === 1) return toast('An enquiry needs at least one item'); if (!confirm('Remove item ' + (i + 1) + '?')) return; wiz.o.items.splice(i, 1); wizItems(); }
@@ -118,8 +118,8 @@ function stoneEditor(i, j, s) {
   const t = s.type, unit = s.unit || stoneUnitDefault(t);
   const qtyField = unit === 'ct' ? ['ct', 'Total carat (ct)'] : unit === 'pc' ? ['pcs', 'Pieces'] : ['wtg', 'Weight (g)'];
   return `<div class="stone">
-    <div class="itemHead" style="margin-bottom:6px"><b>${esc(stoneLabel(t))}${s.gem ? ' · ' + esc(s.gem) : ''}</b><button class="btn small danger" onclick="delStone(${i},${j})">Remove</button></div>
-    <div class="choiceRow" style="margin-bottom:10px">${STONE_TYPES.map(([k, l, u]) => `<button class="chip ${t === k ? 'active' : ''}" onclick="setSt(${i},${j},'type','${k}');setSt(${i},${j},'unit','${u}');wizItems()">${l}</button>`).join('')}</div>
+    <div class="itemHead" style="margin-bottom:6px"><b>${s.grp ? esc(s.grp) + ' · ' : ''}${esc(stoneLabel(t))}${s.gem ? ' · ' + esc(s.gem) : ''}</b><button class="btn small danger" onclick="delStone(${i},${j})">Remove</button></div>
+    <div class="choiceRow" style="margin-bottom:10px">${STONE_TYPES.map(([k, l, u]) => `<button class="chip ${t === k ? 'active' : ''}" onclick="stType(${i},${j},'${k}','${u}')">${l}</button>`).join('')}</div>
     <div class="two">${t === 'precious' || t === 'synthetic' ? picField('Stone', 'gems', s.gem, pk('g' + i + '_' + j, (n) => { setSt(i, j, 'gem', n); if (n && !s.colour) setSt(i, j, 'colour', n); wizItems(); })) : ''}
       ${picField('Shape', 'shapes', s.shape, pk('sh' + i + '_' + j, (n) => { setSt(i, j, 'shape', n); wizItems(); }))}</div>
     <div class="three"><div class="field"><label>Size (mm)</label><input value="${esc(s.size)}" oninput="setSt(${i},${j},'size',this.value)"></div>
@@ -131,6 +131,7 @@ function stoneEditor(i, j, s) {
       ${unit === 'g' ? `<div class="field"><label>Weight (g)</label><input inputmode="decimal" value="${esc(s.wtg)}" oninput="setSt(${i},${j},'wtg',this.value)"></div>` : ''}
       <div class="field"><label>Rate ₹ ${UNIT_LABEL[unit]}</label><input inputmode="decimal" value="${esc(s.rate)}" oninput="setSt(${i},${j},'rate',this.value)"></div></div>
     <p class="hint">Stone charge per piece of jewellery: <b id="stc${i}_${j}">${rupee(stoneCharge(s))}</b> (${esc(qtyField[1])} × rate)</p>
+    ${czRow(i, j, s)}
   </div>`;
 }
 
@@ -188,7 +189,7 @@ function itemEditor(it, i) {
     </div></details>
     <details class="sec" ${it.stones.length ? 'open' : ''}><summary>10. Stones${it.stones.length ? ' · ' + it.stones.map((s) => esc(s.gem || stoneLabel(s.type))).join(', ') : ''}</summary><div class="in">
       ${it.stones.map((s, j) => stoneEditor(i, j, s)).join('')}
-      <div class="choiceRow">${STONE_TYPES.map(([k, l]) => `<button class="btn small soft" onclick="addStone(${i},'${k}')">+ ${l}</button>`).join('')}</div>
+      <div class="choiceRow">${STONE_TYPES.map(([k, l]) => `<button class="btn small soft" onclick="addStone(${i},'${k}')">+ ${l}</button>`).join('')}<button class="btn small" onclick="czOpen(${i})">Convert CZ Weight</button></div>
     </div></details>
     <div class="field"><label>11. Product images${it.pcImgs ? ' · ' + it.pcImgs + ' in Price Check' : ''}</label><div class="thumbs">${(it.photos || []).map((p, k) => `<div class="th"><img src="${esc(imgUrl(p))}" alt=""><button onclick="delItemPhoto(${i},${k})">✕</button></div>`).join('')}
       ${it.designNo ? `<button class="addPh" onclick="pcPhotos(${i})">🗂<span>From Price Check</span></button>` : ''}
@@ -355,7 +356,7 @@ function wizReview() {
       <div class="kv"><span>Design</span><span>${it.design === 'ours' ? 'Our design' : 'Customised'}${it.designNo ? ' #' + esc(it.designNo) : ''}${it.model ? ' · model ' + esc(it.model) : ''}</span></div>
       <div class="kv"><span>Metal</span><span>${purLabel(it.purity)} · ${esc(it.colour)} · ${g3(it.wt)}</span></div>
       ${it.size ? `<div class="kv"><span>Size / length</span><span>${esc(it.size)}</span></div>` : ''}
-      ${it.stones.length ? `<div class="kv"><span>Stones</span><span>${it.stones.map((s) => stoneLabel(s.type) + (s.ct ? ' ' + s.ct + ' ct' : '')).join(', ')}</span></div>` : ''}
+      ${it.stones.length ? `<div class="kv"><span>Stones</span><span>${it.stones.map((s) => stoneLabel(s.type) + (s.ct ? ' ' + czCtTx(s) : '')).join(', ')}</span></div>` : ''}
       <div class="kv"><span>Images</span><span>${(it.photos || []).length}</span></div></div>`).join('')}
     <div class="card"><h3>Estimate</h3>${breakdownHtml(b, o.items)}
       <div class="kv"><span>Booking advance (min ${S.minAdv}%)</span><span>${rupee(b.minAdv)}</span></div>

@@ -13,6 +13,7 @@
 // invoice + payment + handover before closing). Order numbers are issued here, once.
 import { getStore } from '@netlify/blobs';
 import { NS_PUR, nsLine, nsBill, nsIssue, nsRtgs, nsBullion, nsDelta } from '../lib/newstock.mjs';
+import { czRecord, czStone, czCard, czKey, czNum } from '../lib/cz.mjs';
 import crypto from 'node:crypto';
 import { backupOp } from '../lib/backup.mts';
 import { teamStore, backupStore } from '../lib/team.mts';
@@ -21,7 +22,7 @@ export const config = { path: '/api/o/*' };
 
 /** Lowest APK that can run the current web page; raise it only when the Android (Kotlin) part changes. */
 const APK_MIN = '';   // the Orders & Repairs APK loads the live site, so it never needs a new APK for web changes
-const SERVER_VERSION = '3.3';
+const SERVER_VERSION = '3.4';
 const PERM_KEYS = ['enquiry', 'estimate', 'approve', 'advance', 'verify', 'discount', 'confirm', 'noadvance', 'vendor', 'production', 'receive', 'qc',
   'finalprice', 'approvefinal', 'ready', 'close', 'cancel', 'rates', 'vendors', 'vendorcontact', 'review', 'viewcost', 'reports', 'delete', 'settings', 'grand', 'grandCreate', 'grandSend', 'grandRecv', 'grandQc', 'grandLabel', 'grandMark', 'grandPack', 'grandDispatch', 'grandAcct', 'grandcfg', 'newStock', 'newStockAll', 'nsAcct', 'nsLabel'];
 const DEF_ROLE_PERMS: Record<string, string[]> = {
@@ -33,7 +34,7 @@ const DEF_SETTINGS: any = {
   shopAddr: '63/322Aa Ground Level, Grand Business Center, K K Road, Kadavanthra, Ernakulam, Kerala 682020',
   rates: { k22: 0, k18: 0, k14: 0, k9: 0, pt: 0, ag: 0, at: 0, by: '', src: '', kioskAt: '' },
   kioskAuto: true, kioskUrl: 'https://grandjewellers.com/api/kiosk-rates',
-  gst: 3, minAdv: 20, roundTo: 50, finalRoundTo: 100, gems: null, lists: null, mkRules: [], mkShow: 'type', verifyPay: true, huidRate: 80, shipRates: [{ name: 'Courier (Kerala)', rate: 150 }, { name: 'Courier (rest of India)', rate: 300 }, { name: 'India Post (insured)', rate: 400 }], shopPhone2: '', shopLandline: '', woPhone: '', rem: {}, reviewDesks: [{ name: 'Owner / Admin', users: [] }, { name: 'Design desk', users: [] }], reviewTopics: ['Pricing', 'Making charge', 'Design style', 'Stones', 'Size / weight', 'Other'], mkOnStone: false, leadDays: 20, qcBuffer: 2, weeklyOff: [0], holidays: [],
+  gst: 3, minAdv: 20, roundTo: 50, finalRoundTo: 100, gems: null, lists: null, mkRules: [], diaRates: null, mkShow: 'type', verifyPay: true, huidRate: 80, shipRates: [{ name: 'Courier (Kerala)', rate: 150 }, { name: 'Courier (rest of India)', rate: 300 }, { name: 'India Post (insured)', rate: 400 }], shopPhone2: '', shopLandline: '', woPhone: '', rem: {}, reviewDesks: [{ name: 'Owner / Admin', users: [] }, { name: 'Design desk', users: [] }], reviewTopics: ['Pricing', 'Making charge', 'Design style', 'Stones', 'Size / weight', 'Other'], mkOnStone: false, leadDays: 20, qcBuffer: 2, weeklyOff: [0], holidays: [],
   specialCust: [], estValid: 7, validCount: 'cal', estExpired: 'block', finalValid: 0, roundMode: 'up', finalRoundMode: 'up', advRound: 1, tol: 2, discLimit: 0, karatRef: { k22: 32.6, k18: 28.4, k14: 24.3, k9: 18.7 },
   approveDays: 2, etdWarnDays: 2, collectDays: 7, autoLock: 20,
   priceCheckUrl: 'https://yamie-price-check.netlify.app', repairUrl: 'https://yamie-repair-desk.netlify.app',
@@ -190,6 +191,33 @@ const validTill = (n: any, st: any) => (st.validCount === 'work' ? addWorkDays(i
 /** Special (trusted) customers, kept by admin in Settings — phone digits, Indian numbers as 10 digits. */
 const phoneKey = (p: any) => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.length === 12 && d.startsWith('91')) d = d.slice(2); if (d.length === 11 && d[0] === '0') d = d.slice(1); return d; };
 const isSpecial = (st: any, phone: any) => { const k = phoneKey(phone); return !!k && (st.specialCust || []).some((c: any) => phoneKey(c.phone) === k); };
+
+/** CZ → diamond conversions on the stones: the server works the figures out again and stamps time and staff when one is new or changed.
+ *  A final price keeps the order's estimate next to the actual weight. Orders without conversions are untouched. */
+function czStamp(o: any, old: any, me: any) {
+  const was = new Map<string, any>();
+  for (const it of old?.items || []) for (const s of it.stones || []) if (s?.cz?.id) was.set(s.cz.id, s.cz);
+  const now1 = new Map<string, any>(), seen = new Set<string>();
+  for (const it of o.items || []) for (const s of it.stones || []) {
+    if (!s?.cz) continue;
+    if (!['diamond', 'labgrown'].includes(s.type)) { delete s.cz; delete s.act; continue; }
+    let r: any;
+    try { r = czRecord({ ...s.cz, type: s.type, n: s.pcs, rate: (s.unit || 'ct') === 'ct' ? s.rate : '', grp: s.grp }); } catch (e: any) { throw new HttpError(`${s.grp || 'Converted diamond'}: ${e.message}`, 400); }
+    if (!r.id || seen.has(r.id)) r.id = 'cz' + rid();   // a duplicated item gets its own conversion ids
+    seen.add(r.id);
+    const p = was.get(r.id), same = p && czKey(p) === czKey(r);
+    if (s.cz.orig) r.orig = s.cz.orig;
+    Object.assign(r, same ? { at: p.at, by: p.by, byId: p.byId } : { at: now(), by: me.name, byId: me.id });
+    s.cz = r; now1.set(r.id, r);
+  }
+  const f = lastOf(o.finals), fo = lastOf(old?.finals);
+  if (f && !(fo && fo.v === f.v)) for (const it of f.items || []) for (const s of it.stones || []) {
+    if (!s?.cz) continue;
+    if (now1.has(s.cz.id)) s.cz = now1.get(s.cz.id);
+    if (s.act) { const n = czNum(s.act.ct, 6); if (!(num(n.v) > 0)) throw new HttpError('Actual diamond weight: enter a valid number', 400); s.act = { ct: n.v, at: num(s.act.at) || now(), by: String(s.act.by || me.name).slice(0, 60) }; }
+  }
+}
+const czNoActual = (f: any) => (f?.items || []).some((it: any) => (it.stones || []).some((s: any) => s?.cz && !(num(s.act?.ct) > 0)));
 
 function checkOrder(o: any, old: any, me: any, can: (p: string) => boolean, st: any, notes: string[]) {
   const need = (p: string, what: string) => { if (!can(p)) throw new HttpError(`Your role cannot ${what}`, 403); };
@@ -350,6 +378,7 @@ function checkOrder(o: any, old: any, me: any, can: (p: string) => boolean, st: 
   if (to === 'final_ok') {
     const f = lastOf(o.finals);
     if (!f) throw new HttpError('Final price missing', 400);
+    if (czNoActual(f)) throw new HttpError('Enter the actual diamond weight in the final price before approving it', 400);
     f.ok = { by: me.name, at: now() };
     f.valid = num(st.finalValid) > 0 ? validTill(st.finalValid, st) : '';
   }
@@ -619,7 +648,14 @@ async function pcOrder(s: any, b: any) {
       it.refs.push('img:' + id);
     }
     if (!it.product) it.product = it.cat;
-    if (num(r.dw)) it.stones.push({ type: 'diamond', shape: 'Round', size: '', ct: r.dw, pcs: r.dq || 1, quality: '', colour: '', unit: 'ct', rate: '', charge: num(r.sa) || '' });
+    // CZ → diamond conversions made in Price Check: worked out again here, stamped with the Price Check user
+    const czs = (Array.isArray(x.cz) ? x.cz : []).slice(0, 12);
+    for (const c of czs) {
+      let st1: any;
+      try { st1 = czStone({ ...c, id: 'cz' + rid() }, { type: 'synthetic', unit: 'g', wtg: c.unit === 'ct' ? '' : c.wt, ct: c.unit === 'ct' ? c.wt : '', pcs: c.n, rate: '', charge: '', shape: 'Round' }); } catch (e: any) { throw new HttpError('CZ conversion: ' + e.message, 400); }
+      Object.assign(st1.cz, { at: now(), by, byId: clip(b.byId, 40), from: 'pricecheck' }); it.stones.push(st1);
+    }
+    if (num(r.dw) && !czs.length) it.stones.push({ type: 'diamond', shape: 'Round', size: '', ct: r.dw, pcs: r.dq || 1, quality: '', colour: '', unit: 'ct', rate: '', charge: num(r.sa) || '' });
     const mc = String(r.mcol || at.mc || '').toLowerCase(); if (/rose|pink/.test(mc)) it.colour = 'Rose'; else if (/white/.test(mc)) it.colour = 'White'; else if (/two|dual/.test(mc)) it.colour = 'Two-tone';
     if (c && hasRow) { try { it.photos = (await pcPhotos(s, k)).keys.slice(0, 4).map((id: string) => 'img:' + id); } catch (e) { /* no photos */ } }
     items.push(it);
@@ -781,6 +817,7 @@ export default async (req: Request) => {
         o.id = 'Q' + now().toString(36).toUpperCase() + rid().slice(0, 3).toUpperCase();
         o.status = 'enquiry'; o.createdAt = now(); o.createdBy = me.name;
         delete o.ono; delete o.estNo; o.pays = []; o.ests = [];
+        czStamp(o, null, me);
         o.rev = 1; o.updatedAt = now(); o.updatedBy = me.name;
         await s.setJSON(`orders/${o.id}`, o, { onlyIfNew: true });
         await logChange(s, o.id);
@@ -794,6 +831,7 @@ export default async (req: Request) => {
       // fields only the server sets
       for (const k of ['ono', 'estNo', 'createdAt', 'createdBy', 'confirmedAt', 'confirmedBy', 'lockRates', 'promise', 'readyAt']) o[k] = old[k];
       if (old.ono) o.lock = old.lock;   // the rate policy is fixed at confirmation
+      czStamp(o, old, me);
       checkOrder(o, old, me, can, st, notes);
       await allocNumbers(s, o, old);
       notes.forEach((n) => o.log.push({ t: now(), by: 'Server', a: n }));
@@ -1123,6 +1161,19 @@ export default async (req: Request) => {
       await bumpCfg(s);
       return J(await cfgOut());
     }
+    if (path === 'diarates' && method === 'POST') {   // diamond ₹ per carat by stone size, natural and lab-grown (CZ converter)
+      if (!can('rates') && !can('settings')) return err('Not allowed', 403);
+      const st = await getSettings(s);
+      st.diaRates = { ...czCard(body.card), at: now(), by: me.name };
+      await s.setJSON('cfg/settings', st);
+      await bumpCfg(s);
+      return J(await cfgOut());
+    }
+    if (path === 'diarates-pc') {
+      if (!can('rates') && !can('settings')) return err('Not allowed', 403);
+      const d: any = await pcGet('settings'), c = czCard(d.settings?.diaCard);
+      return J({ card: c.natural.length + c.lab.length ? c : null });
+    }
     if (path === 'pc/find') { need('enquiry'); return J(await pcFind(s, url.searchParams.get('q') || '')); }
     if (path === 'pc/list') { need('enquiry'); const g = (k: string) => url.searchParams.get(k) || ''; return J(await pcList(s, g('q'), g('cat'), Math.max(0, Math.round(num(g('off')))), Object.fromEntries(['pur', 'st', 'wmin', 'wmax', 'ph', 'sort', 'dmin', 'dmax', 'pmin', 'pmax', 'item', 'mcol', 'scol', 'size', 'sup', 'loc', 'model', 'huid'].map((k) => [k, g(k)])))); }
     if (path === 'pc/thumb') {
@@ -1149,6 +1200,7 @@ export default async (req: Request) => {
         st.lists = L;
       } else st.lists = cur.lists || null;
       if (!Array.isArray(st.mkRules)) st.mkRules = cur.mkRules || [];
+      st.diaRates = cur.diaRates || null;   // saved only through diarates
       // special customers: admin only
       if (me.role !== 'admin' || !Array.isArray(st.specialCust)) st.specialCust = cur.specialCust || [];
       st.specialCust = (st.specialCust || []).slice(0, 500).map((c: any) => ({ phone: String(c.phone || '').slice(0, 20), name: String(c.name || '').slice(0, 60), note: String(c.note || '').slice(0, 120), by: String(c.by || '').slice(0, 40), at: num(c.at) })).filter((c: any) => phoneKey(c.phone).length >= 10);

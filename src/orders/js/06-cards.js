@@ -110,7 +110,7 @@ function itemRows(it, withPrice, line, mkShow) {
   if (it.size) rows.push([sizeLabel(it.cat), it.size]);
   if (it.dims) rows.push(['Width / thickness', it.dims]);
   const spx = specText(it); if (spx) rows.push(['Details', spx]);
-  (it.stones || []).forEach((s) => rows.push([stoneLabel(s.type) + (s.gem ? ' · ' + s.gem : ''), [s.shape, s.size ? s.size + ' mm' : '', s.ct ? s.ct + ' ct' : '', s.pcs ? s.pcs + ' pc' : '', s.quality, s.colour, s.setting].filter(Boolean).join(' · ')]));
+  (it.stones || []).forEach((s) => rows.push([(s.grp ? s.grp + ' · ' : '') + stoneLabel(s.type) + (s.gem ? ' · ' + s.gem : ''), [s.shape, s.size ? s.size + ' mm' : '', czCtTx(s), s.pcs ? s.pcs + ' pc' : '', s.quality, s.colour, s.setting].filter(Boolean).join(' · ')]));
   rows.push([withPrice ? 'Approx. net weight' : 'Target net weight', g3(line ? line.wt : it.wt)]);
   if (withPrice && line) {
     const mk = line.making + line.va, ms = mkShow || 'type';
@@ -134,8 +134,8 @@ function vendorRows(it) {
   if (it.dims) rows.push(['Width / other', it.dims]);
   if (it.details) rows.push(['Design details', it.details]);
   if (it.custom) rows.push(['Customisation', it.custom]);
-  (it.stones || []).forEach((s, k) => rows.push([`Stone ${k + 1} · ${stoneLabel(s.type)}${s.gem ? ' · ' + s.gem : ''}`,
-    [s.shape, s.size ? s.size + ' mm' : '', s.ct ? s.ct + ' ct' : '', s.pcs ? s.pcs + ' pc' : '', s.wtg ? s.wtg + ' g' : '', s.quality, s.colour ? 'colour ' + s.colour : '', s.setting].filter(Boolean).join(' · ')]));
+  (it.stones || []).forEach((s, k) => rows.push([`${s.grp || 'Stone ' + (k + 1)} · ${stoneLabel(s.type)}${s.gem ? ' · ' + s.gem : ''}`,
+    [s.shape, s.size ? s.size + ' mm' : '', czCtTx(s), s.pcs ? s.pcs + ' pc' : '', s.wtg ? s.wtg + ' g' : '', s.quality, s.colour ? 'colour ' + s.colour : '', s.setting].filter(Boolean).join(' · ')]));
   if (it.prodNotes) rows.push(['Production notes', it.prodNotes]);
   return rows;
 }
@@ -237,7 +237,7 @@ function sendReady(id, again) {
 function printEstimate(id) {
   const o = orders.find((x) => x.id === id), est = lastOf(o.ests);
   const ms = mkShowOf(o), hideMk = !mkShowFlags(ms).amt, save = savingOf(est);
-  const rows = est.items.map((it, i) => { const l = est.lines[i]; return `<tr><td>${i + 1}</td><td><b>${esc(it.product)}</b>${it.designNo ? ' #' + esc(it.designNo) : ''}<br>${esc(it.details || '')}${it.custom ? '<br>' + esc(it.custom) : ''}${(it.stones || []).map((s) => '<br>' + esc(stoneLabel(s.type) + ' ' + [s.shape, s.size, s.ct ? s.ct + ' ct' : '', s.quality].filter(Boolean).join(' '))).join('')}</td>
+  const rows = est.items.map((it, i) => { const l = est.lines[i]; return `<tr><td>${i + 1}</td><td><b>${esc(it.product)}</b>${it.designNo ? ' #' + esc(it.designNo) : ''}<br>${esc(it.details || '')}${it.custom ? '<br>' + esc(it.custom) : ''}${(it.stones || []).map((s) => '<br>' + esc(stoneLabel(s.type) + ' ' + [s.shape, s.size, czCtTx(s), s.quality].filter(Boolean).join(' '))).join('')}</td>
     <td>${purShort(it.purity)} ${esc(it.colour)}</td><td class="r">${it.qty}</td><td class="r">${fmtN(l.wt)}</td><td class="r">${rupee(l.rate)}</td><td class="r">${rupee2(hideMk ? l.metal + l.making + l.va : l.metal)}</td><td class="r">${rupee2(l.stone)}</td>${hideMk ? '' : `<td class="r">${rupee2(l.making + l.va)}${mkShowFlags(ms).type ? '<br><small>' + esc(mkLabel(it)) + '</small>' : ''}${l.mkSave ? '<br><small>was ' + rupee2(l.mkFull) + '</small>' : ''}</td>`}<td class="r">${rupee2(l.sub)}</td></tr>`; }).join('');
   const h = `<div class="pdoc"><table style="border:0"><tr><td style="border:0"><h1>${esc(S.shop)}</h1>${esc(S.shopAddr)}<br>${esc(S.shopPhone)} · GSTIN ${esc(S.gstin)}</td>
     <td style="border:0;text-align:right"><h1>Provisional estimate</h1><b>${esc(est.no || '')}${est.v > 1 ? ' v' + est.v : ''}</b><br>${dt(est.at)} · valid till ${dt(est.valid)}</td></tr></table>
@@ -245,7 +245,7 @@ function printEstimate(id) {
     <table><tr><th>#</th><th>Item</th><th>Metal</th><th class="r">Qty</th><th class="r">Net wt (g)</th><th class="r">Rate</th><th class="r">${hideMk ? 'Gold value incl. making' : 'Gold value'}</th><th class="r">Stones</th>${hideMk ? '' : '<th class="r">Making</th>'}<th class="r">Amount</th></tr>${rows}</table>
     <table style="width:50%;margin-left:auto"><tr><td>Value before tax</td><td class="r">${rupee2(est.sub)}</td></tr>${est.disc ? `<tr><td>Discount</td><td class="r">−${rupee2(est.disc)}</td></tr>` : ''}
     <tr><td>GST ${est.gstPct}%</td><td class="r">${rupee2(est.gst)}</td></tr><tr><th>Estimated total</th><th class="r">${rupee(est.total)}</th></tr>${save ? `<tr><th style="color:#287b56">You save</th><th class="r" style="color:#287b56">${rupee(save)}</th></tr>` : ''}<tr><td>Booking advance (min ${S.minAdv}%)</td><td class="r">${rupee(est.minAdv)}</td></tr></table>
-    <p style="font-size:11px;color:#555">Weights are approximate; the final price uses the actual weight at delivery. Delivery at least ${S.leadDays} working days from confirmation. A ${S.minAdv}% advance confirms the order but does not lock the gold rate; paying the metal value (${rupee(est.lock)}) locks it. Not a tax invoice.</p>
+    <p style="font-size:11px;color:#555">Weights are approximate; the final price uses the actual weight at delivery. Delivery at least ${S.leadDays} working days from confirmation. A ${S.minAdv}% advance confirms the order but does not lock the gold rate; paying the metal value (${rupee(est.lock)}) locks it. Not a tax invoice.${czAny(est.items) ? ' (est.) ' + esc(CZ_NOTE) : ''}</p>
     <p style="margin-top:40px">Customer signature ____________________ &nbsp;&nbsp; For ${esc(S.shop)} ____________________</p></div>`;
   if (NATIVE && NATIVE.printHtml) { NATIVE.printHtml('<!doctype html><html><head><meta charset="utf-8"><style>' + document.querySelector('style').textContent + ' #printArea{display:block}</style></head><body><div id="printArea">' + h + '</div></body></html>', 'Yamie estimate ' + (est.no || '')); return; }
   $('printArea').innerHTML = h; window.print(); setTimeout(() => { $('printArea').innerHTML = ''; }, 800);

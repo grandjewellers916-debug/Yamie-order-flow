@@ -25,7 +25,7 @@ function newItem() {
 /** Stone charge for ONE piece of jewellery: carats × rate, pieces × rate or grams × rate (older records: fixed charge). */
 function stoneCharge(s) {
   if (s.rate === '' || s.rate == null) return num(s.charge);
-  const u = s.unit || 'ct', q = u === 'ct' ? num(s.ct) : u === 'pc' ? num(s.pcs) : num(s.wtg);
+  const u = s.unit || 'ct', q = u === 'ct' ? czQty(s) : u === 'pc' ? num(s.pcs) : num(s.wtg);
   return Math.round(q * num(s.rate) * 100) / 100;
 }
 

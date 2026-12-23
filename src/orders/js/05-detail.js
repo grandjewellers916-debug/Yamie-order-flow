@@ -97,7 +97,7 @@ function renderDetail() {
 
 function tabOverview(o) {
   const est = lastOf(o.ests), fin = lastOf(o.finals);
-  let h = reviewCard(o);
+  let h = reviewCard(o) + czCompare(o);
   if (fin) h += `<div class="card"><h3>Final price v${fin.v} <span class="badge">${fin.ok ? 'approved' : 'to approve'}${fin.valid ? ' · valid till ' + dshort(fin.valid) : ''}</span>${canValid() && fin.ok && ['final_ok', 'ready'].includes(o.status) ? ` <button class="btn small soft" onclick="shValid('finals')">Change validity</button>` : ''}</h3>${breakdownHtml(fin, fin.items || o.items, { label: 'Final price' })}
     ${payRows(o, fin.total)}
     <div class="kv"><span>Basis</span><span>${esc(fin.basis)}</span></div>
@@ -120,7 +120,7 @@ function tabItems(o) {
     ${[['Category', it.cat], ['Design', (it.design === 'ours' ? 'Our design' : 'Customised') + (it.designNo ? ' #' + it.designNo : '')], ['Model no.', it.model], ['Details', it.details], ['Customisation', it.custom],
       ['Metal', purLabel(it.purity) + ' · ' + it.colour], ['Approx. net / gross', g3(it.wt) + ' / ' + g3(it.gwt)], ['Size / length', it.size], ['Width / thickness', it.dims],
       ['Preferred vendor', it.vendor], ['Production notes', it.prodNotes]].filter((r) => r[1]).map((r) => `<div class="kv"><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join('')}
-    ${(it.stones || []).map((s) => `<div class="kv"><span>${esc(stoneLabel(s.type))}</span><span>${esc([s.shape, s.size, s.ct ? s.ct + ' ct' : '', s.pcs ? s.pcs + ' pc' : '', s.quality, s.setting].filter(Boolean).join(' · '))}${num(s.charge) ? ' · ' + rupee(s.charge) : ''}</span></div>`).join('')}
+    ${(it.stones || []).map((s) => `<div class="kv"><span>${esc((s.grp ? s.grp + ' · ' : '') + stoneLabel(s.type))}</span><span>${esc([s.shape, s.size, czCtTx(s), s.pcs ? s.pcs + ' pc' : '', s.quality, s.setting].filter(Boolean).join(' · '))}${num(s.charge) ? ' · ' + rupee(s.charge) : ''}</span></div>${czInfo(s)}`).join('')}
     ${karatTable(it, lastOf(o.ests) ? lastOf(o.ests).rates : S.rates)}
   </div>`).join('') + (EDITABLE.includes(o.status) && can('enquiry') ? `<button class="btn soft block" onclick="editOrder('${o.id}')">Edit items</button>` : '');
 }
@@ -357,7 +357,7 @@ function shReceive() {
     ${o.items.map((it, i) => `<div class="stone"><b>Item ${i + 1}: ${esc([it.cat, it.product].filter(Boolean).join(' · '))}</b> <span class="hint">ordered ${purShort(it.purity)} · G ${g3(it.gwt)} · N ${g3(it.wt)}</span>
       <div class="three" style="margin-top:8px"><div class="field"><label>Purity</label><select id="rcP${i}">${opt(PURITIES.map((p) => [p[0], purShort(p[0])]), it.purity)}</select></div>
       <div class="field"><label>Gross wt (g)</label><input id="rcG${i}" inputmode="decimal"></div>
-      <div class="field"><label>Net wt (g) *</label><input id="rcW${i}" inputmode="decimal"></div></div></div>`).join('')}
+      <div class="field"><label>Net wt (g) *</label><input id="rcW${i}" inputmode="decimal"></div></div>${czRecvHtml(it)}</div>`).join('')}
     <div class="field"><label>Photos of the piece as received</label><div class="thumbs" id="rcPh"></div></div>
     <div class="field"><label>Deviations from the order</label><textarea id="rcDev"></textarea></div>
     <button class="btn block" onclick="doReceive()">Receive & send to QC</button>`);
@@ -375,8 +375,9 @@ function doReceive() {
     wts[it.id] = w; gwts[it.id] = num(f('rcG' + i)) || null; purs[it.id] = $('rcP' + i).value;
     if (purs[it.id] !== it.purity) dev.push(`Item ${i + 1} received in ${purShort(purs[it.id])}, ordered ${purShort(it.purity)}`);
   }
+  const dia = czRecvRead(o); if (typeof dia === 'string') return toast(dia);
   const note = [f('rcDev')].concat(dev).filter(Boolean).join('; ');
-  step(cur.id, (x) => { x.recv = (x.recv || []).concat([{ vendor: f('rcVen'), date: f('rcDate'), vinv: f('rcInv'), ref: f('rcInv'), wts, gwts, purs, photos: _rcPh.slice(), pcs: num(f('rcPcs')), dev: note }]); x.status = 'received'; },
+  step(cur.id, (x) => { x.recv = (x.recv || []).concat([{ vendor: f('rcVen'), date: f('rcDate'), vinv: f('rcInv'), ref: f('rcInv'), wts, gwts, purs, dia, photos: _rcPh.slice(), pcs: num(f('rcPcs')), dev: note }]); x.status = 'received'; },
     'Received in store' + (f('rcInv') ? ' · vendor invoice ' + f('rcInv') : '') + ' · QC pending', 'Received — QC pending').then((r) => r && closeSheet());
 }
 function shQC() {
@@ -410,6 +411,7 @@ function finalCalc(o, extra, disc, ship, ov) {
     const x = Object.assign({}, it, { wt: wts[it.id] || it.wt, gwt: (rc.gwts || {})[it.id] || it.gwt, purity: purs[it.id] || it.purity });
     const src = (ov && ov.items && ov.items[it.id]) || pit(it.id);   // edits made on this sheet, else the last saved final
     if (src) FIN_EDIT.forEach((k) => { if (src[k] !== undefined) x[k] = clone(src[k]); });
+    if (!ov) czFromRecv(x, rc);   // actual diamond weight typed at receiving
     return x;
   });
   const dsc = disc == null ? num(o.disc) : num(disc);
@@ -444,7 +446,7 @@ function shFinal() {
   fnItems(); fnLive();
   if (!o.items.some((it) => FN.items[it.id].tag)) setTimeout(() => tagAsk(o.items[0].id), 250);
 }
-const fnStoneRow = (id, k, s) => `<div class="fnStone"><label><span>Stone</span><select onchange="fnSet('${id}',${k},'type',this.value)">${opt(STONES, s.type || 'labgrown')}</select></label>
+const fnStoneRow = (id, k, s) => s.cz ? czFnRow(id, k, s) : `<div class="fnStone"><label><span>Stone</span><select onchange="fnSet('${id}',${k},'type',this.value)">${opt(STONES, s.type || 'labgrown')}</select></label>
   <label><span>Qty</span><input inputmode="decimal" value="${esc(String((s.unit || 'ct') === 'ct' ? s.ct || '' : (s.unit === 'pc' ? s.pcs : s.wtg) || ''))}" oninput="fnSet('${id}',${k},'q',this.value)"></label>
   <label><span>Unit</span><select onchange="fnSet('${id}',${k},'unit',this.value)">${opt([['ct', 'ct'], ['pc', 'pcs'], ['g', 'g']], s.unit || 'ct')}</select></label>
   <label><span>Rate ₹</span><input inputmode="decimal" value="${s.rate === '' || s.rate == null ? '' : esc(String(s.rate))}" oninput="fnSet('${id}',${k},'rate',this.value)"></label>
@@ -470,6 +472,7 @@ function fnItems() {
 }
 function fnSet(id, k, key, v) {
   const s = FN.items[id].stones[k];
+  if (s.cz && key === 'q') { czSetAct(s, v); key = 'act'; }
   if (key === 'type' || key === 'unit') { if (key === 'unit') { const q = (s.unit || 'ct') === 'ct' ? s.ct : s.unit === 'pc' ? s.pcs : s.wtg; s.unit = v; s.ct = v === 'ct' ? q : ''; s.pcs = v === 'pc' ? q : ''; s.wtg = v === 'g' ? q : ''; } else s.type = v; }
   else if (key === 'q') { const u = s.unit || 'ct'; if (u === 'ct') s.ct = v; else if (u === 'pc') s.pcs = v; else s.wtg = v; }
   else if (key === 'rate') s.rate = v;
@@ -488,10 +491,13 @@ function fnLive() {
     + `<div class="kv tot"><span>Balance payable</span><span>${rupee(b.balance)}</span></div>
     <div class="kv"><span>Estimate</span><span>${rupee(b.estTotal)}</span></div>
     <div class="kv"><span>Difference</span><span class="${b.needCust ? 'overdue' : ''}">${b.var >= 0 ? '+' : ''}${rupee(b.var)} (${b.varPct}%)</span></div>
+    ${czMissing(b.items) ? `<div class="warnBox">Actual diamond weight not entered: this price uses the ESTIMATED weight. Enter the actual weight before approval.</div>` : ''}
     ${b.discNeedsOk ? `<div class="warnBox">Discount is above the ${S.discLimit}% sales limit — the manager approves it with the final price.</div>` : ''}`;
 }
 function doFinal(send) {
-  const approve = send && can('approvefinal'), id = cur.id;
+  const approve = send && can('approvefinal'), id = cur.id, bad = czBadAct();
+  if (bad) return toast(bad);
+  if (send && czMissing(fnCalcNow(getO()).items)) return toast('Enter the actual diamond weight first');
   step(id, (o) => {
     const b = fnCalcNow(o); o.ship = null; o.delivery = null; b.v = (o.finals || []).length + 1; b.at = Date.now(); b.by = me.name; b.rSel = 1;
     o.finals = (o.finals || []).concat([b]); o.status = 'final'; o.mkShow = $('fnMk').value;
@@ -561,7 +567,8 @@ function shApproveFinal() {
     ${payRows(o, fin.total)}
     ${fin.discNeedsOk ? `<div class="warnBox">Includes a discount of ${rupee(fin.disc)} above the ${S.discLimit}% sales limit — approving also approves the discount.</div>` : ''}
     ${fin.shipInfo ? `<div class="kv"><span>Ship to</span><span style="text-align:right">${esc(fin.shipInfo.addr)}</span></div>` : ''}
-    <button class="btn block" onclick="doApproveFinal()">Approve final price</button>`);
+    ${czMissing(fin.items) ? '<div class="badBox">The actual diamond weight is not entered. Open Final price and enter it, then approve.</div>' : ''}
+    <button class="btn block" ${czMissing(fin.items) ? 'disabled' : ''} onclick="doApproveFinal()">Approve final price</button>`);
 }
 function doApproveFinal() {
   step(cur.id, (o) => { o.status = 'final_ok'; }, 'Final price approved' + (lastOf(getO().finals).discNeedsOk ? ' (with discount)' : ''), 'Final price approved').then((r) => r && closeSheet());

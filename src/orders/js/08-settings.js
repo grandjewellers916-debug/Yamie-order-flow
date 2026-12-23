@@ -2,7 +2,7 @@
 // More: rates, vendors, pricing & policy, users, permissions, backup, my PIN
 // ======================================================================
 let sub = '';
-function openSub(k) { sub = k; go('vSub'); }
+function openSub(k) { if (k === 'cz') return czTools(); sub = k; go('vSub'); }
 function renderMore() {
   const items = [
     ['rates', 'Gold rates', S.rates.at ? `${S.rates.src === 'kiosk' ? 'From kiosk' : 'Typed in'} · ${ago(S.rates.at)}` : 'Not set yet', can('rates')],
@@ -12,6 +12,8 @@ function renderMore() {
     ['policy', 'Pricing & policy', `GST ${S.gst}% · advance ${S.minAdv}% · ${S.leadDays} working days`, can('settings')],
     ['lists', 'Picture lists', 'Categories, item types, settings, shanks, finishes, stones, shapes — with real photos', can('settings')],
     ['mk', 'Making charge helper', `${(S.mkRules || []).length} default rule(s) by vendor, purity and weight`, can('rates') || can('settings')],
+    ['dia', 'Diamond rates', czRatesTx(), can('rates') || can('settings')],
+    ['cz', 'Convert CZ Weight', 'CZ to natural or lab-grown diamond weight', can('enquiry')],
     ['rem', 'Reminders', 'Switch reminders on or off and set their timing', can('settings')],
     ['special', 'Special customers', `${(S.specialCust || []).length} customer(s) · can be confirmed without advance`, me.role === 'admin'],
     ['review', 'Review desks', `${desks().map((d) => d.name).join(', ')} · ${(S.reviewTopics || []).length} topics`, can('settings')],
@@ -28,7 +30,7 @@ function renderMore() {
 }
 function renderSub() {
   const back = '<button class="btn small secondary" onclick="go(\'vMore\')" style="margin-bottom:12px">‹ More</button>';
-  const fn = { gems: subLists, lists: subLists, mk: subMk, rem: subRem, review: subReviewCfg, special: subSpecial, rates: subRates, vendors: subVendors, grand: subGrand, policy: subPolicy, validity: subValidity, users: subUsers, perms: subPerms, backup: subBackup, links: subLinks, pin: subPin }[sub];
+  const fn = { gems: subLists, lists: subLists, mk: subMk, rem: subRem, review: subReviewCfg, special: subSpecial, rates: subRates, dia: subDia, vendors: subVendors, grand: subGrand, policy: subPolicy, validity: subValidity, users: subUsers, perms: subPerms, backup: subBackup, links: subLinks, pin: subPin }[sub];
   $('vSub').innerHTML = back + '<div id="subBody"></div>';
   if (fn) fn();
 }

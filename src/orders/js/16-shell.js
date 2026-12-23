@@ -40,6 +40,7 @@ window.YOR_go = function (a) {
   if (a.new) return newEnquiry();
   if (a.grand && typeof openGrand === 'function') return openGrand();
   if (a.ns && typeof openNs === 'function') return openNs(a.ns === 'acct' ? 'acct' : '');
+  if (a.cz) return czTools();
   if (a.sub) return openSub(a.sub);
   if (a.view === 'reports') return go('vReports');
   if (a.view === 'more') return go('vMore');

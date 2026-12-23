@@ -173,7 +173,7 @@ async function cardEstimate(o, est) {
     r.push(['bars', 'Metal', purLabel(it.purity) + ' · ' + it.colour]);
     if (it.size) r.push(['oval', sizeLabel(it.cat), it.size]);
     const d = [num(it.qty) > 1 ? 'Qty: ' + it.qty : 'Pieces: 1', specText(it)].filter(Boolean).join(' · '); r.push(['layers', 'Details', d]);
-    (it.stones || []).forEach((s) => r.push(['stone', stShort(s), [s.shape, s.ct ? s.ct + ' ct' : '', s.pcs ? s.pcs + ' pc' : '', s.quality].filter(Boolean).join(' · ')]));
+    (it.stones || []).forEach((s) => r.push(['stone', stShort(s), [s.shape, czCtTx(s), s.pcs ? s.pcs + ' pc' : '', s.quality].filter(Boolean).join(' · ')]));
     r.push(['bag', 'Net wt. (approx.)', g3(l.wt)]);
     return r;
   };
@@ -252,7 +252,7 @@ async function cardEstimate(o, est) {
   k.t(rupee(est.lock), W - 60, y + 58, 32, 700, T.ink, 'right');
   y += 92 + 26;
   // gold rates + notes
-  const notes = ['Weights are approximate. Final price uses the actual weight at delivery.', `Delivery: at least ${S.leadDays} working days from order confirmation.`,
+  const notes = [czAny(est.items) ? 'Weights are approximate; diamond weight (est.) is for the same stone volume. Final price uses the actual weights.' : 'Weights are approximate. Final price uses the actual weight at delivery.', `Delivery: at least ${S.leadDays} working days from order confirmation.`,
     `A ${S.minAdv}% booking advance confirms the order but does not lock the gold rate.`, `Not a tax invoice. GSTIN ${S.gstin}.`];
   const nl = notes.map((n) => k.wrap(n, 400, 18, 400));
   const nh = 64 + nl.reduce((t, l) => t + l.length * 23 + 4, 0) + 14;
@@ -311,7 +311,7 @@ async function cardWork(o) {
     x.strokeStyle = T.ink; x.lineWidth = 1.5; x.beginPath(); x.moveTo(W / 2, y + 8); x.lineTo(W / 2, y + 84); x.stroke();
     y += 96 + 60;
     if ((it.stones || []).length) {
-      const sl = it.stones.map((s, n) => k.wrap(`${n + 1}. ${stShort(s)}: ` + [s.shape, s.size ? s.size + ' mm' : '', s.ct ? s.ct + ' ct' : '', s.pcs ? s.pcs + ' pc' : '', s.wtg ? s.wtg + ' g' : '', s.quality, s.colour ? 'colour ' + s.colour : ''].filter(Boolean).join(' · '), W - 160, 22, 400));
+      const sl = it.stones.map((s, n) => k.wrap(`${n + 1}. ${s.grp ? s.grp + ' · ' : ''}${stShort(s)}: ` + [s.shape, s.size ? s.size + ' mm' : '', czCtTx(s), s.pcs ? s.pcs + ' pc' : '', s.wtg ? s.wtg + ' g' : '', s.quality, s.colour ? 'colour ' + s.colour : ''].filter(Boolean).join(' · '), W - 160, 22, 400));
       y = tabSection(k, y, 'Stone Details', 'gem', sl.reduce((t, l) => t + l.length * 30 + 6, 0) + 6);
       sl.forEach((ls) => ls.forEach((ln) => { k.t(ln, 74, y + 26, 22, 400, T.txt); y += 30; }));
       y += 66;

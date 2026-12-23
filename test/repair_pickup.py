@@ -6,7 +6,7 @@ with sync_playwright() as p:
     pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.goto('http://localhost:8789/'); pg.wait_for_timeout(1500)
     pg.fill('#siWho','Praveen'); pg.fill('#siPin','4321')
-    if pg.is_visible('#siGo') and pg.is_enabled('#siGo'): pg.click('#siGo')
+    pg.evaluate("(()=>{const b=document.getElementById('siGo');if(b&&b.offsetParent&&!b.disabled)b.click()})()")
     pg.wait_for_timeout(3000)
     v=pg.inner_text('#verLine'); print('version line:', v); assert v.startswith('Yamie Service Desk v1.3 · build')
     pg.evaluate("nav('repairs')"); pg.wait_for_timeout(2500)

@@ -17,7 +17,7 @@ def shot(pg, n): pg.screenshot(path=SHOT + 'shell-' + n + '.png')
 def fr(pg, name): return pg.frame_locator('#f-' + name)
 def pad(pg, name, digits):
     pg.fill('#siWho', name); pg.fill('#siPin', digits)
-    if pg.is_visible('#siGo') and pg.is_enabled('#siGo'): pg.click('#siGo')
+    pg.evaluate("(()=>{const b=document.getElementById('siGo');if(b&&b.offsetParent&&!b.disabled)b.click()})()")
     pg.wait_for_timeout(1800)
 
 with sync_playwright() as p:

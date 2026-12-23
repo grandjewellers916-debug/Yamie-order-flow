@@ -57,7 +57,8 @@ async function tagPicked(e) {
 function tagApply(id, t) {
   const e = FN.items[id]; if (!e) return;
   const old = (e.stones || [])[0] || {}, got = [];
-  if (t.sw != null || t.stoneVal != null) {
+  if ((e.stones || []).some((x) => x.cz)) { const m = czFromTag(e.stones, t); if (m) got.push(m); }
+  else if (t.sw != null || t.stoneVal != null) {
     const unit = t.swUnit === 'g' ? 'g' : 'ct', s = { type: old.type || 'labgrown', unit, ct: unit === 'ct' ? t.sw || '' : '', wtg: unit === 'g' ? t.sw || '' : '', pcs: '' };
     if (t.stoneVal != null) { s.rate = ''; s.charge = t.stoneVal; } else { s.rate = old.rate != null ? old.rate : ''; s.charge = old.charge; }
     e.stones = [s]; got.push('stones');

@@ -53,6 +53,7 @@ function refresh() {
   syncNative();
 }
 window.onNativeBack = function () {
+  if (CZU.isOpen()) { CZU.close(); return true; }
   if ($('sheetBg').classList.contains('on')) { closeSheet(); return true; }
   if (!me) return false;
   if (cur.view === 'vNew') { if (wiz.step > 0) { wizGo(wiz.step - 1); return true; } go(wiz.id ? 'vDetail' : 'vHome'); return true; }
