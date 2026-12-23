@@ -4,7 +4,7 @@ import { buildSeed } from '../lib/seed.mjs';
 import { runDocReminders } from '../lib/reminders.mjs';
 import { runAutoBackup, listSnaps, validSnap, restoreMissingPhotos } from '../lib/autobackup.mjs';
 import {
-  DEFAULT_SETTINGS, erpIgnored, ROLE_PERMS, PERMS, SECTIONS, TXN_TYPES, deriveLocMeta, JTYPES, normJts, applyJewelleryTypes, mainLocsOf, placeLoc29, defaultPlace, keyText, lineKey, itemOf, jtOfLine, purOfLine, defaultPur, summarize, closingVerified, computeExpected, locHistoryDay, RESTORABLE, erpCompare,
+  DEFAULT_SETTINGS, erpIgnored, ROLE_PERMS, PERMS, SECTIONS, TXN_TYPES, REF_RULES, refNorm, refKey, refCheck, deriveLocMeta, JTYPES, normJts, applyJewelleryTypes, mainLocsOf, placeLoc29, defaultPlace, keyText, lineKey, itemOf, jtOfLine, purOfLine, defaultPur, summarize, closingVerified, computeExpected, locHistoryDay, RESTORABLE, erpCompare,
   latestCounts, locStatus, sumLines, istDate, r3, CASH_DENOMS, cashCalc, cashBS, isMorning,
   teamsForLoc, CLAIM_MS, saOf, ccOf, periodCats, ccValidate, CC_LABEL,
 } from '../../web/core.mjs';
@@ -15,6 +15,21 @@ const store = () => getStore({ name: 'yamie-stock', consistency: 'strong' });
 const bstore = () => getStore({ name: 'yamie-stock-backup', consistency: 'strong' });   // v2.30 automatic backups, apart from the live data
 const J = (data: any, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (msg: string, status = 400) => J({ error: msg }, status);
+// v2.45 invoice numbers: index rx/<KEY> → [{ date, id }] so a number entered before (any day) is found
+async function refFind(s: any, keys: string[], today: string) {
+  const out: any = {}; if (!keys.length) return out;
+  const seen = new Set(); const hits: any[] = [];
+  for (const k of keys) { const ix: any = (await s.get(`rx/${k}`, { type: 'json' })) || []; for (const e of ix) { const id = `${e.date}/${e.id}`; if (seen.has(id)) continue; seen.add(id); const m: any = await s.get(`mv/${e.date}/${e.id}`, { type: 'json' }); if (m) hits.push(m); } }
+  const yd = new Date(new Date(today + 'T00:00:00Z').getTime() - 864e5).toISOString().slice(0, 10);   // entries saved before the index existed
+  for (const d of [today, yd]) { const { blobs } = await s.list({ prefix: `mv/${d}/` }); for (const b of blobs) { if (seen.has(b.key.slice(3))) continue; const m: any = await s.get(b.key, { type: 'json' }); if (m?.ref && keys.includes(refKey(m.ref))) { seen.add(b.key.slice(3)); hits.push(m); } } }
+  for (const m of hits) { if (m.void || !m.ref) continue; const k = refKey(m.ref); if (keys.includes(k)) (out[k] ||= []).push(m); }
+  return out;
+}
+function refDupInfo(m: any, byId: any, users: any[]) {
+  const g = (m.legs || [])[0] || {}; const l = byId[g.locId];
+  return { ref: m.ref, date: m.date, at: m.at, no: m.no || '', reason: m.reason || m.kind, loc: l ? l.name : g.locId, locId: g.locId, lines: g.lines || {}, wt: g.wt || 0, by: users.find((u: any) => u.id === m.by)?.name || m.by };
+}
+async function refIndex(s: any, mv: any) { if (!mv.ref) return; const k = refKey(mv.ref); if (!k) return; const ix: any = (await s.get(`rx/${k}`, { type: 'json' })) || []; if (!ix.some((e: any) => e.id === mv.id)) { ix.push({ date: mv.date, id: mv.id }); await s.setJSON(`rx/${k}`, ix.slice(-200)); } }
 const rid = () => crypto.randomBytes(5).toString('hex');
 const now = () => Date.now();
 // v1.68 combined Yamie Core app: sign-in comes from Yamie SOP; Core tells SOP when cash or counts are done.
@@ -906,7 +921,13 @@ const handle = async (req: Request) => {
         const qty = Math.max(0, Math.round(+x.qty || 0)); const wt = Math.max(0, r3(x.wt));
         if (!qty && !wt) return err(`Row ${i + 1}: enter quantity or weight`);
         if (qty && !x.item) return err(`Row ${i + 1}: choose the item`);
-        out.push({ T, loc, qty, wt, item: String(x.item || '').slice(0, 40), ref: String(x.ref || '').slice(0, 60), note: String(x.note || '').slice(0, 200) });
+        const bad = refCheck(T.k, x.ref); if (bad) return err(`Row ${i + 1}: ${bad}`);   // v2.45
+        out.push({ T, loc, qty, wt, item: String(x.item || '').slice(0, 40), ref: REF_RULES[T.k] ? refNorm(x.ref) : String(x.ref || '').slice(0, 60), note: String(x.note || '').slice(0, 200) });
+      }
+      if (!body.dupOk) {   // v2.45 the same invoice number entered before → ask first (one bill can have several items)
+        const keys = [...new Set(out.filter((r) => REF_RULES[r.T.k] && r.ref).map((r) => refKey(r.ref)))]; const f = await refFind(s, keys, today);
+        const dup = Object.values(f).flat().map((m: any) => refDupInfo(m, byId, users));
+        if (dup.length) return J({ error: `Invoice ${[...new Set(dup.map((d: any) => d.ref))].join(', ')} already entered`, dup }, 409);
       }
       const saved = [];
       const dd = await loadDay(s, today); const expAll = computeExpected(dd.day.opening, dd.mvs);
@@ -916,7 +937,7 @@ const handle = async (req: Request) => {
           legs: [{ locId: r.loc.id, lines: r.qty ? { [r.item]: sign * r.qty } : {}, wt: r.loc.sec === 'box' && ((expAll[r.loc.id]?.wt || 0) > 0 || sign > 0) ? sign * r.wt : 0 }]   /* v1.28: weight for boxes only */, by: me.id, at: now(), eod: true };
         const L0 = (expAll[r.loc.id] ||= { lines: {}, wt: 0 }); L0.wt = r3(L0.wt + mv.legs[0].wt);
         (mv as any).no = await txnNo(s, today, mv.id);
-        await s.setJSON(`mv/${today}/${mv.id}`, mv); saved.push(mv);
+        await s.setJSON(`mv/${today}/${mv.id}`, mv); saved.push(mv); await refIndex(s, mv);
       }
       { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }
       return J({ ok: true, saved: saved.length });
@@ -957,6 +978,11 @@ const handle = async (req: Request) => {
         if (!sumLines(d) && !Object.keys(d).length && !legs[0].wt) return J({ ok: true, nochange: true });
       } else return err('Unknown movement');
       if (!legs.some((l) => Object.keys(l.lines).length || l.wt)) return err('Enter a quantity or weight');
+      const txnK = TXN_TYPES.find((t: any) => t.label === body.reason)?.k || ({ 'Sales return': 'salesReturn' } as any)[body.reason];   // v2.45 invoice number rules
+      if ((body.kind === 'in' || body.kind === 'out') && REF_RULES[txnK]) {
+        const bad = refCheck(txnK, body.ref); if (bad) return err(bad); body.ref = refNorm(body.ref);
+        if (!body.dupOk) { const f = await refFind(s, [refKey(body.ref)], today); const dup = Object.values(f).flat().map((m: any) => refDupInfo(m, byId, users)); if (dup.length) return J({ error: `Invoice ${body.ref} already entered`, dup }, 409); }
+      }
       if (body.strict && body.kind === 'move') {   // v1.77 refill screen: cannot take more than the source is expected to hold
         const { day: sd, mvs: sm } = await loadDay(s, today); const have = (computeExpected(sd.opening, sm)[body.locId] || { lines: {} }).lines;
         for (const [k, n] of Object.entries(lines)) if ((n as number) > (have[k] || 0)) return err(`${byId[body.locId].name} only has ${have[k] || 0} ${keyText(byId[body.locId], k)}`, 409);
@@ -964,7 +990,7 @@ const handle = async (req: Request) => {
       const mv = { id: `${now()}-${rid()}`, date: today, kind: body.kind, txn: TXN_TYPES.find((t: any) => t.label === body.reason)?.k, wtTotal: r3(body.wtTotal ?? body.wt), reason: String(body.reason || '').slice(0, 60), ref: String(body.ref || '').slice(0, 60), note: String(body.note || '').slice(0, 300), legs, by: me.id, at: now(), ...(body.kind === 'accept' ? { countId: body.countId } : {}), ...(body.kind === 'move' && body.revOf ? { revOf: String(body.revOf).slice(0, 40) } : {}) };   // v1.98 revOf = reversal of a refill / transfer
       if (body.kind === 'move') (mv as any).recv = { state: 'pending' };   // v1.74 phase 10: the receiving side confirms the transfer
       (mv as any).no = await txnNo(s, today, mv.id);
-      await s.setJSON(`mv/${today}/${mv.id}`, mv);
+      await s.setJSON(`mv/${today}/${mv.id}`, mv); await refIndex(s, mv);
       if (body.kind === 'set' || body.kind === 'accept') await audit(s, me, body.kind === 'accept' ? 'count-approved' : 'stock-set', { locId: body.locId });
       { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }   // v1.74 a new movement needs re-confirming
       if (body.kind === 'set' || body.kind === 'accept') {
@@ -1107,7 +1133,7 @@ const handle = async (req: Request) => {
         qty: Object.values(lines).reduce((a: number, n: any) => a + n, 0) || mv.qty, wtTotal: wt || 0, editedAt: now(), editLocs: [...new Set([...(mv.editLocs || []), ...touched])] });
       (mv.edits ||= []).push({ at: now(), by: me.id, byName: me.name, why, before, ...(past ? { past: true } : {}) });
       if (kind === 'move' && !past) mv.recv = { state: 'pending', reset: 'edited' };   // the receiving side confirms the corrected transfer again
-      await s.setJSON(key, mv);
+      await s.setJSON(key, mv); await refIndex(s, mv);
       await audit(s, me, 'movement-edited', { movement: mv.id, reason: why, ...(past ? { day: past } : {}) });
       if (past) { await addAlert(s, { type: 'info', title: `Past entry edited · ${mv.reason || mv.kind} · ${past}`, body: `${me.name} corrected a ${before.reason || before.kind} entry of ${past}${mv.ref ? ` (${mv.ref})` : ''}. Record only — today's stock is not changed. Reason: ${why}`, by: me.id }); return J({ ok: true, mv }); }
       { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }
