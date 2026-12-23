@@ -793,7 +793,7 @@ main:has(.rwr){max-width:none;padding-left:clamp(14px,2.2vw,44px);padding-right:
 <body>
 <div id="app"></div>
 <script type="module">
-import { RESTORABLE, DEFAULT_SETTINGS, erpIgnored, erpIgnoreList, itemsErpOrder, SA_TASKS, SA_TONES, saOf, ccOf, periodCats, ccValidate, CC_CATS, CC_LABEL, teamCovers, teamsForLoc, teamsOfUser, CLAIM_MS, itemLbl, DOC_TYPES, VEHICLE_DOC_TYPES, isVehicleDoc, docDaysLeft, docWatch, DOC_REMIND_DEFAULT, CASH_DENOMS, CASH_COUNTERS, CASH_SHIFTS, cashCalc, cashBS, cashNotes, isMorning, SECTIONS, PERMS, ROLE_PERMS, REASONS, TXN_TYPES, metalOf, erpMetal, JTYPES, LINE_JTYPES, JT_SHORT, JT_LABEL, JT_CLS, JT_METAL, JT_CODE, JT_FREE_CODES, applyJewelleryTypes, holidayOf, mainLocsOf, placesFor, defaultPlace, LOC_KINDS, METALS, jtMetal, locJts, normJts, itemOf, jtOfLine, purOfLine, defaultPur, lineKey, keyText, defaultJt, roundOf, roundCounts, summarize, sumLines, r3, locStatus, istDate, erpCompare, erpKey } from './core.mjs';
+import { RESTORABLE, DEFAULT_SETTINGS, erpIgnored, erpIgnoreList, itemsErpOrder, SA_TASKS, SA_TONES, saOf, ccOf, periodCats, ccValidate, CC_CATS, CC_LABEL, teamCovers, teamsForLoc, teamsOfUser, CLAIM_MS, itemLbl, DOC_TYPES, VEHICLE_DOC_TYPES, isVehicleDoc, docDaysLeft, docWatch, DOC_REMIND_DEFAULT, CASH_DENOMS, CASH_COUNTERS, CASH_SHIFTS, cashCalc, cashBS, cashNotes, isMorning, SECTIONS, PERMS, ROLE_PERMS, REASONS, TXN_TYPES, metalOf, erpMetal, JTYPES, LINE_JTYPES, JT_SHORT, JT_LABEL, JT_CLS, JT_METAL, JT_CODE, JT_FREE_CODES, applyJewelleryTypes, holidayOf, mainLocsOf, placesFor, defaultPlace, LOC_KINDS, METALS, jtMetal, locJts, normJts, itemOf, jtOfLine, purOfLine, defaultPur, lineKey, keyText, defaultJt, roundOf, roundCounts, summarize, sumLines, r3, locStatus, istDate, erpCompare, erpKey, erpNameFor } from './core.mjs';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -902,7 +902,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.40';
+const VERSION = '2.41';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -3307,7 +3307,7 @@ new MutationObserver(() => { const m = $('#main'); if (m) fbScan(m); }).observe(
 // ================= v1.30 Reports page: build a report, preview, export Excel (.xlsx) / PDF / CSV =================
 const RP_TYPES = [['locs', 'Location list', 'Counters, trays and boxes with the columns you choose'], ['place', 'Item count by location', 'Item × main / sub location'], ['pur', 'Purity-wise', 'Purity with items underneath'],
   ['item', 'Item-wise', 'Item split by purity'], ['loc', 'Location-wise', 'Main location → each counter / tray / box'], ['jt', 'Jewellery type', 'Type and metal totals'], ['boxwt', 'Box weight', 'Opening, inward, outward, closing, cover, net'],
-  ['var', 'Variances', 'Locations not matching'], ['mov', 'Stock movements', 'Every sale, return, smith, transfer… of the day'], ['hist', 'Location history', 'Date-wise opening, in, out, corrections, closing — and who changed it'], ['aud', 'Location audit trail', 'Every count, entry, correction, reversal, edit and setup change — when and by whom'], ['tslots', 'Buffer tray count', 'Item · tray type · slots · trays · empty slots · total'], ['custom', 'Custom', 'Rows × columns you pick'],
+  ['var', 'Variances', 'Locations not matching'], ['mov', 'Stock movements', 'Every sale, return, smith, transfer… of the day'], ['hist', 'Location history', 'Date-wise opening, in, out, corrections, closing — and who changed it'], ['erpd', 'ERP discrepancy by location', 'Where the ERP difference can be — every location holding each ornament, its count and today\'s entries'], ['aud', 'Location audit trail', 'Every count, entry, correction, reversal, edit and setup change — when and by whom'], ['tslots', 'Buffer tray count', 'Item · tray type · slots · trays · empty slots · total'], ['custom', 'Custom', 'Rows × columns you pick'],
   ['cday', 'Daily verification', 'Morning / evening × category: done, pending, missed'], ['csess', 'Counting sessions', 'Each session (single or combined) by category'], ['cstaff', 'Staff-wise counting', 'Sessions and locations per employee'], ['cmis', 'Mismatch history', 'Mismatches recorded in sessions'], ['cch', 'Configuration changes', 'Who changed the counting configuration']];
 const CT_TYPES = ['cday', 'csess', 'cstaff', 'cmis', 'cch'];   // v1.60 counting reports (data from the server: api counting)
 function ctData(P) {
@@ -3397,6 +3397,40 @@ function auBuild(P) {
   if (d.more) rows.push({ cls: 'rgrp', cells: ['Only the newest 3,000 events are shown — shorten the dates or pick one location', ...Array(one ? 8 : 9).fill('')] });
   return { title, rows, cols: [{ t: 'When' }, ...(one ? [] : [{ t: 'Location' }]), { t: 'Type' }, { t: 'Event' }, { t: 'Items', wrap: 140 }, { t: 'Pcs ±', num: true }, { t: 'g ±', num: true, g3: true }, { t: 'Details', wrap: 220 }, { t: 'By' }, { t: 'Txn no' }] };
 }
+// v2.41 ERP discrepancy by location: for each ERP ornament that does not match, every location holding it — app pcs, today's in / out, last count (counted vs book)
+function edBuild(P) {
+  const erp = S.D.erp; const ED = (P.ed ||= { all: false });
+  const cols = [{ t: 'Location' }, { t: 'Main › sub' }, { t: 'Items', wrap: 160 }, { t: 'App pcs', num: true }, { t: 'In today', num: true }, { t: 'Out today', num: true }, { t: 'Last count', wrap: 120 }, { t: 'Count ±', num: true }, { t: 'Counted by' }];
+  if (!erp) return { title: `ERP discrepancy by location · ${dt(S.D.date)} — no ERP figures yet: upload the ERP PDF first`, cols, rows: [] };
+  const E = erpCmpC(erp); const bL = E.basis === 'lbl' ? 'Lbl' : 'Pc'; const op = E.which === 'opening';
+  if (op) cols[3].t = 'App opening';
+  const G = new Map();   // erpKey → Map(locId → { pcs, keys:Set })
+  for (const l of S.D.locs) {
+    const st = op ? (S.D.day.opening?.[l.id] || { lines: {} }) : (S.sum.exp[l.id] || { lines: {} });
+    for (const [t, n] of Object.entries(st.lines || {})) { if (!n) continue; const nm = erpNameFor(l, t, S.D.settings); if (!nm || nm === '-') continue;
+      const k = erpKey(nm); if (!G.has(k)) G.set(k, new Map()); const m = G.get(k); if (!m.has(l.id)) m.set(l.id, { pcs: 0, keys: new Set() }); const x = m.get(l.id); x.pcs += n; x.keys.add(t); }
+  }
+  const mvIO = (lid, keys) => { let i = 0, o = 0; for (const m of S.D.mvs || []) { if (m.void) continue; for (const g of m.legs || []) if (g.locId === lid) for (const [t, n] of Object.entries(g.lines || {})) if (keys.has(t)) { if (n > 0) i += n; else o -= n; } } return [i, o]; };
+  const rows = []; const sg = (n) => n > 0 ? `+${n}` : String(n);
+  const list = E.rows.filter((r) => ED.all || r.diff !== 0);
+  for (const r of list) {
+    const m = G.get(erpKey(r.name)) || new Map(); const locs = [...m.entries()].map(([id, x]) => [S.locById[id], x]).filter(([l]) => l).sort((a, b) => byPlace(a[0], b[0]));
+    rows.push({ cls: 'rgrp', cells: [`${r.name} · app ${fmt(r.app)} · ERP ${r.erp ? fmt(r.basisVal) + ' ' + bL : 'not in ERP'} · ${r.diff == null ? 'only in app' : r.diff === 0 ? 'matches ✓' : 'difference ' + sg(r.diff)} · ${locs.length} location${locs.length === 1 ? '' : 's'}`, '', '', '', '', '', '', '', ''] });
+    for (const [l, x] of locs) {
+      const [i, o] = mvIO(l.id, x.keys); const c = S.sum.last[l.id]; let lc = '—', cd = '', by = '';
+      if (c && c.mode !== 'weight' && c.lines) { const cn = [...x.keys].reduce((a, t) => a + (+c.lines[t] || 0), 0); const bk = c.expected?.lines ? [...x.keys].reduce((a, t) => a + (+c.expected.lines[t] || 0), 0) : null;
+        lc = `${roundLbl(c.round)} ${tm(c.at)} · ${fmt(cn)}${bk == null ? '' : ` of ${fmt(bk)}`}`; cd = bk == null || cn === bk ? (bk == null ? '' : '✓') : sg(cn - bk); by = uname(c.by); }
+      else if (c && c.mode === 'weight') { lc = `${roundLbl(c.round)} ${tm(c.at)} · weight only`; by = uname(c.by); }
+      rows.push({ cls: typeof cd === 'string' && /^[+-]/.test(cd) ? 'neg' : '', cells: [htName(l), placeOf(l), [...x.keys].map((t) => keyText(l, t)).join(', '), x.pcs, i || '', o || '', lc, cd, by] });
+    }
+    if (!locs.length) rows.push({ cls: '', cells: ['No location holds this ornament in the app', '', '', '', '', '', '', '', ''] });
+  }
+  if (!list.length) rows.push({ cls: 'rgrp', cells: ['Every ornament matches the ERP ✓', '', '', '', '', '', '', '', ''] });
+  const mis = E.rows.filter((r) => r.diff); 
+  return { title: `ERP discrepancy by location · ERP ${dt(erp.reportDate || S.D.date)} vs app ${op ? 'opening ' : ''}${dt(S.D.date)} · ${mis.length ? `${mis.length} ornament${mis.length === 1 ? '' : 's'} not matching · total ${sg(E.total.diff)} ${bL}` : 'all matching'}`, cols, rows };
+}
+const roundLbl = (r) => r === 'evening' ? 'Evening' : r === 'morning' ? 'Morning' : (r || '');
+function openErpDisc() { const P = rpState(); P.type = 'erpd'; go('reports'); }
 function openLocAudit(id) { const P = rpState(); P.type = 'aud'; Object.assign(auState(P), { loc: id, from: dBack(S.D.today, 30) }); S.auRep = null; go('reports'); }
 function openLocHistory(id) { const P = rpState(); P.type = 'hist'; Object.assign(htState(P), { loc: id, chg: false }); S.htRep = null; go('reports'); }
 function ccDiff(a, b) {
@@ -3418,9 +3452,9 @@ function rpLines(P) { const F = P.f; return S.sum.lines.filter((r) => { const l 
 function rpLocs(P) { const F = P.f; const lineOn = F.jt.length || F.i.length || F.p.length; const L = rpLines(P);
   return activeLocs().filter((l) => (P.sec === 'all' || l.sec === P.sec) && (!F.a.length || F.a.includes(l.area || 'Not set')) && (!F.pl.length || F.pl.includes(placeOf(l)))
     && (!lineOn || L.some((r) => r.locId === l.id && (r.exp || r.op || r.cnt)) || (!heldOf(l).length && (!F.i.length || F.i.includes(l.itemType)) && (!F.p.length || F.p.includes(l.purity || 'Not set')) && (!F.jt.length || locJts(l).some((j) => F.jt.includes(j)))))); }
-const rpProd = (P) => { if (P.type === 'aud') { const A = auState(P); return [A.cat ? AU_CAT[A.cat] : 'All events', A.by ? uname(A.by) : 'all staff', A.q ? `“${A.q}”` : ''].filter(Boolean).join(' · '); } if (P.type === 'hist') return htState(P).chg ? 'Days with a change' : 'Every day'; if (CT_TYPES.includes(P.type)) { const C = P.ct || {}; return [C.per ? (C.per === 'morning' ? 'Morning' : 'Evening') : 'Morning + evening', C.cat ? CC_LABEL[C.cat] : 'All categories', C.st || ''].filter(Boolean).join(' · '); } const F = P.f; return [F.jt.map((j) => JF_LBL[j]).join(' + ') || 'All stock types', F.i.join(', ') || 'All items', F.p.join(', ') || 'All purities'].join(' · '); };
-const rpLocTxt = (P) => { if (P.type === 'aud') return auLoc(P) ? htName(auLoc(P)) : 'All locations'; if (P.type === 'hist') return htLoc(P) ? htName(htLoc(P)) : 'All locations'; if (CT_TYPES.includes(P.type)) { const C = P.ct || {}; return `${C.from === C.to ? dt(C.from) : `${dt(C.from)} – ${dt(C.to)}`}${C.by ? ' · ' + uname(C.by) : ' · all staff'}`; } const F = P.f; return [P.sec !== 'all' ? secLabel(P.sec) : 'All sections', F.a.join(', ') || 'All main locations', F.pl.join(', ') || (F.a.length ? 'all sub locations' : '')].filter(Boolean).join(' · '); };
-const rpFilterText = (P) => { if (P.type === 'hist' || P.type === 'aud') return `${rpLocTxt(P)} · ${rpProd(P)}`; const F = P.f; return [P.sec !== 'all' ? secLabel(P.sec) : '', F.jt.map((j) => JF_LBL[j]).join(' + '), F.a.join(', '), F.pl.join(', '), F.i.join(', '), F.p.join(', ')].filter(Boolean).join(' · ') || 'All stock'; };
+const rpProd = (P) => { if (P.type === 'erpd') return P.ed?.all ? 'All ornaments' : 'Only ornaments that do not match'; if (P.type === 'aud') { const A = auState(P); return [A.cat ? AU_CAT[A.cat] : 'All events', A.by ? uname(A.by) : 'all staff', A.q ? `“${A.q}”` : ''].filter(Boolean).join(' · '); } if (P.type === 'hist') return htState(P).chg ? 'Days with a change' : 'Every day'; if (CT_TYPES.includes(P.type)) { const C = P.ct || {}; return [C.per ? (C.per === 'morning' ? 'Morning' : 'Evening') : 'Morning + evening', C.cat ? CC_LABEL[C.cat] : 'All categories', C.st || ''].filter(Boolean).join(' · '); } const F = P.f; return [F.jt.map((j) => JF_LBL[j]).join(' + ') || 'All stock types', F.i.join(', ') || 'All items', F.p.join(', ') || 'All purities'].join(' · '); };
+const rpLocTxt = (P) => { if (P.type === 'erpd') return 'All locations'; if (P.type === 'aud') return auLoc(P) ? htName(auLoc(P)) : 'All locations'; if (P.type === 'hist') return htLoc(P) ? htName(htLoc(P)) : 'All locations'; if (CT_TYPES.includes(P.type)) { const C = P.ct || {}; return `${C.from === C.to ? dt(C.from) : `${dt(C.from)} – ${dt(C.to)}`}${C.by ? ' · ' + uname(C.by) : ' · all staff'}`; } const F = P.f; return [P.sec !== 'all' ? secLabel(P.sec) : 'All sections', F.a.join(', ') || 'All main locations', F.pl.join(', ') || (F.a.length ? 'all sub locations' : '')].filter(Boolean).join(' · '); };
+const rpFilterText = (P) => { if (P.type === 'hist' || P.type === 'aud' || P.type === 'erpd') return `${rpLocTxt(P)} · ${rpProd(P)}`; const F = P.f; return [P.sec !== 'all' ? secLabel(P.sec) : '', F.jt.map((j) => JF_LBL[j]).join(' + '), F.a.join(', '), F.pl.join(', '), F.i.join(', '), F.p.join(', ')].filter(Boolean).join(' · ') || 'All stock'; };
 const ord = (l) => { const ML = mainLocsOf(S.D.settings); const mi = ML.findIndex((m) => m.name === l.area); const si = mi < 0 ? 0 : (ML[mi].subs || []).findIndex((x) => x.name === l.sub); return [mi < 0 ? 99 : mi, si, SECTIONS.findIndex((x) => x.key === l.sec)]; };
 const byPlace = (a, b) => { if (a.sec === 'box' && b.sec === 'box') return boxNoCmp(a, b); const x = ord(a), y = ord(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || String(a.group).localeCompare(String(b.group), undefined, { numeric: true }) || (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name, undefined, { numeric: true }); };
 // -> { title, cols:[{t, num, g3}], rows:[{cls, cells}] }
@@ -3428,6 +3462,7 @@ function rpBuild(P) {
   if (CT_TYPES.includes(P.type)) return ctBuild(P);
   if (P.type === 'hist') return htBuild(P);
   if (P.type === 'aud') return auBuild(P);
+  if (P.type === 'erpd') return edBuild(P);
   const L = rpLines(P); const T = (title, cols, rows) => ({ title, cols, rows });
   if (P.type === 'locs') {
     const all = LCOLS.filter((c) => !c.secs || P.sec === 'all' || c.secs.includes(P.sec)); const keys = P.cols || colCfg().order.filter((k) => !colCfg().hidden.includes(k));
@@ -3565,7 +3600,8 @@ function vReports() {
       <div class="grow" data-fk="by"><label class="f" style="margin-top:0">By</label><select id="auB"><option value="">All staff</option>${us.map(([id, n]) => `<option value="${esc(id)}" ${A.by === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
       <div class="grow" data-fk="q"><label class="f" style="margin-top:0">Search</label><input id="auQ" value="${esc(A.q || '')}" placeholder="Item, reason, txn no…"></div>
       <div data-fk="ref" style="align-self:flex-end"><button class="btn ghost" id="auR">↻ Refresh</button></div></div>`; })() : ''}
-  <div class="selbar card noprint" data-fbar="rp-f" ${P.type === 'aud' || P.type === 'hist' || CT_TYPES.includes(P.type) ? 'style="display:none"' : ''}>
+  ${P.type === 'erpd' ? `<div class="selbar card noprint" data-fbar="rp-ed"><label class="row" style="gap:6px;align-items:center"><input type="checkbox" id="edAll" ${P.ed?.all ? 'checked' : ''}> Show all ornaments (not only the ones that differ)</label>${S.D.erp ? '' : '<button class="btn sm" id="edUp">Go to ERP match</button>'}</div>` : ''}
+  <div class="selbar card noprint" data-fbar="rp-f" ${P.type === 'erpd' || P.type === 'aud' || P.type === 'hist' || CT_TYPES.includes(P.type) ? 'style="display:none"' : ''}>
     ${['locs', 'var', 'boxwt'].includes(P.type) ? '' : ''}${P.type !== 'boxwt' ? `<div class="grow" data-fk="sec"><label class="f" style="margin-top:0">Section</label><select id="rpSec">${[['all', 'All sections'], ...SECTIONS.map((x) => [x.key, x.label])].map(([k, t]) => `<option value="${k}" ${P.sec === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}
     ${msel('jt', 'Stock type', LINE_JTYPES.filter((j) => live.some((r) => r.jt === j) || F.jt.includes(j)).map((j) => [j, JF_LBL[j]]), F.jt, 'All stock')}
     ${msel('a', 'Main location', opts((r) => S.locById[r.locId].area || 'Not set', (v) => rdOrder('area', v)), F.a, 'All main locations')}
@@ -3586,6 +3622,7 @@ function vReports() {
   bindBanner();
   const re = () => vReports();
   $('#main').querySelectorAll('[data-rpt]').forEach((b) => b.onclick = () => { P.type = b.dataset.rpt; if (P.type === 'hist') { S.htRep = null; S.htErr = ''; } if (P.type === 'aud') { S.auRep = null; S.auErr = ''; } re(); });
+  $('#edAll') && ($('#edAll').onchange = (e) => { (P.ed ||= {}).all = e.target.checked; re(); }); $('#edUp') && ($('#edUp').onclick = () => { go('total'); S.tab = 'erp'; vTotal(); });
   const auSet = (k, v) => { auState(P)[k] = v; S.auErr = ''; re(); };
   $('#auL') && ($('#auL').onchange = (e) => auSet('loc', e.target.value)); $('#auF') && ($('#auF').onchange = (e) => e.target.value && auSet('from', e.target.value)); $('#auT') && ($('#auT').onchange = (e) => e.target.value && auSet('to', e.target.value));
   $('#auC') && ($('#auC').onchange = (e) => auSet('cat', e.target.value)); $('#auB') && ($('#auB').onchange = (e) => auSet('by', e.target.value)); $('#auR') && ($('#auR').onclick = () => { S.auRep = null; S.auErr = ''; re(); });
@@ -4062,7 +4099,7 @@ function vErp() {
   const wo = (erp?.rows || []).filter((x) => x.pcs == null && x.lbl == null && !erpIgnored(x.name, S.D.settings));
   $('#main').innerHTML = `${viewBanner()}
   <div class="row sp wrap" style="margin-bottom:12px"><div><h1>Match with Yamie ERP</h1><div class="mut">${erp ? `ERP ${erp.reportDate ? dt(erp.reportDate) : ''} vs app ${wh} ${dt(S.D.date)}` : dt(S.D.date)} · bottom total must match</div></div>
-    <div class="row wrap">${ed ? `<label class="btn sm"><input type="file" accept="application/pdf" id="erpPdf" hidden>⬆ Upload ERP PDF</label><button class="btn sm ghost" id="manual">${manual ? 'Cancel' : 'Enter manually'}</button>` : ''}<button class="btn sm ghost" id="back">← Consolidated</button></div></div>
+    <div class="row wrap">${ed ? `<label class="btn sm"><input type="file" accept="application/pdf" id="erpPdf" hidden>⬆ Upload ERP PDF</label><button class="btn sm ghost" id="manual">${manual ? 'Cancel' : 'Enter manually'}</button>` : ''}${erp ? '<button class="btn sm ghost" id="edGo">📍 Location-wise discrepancy</button>' : ''}<button class="btn sm ghost" id="back">← Consolidated</button></div></div>
   <div class="${!E.entered ? 'banner' : E.matched ? 'done-b' : 'banner'}" style="${E.entered && !E.matched ? 'background:var(--badb);color:var(--bad)' : ''}">${!E.entered ? 'Upload the Yamie ERP "Locationwise Item Summary" PDF, or enter the closing Pc / Lbl manually.' : E.matched ? `✓ Matched — app ${wh} ${fmt(E.total.app)} = ERP ${fmt(E.total[E.basis])} ${bL}` : `Not matching — app ${wh} ${fmt(E.total.app)} vs ERP ${fmt(E.total[E.basis])} ${bL} · difference ${sgn(E.total.diff)}`}</div>
   ${erp ? (() => { const cr = erp.rows.filter((x) => (x.pcs != null || x.lbl != null) && !erpIgnored(x.name, S.D.settings)); return `<div class="card erpfig" style="margin-top:10px"><div class="row sp wrap"><div><b>Figures compared</b> <span class="mut sm">· ${cr.filter((x) => !x.skip).length} of ${cr.length} rows on ${bL}</span></div>
     ${ed ? `<div class="seg" id="efB">${[['lbl', 'Lbl'], ['pcs', 'Pc']].map(([k, t]) => `<button data-efb="${k}" class="${E.basis === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}</div>
@@ -4080,6 +4117,7 @@ function vErp() {
   ${editable() && can('close') ? `<button class="btn sec" style="width:100%;margin-top:18px" id="closeBtn">Close day</button>` : ''}`;
   bindBanner();
   $('#back').onclick = () => { S.tab = ''; S.erpManual = false; vTotal(); };
+  $('#edGo') && ($('#edGo').onclick = () => openErpDisc());
   $('#closeBtn') && ($('#closeBtn').onclick = closeDayFlow);
   $('#erpPdf') && ($('#erpPdf').onchange = (ev) => ev.target.files[0] && erpUpload(ev.target.files[0]));
   $('#manual') && ($('#manual').onclick = () => { S.erpManual = !S.erpManual; vErp(); });
