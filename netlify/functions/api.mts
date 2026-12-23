@@ -631,7 +631,7 @@ const handle = async (req: Request) => {
       else if (body.all !== true) return err('Choose a location or the whole round', 400);
       for (const c of scope) { c.void = { by: me.id, byName: me.name, at: now(), reason: why }; await s.setJSON(`ct/${today}/${c.locId}/${c.id}`, c); }
       for (const l of new Set(scope.map((c: any) => c.locId))) { try { await s.delete(`cl/${today}/${l}`); } catch {} }
-      await audit(s, me, 'count-reset', { scope: label, round, n: scope.length, reason: why });
+      await audit(s, me, 'count-reset', { scope: label, round, n: scope.length, reason: why, ...(body.locId ? { locId: body.locId } : {}), ...(body.sec && !body.locId ? { sec: body.sec } : {}) });
       await addAlert(s, { type: 'info', title: `Count reset · ${label}`, body: `${me.name} reset ${scope.length} count${scope.length === 1 ? '' : 's'} (${round}) — ${why}`, by: me.id });
       return J({ ok: true, reset: scope.length });
     }
@@ -763,14 +763,59 @@ const handle = async (req: Request) => {
         locs: locs.map((l: any) => ({ id: l.id, sec: l.sec, name: l.name, boxNo: l.boxNo || '', group: l.group || '', area: l.area || '', sub: l.sub || '', jtype: l.jtype, jtypes: l.jtypes, purity: l.purity, cat: l.cat, itemType: l.itemType, active: l.active !== false })) });
     }
 
+    // v2.37 audit trail per location: every count, stock entry, correction, reversal, edit and setup change — one row per event
+    if (path === 'loc/audit' && method === 'GET') {
+      need('reports');
+      const okD = (x: string | null) => (/^\d{4}-\d{2}-\d{2}$/.test(x || '') ? x! : today);
+      const only = String(url.searchParams.get('loc') || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40);
+      const from = okD(url.searchParams.get('from')), to = okD(url.searchParams.get('to'));
+      const inRange = (await dayKeys(s)).filter((k: string) => k >= from && k <= to); const keys = inRange.slice(only ? -92 : -14);   // all locations: 14 days per view
+      const locs = await getLocs(s); const LB: any = Object.fromEntries(locs.map((l: any) => [l.id, l]));
+      const ev: any[] = []; const add = (e: any) => { if (!only || e.locId === only) ev.push(e); };
+      const KIND: any = { in: 'Stock in', out: 'Stock out', move: 'Transfer', set: 'Count set', accept: 'Count approved' };
+      await Promise.all(keys.map(async (k: string) => {
+        const [mvs, cts, auds]: any[] = await Promise.all([listJSON(s, `mv/${k}/`), listJSON(s, only ? `ct/${k}/${only}/` : `ct/${k}/`), listJSON(s, `aud/${k}/`)]);
+        for (const c of cts) {
+          const cnt = c.lines ? sumLines(c.lines) : null; const exp = sumLines(c.expected?.lines || {});
+          const res = c.spotOf ? (c.spotMatch ? 'random recount matched' : 'random recount MISMATCH') : c.result === 'ok' ? 'matched' : c.result === 'var' ? 'variance' : (c.result || '');
+          add({ at: c.at, date: k, locId: c.locId, cat: 'count', what: `${c.round === 'evening' ? 'Evening' : 'Morning'} count · ${res}`, lines: Object.fromEntries(Object.entries(c.diff || {}).filter(([, n]) => n)), pcs: cnt == null ? null : cnt - exp, wt: c.wt == null ? null : r3((+c.wt) - (+(c.expected?.wt) || 0)),
+            info: [cnt == null ? '' : `counted ${cnt} pcs (book ${exp})`, c.wt == null ? '' : `weight ${r3(c.wt)} g (book ${r3(c.expected?.wt || 0)} g)`, c.verifyAll ? 'verify all' : '', c.late ? 'late count' : '', Object.entries(c.reasons || {}).map(([t, r]) => `${keyText(LB[c.locId] || {}, t)}: ${r}`).join('; '), c.note || ''].filter(Boolean).join(' · '),
+            by: c.by, ...(c.void ? { void: `${c.void.byName || c.void.by} — ${c.void.reason || ''}` } : {}) });
+          if (c.recountAllowed && !c.recountAllowed.spot && c.recountAllowed.by) add({ at: c.recountAllowed.at, date: k, locId: c.locId, cat: 'admin', what: 'Recount requested', by: c.recountAllowed.by, info: '' });
+        }
+        for (const m of mvs) {
+          const legs = m.legs || []; const nm = (id: string) => { const l = LB[id]; return l ? (l.sec === 'box' && l.boxNo ? `Box ${String(l.boxNo).replace(/^BOX\s*-?\s*/i, '')} · ${l.name}` : l.name) : id; };
+          for (const g of legs) {
+            const L = Object.fromEntries(Object.entries(g.lines || {}).filter(([, n]) => n)); if (!Object.keys(L).length && !g.wt) continue;
+            const others = legs.filter((x: any) => x.locId !== g.locId).map((x: any) => nm(x.locId)); const pcs = sumLines(L);
+            const fix = m.kind === 'set' || m.kind === 'accept';
+            add({ at: m.at, date: k, locId: g.locId, cat: fix ? 'fix' : 'move', what: m.reason || KIND[m.kind] || m.kind, lines: L, pcs, wt: g.wt ? r3(g.wt) : null,
+              info: [m.kind === 'move' && others.length ? `${pcs < 0 || (g.wt || 0) < 0 ? 'to' : 'from'} ${others.join(', ')}` : '', m.ref ? `ref ${m.ref}` : '', m.note || ''].filter(Boolean).join(' · '), by: m.by, no: m.no || '', ...(m.void ? { void: `${m.void.byName || m.void.by} — ${m.void.why || ''}` } : {}) });
+            for (const e of m.edits || []) add({ at: e.at, date: k, locId: g.locId, cat: 'admin', what: `Entry edited (${m.reason || KIND[m.kind] || m.kind})`, info: e.why || '', by: e.by, no: m.no || '' });
+            if (m.void) add({ at: m.void.at, date: k, locId: g.locId, cat: 'admin', what: `Entry reversed (${m.reason || KIND[m.kind] || m.kind})`, info: m.void.why || '', by: m.void.by, no: m.no || '', lines: Object.fromEntries(Object.entries(L).map(([t, n]: any) => [t, -n])), pcs: -pcs, wt: g.wt ? r3(-g.wt) : null });
+          }
+        }
+        for (const a of auds) {
+          const base = { at: a.at, date: k, by: a.by, cat: 'admin' };
+          if (a.act === 'count-takeover') add({ ...base, locId: a.locId, what: 'Count taken over', info: `from ${users.find((u) => u.id === a.from)?.name || a.from}` });
+          else if (a.act === 'count-reset') { const ids = a.locId ? [a.locId] : locs.filter((l: any) => a.scope === 'all locations' || l.sec === a.scope || l.name === a.scope).map((l: any) => l.id); for (const id of ids) add({ ...base, locId: id, what: 'Count reset', info: `${a.scope}${a.round ? ` · ${a.round}` : ''} — ${a.reason || ''}` }); }
+          else if (a.act === 'locations-merged') { add({ ...base, locId: a.into, what: 'Locations merged in', info: `${(a.from || []).map((id: string) => LB[id]?.name || id).join(', ')} · ${a.pcs || 0} pcs` }); for (const id of a.from || []) add({ ...base, locId: id, what: `Merged into ${a.name || a.into}`, info: `${a.pcs || 0} pcs moved` }); }
+          else if (a.act === 'loc-created' || a.act === 'loc-edited' || a.act === 'loc-deleted') add({ ...base, locId: a.locId, cat: 'setup', what: { 'loc-created': 'Location created', 'loc-edited': 'Location edited', 'loc-deleted': 'Location deleted' }[a.act as string], info: [(a.ch || []).map((x: any) => `${x[0]}: ${x[1] === '' ? '—' : x[1]} → ${x[2] === '' ? '—' : x[2]}`).join('; '), a.reason || ''].filter(Boolean).join(' · ') });
+          else if (a.act === 'loc-photos') add({ ...base, locId: a.locId, cat: 'setup', what: 'Location photos changed', info: `${a.n ?? ''} photo(s)` });
+        }
+      }));
+      ev.sort((a, b) => b.at - a.at);
+      return J({ list: ev.slice(0, 3000), more: ev.length > 3000, days: keys.length, cut: inRange.length > keys.length ? keys[0] : null, names: Object.fromEntries(users.map((u) => [u.id, u.name])) });
+    }
+
     if (path === 'erp' && method === 'POST') {
       need('erp'); await openDay(body.date);
       const n = (v: any) => (v === null || v === undefined || v === '' || !isFinite(+v) ? null : +v);
-      const rows = (Array.isArray(body.rows) ? body.rows : []).slice(0, 200).map((x: any) => ({ name: String(x.name || '').trim().slice(0, 60), pcs: n(x.pcs) == null ? null : Math.round(n(x.pcs)!), lbl: n(x.lbl) == null ? null : Math.round(n(x.lbl)!), gr: n(x.gr) == null ? null : r3(n(x.gr)), net: n(x.net) == null ? null : r3(n(x.net)) })).filter((x: any) => x.name);
+      const rows = (Array.isArray(body.rows) ? body.rows : []).slice(0, 200).map((x: any) => ({ name: String(x.name || '').trim().slice(0, 60), pcs: n(x.pcs) == null ? null : Math.round(n(x.pcs)!), lbl: n(x.lbl) == null ? null : Math.round(n(x.lbl)!), gr: n(x.gr) == null ? null : r3(n(x.gr)), net: n(x.net) == null ? null : r3(n(x.net)), ...(x.skip ? { skip: true } : {}) })).filter((x: any) => x.name);
       const t = body.total || {};
       const total = (t.pcs != null || t.lbl != null) ? { pcs: n(t.pcs) == null ? null : Math.round(n(t.pcs)!), lbl: n(t.lbl) == null ? null : Math.round(n(t.lbl)!), gr: n(t.gr), net: n(t.net) } : null;
       const reportDate = /^\d{4}-\d{2}-\d{2}$/.test(body.reportDate || '') && body.reportDate <= today ? body.reportDate : today;
-      const rec = { date: today, reportDate, rows, total, ref: String(body.ref || '').slice(0, 80), source: body.source === 'pdf' ? 'pdf' : 'manual', fileName: String(body.fileName || '').slice(0, 80), by: me.id, at: now() };
+      const rec = { date: today, reportDate, rows, total, ...(['pcs', 'lbl'].includes(body.basis) ? { basis: body.basis } : {}), ref: String(body.ref || '').slice(0, 80), source: body.source === 'pdf' ? 'pdf' : 'manual', fileName: String(body.fileName || '').slice(0, 80), by: me.id, at: now() };
       await s.setJSON(`erp/${today}`, rec);
       // weight-only ERP rows (no Pc / Lbl) → weight-only boxes, created once with the ERP weight
       const added: string[] = [];
@@ -1107,7 +1152,7 @@ const handle = async (req: Request) => {
       const data = await s.get('cfg/locs', { type: 'json' });
       const L = body.loc || {};
       const fields = ['sec', 'group', 'name', 'purity', 'cat', 'itemType', 'boxNo', 'insert', 'qty', 'empty', 'mode', 'images', 'note', 'order', 'erpName', 'itemNotes', 'area', 'sub', 'jtype', 'jtypes', 'cover', 'spot'];
-      let loc = data.locs.find((l: any) => l.id === L.id);
+      let loc = data.locs.find((l: any) => l.id === L.id); let before: any = null;
       if (L.active === false && loc) {
         const day = await ensureToday(s); const { mvs } = await loadDay(s, today);
         const e = computeExpected(day.opening, mvs)[loc.id];
@@ -1122,19 +1167,29 @@ const handle = async (req: Request) => {
           await addAlert(s, { type: 'info', title: `Location deleted · ${loc.name}`, body: `${me.name} deleted ${loc.name} with ${sumLines(e.lines)} pcs${e.wt ? ` / ${e.wt} g` : ''} written off. Reason: ${body.reason}`, by: me.id });
         }
         loc.active = false; loc.deletedAt = now(); loc.deletedBy = me.id;
-      } else if (loc) { for (const f of fields) if (f in L) loc[f] = L[f]; loc.active = true; }
+        await audit(s, me, 'loc-deleted', { locId: loc.id, reason: String(body.reason || '').slice(0, 120) });
+      } else if (loc) { before = JSON.parse(JSON.stringify(loc)); for (const f of fields) if (f in L) loc[f] = L[f]; loc.active = true; }
       else {
         if (!SECTIONS.find((x) => x.key === L.sec) || !L.name) return err('Section and name are required');
         loc = { id: (L.sec === 'counter' ? 'C' : L.sec === 'tray' ? 'T' : 'B') + now().toString(36), active: true, images: [] };
         for (const f of fields) if (f in L) loc[f] = L[f];
         loc.order = loc.order ?? data.locs.length + 1;
         data.locs.push(loc);
+        await audit(s, me, 'loc-created', { locId: loc.id, ch: [['name', '', loc.name], ['section', '', loc.sec], ...(loc.boxNo ? [['box no', '', String(loc.boxNo)]] : [])] });
       }
       if (loc && Array.isArray(loc.jtypes)) {   // v1.14 several jewellery types: keep list valid, jtype = single type or Mixed
         loc.jtypes = normJts(loc.jtypes);
         if (loc.jtypes.length === 1) loc.jtype = loc.jtypes[0]; else if (loc.jtypes.length > 1) loc.jtype = 'Mixed'; else delete loc.jtypes;
       }
       await s.setJSON('cfg/locs', data);
+      if (before) {   // v2.37 audit trail: what changed on the location (before → after)
+        const show = (v: any) => v == null ? '' : Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? '' : String(v).slice(0, 40);
+        const FL: any = { sec: 'section', cat: 'category', itemType: 'item', boxNo: 'box no', qty: 'slots', empty: 'empty slots', mode: 'count mode', erpName: 'ERP name', area: 'main location', sub: 'sub location', jtype: 'jewellery type', jtypes: 'jewellery types', cover: 'cover weight', spot: 'random check' };
+        const ch: any[] = before.active === false ? [['status', 'deleted', 'active']] : []; let photos = false;
+        for (const f of fields) if (JSON.stringify(before[f] ?? null) !== JSON.stringify(loc[f] ?? null)) { if (f === 'images') photos = true; else if (f !== 'order' && f !== 'itemNotes' && f !== 'jtype') ch.push([FL[f] || f, show(before[f]), show(loc[f])]); }
+        if (ch.length) await audit(s, me, 'loc-edited', { locId: loc.id, ch: ch.slice(0, 20) });
+        if (photos) await audit(s, me, 'loc-photos', { locId: loc.id, n: (loc.images || []).length });
+      }
       return J({ ok: true, loc });
     }
 

@@ -120,6 +120,8 @@ details.msel[open]>summary{border-color:var(--m)}.mslist{position:absolute;z-ind
 .cdiff{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:12px;background:var(--iv);border-radius:12px}.cdiff strong{font-size:22px}
 .cst{display:inline-block;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.3px}.cst.ok{background:var(--okb);color:var(--ok)}.cst.warn{background:var(--warnb);color:var(--warn)}.cst.bad{background:var(--badb);color:var(--bad)}.cst.pend{background:var(--pendb);color:var(--pend)}
 .cact{display:grid;grid-template-columns:1fr 1fr;gap:9px}.cact .btn{display:flex;align-items:center;justify-content:center;gap:6px}.banner.ok{background:var(--okb);color:var(--ok);border-color:#BFE3CC}
+.rep tr.aud-void td{text-decoration:line-through;color:var(--mut)}.rep tr.aud-void td:nth-last-child(3){text-decoration:none}
+.erpsel{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px}.erpsel .seg{margin-top:4px}tr.erpoff td{opacity:.45}tr.erpoff td:first-child{opacity:1}.chipb.erpoffc{opacity:.6;text-decoration:line-through}.erpfig .chipb.on{background:#F2FBF5;border-color:#15803D;color:#15803D}
 .chist{width:100%;text-align:left;display:flex;gap:10px;align-items:center}
 #printArea{display:none}@media print{body.printing #app,body.printing .toast{display:none!important}body.printing #printArea{display:block}}
 .pchit{font:13px/1.4 system-ui,sans-serif;color:#000;max-width:640px;margin:0 auto}.pchit .ph{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:8px}.pchit .pl{font:700 26px Georgia,serif;letter-spacing:5px}.pchit .ps{font-size:10px;letter-spacing:2px}
@@ -899,7 +901,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.36';
+const VERSION = '2.38';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -2508,7 +2510,7 @@ function vHelp(focus) {
   if (focus) setTimeout(() => $('#hlp-' + focus)?.scrollIntoView({ block: 'start' }), 50);
 }
 const helpBtn = (k) => `<button class="hbtn" data-help="${k}" title="Help" aria-label="Help">?</button>`;
-document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-lhist]'); if (b) { e.stopPropagation(); openLocHistory(b.dataset.lhist); } });   // v2.28
+document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-lhist]'); if (b) { e.stopPropagation(); openLocHistory(b.dataset.lhist); } const a = e.target.closest?.('[data-laud]'); if (a) { e.stopPropagation(); openLocAudit(a.dataset.laud); } });   // v2.28 / v2.37
 document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-help]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.help;
   modal(HELP.find((h) => h[0] === k)?.[1] || 'Help', '', `<ol class="hlpol">${(HELP.find((h) => h[0] === k)?.[2] || []).map((x) => `<li>${x}</li>`).join('')}</ol><button class="btn sec" id="hlpAll" style="width:100%;margin-top:10px">All help topics ›</button>`, (ov) => { ov.querySelector('#hlpAll').onclick = () => { closeModal(); go('help'); }; }); }, true);
 // v1.96 counter photo on completing a count (admin toggle; which main locations)
@@ -3250,7 +3252,7 @@ new MutationObserver(() => { const m = $('#main'); if (m) fbScan(m); }).observe(
 // ================= v1.30 Reports page: build a report, preview, export Excel (.xlsx) / PDF / CSV =================
 const RP_TYPES = [['locs', 'Location list', 'Counters, trays and boxes with the columns you choose'], ['place', 'Item count by location', 'Item × main / sub location'], ['pur', 'Purity-wise', 'Purity with items underneath'],
   ['item', 'Item-wise', 'Item split by purity'], ['loc', 'Location-wise', 'Main location → each counter / tray / box'], ['jt', 'Jewellery type', 'Type and metal totals'], ['boxwt', 'Box weight', 'Opening, inward, outward, closing, cover, net'],
-  ['var', 'Variances', 'Locations not matching'], ['mov', 'Stock movements', 'Every sale, return, smith, transfer… of the day'], ['hist', 'Location history', 'Date-wise opening, in, out, corrections, closing — and who changed it'], ['tslots', 'Buffer tray count', 'Item · tray type · slots · trays · empty slots · total'], ['custom', 'Custom', 'Rows × columns you pick'],
+  ['var', 'Variances', 'Locations not matching'], ['mov', 'Stock movements', 'Every sale, return, smith, transfer… of the day'], ['hist', 'Location history', 'Date-wise opening, in, out, corrections, closing — and who changed it'], ['aud', 'Location audit trail', 'Every count, entry, correction, reversal, edit and setup change — when and by whom'], ['tslots', 'Buffer tray count', 'Item · tray type · slots · trays · empty slots · total'], ['custom', 'Custom', 'Rows × columns you pick'],
   ['cday', 'Daily verification', 'Morning / evening × category: done, pending, missed'], ['csess', 'Counting sessions', 'Each session (single or combined) by category'], ['cstaff', 'Staff-wise counting', 'Sessions and locations per employee'], ['cmis', 'Mismatch history', 'Mismatches recorded in sessions'], ['cch', 'Configuration changes', 'Who changed the counting configuration']];
 const CT_TYPES = ['cday', 'csess', 'cstaff', 'cmis', 'cch'];   // v1.60 counting reports (data from the server: api counting)
 function ctData(P) {
@@ -3313,6 +3315,34 @@ function htBuild(P) {
   if (d.cut) rows.unshift({ cls: 'rgrp', cells: [`Showing the last 92 days, from ${dt(d.cut)}`, ...Array(one ? 9 : 10).fill('')] });
   return { title, rows, cols: [{ t: 'Date' }, ...(one ? [] : [{ t: 'Location' }]), { t: 'Opening', num: true }, { t: 'In', num: true }, { t: 'Out', num: true }, { t: 'Corrections', num: true }, { t: 'Closing', num: true, zero: true }, { t: 'Opening g', num: true, g3: true }, { t: 'Closing g', num: true, g3: true }, { t: 'Items at closing', wrap: 150 }, { t: 'What changed · who', wrap: 300 }] };
 }
+// v2.37 audit trail for all locations (data from the server: api loc/audit) — one row per event, newest first
+const AU_CAT = { count: 'Count', move: 'Stock entry', fix: 'Correction', admin: 'Admin action', setup: 'Location setup' };
+const auState = (P) => (P.au ||= { from: dBack(S.D.today, 6), to: S.D.today, loc: '', cat: '', by: '', q: '' });
+const auLoc = (P) => { const A = auState(P); return A.loc ? S.locById[A.loc] : null; };
+function auBuild(P) {
+  const A = auState(P); const key = `${A.from}|${A.to}|${A.loc}`; const rng = A.from === A.to ? dt(A.from) : `${dt(A.from)} – ${dt(A.to)}`; const one = auLoc(P);
+  const title = `${one ? htName(one) + ' · audit trail' : 'Location audit trail'} · ${rng}`;
+  if (S.auRep?.key !== key) {
+    if (S.auErr === key) return { title: 'Could not load the audit trail — tap Refresh', cols: [{ t: '' }], rows: [] };
+    if (S.auBusy !== key) { S.auBusy = key; api(`loc/audit?from=${A.from}&to=${A.to}${A.loc ? '&loc=' + encodeURIComponent(A.loc) : ''}`).then((d) => { if (S.auBusy !== key) return; S.auRep = { key, d }; }).catch((e) => { if (S.auBusy === key) S.auErr = key; fail(e); }).finally(() => { if (S.auBusy === key) { S.auBusy = ''; if (S.view === 'reports') vReports(); } }); }
+    return { title: 'Loading audit trail…', cols: [{ t: '' }], rows: [], wait: true };
+  }
+  const d = S.auRep.d; const nm = (id) => d.names[id] || uname(id) || id || 'system'; const g = (n) => `${n > 0 ? '+' : ''}${n}`; const q = (A.q || '').trim().toLowerCase();
+  const rows = [];
+  for (const e of d.list) {
+    if (A.cat && e.cat !== A.cat) continue; if (A.by && e.by !== A.by) continue;
+    const l = S.locById[e.locId] || { id: e.locId, name: e.locId || '—', sec: '' };
+    const items = Object.entries(e.lines || {}).map(([k, n]) => `${keyText(l, k)} ${g(n)}`).join(', ');
+    const det = [e.info, e.void ? `REVERSED / VOIDED by ${e.void}` : ''].filter(Boolean).join(' · ');
+    const cells = [new Date(e.at).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }), ...(one ? [] : [htName(l)]), AU_CAT[e.cat] || e.cat, e.what, items, e.pcs == null || e.pcs === 0 ? '' : e.pcs, e.wt == null || !e.wt ? '' : e.wt, det, nm(e.by), e.no || ''];
+    if (q && !cells.join(' ').toLowerCase().includes(q)) continue;
+    rows.push({ cls: e.void ? 'aud-void' : /variance|MISMATCH|deleted|reset|reversed/i.test(e.what) ? 'neg' : '', cells });
+  }
+  if (d.cut) rows.unshift({ cls: 'rgrp', cells: [`Showing ${d.days} days, from ${dt(d.cut)} — ${one ? '92' : '14'} days per view${one ? '' : ' (pick one location for up to 92 days)'}`, ...Array(one ? 8 : 9).fill('')] });
+  if (d.more) rows.push({ cls: 'rgrp', cells: ['Only the newest 3,000 events are shown — shorten the dates or pick one location', ...Array(one ? 8 : 9).fill('')] });
+  return { title, rows, cols: [{ t: 'When' }, ...(one ? [] : [{ t: 'Location' }]), { t: 'Type' }, { t: 'Event' }, { t: 'Items', wrap: 140 }, { t: 'Pcs ±', num: true }, { t: 'g ±', num: true, g3: true }, { t: 'Details', wrap: 220 }, { t: 'By' }, { t: 'Txn no' }] };
+}
+function openLocAudit(id) { const P = rpState(); P.type = 'aud'; Object.assign(auState(P), { loc: id, from: dBack(S.D.today, 30) }); S.auRep = null; go('reports'); }
 function openLocHistory(id) { const P = rpState(); P.type = 'hist'; Object.assign(htState(P), { loc: id, chg: false }); S.htRep = null; go('reports'); }
 function ccDiff(a, b) {
   if (!a || !b) return ''; const out = [];
@@ -3333,15 +3363,16 @@ function rpLines(P) { const F = P.f; return S.sum.lines.filter((r) => { const l 
 function rpLocs(P) { const F = P.f; const lineOn = F.jt.length || F.i.length || F.p.length; const L = rpLines(P);
   return activeLocs().filter((l) => (P.sec === 'all' || l.sec === P.sec) && (!F.a.length || F.a.includes(l.area || 'Not set')) && (!F.pl.length || F.pl.includes(placeOf(l)))
     && (!lineOn || L.some((r) => r.locId === l.id && (r.exp || r.op || r.cnt)) || (!heldOf(l).length && (!F.i.length || F.i.includes(l.itemType)) && (!F.p.length || F.p.includes(l.purity || 'Not set')) && (!F.jt.length || locJts(l).some((j) => F.jt.includes(j)))))); }
-const rpProd = (P) => { if (P.type === 'hist') return htState(P).chg ? 'Days with a change' : 'Every day'; if (CT_TYPES.includes(P.type)) { const C = P.ct || {}; return [C.per ? (C.per === 'morning' ? 'Morning' : 'Evening') : 'Morning + evening', C.cat ? CC_LABEL[C.cat] : 'All categories', C.st || ''].filter(Boolean).join(' · '); } const F = P.f; return [F.jt.map((j) => JF_LBL[j]).join(' + ') || 'All stock types', F.i.join(', ') || 'All items', F.p.join(', ') || 'All purities'].join(' · '); };
-const rpLocTxt = (P) => { if (P.type === 'hist') return htLoc(P) ? htName(htLoc(P)) : 'All locations'; if (CT_TYPES.includes(P.type)) { const C = P.ct || {}; return `${C.from === C.to ? dt(C.from) : `${dt(C.from)} – ${dt(C.to)}`}${C.by ? ' · ' + uname(C.by) : ' · all staff'}`; } const F = P.f; return [P.sec !== 'all' ? secLabel(P.sec) : 'All sections', F.a.join(', ') || 'All main locations', F.pl.join(', ') || (F.a.length ? 'all sub locations' : '')].filter(Boolean).join(' · '); };
-const rpFilterText = (P) => { if (P.type === 'hist') return `${rpLocTxt(P)} · ${rpProd(P)}`; const F = P.f; return [P.sec !== 'all' ? secLabel(P.sec) : '', F.jt.map((j) => JF_LBL[j]).join(' + '), F.a.join(', '), F.pl.join(', '), F.i.join(', '), F.p.join(', ')].filter(Boolean).join(' · ') || 'All stock'; };
+const rpProd = (P) => { if (P.type === 'aud') { const A = auState(P); return [A.cat ? AU_CAT[A.cat] : 'All events', A.by ? uname(A.by) : 'all staff', A.q ? `“${A.q}”` : ''].filter(Boolean).join(' · '); } if (P.type === 'hist') return htState(P).chg ? 'Days with a change' : 'Every day'; if (CT_TYPES.includes(P.type)) { const C = P.ct || {}; return [C.per ? (C.per === 'morning' ? 'Morning' : 'Evening') : 'Morning + evening', C.cat ? CC_LABEL[C.cat] : 'All categories', C.st || ''].filter(Boolean).join(' · '); } const F = P.f; return [F.jt.map((j) => JF_LBL[j]).join(' + ') || 'All stock types', F.i.join(', ') || 'All items', F.p.join(', ') || 'All purities'].join(' · '); };
+const rpLocTxt = (P) => { if (P.type === 'aud') return auLoc(P) ? htName(auLoc(P)) : 'All locations'; if (P.type === 'hist') return htLoc(P) ? htName(htLoc(P)) : 'All locations'; if (CT_TYPES.includes(P.type)) { const C = P.ct || {}; return `${C.from === C.to ? dt(C.from) : `${dt(C.from)} – ${dt(C.to)}`}${C.by ? ' · ' + uname(C.by) : ' · all staff'}`; } const F = P.f; return [P.sec !== 'all' ? secLabel(P.sec) : 'All sections', F.a.join(', ') || 'All main locations', F.pl.join(', ') || (F.a.length ? 'all sub locations' : '')].filter(Boolean).join(' · '); };
+const rpFilterText = (P) => { if (P.type === 'hist' || P.type === 'aud') return `${rpLocTxt(P)} · ${rpProd(P)}`; const F = P.f; return [P.sec !== 'all' ? secLabel(P.sec) : '', F.jt.map((j) => JF_LBL[j]).join(' + '), F.a.join(', '), F.pl.join(', '), F.i.join(', '), F.p.join(', ')].filter(Boolean).join(' · ') || 'All stock'; };
 const ord = (l) => { const ML = mainLocsOf(S.D.settings); const mi = ML.findIndex((m) => m.name === l.area); const si = mi < 0 ? 0 : (ML[mi].subs || []).findIndex((x) => x.name === l.sub); return [mi < 0 ? 99 : mi, si, SECTIONS.findIndex((x) => x.key === l.sec)]; };
 const byPlace = (a, b) => { if (a.sec === 'box' && b.sec === 'box') return boxNoCmp(a, b); const x = ord(a), y = ord(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || String(a.group).localeCompare(String(b.group), undefined, { numeric: true }) || (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name, undefined, { numeric: true }); };
 // -> { title, cols:[{t, num, g3}], rows:[{cls, cells}] }
 function rpBuild(P) {
   if (CT_TYPES.includes(P.type)) return ctBuild(P);
   if (P.type === 'hist') return htBuild(P);
+  if (P.type === 'aud') return auBuild(P);
   const L = rpLines(P); const T = (title, cols, rows) => ({ title, cols, rows });
   if (P.type === 'locs') {
     const all = LCOLS.filter((c) => !c.secs || P.sec === 'all' || c.secs.includes(P.sec)); const keys = P.cols || colCfg().order.filter((k) => !colCfg().hidden.includes(k));
@@ -3471,7 +3502,15 @@ function vReports() {
     return `<div class="selbar card noprint" data-fbar="rp-hist"><div class="grow" data-fk="loc"><label class="f" style="margin-top:0">Location</label><select id="htL"><option value="">All locations</option>${[...grp, ['Deleted', off]].filter(([, a]) => a.length).map(([n, a]) => `<optgroup label="${esc(n)}">${a.map(o).join('')}</optgroup>`).join('')}</select></div>
       <div class="grow" data-fk="from"><label class="f" style="margin-top:0">From</label><input type="date" id="htF" value="${H.from}" max="${S.D.today}"></div><div class="grow" data-fk="to"><label class="f" style="margin-top:0">To</label><input type="date" id="htT" value="${H.to}" max="${S.D.today}"></div>
       <label class="ck" data-fk="chg" style="align-self:flex-end"><input type="checkbox" id="htC" ${H.chg ? 'checked' : ''}> Only days with a change</label><div data-fk="ref" style="align-self:flex-end"><button class="btn ghost" id="htR">↻ Refresh</button></div></div>`; })() : ''}
-  <div class="selbar card noprint" data-fbar="rp-f" ${P.type === 'hist' || CT_TYPES.includes(P.type) ? 'style="display:none"' : ''}>
+  ${P.type === 'aud' ? (() => { const A = auState(P); const grp = SECTIONS.map((x) => [x.label, S.D.locs.filter((l) => l.sec === x.key && l.active !== false).sort(byPlace)]); const off = S.D.locs.filter((l) => l.active === false).sort((a, b) => a.name.localeCompare(b.name)); const o = (l) => `<option value="${l.id}" ${A.loc === l.id ? 'selected' : ''}>${esc(htName(l))}</option>`;
+    const us = Object.entries(S.auRep?.d?.names || {}).sort((a, b) => a[1].localeCompare(b[1]));
+    return `<div class="selbar card noprint" data-fbar="rp-aud"><div class="grow" data-fk="loc"><label class="f" style="margin-top:0">Location</label><select id="auL"><option value="">All locations</option>${[...grp, ['Deleted', off]].filter(([, a]) => a.length).map(([n, a]) => `<optgroup label="${esc(n)}">${a.map(o).join('')}</optgroup>`).join('')}</select></div>
+      <div class="grow" data-fk="from"><label class="f" style="margin-top:0">From</label><input type="date" id="auF" value="${A.from}" max="${S.D.today}"></div><div class="grow" data-fk="to"><label class="f" style="margin-top:0">To</label><input type="date" id="auT" value="${A.to}" max="${S.D.today}"></div>
+      <div class="grow" data-fk="cat"><label class="f" style="margin-top:0">Type</label><select id="auC"><option value="">All events</option>${Object.entries(AU_CAT).map(([k, t]) => `<option value="${k}" ${A.cat === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="grow" data-fk="by"><label class="f" style="margin-top:0">By</label><select id="auB"><option value="">All staff</option>${us.map(([id, n]) => `<option value="${esc(id)}" ${A.by === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+      <div class="grow" data-fk="q"><label class="f" style="margin-top:0">Search</label><input id="auQ" value="${esc(A.q || '')}" placeholder="Item, reason, txn no…"></div>
+      <div data-fk="ref" style="align-self:flex-end"><button class="btn ghost" id="auR">↻ Refresh</button></div></div>`; })() : ''}
+  <div class="selbar card noprint" data-fbar="rp-f" ${P.type === 'aud' || P.type === 'hist' || CT_TYPES.includes(P.type) ? 'style="display:none"' : ''}>
     ${['locs', 'var', 'boxwt'].includes(P.type) ? '' : ''}${P.type !== 'boxwt' ? `<div class="grow" data-fk="sec"><label class="f" style="margin-top:0">Section</label><select id="rpSec">${[['all', 'All sections'], ...SECTIONS.map((x) => [x.key, x.label])].map(([k, t]) => `<option value="${k}" ${P.sec === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}
     ${msel('jt', 'Stock type', LINE_JTYPES.filter((j) => live.some((r) => r.jt === j) || F.jt.includes(j)).map((j) => [j, JF_LBL[j]]), F.jt, 'All stock')}
     ${msel('a', 'Main location', opts((r) => S.locById[r.locId].area || 'Not set', (v) => rdOrder('area', v)), F.a, 'All main locations')}
@@ -3491,7 +3530,11 @@ function vReports() {
   <div class="mut sm" style="margin-top:6px">Excel opens in Excel / Google Sheets with numbers as numbers; PDF is ready to print or send on WhatsApp. Filters apply to every report.</div>`;
   bindBanner();
   const re = () => vReports();
-  $('#main').querySelectorAll('[data-rpt]').forEach((b) => b.onclick = () => { P.type = b.dataset.rpt; if (P.type === 'hist') { S.htRep = null; S.htErr = ''; } re(); });
+  $('#main').querySelectorAll('[data-rpt]').forEach((b) => b.onclick = () => { P.type = b.dataset.rpt; if (P.type === 'hist') { S.htRep = null; S.htErr = ''; } if (P.type === 'aud') { S.auRep = null; S.auErr = ''; } re(); });
+  const auSet = (k, v) => { auState(P)[k] = v; S.auErr = ''; re(); };
+  $('#auL') && ($('#auL').onchange = (e) => auSet('loc', e.target.value)); $('#auF') && ($('#auF').onchange = (e) => e.target.value && auSet('from', e.target.value)); $('#auT') && ($('#auT').onchange = (e) => e.target.value && auSet('to', e.target.value));
+  $('#auC') && ($('#auC').onchange = (e) => auSet('cat', e.target.value)); $('#auB') && ($('#auB').onchange = (e) => auSet('by', e.target.value)); $('#auR') && ($('#auR').onclick = () => { S.auRep = null; S.auErr = ''; re(); });
+  $('#auQ') && ($('#auQ').onchange = (e) => auSet('q', e.target.value));
   $('#rpSv') && ($('#rpSv').onclick = () => savedPicker((i) => { P.type = 'custom'; repOpen(P, String(i)); re(); }));
   const htSet = (k, v) => { htState(P)[k] = v; S.htErr = ''; re(); };
   $('#htL') && ($('#htL').onchange = (e) => htSet('loc', e.target.value)); $('#htF') && ($('#htF').onchange = (e) => e.target.value && htSet('from', e.target.value)); $('#htT') && ($('#htT').onchange = (e) => e.target.value && htSet('to', e.target.value));
@@ -3911,19 +3954,34 @@ async function erpUpload(file) {
     const sumP = cnt.reduce((a, x) => a + (x.pcs || 0), 0), sumL = cnt.reduce((a, x) => a + (x.lbl || 0), 0);
     const igP = ign.reduce((a, x) => a + (+x.pcs || 0), 0), igL = ign.reduce((a, x) => a + (+x.lbl || 0), 0);
     const okT = !r.total || (r.total.pcs - igP === sumP && r.total.lbl - igL === sumL);
+    const basis0 = S.D.erp?.basis || S.D.settings.erpBasis || 'lbl'; const skip0 = new Set((S.D.erp?.rows || []).filter((x) => x.skip).map((x) => erpKey(x.name)));   // v2.38 last choice kept
     const have = new Set(S.D.locs.filter((l) => l.erpName).map((l) => l.erpName.toLowerCase().replace(/[^a-z0-9]/g, '')));
     modal('ERP report · check before saving', `${esc(file.name)} · ${esc(r.meta.location || '')} · report date ${reportDate ? dt(reportDate) : '?'}`, `
+      <div class="erpsel"><div><b>Compare app pieces with</b><div class="seg" id="erpBas">${[['lbl', 'Labels (Lbl)'], ['pcs', 'Pieces (Pc)']].map(([k, t]) => `<button data-eb="${k}" class="${basis0 === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+        <div class="mut sm">Tick the rows to compare · <a href="#" id="erpAll">all</a> · <a href="#" id="erpNone">none</a></div></div>
       <h3 style="margin-bottom:6px">Rows with count (${cnt.length})</h3>
-      <div class="tw"><table><tr><th>Ornament</th><th>Pc</th><th>Lbl</th><th>Gross g</th><th>Net g</th></tr>${cnt.map((x) => `<tr><td class="b">${esc(x.name)}</td><td class="${x.pcs < 0 ? 'neg' : ''}">${x.pcs ?? '—'}</td><td>${x.lbl ?? '—'}</td><td>${x.gr != null ? g3(x.gr) : '—'}</td><td>${x.net != null ? g3(x.net) : '—'}</td></tr>`).join('')}
-      ${r.total ? `<tr class="tot"><td>Bottom total (report)</td><td>${r.total.pcs}</td><td>${r.total.lbl}</td><td>${g3(r.total.gr)}</td><td>${g3(r.total.net)}</td></tr>${ign.length ? `<tr class="mut"><td>Disregarded rows (taken out)</td><td>${igP}</td><td>${igL}</td><td></td><td></td></tr><tr class="tot"><td>Total to match</td><td>${r.total.pcs - igP}</td><td>${r.total.lbl - igL}</td><td></td><td></td></tr>` : ''}` : ''}</table></div>
+      <div class="tw"><table><tr><th>✓</th><th>Ornament</th><th>Pc</th><th>Lbl</th><th>Gross g</th><th>Net g</th></tr>${cnt.map((x, i) => `<tr data-erow="${i}" class="${skip0.has(erpKey(x.name)) ? 'erpoff' : ''}"><td><input type="checkbox" data-ek="${i}" ${skip0.has(erpKey(x.name)) ? '' : 'checked'}></td><td class="b">${esc(x.name)}</td><td class="${x.pcs < 0 ? 'neg' : ''}">${x.pcs ?? '—'}</td><td>${x.lbl ?? '—'}</td><td>${x.gr != null ? g3(x.gr) : '—'}</td><td>${x.net != null ? g3(x.net) : '—'}</td></tr>`).join('')}
+      ${r.total ? `<tr class="tot"><td></td><td>Bottom total (report)</td><td>${r.total.pcs}</td><td>${r.total.lbl}</td><td>${g3(r.total.gr)}</td><td>${g3(r.total.net)}</td></tr>${ign.length ? `<tr class="mut"><td></td><td>Disregarded rows (taken out)</td><td>${igP}</td><td>${igL}</td><td></td><td></td></tr><tr class="tot"><td></td><td>Total to match</td><td>${r.total.pcs - igP}</td><td>${r.total.lbl - igL}</td><td></td><td></td></tr>` : ''}` : ''}</table></div>
       ${ign.length ? `<div class="mut sm" style="margin-top:8px">Disregarded (${ign.length}): ${ign.map((x) => `${esc(x.name)}${x.pcs != null ? ` (${x.pcs} pc)` : ''}`).join(', ')} — change in Admin → Settings → ERP rows to disregard.</div>` : ''}
       <div class="${okT ? 'done-b' : 'banner'}" style="margin-top:8px">${okT ? `✓ Rows add up to the report's bottom total${ign.length ? ' after disregarded rows' : ''} (${sumP} Pc / ${sumL} Lbl)` : `Rows add up to ${sumP} Pc / ${sumL} Lbl — report total differs. Check the PDF.`}</div>
       ${wo.length ? `<h3 style="margin:14px 0 6px">Weight only, no count (${wo.length}) — omitted from the match</h3><div class="mut sm" style="margin-bottom:6px">${wo.some((x) => !have.has(x.name.toLowerCase().replace(/[^a-z0-9]/g, ''))) ? 'New ones are added to <b>Boxes → Loose stock (weight only)</b> with the ERP gross weight as opening weight.' : 'Already in Boxes.'}</div>
         <div class="tw"><table><tr><th>Item</th><th>Gross g</th><th>Net g</th><th style="text-align:left">In app</th></tr>${wo.map((x) => `<tr><td class="b">${esc(x.name)}</td><td>${g3(x.gr)}</td><td>${g3(x.net)}</td><td style="text-align:left">${have.has(x.name.toLowerCase().replace(/[^a-z0-9]/g, '')) ? 'Box exists' : '<span class="st stale">New box</span>'}</td></tr>`).join('')}</table></div>` : ''}
       ${reportDate && reportDate < S.D.date ? `<div class="banner" style="margin-top:10px">This is the ERP closing for ${dt(reportDate)} — it will be matched with today's app <b>opening</b> stock.</div>` : ''}
+      <div class="done-b" id="erpSelSum" style="margin-top:10px"></div>
       <button class="btn" style="width:100%;margin-top:14px" id="erpOk">Save ERP figures</button>`, () => {
+      let basis = basis0; const off = new Set(cnt.map((x, i) => skip0.has(erpKey(x.name)) ? i : -1).filter((i) => i >= 0));
+      const sync = () => { document.querySelectorAll('#erpBas [data-eb]').forEach((b) => b.classList.toggle('on', b.dataset.eb === basis));
+        document.querySelectorAll('[data-ek]').forEach((c) => { c.checked = !off.has(+c.dataset.ek); c.closest('tr').classList.toggle('erpoff', !c.checked); });
+        const on = cnt.filter((x, i) => !off.has(i)); const t = on.reduce((a, x) => a + (+x[basis] || 0), 0);
+        $('#erpSelSum').innerHTML = off.size === cnt.length ? '⚠ No rows selected — nothing will be compared' : `Comparing <b>${on.length} of ${cnt.length}</b> rows on <b>${basis === 'lbl' ? 'Lbl' : 'Pc'}</b> · ERP total to match ${t}${off.size ? ` · not compared: ${cnt.filter((x, i) => off.has(i)).map((x) => esc(x.name)).join(', ')}` : ''}`;
+        $('#erpSelSum').className = off.size === cnt.length ? 'banner' : 'done-b'; };
+      document.querySelectorAll('#erpBas [data-eb]').forEach((b) => b.onclick = () => { basis = b.dataset.eb; sync(); });
+      document.querySelectorAll('[data-ek]').forEach((c) => c.onchange = () => { c.checked ? off.delete(+c.dataset.ek) : off.add(+c.dataset.ek); sync(); });
+      $('#erpAll').onclick = (e) => { e.preventDefault(); off.clear(); sync(); }; $('#erpNone').onclick = (e) => { e.preventDefault(); cnt.forEach((x, i) => off.add(i)); sync(); };
+      sync();
       $('#erpOk').onclick = async () => {
-        let rows = r.rows, total = r.total, fileName = file.name;
+        const offK = new Set(cnt.filter((x, i) => off.has(i)).map((x) => erpKey(x.name)));
+        let rows = r.rows.map((x) => { const y = { ...x }; delete y.skip; if (offK.has(erpKey(x.name))) y.skip = true; return y; }), total = r.total, fileName = file.name;
         const prev = S.D.erp?.rows && S.D.erp.reportDate === reportDate ? S.D.erp : null;
         if (prev) {
           const key = (n) => n.toLowerCase().replace(/[^a-z0-9]/g, ''); const newKeys = new Set(rows.map((x) => key(x.name)));
@@ -3935,7 +3993,7 @@ async function erpUpload(file) {
             fileName = `${prev.fileName || 'ERP'} + ${file.name}`;
           }
         }
-        try { const res = await api('erp', { date: S.D.date, rows, total, reportDate, source: 'pdf', fileName, ref: r.meta.title || '' }); closeModal(); toast(res.added.length ? `Saved · ${res.added.length} weight-only box(es) added` : res.matched ? '✓ ERP matches' : '⚠ ERP does not match — admin alerted', 3500); await load(); } catch (e) { fail(e); }
+        try { const res = await api('erp', { date: S.D.date, rows, total, reportDate, basis, source: 'pdf', fileName, ref: r.meta.title || '' }); closeModal(); toast(res.added.length ? `Saved · ${res.added.length} weight-only box(es) added` : res.matched ? '✓ ERP matches' : '⚠ ERP does not match — admin alerted', 3500); await load(); } catch (e) { fail(e); }
       };
     });
   } catch (e) { fail(e); }
@@ -3951,11 +4009,15 @@ function vErp() {
   <div class="row sp wrap" style="margin-bottom:12px"><div><h1>Match with Yamie ERP</h1><div class="mut">${erp ? `ERP ${erp.reportDate ? dt(erp.reportDate) : ''} vs app ${wh} ${dt(S.D.date)}` : dt(S.D.date)} · bottom total must match</div></div>
     <div class="row wrap">${ed ? `<label class="btn sm"><input type="file" accept="application/pdf" id="erpPdf" hidden>⬆ Upload ERP PDF</label><button class="btn sm ghost" id="manual">${manual ? 'Cancel' : 'Enter manually'}</button>` : ''}<button class="btn sm ghost" id="back">← Consolidated</button></div></div>
   <div class="${!E.entered ? 'banner' : E.matched ? 'done-b' : 'banner'}" style="${E.entered && !E.matched ? 'background:var(--badb);color:var(--bad)' : ''}">${!E.entered ? 'Upload the Yamie ERP "Locationwise Item Summary" PDF, or enter the closing Pc / Lbl manually.' : E.matched ? `✓ Matched — app ${wh} ${fmt(E.total.app)} = ERP ${fmt(E.total[E.basis])} ${bL}` : `Not matching — app ${wh} ${fmt(E.total.app)} vs ERP ${fmt(E.total[E.basis])} ${bL} · difference ${sgn(E.total.diff)}`}</div>
+  ${erp ? (() => { const cr = erp.rows.filter((x) => (x.pcs != null || x.lbl != null) && !erpIgnored(x.name, S.D.settings)); return `<div class="card erpfig" style="margin-top:10px"><div class="row sp wrap"><div><b>Figures compared</b> <span class="mut sm">· ${cr.filter((x) => !x.skip).length} of ${cr.length} rows on ${bL}</span></div>
+    ${ed ? `<div class="seg" id="efB">${[['lbl', 'Lbl'], ['pcs', 'Pc']].map(([k, t]) => `<button data-efb="${k}" class="${E.basis === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}</div>
+    <div class="chips" style="margin-top:8px">${cr.map((x) => `<button class="chipb ${x.skip ? "erpoffc" : "on"}" ${ed ? `data-efr="${esc(x.name)}"` : 'disabled'} title="${x.skip ? 'Not compared — tap to compare' : 'Compared — tap to leave out'}">${x.skip ? '○' : '✓'} ${esc(x.name)}</button>`).join('')}</div></div>`; })() : ''}
   <div class="tw erp" style="margin-top:12px"><table><tr><th>ERP ornament</th><th>App ${wh}</th>${E.which === 'closing' ? '<th>Counted</th>' : ''}<th>ERP Pc</th><th>ERP Lbl</th><th>ERP gross g</th><th>Diff (app − ${bL})</th></tr>
   ${METALS.map((m) => { const rs = E.rows.filter((r) => erpMetal(r.name) === m); if (!rs.length) return ''; const sum = (k) => rs.reduce((a, r) => a + (+r[k] || 0), 0); const d = rs.reduce((a, r) => a + (r.diff || 0), 0);
     return `<tr class="mhead ${m === 'Platinum' ? 'pt' : m === 'Silver' ? 'ag' : 'au'}"><td colspan="${E.which === 'closing' ? 7 : 6}">${m}</td></tr>` + rs.map((r) => `<tr><td class="b">${esc(r.name)}${!r.erp ? ' <span class="chip">not in ERP</span>' : ''}</td><td>${fmt(r.app)}</td>${E.which === 'closing' ? `<td class="mut">${fmt(r.cnt)}</td>` : ''}<td class="${r.pcs < 0 ? 'neg' : ''}">${manual ? inp(r, 'pcs') : r.pcs ?? '—'}</td><td>${manual ? inp(r, 'lbl') : r.lbl ?? '—'}</td><td>${r.gr != null ? g3(r.gr) : '—'}</td><td class="${r.diff > 0 ? 'pos' : r.diff < 0 ? 'neg' : ''}">${r.diff == null ? '—' : r.diff ? sgn(r.diff) : '✓'}</td></tr>`).join('') + `<tr class="msub"><td>${m} subtotal</td><td>${fmt(sum('app'))}</td>${E.which === 'closing' ? `<td>${fmt(sum('cnt'))}</td>` : ''}<td>${fmt(sum('pcs'))}</td><td>${fmt(sum('lbl'))}</td><td>${g3(sum('gr'))}</td><td class="${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d ? sgn(d) : '✓'}</td></tr>`; }).join('')}
   <tr class="tot"><td>Bottom total</td><td>${fmt(E.total.app)}</td>${E.which === 'closing' ? `<td>${fmt(S.sum.total.counted)}</td>` : ''}<td>${manual ? `<input type="number" id="tPcs" value="${erp?.total?.pcs ?? ''}">` : E.total.pcs ?? '—'}</td><td>${manual ? `<input type="number" id="tLbl" value="${erp?.total?.lbl ?? ''}">` : E.total.lbl ?? '—'}</td><td>${E.total.gr != null ? g3(E.total.gr) : '—'}</td><td class="${E.total.diff ? 'neg' : 'pos'}">${E.total.diff == null ? '—' : E.total.diff ? sgn(E.total.diff) : '✓ Match'}</td></tr></table></div>
   <div class="mut sm" style="margin-top:6px">App pieces are matched against ERP <b>${bL}</b>. Mapping app item types / categories to ERP ornaments is in Admin → Settings.${E.excluded ? ` ${fmt(E.excluded)} pcs are mapped to "-" (not in the ERP report) and left out.` : ''} Platinum jewellery is matched to <b>${esc(S.D.settings.erpPlatinum || 'YFJ - PLATINUM MM')}</b>. A second PDF for the same date (e.g. the platinum report) can be added to the first.</div>
+  ${E.skipped?.length ? `<div class="mut sm" style="margin-top:8px">Not compared this time: ${E.skipped.map((x) => `${esc(x.name)}${x[E.basis] != null ? ` (${x[E.basis]} ${bL})` : ''}`).join(', ')}${E.skipApp ? ` · ${fmt(E.skipApp)} app pcs left out with them` : ''}.</div>` : ''}
   ${E.ignored?.length ? `<div class="mut sm" style="margin-top:8px">Disregarded ERP rows: ${E.ignored.map((x) => `${esc(x.name)}${x.pcs != null ? ` (${x.pcs} pc)` : ''}`).join(', ')}.</div>` : ''}
   ${wo.length ? `<h3 style="margin:16px 0 6px">Weight-only ERP rows — omitted, kept in Boxes</h3><div class="tw"><table><tr><th>ERP item</th><th>ERP gross g</th><th>App box</th><th>App weight g</th></tr>${wo.map((x) => { const l = S.D.locs.find((y) => y.erpName && erpKey(y.erpName) === erpKey(x.name)); return `<tr><td class="b">${esc(x.name)}</td><td>${g3(x.gr)}</td><td>${l ? esc(l.name) : '—'}</td><td>${l ? g3(expOf(l.id).wt) : '—'}</td></tr>`; }).join('')}</table></div>` : ''}
   ${manual ? `<div class="row wrap" style="margin-top:12px"><input type="text" id="eRef" placeholder="ERP report no. (optional)" style="max-width:320px"><button class="btn" id="eSave">Save & match</button></div>` : ''}
@@ -3966,6 +4028,10 @@ function vErp() {
   $('#closeBtn') && ($('#closeBtn').onclick = closeDayFlow);
   $('#erpPdf') && ($('#erpPdf').onchange = (ev) => ev.target.files[0] && erpUpload(ev.target.files[0]));
   $('#manual') && ($('#manual').onclick = () => { S.erpManual = !S.erpManual; vErp(); });
+  const efSave = async (patch) => { const rows = erp.rows.map((x) => ({ ...x })); const basis = patch.basis || E.basis; if (patch.toggle) { const x = rows.find((y) => y.name === patch.toggle); if (x.skip) delete x.skip; else x.skip = true; }
+    try { const r = await api('erp', { date: S.D.date, rows, total: erp.total, reportDate: erp.reportDate, basis, source: erp.source, fileName: erp.fileName, ref: erp.ref }); toast(r.matched ? '✓ ERP matches' : '⚠ ERP does not match', 2500); await load(); } catch (e) { fail(e); } };
+  $('#main').querySelectorAll('[data-efb]').forEach((b) => b.onclick = () => b.dataset.efb !== E.basis && efSave({ basis: b.dataset.efb }));
+  $('#main').querySelectorAll('[data-efr]').forEach((b) => b.onclick = () => efSave({ toggle: b.dataset.efr }));
   $('#eSave') && ($('#eSave').onclick = async () => {
     const rows = E.rows.map((r) => ({ name: r.name, pcs: null, lbl: null, gr: r.gr, net: r.net }));
     $('#main').querySelectorAll('[data-e]').forEach((i) => { const [n, k] = i.dataset.e.split('|'); const r = rows.find((x) => x.name === n); if (i.value !== '') r[k] = +i.value; });
@@ -6066,7 +6132,7 @@ function locTable(sec, ls, lineF, matchPcs) {
   const th = (c) => `<th class="sortable ${so?.k === c.k ? 'on' : ''}" data-sort="${sec}:${c.k}" style="${c.num ? '' : 'text-align:left'}">${esc(cfg.names[c.k] || c.t)}<span class="sarr">${so?.k === c.k ? (so.dir > 0 ? '▲' : '▼') : '↕'}</span></th>`;
   const tot = (k) => rows.reduce((a, l) => a + (k === 'pcs' && lineF ? matchPcs(l) : cols.find((x) => x.k === k).v(l)), 0);
   return `<div class="tw"><table class="ltab"><tr>${selOn ? `<th style="width:34px"><input type="checkbox" class="lsAll" data-ids="${rows.map((l) => l.id).join(',')}" ${rows.length && rows.every((l) => SEL.has(l.id)) ? 'checked' : ''} title="Select all"></th>` : ''}${cols.map(th).join('')}<th></th></tr>${rows.map((l) => `<tr class="${SEL.has(l.id) ? 'lsel' : ''}">${selOn ? `<td><input type="checkbox" class="lsOne" data-id="${l.id}" ${SEL.has(l.id) ? 'checked' : ''}></td>` : ''}${cols.map((c) => cell(c, l)).join('')}
-      <td style="white-space:nowrap">${can('reports') && tileOn('rpt:hist') ? `<button class="btn sm ghost" data-lhist="${l.id}" title="Date-wise history">📅</button> ` : ''}${can('setup') && editable() ? `<button class="btn sm ghost" data-edit="${l.id}">✎ Edit</button> <button class="btn sm ghost" data-delloc="${l.id}" style="color:var(--bad)">🗑</button>` : ''}</td></tr>`).join('')}
+      <td style="white-space:nowrap">${can('reports') && tileOn('rpt:hist') ? `<button class="btn sm ghost" data-lhist="${l.id}" title="Date-wise history">📅</button> ` : ''}${can('reports') && tileOn('rpt:aud') ? `<button class="btn sm ghost" data-laud="${l.id}" title="Audit trail — every change to this location">🧾</button> ` : ''}${can('setup') && editable() ? `<button class="btn sm ghost" data-edit="${l.id}">✎ Edit</button> <button class="btn sm ghost" data-delloc="${l.id}" style="color:var(--bad)">🗑</button>` : ''}</td></tr>`).join('')}
     ${rows.length > 1 ? `<tr class="tot">${selOn ? '<td></td>' : ''}${cols.map((c, i) => i === 0 ? `<td style="text-align:left">Total · ${rows.length}</td>` : c.num ? `<td>${c.k === 'wt' ? (tot('wt') ? g3(tot('wt')) : '—') : c.k === 'slots' ? '' : fmt(tot(c.k))}</td>` : '<td></td>').join('')}<td></td></tr>` : ''}</table></div>`;
 }
 function colPicker() {
