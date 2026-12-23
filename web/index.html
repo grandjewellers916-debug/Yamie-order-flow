@@ -122,7 +122,7 @@ details.msel[open]>summary{border-color:var(--m)}.mslist{position:absolute;z-ind
 .cact{display:grid;grid-template-columns:1fr 1fr;gap:9px}.cact .btn{display:flex;align-items:center;justify-content:center;gap:6px}.banner.ok{background:var(--okb);color:var(--ok);border-color:#BFE3CC}
 .rep tr.aud-void td{text-decoration:line-through;color:var(--mut)}.rep tr.aud-void td:nth-last-child(3){text-decoration:none}
 .erpsel{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px}.erpsel .seg{margin-top:4px}tr.erpoff td{opacity:.45}tr.erpoff td:first-child{opacity:1}.chipb.erpoffc{opacity:.6;text-decoration:line-through}.erpfig .chipb.on{background:#F2FBF5;border-color:#15803D;color:#15803D}
-.txd{margin-top:12px}.txh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:6px 8px;background:var(--bg2,#F6F1EC);border-radius:8px}.txr{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid var(--line,#eee)}.txr .txt{width:54px;flex:none;font-size:12px;color:var(--mut)}.txr .txb{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:210px}.txv .grow>div:not(:last-child){text-decoration:line-through;opacity:.55}
+.txpick{width:100%;border:0;background:none;font:inherit;color:inherit;cursor:pointer}.txd{margin-top:12px}.txh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:6px 8px;background:var(--bg2,#F6F1EC);border-radius:8px}.txr{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid var(--line,#eee)}.txr .txt{width:54px;flex:none;font-size:12px;color:var(--mut)}.txr .txb{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:210px}.txv .grow>div:not(:last-child){text-decoration:line-through;opacity:.55}
 .chist{width:100%;text-align:left;display:flex;gap:10px;align-items:center}
 #printArea{display:none}@media print{body.printing #app,body.printing .toast{display:none!important}body.printing #printArea{display:block}}
 .pchit{font:13px/1.4 system-ui,sans-serif;color:#000;max-width:640px;margin:0 auto}.pchit .ph{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:8px}.pchit .pl{font:700 26px Georgia,serif;letter-spacing:5px}.pchit .ps{font-size:10px;letter-spacing:2px}
@@ -902,7 +902,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.39';
+const VERSION = '2.40';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1204,7 +1204,7 @@ function render() {
   $('#app').querySelectorAll('[data-nav]').forEach((b) => b.onclick = () => go(b.dataset.nav));
   renderTop(); setTestMode(S.testMode);
   S.cardF = null;   // section filters only shape the cards on their own page
-  const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, rates: vRates, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, items: vItems, rptacc: vRptAccess, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt, help: vHelp, check: vCheck, floor: vFloor }[S.view] || vHome;
+  const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, rates: vRates, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, items: vItems, rptacc: vRptAccess, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt, help: vHelp, check: vCheck, floor: vFloor, txh: vTxh }[S.view] || vHome;
   v();
 }
 // v1.16: version on screen — web app version, plus the APK version inside the Android app
@@ -1233,9 +1233,9 @@ function topCustomise() {
   const redraw = () => { const h = $('#tkBody'); if (h) { h.innerHTML = body(); bind(); } };
   modal('Customise top bar', '', `<div id="tkBody">${body()}</div>`, bind);
 }
-const modOf = (v) => v === 'home' ? 'today' : ['stock', 'counter', 'tray', 'box', 'boxwt', 'total', 'items', 'eod'].includes(v) ? 'stock' : v === 'cash' ? 'cash' : 'more';
+const modOf = (v) => v === 'home' ? 'today' : ['stock', 'counter', 'tray', 'box', 'boxwt', 'total', 'items', 'eod', 'txh'].includes(v) ? 'stock' : v === 'cash' ? 'cash' : 'more';
 function sideItems(mod) {
-  if (mod === 'stock') return [['stock', 'Overview', 'stock'], ['counter', 'Counters', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['boxwt', 'Box weights', 'box'], ['items', 'By item', 'total'], ['total', 'Consolidated', 'total'], ['eod', 'Movements', 'clip']].filter(([k]) => k === 'eod' ? can('move') : k === 'total' ? can('reports') : k === 'items' ? (can('reports') || can('accept') || can('count')) : true);
+  if (mod === 'stock') return [['stock', 'Overview', 'stock'], ['counter', 'Counters', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['boxwt', 'Box weights', 'box'], ['items', 'By item', 'total'], ['total', 'Consolidated', 'total'], ['eod', 'Movements', 'clip'], ['txh', 'Transactions', 'clip']].filter(([k]) => k === 'txh' ? (can('reports') || can('move')) : k === 'eod' ? can('move') : k === 'total' ? can('reports') : k === 'items' ? (can('reports') || can('accept') || can('count')) : true);
   if (mod === 'more') return [['more', 'Settings', 'gear'], ['alerts', 'Alerts', 'bell'], ['log', 'Day log', 'list'], ['mgmt', 'Manage exceptions', 'rep', can('accept') || can('close')], ['reports', 'Reports', 'rep', can('reports')], ['docs', 'Documents', 'doc', can('docs') || can('docsEdit')], ['rates', 'Gold rates', 'coin', true], ['coins', 'Gold coin prices', 'coin', can('coins') || can('coinSet')], ['sx', 'Bullion & Grand', 'gold', can('special') || can('grandBul')], ['admin', 'Administration', 'gear', can('setup') || can('users')]].filter((x) => x[3] === undefined || x[3]).filter((x) => !['alerts', 'log', 'reports', 'docs', 'coins', 'sx'].includes(x[0]) || tileOn(x[0])).filter((x) => x[0] !== 'admin' || ADM_TABS().length).map((x) => x.slice(0, 3));
   return [];
 }
@@ -1739,10 +1739,12 @@ function vHome() {
   ${editable() && (can('move') || can('close') || can('setup')) ? `<div class="acts">
     ${can('move') ? `<button class="btn" id="eodBtn">🧾 End-of-day entries</button><button class="btn sec" data-mv="in">＋ Stock in</button><button class="btn sec" data-mv="out">− Stock out</button><button class="btn ghost" data-mv="move">⇄ Move</button>` : ''}
     ${can('close') ? `<button class="btn ghost" id="closeBtn">Close day</button>` : ''}</div>` : ''}
+  ${can('reports') || can('move') ? '<button class="btn ghost" id="txhBtn" style="width:100%;margin-top:10px">🧾 Transaction history — by location</button>' : ''}
   ${varLocs.length ? `<h3 style="margin:20px 0 8px">Needs attention</h3><div class="locs">${varLocs.map(locCard).join('')}</div>` : ''}
   `;
   bindBanner();
   $('#gTog').onclick = () => { try { localStorage.setItem('ysc_guide', guideOn() ? '0' : '1'); } catch {} vHome(); };
+  $('#txhBtn') && ($('#txhBtn').onclick = () => go('txh'));
   $('#main').querySelectorAll('.nsx[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
   $('#scFix') && ($('#scFix').onclick = () => locSheet(varLocs[0].id));
   bindFloorCard($('#main'));
@@ -2777,6 +2779,17 @@ function resultView(id, ctx) {
     $('#txBtn') && ($('#txBtn').onclick = () => locTxns(id));
     bindVoid(ov, () => resultView(id, ctx));
   });
+}
+
+// v2.40 Stock → Transactions: pick a location, open its transaction history
+function vTxh() {
+  const q = (S.txQ || '').trim().toLowerCase(); const hit = (l) => !q || `${htName(l)} ${l.name} ${placeOf(l)} ${l.boxNo || ''}`.toLowerCase().includes(q);
+  const grp = [...SECTIONS.map((x) => [x.label, S.D.locs.filter((l) => l.sec === x.key && l.active !== false && hit(l)).sort(byPlace)]), ['Deleted locations', S.D.locs.filter((l) => l.active === false && hit(l)).sort((a, b) => a.name.localeCompare(b.name))]].filter(([, a]) => a.length);
+  $('#main').innerHTML = `<div class="ph"><div><h1>Transactions</h1><div class="mut">Tap a location to see every stock entry — and edit it</div></div></div>
+    <input id="txQ" value="${esc(S.txQ || '')}" placeholder="Search box number, tray, counter…" style="width:100%;font-size:16px;margin-bottom:10px">
+    ${grp.map(([n, a]) => `<h3 style="margin:14px 0 6px">${esc(n)} <span class="mut sm">${a.length}</span></h3><div class="list card" style="padding:0">${a.map((l) => `<button class="li txpick" data-txl="${l.id}"><div class="grow" style="text-align:left"><b>${esc(htName(l))}</b><div class="mut sm">${esc(placeOf(l))}</div></div><span class="mut sm">${fmt(sumLines(expOf(l.id).lines || {}))} pcs${l.sec === 'box' && expOf(l.id).wt ? ` · ${g3(expOf(l.id).wt)} g` : ''}</span><span style="font-size:18px;color:var(--mut)">›</span></button>`).join('')}</div>`).join('') || '<div class="mut" style="padding:20px;text-align:center">No location found</div>'}`;
+  const i = $('#txQ'); i.oninput = () => { S.txQ = i.value; clearTimeout(S.txQt); S.txQt = setTimeout(() => { vTxh(); const j = $('#txQ'); j.focus(); j.setSelectionRange(j.value.length, j.value.length); }, 250); };
+  $('#main').querySelectorAll('[data-txl]').forEach((b) => b.onclick = () => locTxns(b.dataset.txl));
 }
 
 // v2.39 transaction history of one location, with edit / reverse — today's entries change stock; past entries (admin + PIN) correct the record only
@@ -5708,7 +5721,7 @@ const tileOn = (k) => !S.me || S.me.role === 'admin' || !(S.me.settingsOff || []
 function moreGroups() {
   const adm = (tab, focus) => `adm:${tab}:${focus || ''}`;
   return [
-    ['Daily work', [['check', 'list', 'Count checklist', 'Verify every count · find discrepancies fast', true], ['floor', 'map', 'Showroom floor map', 'Every counter, shelf and tray on the map · tap to count', true], ['help', 'help', 'Help', 'How to count, move stock, close cash', true], ['eod', 'clip', 'End-of-day entries', 'Sales, returns, smith, samples', can('move')], ['log', 'list', 'Day log', 'Movements and checks today', true], ['alerts', 'warn', 'Alerts', 'Variances and reports', can('alerts')], ['history', 'clock', 'History', 'Past days, closing stock', can('reports')]]],
+    ['Daily work', [['check', 'list', 'Count checklist', 'Verify every count · find discrepancies fast', true], ['floor', 'map', 'Showroom floor map', 'Every counter, shelf and tray on the map · tap to count', true], ['help', 'help', 'Help', 'How to count, move stock, close cash', true], ['eod', 'clip', 'End-of-day entries', 'Sales, returns, smith, samples', can('move')], ['txh', 'clip', 'Transaction history', 'Every entry of a location · view and edit', can('reports') || can('move')], ['log', 'list', 'Day log', 'Movements and checks today', true], ['alerts', 'warn', 'Alerts', 'Variances and reports', can('alerts')], ['history', 'clock', 'History', 'Past days, closing stock', can('reports')]]],
     ['Stock & reports', [['total', 'total', 'Consolidated', 'Item count by location', can('reports')], ['reports', 'rep', 'Reports', 'Excel · PDF · WhatsApp', can('reports')], ['boxwt', 'box', 'Box weights', 'Box weight tracker', true]]],
     ['Gold & bullion', [['rates', 'coin', 'Gold rates', 'Set today\'s rates · announce to all phones, kiosk, website', true], ['coins', 'coin', 'Gold coins', 'Our price vs Bhima, rate card', can('coins') || can('coinSet')], ['sx', 'gold', 'Bullion & Grand', 'Bullion boxes, Grand stock', can('special') || can('grandBul')]]],
     ['Reports', [['rptacc', 'rep', 'Report access', 'Choose which reports each person can open', S.me.role === 'admin']]],
@@ -6173,9 +6186,9 @@ function locTable(sec, ls, lineF, matchPcs) {
   const selOn = isAdm() && editable(); const SEL = (S.lsel ||= new Set());
   const th = (c) => `<th class="sortable ${so?.k === c.k ? 'on' : ''}" data-sort="${sec}:${c.k}" style="${c.num ? '' : 'text-align:left'}">${esc(cfg.names[c.k] || c.t)}<span class="sarr">${so?.k === c.k ? (so.dir > 0 ? '▲' : '▼') : '↕'}</span></th>`;
   const tot = (k) => rows.reduce((a, l) => a + (k === 'pcs' && lineF ? matchPcs(l) : cols.find((x) => x.k === k).v(l)), 0);
-  return `<div class="tw"><table class="ltab"><tr>${selOn ? `<th style="width:34px"><input type="checkbox" class="lsAll" data-ids="${rows.map((l) => l.id).join(',')}" ${rows.length && rows.every((l) => SEL.has(l.id)) ? 'checked' : ''} title="Select all"></th>` : ''}${cols.map(th).join('')}<th></th></tr>${rows.map((l) => `<tr class="${SEL.has(l.id) ? 'lsel' : ''}">${selOn ? `<td><input type="checkbox" class="lsOne" data-id="${l.id}" ${SEL.has(l.id) ? 'checked' : ''}></td>` : ''}${cols.map((c) => cell(c, l)).join('')}
-      <td style="white-space:nowrap">${can('reports') && tileOn('rpt:hist') ? `<button class="btn sm ghost" data-lhist="${l.id}" title="Date-wise history">📅</button> ` : ''}${can('reports') && tileOn('rpt:aud') ? `<button class="btn sm ghost" data-laud="${l.id}" title="Audit trail — every change to this location">🧾</button> ` : ''}${can('reports') || can('move') ? `<button class="btn sm ghost" data-ltx="${l.id}" title="Transactions — view and edit">⇄</button> ` : ''}${can('setup') && editable() ? `<button class="btn sm ghost" data-edit="${l.id}">✎ Edit</button> <button class="btn sm ghost" data-delloc="${l.id}" style="color:var(--bad)">🗑</button>` : ''}</td></tr>`).join('')}
-    ${rows.length > 1 ? `<tr class="tot">${selOn ? '<td></td>' : ''}${cols.map((c, i) => i === 0 ? `<td style="text-align:left">Total · ${rows.length}</td>` : c.num ? `<td>${c.k === 'wt' ? (tot('wt') ? g3(tot('wt')) : '—') : c.k === 'slots' ? '' : fmt(tot(c.k))}</td>` : '<td></td>').join('')}<td></td></tr>` : ''}</table></div>`;
+  return `<div class="tw"><table class="ltab"><tr>${selOn ? `<th style="width:34px"><input type="checkbox" class="lsAll" data-ids="${rows.map((l) => l.id).join(',')}" ${rows.length && rows.every((l) => SEL.has(l.id)) ? 'checked' : ''} title="Select all"></th>` : ''}<th></th>${cols.map(th).join('')}</tr>${rows.map((l) => `<tr class="${SEL.has(l.id) ? 'lsel' : ''}">${selOn ? `<td><input type="checkbox" class="lsOne" data-id="${l.id}" ${SEL.has(l.id) ? 'checked' : ''}></td>` : ''}<td style="white-space:nowrap">${can('reports') && tileOn('rpt:hist') ? `<button class="btn sm ghost" data-lhist="${l.id}" title="Date-wise history">📅</button> ` : ''}${can('reports') && tileOn('rpt:aud') ? `<button class="btn sm ghost" data-laud="${l.id}" title="Audit trail — every change to this location">🧾</button> ` : ''}${can('reports') || can('move') ? `<button class="btn sm ghost" data-ltx="${l.id}" title="Transactions — view and edit">⇄ Txns</button> ` : ''}${can('setup') && editable() ? `<button class="btn sm ghost" data-edit="${l.id}">✎ Edit</button> <button class="btn sm ghost" data-delloc="${l.id}" style="color:var(--bad)">🗑</button>` : ''}</td>${cols.map((c) => cell(c, l)).join('')}
+</tr>`).join('')}
+    ${rows.length > 1 ? `<tr class="tot">${selOn ? '<td></td>' : ''}<td></td>${cols.map((c, i) => i === 0 ? `<td style="text-align:left">Total · ${rows.length}</td>` : c.num ? `<td>${c.k === 'wt' ? (tot('wt') ? g3(tot('wt')) : '—') : c.k === 'slots' ? '' : fmt(tot(c.k))}</td>` : '<td></td>').join('')}</tr>` : ''}</table></div>`;
 }
 function colPicker() {
   const cfg = colCfg();
