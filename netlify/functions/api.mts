@@ -1663,7 +1663,8 @@ const handle = async (req: Request) => {
       if (!can('docs') && !can('docsEdit')) need('docs');
       const { blobs } = await s.list({ prefix: 'doc/' });
       const docs = (await Promise.all(blobs.map((b: any) => s.get(b.key, { type: 'json' })))).filter((d: any) => d && !d.deleted).sort((a: any, b: any) => (a.order ?? 999) - (b.order ?? 999) || String(a.title).localeCompare(String(b.title)));
-      return J({ docs, canEdit: can('docsEdit') });
+      const us = await getUsers(s); const shared = us.filter((u: any) => u.active !== false && (u.role === 'admin' || (u.perms || []).some((x: string) => x === 'docs' || x === 'docsEdit'))).map((u: any) => u.name);   // v2.44 "Shared access"
+      return J({ docs, canEdit: can('docsEdit'), shared });
     }
     if (path === 'docs/save' && method === 'POST') {
       need('docsEdit');
