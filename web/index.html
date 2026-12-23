@@ -920,7 +920,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.45';
+const VERSION = '2.46';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -2818,6 +2818,27 @@ function resultView(id, ctx) {
   });
 }
 
+// v2.46 admin: set today's opening of a location (prefilled with the previous day's book closing) — admin + PIN
+function openFix(l, x, pv, after) {
+  const keys = [...new Set([...Object.keys(pv.bookLines || {}), ...Object.keys(x.openLines || {})])].filter((k) => (pv.bookLines[k] || 0) || (x.openLines[k] || 0));
+  const box = l.sec === 'box' || l.sec === 'storage' || pv.book.wt || x.open.wt;
+  modal(`↺ Correct opening · ${esc(htName(l))}`, `${dt(x.date)} · admin`, `
+    <div class="mut sm">Today's opening came from ${dt(pv.date)}'s counted closing (${fmt(pv.counted?.pcs ?? x.open.pcs)} pcs${box ? ` · ${g3(pv.counted?.wt ?? x.open.wt)} g` : ''}). ${dt(pv.date)}'s book closing after its entries was ${fmt(pv.book.pcs)} pcs${box ? ` · ${g3(pv.book.wt)} g` : ''}. Check the figures below — they become today's opening.</div>
+    <div class="tw" style="margin-top:10px"><table><tr><th style="text-align:left">Item</th><th>Opening now</th><th>${dt(pv.date)} book</th><th>New opening</th></tr>
+    ${keys.map((k) => `<tr><td style="text-align:left">${esc(keyText(l, k))}</td><td>${fmt(x.openLines[k] || 0)}</td><td>${fmt(pv.bookLines[k] || 0)}</td><td><input type="number" min="0" inputmode="numeric" data-ofk="${esc(k)}" value="${pv.bookLines[k] || 0}" style="width:90px;margin:0"></td></tr>`).join('')}</table></div>
+    ${box ? `<label class="f">New opening weight (g)</label><input type="number" step="0.001" inputmode="decimal" id="ofW" value="${pv.book.wt || 0}">` : ''}
+    <label class="f">Reason *</label><input id="ofWhy" value="Carry forward ${dt(pv.date)} book closing" maxlength="160">
+    <label class="f">Your PIN *</label><input id="ofPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" style="letter-spacing:6px">
+    <div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost grow" id="ofNo">Cancel</button><button class="btn grow" id="ofOk">Set opening</button></div>`, (ov) => {
+    ov.querySelector('#ofNo').onclick = () => after();
+    ov.querySelector('#ofOk').onclick = async () => {
+      const lines = {}; ov.querySelectorAll('[data-ofk]').forEach((i) => { const n = Math.round(+i.value || 0); if (n > 0) lines[i.dataset.ofk] = n; });
+      const why = ov.querySelector('#ofWhy').value.trim(), pin = ov.querySelector('#ofPin').value.trim(); if (!why) return toast('Give a reason'); if (!pin) return toast('Enter your PIN');
+      try { await api('loc/opening', { date: S.D.date, locId: l.id, lines, wt: ov.querySelector('#ofW') ? +ov.querySelector('#ofW').value || 0 : x.open.wt || 0, why, pin }); toast('✓ Opening corrected'); await load(true); after(); } catch (e) { fail(e); }
+    };
+  });
+}
+
 // v2.40 Stock → Transactions: pick a location, open its transaction history
 function vTxh() {
   const q = (S.txQ || '').trim().toLowerCase(); const hit = (l) => !q || `${htName(l)} ${l.name} ${placeOf(l)} ${l.boxNo || ''}`.toLowerCase().includes(q);
@@ -2851,13 +2872,16 @@ async function locTxns(id, st = {}) {
   const byId = {}; for (const x of d.days) for (const m of x.mvs) byId[m.id] = { m, day: x.date };
   modal(`🧾 ${esc(htName(l))} · transactions`, `${esc(placeOf(l))} · every stock entry, newest day first`, `
     <div class="row" style="gap:8px;align-items:flex-end"><div class="grow"><label class="f" style="margin-top:0">From</label><input type="date" id="txF" value="${T.from}" max="${S.D.today}"></div><div class="grow"><label class="f" style="margin-top:0">To</label><input type="date" id="txT" value="${T.to}" max="${S.D.today}"></div></div>
-    ${d.days.length ? d.days.map((x) => `<div class="txd"><div class="txh"><b>${dt(x.date)}</b>${x.date === S.D.today ? ' <span class="pill">today</span>' : ''}<span class="mut sm">Opening ${fig(x.open)} · Book closing ${fig(x.book)}${x.counted ? ` · Counted ${fig(x.counted)}` : ''}</span></div>
-      ${x.mvs.length ? x.mvs.map((m) => row(m, x.date)).join('') : '<div class="mut sm" style="padding:6px 2px">No entries</div>'}</div>`).join('') : '<div class="mut" style="padding:16px;text-align:center">No transactions in these dates</div>'}
+    ${d.days.length ? d.days.map((x, xi) => { const pv = d.days[xi + 1]; const canFix = adm && x.date === S.D.date && editable() && pv && (pv.book.pcs !== x.open.pcs || Math.abs((pv.book.wt || 0) - (x.open.wt || 0)) > 0.0005);
+      return `<div class="txd"><div class="txh"><b>${dt(x.date)}</b>${x.date === S.D.today ? ' <span class="pill">today</span>' : ''}<span class="mut sm">Opening ${fig(x.open)} · Book closing ${fig(x.book)}${x.counted ? ` · Counted ${fig(x.counted)}` : ''}</span>${(x.openFix || []).length ? `<span class="sm" style="color:var(--warn)">✎ opening corrected by ${esc(x.openFix[x.openFix.length - 1].byName)}: ${esc(x.openFix[x.openFix.length - 1].why)}</span>` : ''}</div>
+      ${canFix ? `<div class="banner" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">Opening ${fig(x.open)} is not ${dt(pv.date)}'s book closing ${fig(pv.book)}.<button class="btn sm" data-txfix="${xi}">↺ Set opening = ${fmt(pv.book.pcs)} pcs${box || pv.book.wt ? ` · ${g3(pv.book.wt)} g` : ''}</button></div>` : ''}
+      ${x.mvs.length ? x.mvs.map((m) => row(m, x.date)).join('') : '<div class="mut sm" style="padding:6px 2px">No entries</div>'}</div>`; }).join('') : '<div class="mut" style="padding:16px;text-align:center">No transactions in these dates</div>'}
     ${adm ? '<div class="mut sm" style="margin-top:10px">Today\'s entries: edit, reverse or void changes the stock. Past days (admin, PIN): corrects the record and reports only — today\'s stock comes from the counts.</div>' : ''}`, (ov) => {
     ov.querySelector('.md').classList.add('wide');
     ov.querySelector('#txF').onchange = (e) => e.target.value && locTxns(id, { from: e.target.value }); ov.querySelector('#txT').onchange = (e) => e.target.value && locTxns(id, { to: e.target.value });
     ov.querySelectorAll('[data-txe]').forEach((b) => b.onclick = () => { const r = byId[b.dataset.txe]; b.dataset.day === S.D.date && editable() ? mvEdit(r.m.id, reopen) : mvEdit(r.m.id, reopen, { day: r.day, m: r.m }); });
     ov.querySelectorAll('[data-txr]').forEach((b) => b.onclick = () => mvReverse(b.dataset.txr, reopen));
+    ov.querySelectorAll('[data-txfix]').forEach((b) => b.onclick = () => openFix(l, d.days[+b.dataset.txfix], d.days[+b.dataset.txfix + 1], reopen));
     ov.querySelectorAll('[data-txv]').forEach((b) => b.onclick = async () => { const r = byId[b.dataset.txv]; const live = r.day === S.D.date && editable();
       const why = await askText('Void this entry?', `${r.m.reason || r.m.kind} · ${dt(r.day)} ${tm(r.m.at)}${live ? '' : ' — past day: record only, today\'s stock is not changed'}`, { ok: 'Next', ph: 'Reason' }); if (!why) return reopen();
       let pin; if (!live) { pin = await askText('Enter your PIN', 'Changing a past day needs your PIN', { pin: true, ok: 'Void entry' }); if (!pin) return reopen(); }

@@ -778,6 +778,24 @@ const handle = async (req: Request) => {
         locs: locs.map((l: any) => ({ id: l.id, sec: l.sec, name: l.name, boxNo: l.boxNo || '', group: l.group || '', area: l.area || '', sub: l.sub || '', jtype: l.jtype, jtypes: l.jtypes, purity: l.purity, cat: l.cat, itemType: l.itemType, active: l.active !== false })) });
     }
 
+    // v2.46 admin: correct today's opening of one location (e.g. carry forward yesterday's book closing) — admin + PIN, audited
+    if (path === 'loc/opening' && method === 'POST') {
+      if (me.role !== 'admin') return err('Only the admin can correct an opening', 403);
+      if (!body.pin || hashPin(String(body.pin), me.salt) !== me.pinHash) return err(body.pin ? 'Wrong PIN' : 'Enter your PIN', 403);
+      const why = String(body.why || '').trim().slice(0, 160); if (!why) return err('Give a reason');
+      await openDay(body.date); const locs = await getLocs(s); const loc = locs.find((l: any) => l.id === body.locId); if (!loc) return err('Pick a location');
+      const day: any = await s.get(`day/${today}`, { type: 'json' }); if (!day || day.status === 'closed') return err('Today is closed', 409);
+      const lines: any = {}; for (const [t, n] of Object.entries(body.lines || {})) { const v = Math.round(+(n as any) || 0); if (v > 0) lines[t] = v; }
+      const wt = Math.max(0, r3(body.wt));
+      const before = day.opening?.[loc.id] || { lines: {}, wt: 0 };
+      (day.opening ||= {})[loc.id] = { ...before, lines, wt };
+      ((day.openFix ||= {})[loc.id] ||= []).push({ at: now(), by: me.id, byName: me.name, why, before: { lines: before.lines || {}, wt: before.wt || 0 }, after: { lines, wt } });
+      await s.setJSON(`day/${today}`, day);
+      await audit(s, me, 'opening-corrected', { locId: loc.id, reason: why, before: sumLines(before.lines || {}), after: sumLines(lines), wtBefore: r3(before.wt || 0), wtAfter: wt });
+      await addAlert(s, { type: 'info', title: `Opening corrected · ${loc.name}`, body: `${me.name} set today's opening of ${loc.name} to ${sumLines(lines)} pcs${wt ? ` · ${wt} g` : ''} (was ${sumLines(before.lines || {})} pcs${before.wt ? ` · ${r3(before.wt)} g` : ''}). Reason: ${why}`, by: me.id });
+      return J({ ok: true });
+    }
+
     // v2.39 transaction history of one location: every stock entry touching it, day by day, with opening / book closing / counted closing
     if (path === 'loc/txns' && method === 'GET') {
       if (!can('reports') && !can('move')) return err('Not allowed', 403);
@@ -789,7 +807,8 @@ const handle = async (req: Request) => {
       const days = await Promise.all(keys.map(async (k: string) => {
         const [day, mvs]: any[] = await Promise.all([s.get(`day/${k}`, { type: 'json' }), listJSON(s, `mv/${k}/`)]);
         const mine = mvs.filter((m: any) => (m.legs || []).some((g: any) => g.locId === id) || (m.edits || []).some((e: any) => (e.before?.legs || []).some((g: any) => g.locId === id))).sort((a: any, b: any) => a.at - b.at);
-        return { date: k, closed: day?.status === 'closed', open: tot(day?.opening?.[id]), book: tot(computeExpected(day?.opening || {}, mvs)[id]), counted: day?.closing?.[id] ? tot(day.closing[id]) : null, mvs: mine };
+        const bk = computeExpected(day?.opening || {}, mvs)[id];
+        return { date: k, closed: day?.status === 'closed', open: tot(day?.opening?.[id]), openLines: day?.opening?.[id]?.lines || {}, book: tot(bk), bookLines: bk?.lines || {}, counted: day?.closing?.[id] ? tot(day.closing[id]) : null, openFix: day?.openFix?.[id] || null, mvs: mine };
       }));
       return J({ days: days.filter((d) => d.mvs.length || d.open.pcs || d.open.wt || d.book.pcs).reverse(), today });
     }
@@ -832,6 +851,7 @@ const handle = async (req: Request) => {
           else if (a.act === 'count-reset') { const ids = a.locId ? [a.locId] : locs.filter((l: any) => a.scope === 'all locations' || l.sec === a.scope || l.name === a.scope).map((l: any) => l.id); for (const id of ids) add({ ...base, locId: id, what: 'Count reset', info: `${a.scope}${a.round ? ` · ${a.round}` : ''} — ${a.reason || ''}` }); }
           else if (a.act === 'locations-merged') { add({ ...base, locId: a.into, what: 'Locations merged in', info: `${(a.from || []).map((id: string) => LB[id]?.name || id).join(', ')} · ${a.pcs || 0} pcs` }); for (const id of a.from || []) add({ ...base, locId: id, what: `Merged into ${a.name || a.into}`, info: `${a.pcs || 0} pcs moved` }); }
           else if (a.act === 'loc-created' || a.act === 'loc-edited' || a.act === 'loc-deleted') add({ ...base, locId: a.locId, cat: 'setup', what: { 'loc-created': 'Location created', 'loc-edited': 'Location edited', 'loc-deleted': 'Location deleted' }[a.act as string], info: [(a.ch || []).map((x: any) => `${x[0]}: ${x[1] === '' ? '—' : x[1]} → ${x[2] === '' ? '—' : x[2]}`).join('; '), a.reason || ''].filter(Boolean).join(' · ') });
+          else if (a.act === 'opening-corrected') add({ ...base, locId: a.locId, cat: 'fix', what: 'Opening corrected', pcs: (a.after || 0) - (a.before || 0), wt: a.wtAfter != null ? r3(a.wtAfter - (a.wtBefore || 0)) : null, info: `${a.before} → ${a.after} pcs${a.wtAfter != null ? ` · ${a.wtBefore} → ${a.wtAfter} g` : ''} — ${a.reason || ''}` });
           else if (a.act === 'loc-photos') add({ ...base, locId: a.locId, cat: 'setup', what: 'Location photos changed', info: `${a.n ?? ''} photo(s)` });
         }
       }));
