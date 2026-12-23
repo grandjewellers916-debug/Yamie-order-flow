@@ -137,6 +137,7 @@ details.msel[open]>summary{border-color:var(--m)}.mslist{position:absolute;z-ind
 .dlist tr[data-doc]{cursor:pointer}.dlist td{vertical-align:middle}
 
 @media(max-width:640px){.dstats{display:grid}.dst b{white-space:normal}.dsrch{flex:1 1 100%!important}.dhb{width:100%}.dhb .btn{flex:1;justify-content:center;padding:10px 8px;font-size:14px}.dcal{white-space:normal;width:100%;justify-content:center;font-size:13px;grid-column:1/-1}.dsrch{width:100%}.dstats{grid-template-columns:1fr 1fr;gap:8px}.dst{padding:10px}.dst b{font-size:14px}.dsrch{flex:1}.dsrch input{min-width:0}.dtr{width:100%}.dpills{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.dpills button{white-space:nowrap}.dgrid2{grid-template-columns:1fr}}
+.rfld{display:flex;gap:0;align-items:stretch;min-width:0}.rfld .rpfx{width:auto!important;flex:none;border-top-right-radius:0!important;border-bottom-right-radius:0!important;margin:0!important;padding-right:4px!important;font-weight:600}.rfld .rpfx1{display:flex;align-items:center;padding:0 9px;border:1px solid var(--ln);border-right:0;border-radius:10px 0 0 10px;background:#F3EFEA;font-weight:600;font-size:14px}.rfld input{min-width:0;flex:1;margin:0!important}.rfld .rpfx+input,.rfld .rpfx1+input{border-top-left-radius:0!important;border-bottom-left-radius:0!important}input.err{border-color:#B42318!important;box-shadow:0 0 0 2px #FDE9E7}
 .chist{width:100%;text-align:left;display:flex;gap:10px;align-items:center}
 #printArea{display:none}@media print{body.printing #app,body.printing .toast{display:none!important}body.printing #printArea{display:block}}
 .pchit{font:13px/1.4 system-ui,sans-serif;color:#000;max-width:640px;margin:0 auto}.pchit .ph{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:8px}.pchit .pl{font:700 26px Georgia,serif;letter-spacing:5px}.pchit .ps{font-size:10px;letter-spacing:2px}
@@ -807,7 +808,7 @@ main:has(.rwr){max-width:none;padding-left:clamp(14px,2.2vw,44px);padding-right:
 <body>
 <div id="app"></div>
 <script type="module">
-import { RESTORABLE, DEFAULT_SETTINGS, erpIgnored, erpIgnoreList, itemsErpOrder, SA_TASKS, SA_TONES, saOf, ccOf, periodCats, ccValidate, CC_CATS, CC_LABEL, teamCovers, teamsForLoc, teamsOfUser, CLAIM_MS, itemLbl, DOC_TYPES, VEHICLE_DOC_TYPES, isVehicleDoc, docDaysLeft, docWatch, DOC_REMIND_DEFAULT, CASH_DENOMS, CASH_COUNTERS, CASH_SHIFTS, cashCalc, cashBS, cashNotes, isMorning, SECTIONS, PERMS, ROLE_PERMS, REASONS, TXN_TYPES, metalOf, erpMetal, JTYPES, LINE_JTYPES, JT_SHORT, JT_LABEL, JT_CLS, JT_METAL, JT_CODE, JT_FREE_CODES, applyJewelleryTypes, holidayOf, mainLocsOf, placesFor, defaultPlace, LOC_KINDS, METALS, jtMetal, locJts, normJts, itemOf, jtOfLine, purOfLine, defaultPur, lineKey, keyText, defaultJt, roundOf, roundCounts, summarize, sumLines, r3, locStatus, istDate, erpCompare, erpKey, erpNameFor } from './core.mjs';
+import { RESTORABLE, DEFAULT_SETTINGS, erpIgnored, erpIgnoreList, itemsErpOrder, SA_TASKS, SA_TONES, saOf, ccOf, periodCats, ccValidate, CC_CATS, CC_LABEL, teamCovers, teamsForLoc, teamsOfUser, CLAIM_MS, itemLbl, DOC_TYPES, VEHICLE_DOC_TYPES, isVehicleDoc, docDaysLeft, docWatch, DOC_REMIND_DEFAULT, CASH_DENOMS, CASH_COUNTERS, CASH_SHIFTS, cashCalc, cashBS, cashNotes, isMorning, SECTIONS, PERMS, ROLE_PERMS, REASONS, TXN_TYPES, metalOf, erpMetal, JTYPES, LINE_JTYPES, JT_SHORT, JT_LABEL, JT_CLS, JT_METAL, JT_CODE, JT_FREE_CODES, applyJewelleryTypes, holidayOf, mainLocsOf, placesFor, defaultPlace, LOC_KINDS, METALS, jtMetal, locJts, normJts, itemOf, jtOfLine, purOfLine, defaultPur, lineKey, keyText, defaultJt, roundOf, roundCounts, summarize, sumLines, r3, locStatus, istDate, erpCompare, erpKey, erpNameFor, REF_RULES, refNorm, refJoin, refCheck } from './core.mjs';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -919,7 +920,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.44';
+const VERSION = '2.45';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1010,13 +1011,13 @@ async function api0(path, body) {
     catch { const a = obGet(); a.push({ cid, path, body, at: Date.now(), by: S.me?.id || '' }); obSet(a); S.syncErr = true; return { ok: true, queued: true, saved: (body.rows || []).length, count: { result: 'queued' } }; }
     const j = await r.json().catch(() => ({ error: 'Network error' }));
     if (r.status === 401) { logout(); throw new Error(j.error || 'Please log in'); }
-    if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+    if (!r.ok) throw Object.assign(new Error(j.error || 'Error ' + r.status), { data: j });
     return j;
   }
   const r = await fetch('/api/' + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(S.token ? { authorization: 'Bearer ' + S.token } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({ error: 'Network error' }));
   if (r.status === 401 && path !== 'login') { logout(); throw new Error(j.error || 'Please log in'); }
-  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Error ' + r.status), { data: j });
   return j;
 }
 let flushing = false;
@@ -1660,7 +1661,7 @@ function vEod() {
   <div class="row sp wrap" style="margin-bottom:10px"><div><h1>End-of-day entries</h1><div class="mut">${dt(S.D.date)} · enter today's transactions, then start the evening count</div></div></div>
   <div class="mvs2"><div class="mvl">${quickActions()}
   ${ed ? `<div class="card" style="margin-top:12px">
-    <div class="eg h"><span>Type</span><span>Stock</span><span>Location</span><span>Item</span><span class="c">Opening</span><span>Qty</span><span>Weight g</span><span class="c">Closing</span><span>Bill / ref</span><span></span></div>
+    <div class="eg h"><span>Type</span><span>Stock</span><span>Location</span><span>Item</span><span class="c">Opening</span><span>Qty</span><span>Weight g</span><span class="c">Closing</span><span>Invoice / ref</span><span></span></div>
     ${rows.map((r, i) => { const l = S.locById[r.locId]; const T = TXN_TYPES.find((t) => t.k === r.type); const box = l?.sec === 'box'; const oc = eodCalc(rows, i);
       return `<div class="eg"><div class="egn">Entry ${i + 1}</div>
       <select data-f="type" data-i="${i}" class="${T?.dir > 0 ? 'tin' : 'tout'}">${types.map((t) => `<option value="${t.k}" ${r.type === t.k ? 'selected' : ''}>${t.dir > 0 ? '＋' : '−'} ${esc(t.label)}</option>`).join('')}</select>
@@ -1671,7 +1672,7 @@ function vEod() {
       <input type="number" inputmode="numeric" min="0" data-f="qty" data-i="${i}" value="${esc(r.qty)}" placeholder="Qty">
       <input type="number" inputmode="decimal" step="0.001" min="0" data-f="wt" data-i="${i}" value="${r.sec === 'box' ? esc(r.wt) : ''}" placeholder="${r.sec === 'box' ? 'Weight g' : 'No weight'}" ${r.sec === 'box' ? '' : 'disabled'}>
       <div class="oc cl ${oc && oc.cl < 0 ? 'neg' : ''}" data-cl="${i}">${eodClHtml(oc, box)}</div>
-      <input type="text" data-f="ref" data-i="${i}" value="${esc(r.ref)}" placeholder="Invoice / voucher">
+      ${REF_RULES[r.type] ? refField(r.type, r.pfx, r.ref, (f) => `data-f="${f}" data-i="${i}"`) : `<input type="text" data-f="ref" data-i="${i}" value="${esc(r.ref)}" placeholder="Invoice / voucher">`}
       <button class="x" data-del="${i}" title="Remove">×</button></div>`; }).join('')}
     <div class="row wrap sp" style="margin-top:10px"><button class="btn sm ghost" id="addRow">＋ Add row</button>
       <div class="row"><span class="mut sm" id="eTot"></span><button class="btn" id="saveRows">Save entries</button></div></div>
@@ -1684,7 +1685,7 @@ function vEod() {
   ${mvs.length ? `<div class="row sp" style="margin:18px 0 8px;align-items:center"><h3 style="margin:0">Entries</h3>${ed && isAdmin ? `<button class="btn sm ghost" id="dupBtn">🔍 Find duplicates${mvDupGroups(mvs).length ? ` · ${mvDupGroups(mvs).length}` : ''}</button>` : ''}</div><div class="card list" style="padding:0">${[...mvs].reverse().map((m) => mvLine(m)).join('')}</div>` : ''}
   ${ed ? (ev ? `<div class="done-b" style="margin-top:18px">🌙 Evening count is on — ${R.evening.done}/${R.evening.locs} verified. <button class="btn sm" id="goCount">Go to evening count ›</button></div>${isAdmin ? '<button class="btn sm ghost" id="backMorning" style="margin-top:8px">Back to morning count (admin)</button>' : ''}`
     : `<div class="card" style="margin-top:18px"><div class="b">Entries finished?</div><div class="mut sm">Morning count: ${R.morning.done}/${R.morning.locs} verified${R.morning.done < R.morning.locs ? ' — not complete' : ' ✓'}. Starting the evening count checks every tray against stock after these entries.</div><button class="btn" style="margin-top:10px;width:100%" id="startEve">🌙 Done — start evening count</button></div>`) : ''}</div></div>`;
-  bindBanner(); bindVoid($('#main'), () => vEod()); $('#dupBtn') && ($('#dupBtn').onclick = () => mvDupModal(() => vEod()));
+  bindBanner(); bindQuick($('#main')); bindVoid($('#main'), () => vEod()); $('#dupBtn') && ($('#dupBtn').onclick = () => mvDupModal(() => vEod()));
   const tot = () => { let q = 0, w = 0; rows.forEach((r) => { q += +r.qty || 0; w += +r.wt || 0; }); const t = $('#eTot'); if (t) t.textContent = `${rows.length} row${rows.length > 1 ? 's' : ''} · ${fmt(q)} pcs · ${g3(w)} g`; }; tot();
   const updCl = () => rows.forEach((r, i) => { const c = $(`[data-cl="${i}"]`); if (!c) return; const oc = eodCalc(rows, i); c.innerHTML = eodClHtml(oc, S.locById[r.locId]?.sec === 'box'); c.classList.toggle('neg', !!oc && oc.cl < 0); });
   $('#main').querySelectorAll('[data-f]').forEach((el) => { const h = () => { const r = rows[el.dataset.i]; r[el.dataset.f] = el.value;
@@ -1692,16 +1693,19 @@ function vEod() {
       if (el.dataset.f === 'item') return vEod();
       if (el.dataset.f === 'qty' || el.dataset.f === 'wt') updCl();
       if (el.dataset.f === 'locId') { const l = S.locById[el.value]; if (l && !r.item) { const k = Object.keys(expOf(l.id).lines); r.item = l.itemType || (k.length === 1 ? k[0] : ''); } return vEod(); }
-      if (el.dataset.f === 'type') return vEod(); tot(); };
+      if (el.dataset.f === 'type') { r.pfx = ''; return vEod(); } tot(); };
     el.onchange = h; if (el.tagName === 'INPUT') el.oninput = h; });
   $('#main').querySelectorAll('[data-del]').forEach((b) => b.onclick = () => { rows.splice(+b.dataset.del, 1); if (!rows.length) rows.push({ type: 'sale', locId: '', item: '', qty: '', wt: '', ref: '' }); vEod(); });
   $('#addRow') && ($('#addRow').onclick = () => { const last = rows[rows.length - 1] || {}; rows.push({ type: last.type || 'sale', sec: last.sec || '', locId: '', item: '', qty: '', wt: '', ref: '' }); vEod(); });
   $('#saveRows') && ($('#saveRows').onclick = async () => {
-    const send = rows.filter((r) => r.locId || r.qty || r.wt);
+    const send = rows.filter((r) => r.locId || r.qty || r.wt).map((r) => ({ ...r, ref: refOf(r.type, r.pfx, r.ref) }));
     if (!send.length) return toast('Enter at least one row');
+    for (const [i, r] of send.entries()) { const bad = refCheck(r.type, r.ref); if (bad) { toast(`Row ${rows.indexOf(rows.filter((x) => x.locId || x.qty || x.wt)[i]) + 1}: ${bad}`, 3500); const el = $(`[data-f="ref"][data-i="${rows.indexOf(rows.filter((x) => x.locId || x.qty || x.wt)[i])}"]`); el?.focus(); el?.classList.add('err'); return; } }
+    { const seen = {}; for (const r of send) { if (!REF_RULES[r.type]) continue; const k = [r.ref, r.locId, r.item, r.qty, r.wt].join('|'); if (seen[k]) { if (!confirm(`Two rows are exactly the same (${r.ref}, ${S.locById[r.locId]?.name}, ${r.qty || ''} ${r.item || ''}). Save both?`)) return; } seen[k] = 1; } }
     const neg = rows.map((r, i) => [r, eodCalc(rows, i)]).filter(([r, oc]) => oc && oc.cl < 0);
     if (neg.length && !confirm(`Closing goes below zero for ${neg.map(([r]) => `${S.locById[r.locId].name} · ${r.item}`).join(', ')}. Save anyway?`)) return;
-    try { const r = await api('txns', { date: S.D.date, rows: send }); toast(`✓ ${r.saved} entr${r.saved === 1 ? 'y' : 'ies'} saved`); S.eodRows = null; await load(true); vEod(); } catch (e) { fail(e); }
+    const go1 = async (dupOk) => { try { const r = await api('txns', { date: S.D.date, rows: send, ...(dupOk ? { dupOk: true } : {}) }); toast(`✓ ${r.saved} entr${r.saved === 1 ? 'y' : 'ies'} saved`); S.eodRows = null; await load(true); vEod(); } catch (e) { if (!dupOk && e.data?.dup) { if (dupAsk(e)) return go1(true); return; } fail(e); } };
+    await go1(false);
   });
   $('#startEve') && ($('#startEve').onclick = async () => {
     if (rows.some((r) => r.locId || r.qty || r.wt) && !confirm('There are unsaved rows above. Start the evening count without them?')) return;
@@ -2861,6 +2865,19 @@ async function locTxns(id, st = {}) {
   });
 }
 
+// v2.45 invoice number field (prefix + number) and the "already entered" question
+function refField(txn, pfx, num, attrs) {
+  const R = REF_RULES[txn]; if (!R) return '';
+  const p = R.pfx.length > 1 ? `<select ${attrs('pfx')} class="rpfx">${R.pfx.map((x) => `<option ${x === (pfx || R.pfx[0]) ? 'selected' : ''}>${x}</option>`).join('')}</select>` : R.pfx.length ? `<span class="rpfx1">${R.pfx[0]}</span>` : '';
+  return `<div class="rfld" title="${esc(R.hint)}">${p}<input type="text" ${attrs('ref')} value="${esc(num || '')}" placeholder="${R.pfx.length ? 'Number' : esc(R.label)} *" autocomplete="off" inputmode="${R.pfx.length ? 'text' : 'text'}"></div>`;
+}
+const refOf = (txn, pfx, num) => { const R = REF_RULES[txn]; return !R ? String(num || '').trim() : refJoin(R.pfx.length ? (R.pfx.includes(pfx) ? pfx : R.pfx[0]) : '', num); };
+function dupAsk(e) {
+  const d = e?.data?.dup; if (!d?.length) return false;
+  const line = (x) => { const l = S.locById[x.locId] || { name: x.loc }; const it = Object.entries(x.lines || {}).map(([k, n]) => `${keyText(l, k)} ${Math.abs(n)}`).join(', '); return `• ${x.ref} — ${dt(x.date)} ${tm(x.at)} · ${x.reason} · ${l.name}${it ? ' · ' + it : ''}${x.wt ? ' · ' + g3(Math.abs(x.wt)) + ' g' : ''} · by ${x.by}${x.no ? ' · ' + x.no : ''}`; };
+  return confirm(`This invoice number is already entered:\n\n${d.slice(0, 8).map(line).join('\n')}${d.length > 8 ? `\n… ${d.length - 8} more` : ''}\n\nIs this another item of the same bill?\nOK = save anyway · Cancel = go back and check`);
+}
+
 // v2.36 duplicate entries (the same stock entry saved twice): same type, location(s), items, weight and bill no. — entered close together, or with the same bill no.
 function mvDupGroups(mvs) {
   const sig = (m) => [m.kind, m.txn || m.reason || '', String(m.ref || '').trim().toLowerCase(), (m.legs || []).map((g) => g.locId + ':' + Object.entries(g.lines || {}).filter(([, n]) => n).sort().map(([k, n]) => k + '=' + n).join(',') + ':' + (+g.wt || 0)).join('>'), +m.wtTotal || 0].join('|');
@@ -3002,12 +3019,13 @@ function moveForm(kind, locId, keep) {
     <div id="mLines">${k.lines.map((x, i) => `<div class="row" style="margin-bottom:6px"><select data-lt="${i}" style="flex:2"><option value="">Item…</option>${keySel(from, x.t)}</select><select data-lp="${i}" style="flex:1" ${x.t ? '' : 'disabled'}>${purOpts(from, x.t)}</select><input type="number" inputmode="numeric" min="0" data-ln="${i}" value="${esc(x.n)}" placeholder="Pcs" style="flex:1"></div>`).join('')}</div>
     <button class="btn sm ghost" id="addLn">＋ Another item type</button>
     ${needWt ? `<div class="row"><div class="grow"><label class="f">Weight ${k.kind === 'move' && from?.sec !== 'box' ? 'into box' : k.kind === 'in' ? 'added' : 'taken out'} (g)</label><input type="number" inputmode="decimal" step="0.001" id="mWt" value="${esc(k.wt)}" placeholder="0.000"></div>${k.kind === 'move' && from?.sec === 'box' && to?.sec === 'box' ? '' : ''}</div><div class="mut sm">${boxWt ? 'Box weight is tracked — enter the gross weight of these pieces.' : 'Gross weight of these pieces (recorded with the entry).'}</div>` : ''}
-    <div class="row"><div class="grow"><label class="f">Reason</label><select id="mReason">${(k.kind === 'move' ? ['Counter refill', 'Back to buffer', 'Box to tray', 'Tray to box', 'Rearrange'] : REASONS[k.kind].filter((r) => r !== 'Stock withdrawal' || S.me.role === 'admin')).map((r) => `<option ${r === k.reason ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
-    <div class="grow"><label class="f">Bill / ref no.</label><input type="text" id="mRef" value="${esc(k.ref)}" placeholder="Invoice, SKU…"></div></div>
+    <div class="row" style="align-items:flex-start"><div class="grow"><label class="f">Reason</label><select id="mReason">${(k.kind === 'move' ? ['Counter refill', 'Back to buffer', 'Box to tray', 'Tray to box', 'Rearrange'] : REASONS[k.kind].filter((r) => r !== 'Stock withdrawal' || S.me.role === 'admin')).map((r) => `<option ${r === k.reason ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+    <div class="grow">${(() => { const tk = TXN_TYPES.find((t) => t.label === k.reason)?.k; return k.kind !== 'move' && REF_RULES[tk] ? `<label class="f">${esc(REF_RULES[tk].label)} *</label>${refField(tk, k.pfx, k.ref, (f) => f === 'pfx' ? 'id="mPfx"' : 'id="mRef"')}<div class="mut sm" style="margin-top:3px">${esc(REF_RULES[tk].hint)}</div>` : `<label class="f">Bill / ref no.</label><input type="text" id="mRef" value="${esc(k.ref)}" placeholder="Invoice, SKU…">`; })()}</div></div>
     <label class="f">Note</label><input type="text" id="mNote" value="${esc(k.note)}">
     <button class="btn" style="width:100%;margin-top:14px" id="mSave">Save ${T.toLowerCase()}</button>`;
   modal(T, 'Updates expected stock for today', html, (ov) => {
-    const grab = () => ({ ...k, locId: $('#mLoc').value, toLocId: $('#mTo')?.value || '', lines: [...ov.querySelectorAll('[data-lt]')].map((s, i) => { const pv = ov.querySelector(`[data-lp="${i}"]`)?.value; return { t: pv && s.value ? withPur(from, s.value, pv) : s.value, n: ov.querySelector(`[data-ln="${i}"]`).value }; }), wt: $('#mWt')?.value ?? '', reason: $('#mReason').value, ref: $('#mRef').value, note: $('#mNote').value });
+    const grab = () => ({ ...k, locId: $('#mLoc').value, toLocId: $('#mTo')?.value || '', lines: [...ov.querySelectorAll('[data-lt]')].map((s, i) => { const pv = ov.querySelector(`[data-lp="${i}"]`)?.value; return { t: pv && s.value ? withPur(from, s.value, pv) : s.value, n: ov.querySelector(`[data-ln="${i}"]`).value }; }), wt: $('#mWt')?.value ?? '', reason: $('#mReason').value, ref: $('#mRef').value, pfx: $('#mPfx')?.value || '', note: $('#mNote').value });
+    $('#mReason').onchange = () => { const g = grab(); g.pfx = ''; moveForm(g.kind, null, g); };   // v2.45 invoice field follows the type
     ov.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => { const g = grab(); g.kind = b.dataset.k; g.reason = (g.kind === 'move' ? 'Counter refill' : REASONS[g.kind][0]); moveForm(g.kind, null, g); });
     $('#mLoc').onchange = () => { const g = grab(); if (g.lines.length === 1 && !g.lines[0].t) g.lines[0].t = S.locById[g.locId]?.itemType || ''; moveForm(g.kind, null, g); };
     $('#mTo') && ($('#mTo').onchange = () => moveForm(k.kind, null, grab()));
@@ -3022,8 +3040,10 @@ function moveForm(kind, locId, keep) {
       if (g.kind === 'move' && !g.toLocId) return toast('Choose where it goes');
       const toBox = S.locById[g.toLocId]?.sec === 'box', fromBox = S.locById[g.locId]?.sec === 'box';
       const wt = +g.wt || 0;
-      const body = { kind: g.kind, date: S.D.date, locId: g.locId, toLocId: g.toLocId, lines, wt: fromBox ? wt : 0, toWt: toBox ? wt : 0, wtTotal: wt, reason: g.reason, ref: g.ref, note: g.note };
-      try { const r = await api('move', body); closeModal(); if (r.mv && !r.queued) undoToast('✓ Saved', () => api('move/void', { date: S.D.date, id: r.mv.id, why: 'Undone right after saving' })); else toast('Saved'); await load(); if (locId && !r.queued) locSheet(locId); } catch (e) { fail(e); }
+      const tk = g.kind !== 'move' ? TXN_TYPES.find((t) => t.label === g.reason)?.k : ''; const ref = REF_RULES[tk] ? refOf(tk, g.pfx, g.ref) : g.ref;   // v2.45
+      if (REF_RULES[tk]) { const bad = refCheck(tk, ref); if (bad) { toast(bad, 3500); $('#mRef')?.focus(); $('#mRef')?.classList.add('err'); return; } }
+      const body = { kind: g.kind, date: S.D.date, locId: g.locId, toLocId: g.toLocId, lines, wt: fromBox ? wt : 0, toWt: toBox ? wt : 0, wtTotal: wt, reason: g.reason, ref, note: g.note };
+      try { let r; try { r = await api('move', body); } catch (e) { if (e.data?.dup && dupAsk(e)) r = await api('move', { ...body, dupOk: true }); else if (e.data?.dup) return; else throw e; } closeModal(); if (r.mv && !r.queued) undoToast('✓ Saved', () => api('move/void', { date: S.D.date, id: r.mv.id, why: 'Undone right after saving' })); else toast('Saved'); await load(); if (locId && !r.queued) locSheet(locId); } catch (e) { fail(e); }
     };
   });
 }
@@ -5585,17 +5605,23 @@ function bwEntry(l, dir) {
     <label class="f">Weight ${dir === 'in' ? 'added' : 'taken out'} (g) *</label><input type="number" step="0.001" inputmode="decimal" id="bwW" placeholder="e.g. 12.345">
     <label class="f">Reason *</label><select id="bwR">${(dir === 'in' ? BW_IN : BW_OUT).map((r) => `<option>${r}</option>`).join('')}</select>
     <label class="f">Pieces (optional)</label><div class="row" style="gap:6px"><select id="bwI" class="grow"><option value="">No pieces — weight only</option>${(dir === 'out' ? items : [...items, ...types.map((t) => lineKey(l, t)).filter((k) => !items.includes(k))]).map((k) => `<option value="${esc(k)}">${esc(kT(k, l))}${dir === 'out' ? ` (${expOf(l.id).lines[k]})` : ''}</option>`).join('')}</select><input type="number" inputmode="numeric" min="1" id="bwN" placeholder="Qty" style="max-width:90px"></div>
+    <div id="bwRef"></div>
     <label class="f">Note</label><input type="text" id="bwNote" placeholder="Bill no., smith, customer…">
     <div class="mut sm" id="bwPrev" style="margin-top:8px"></div>
     <button class="btn" id="bwSave" style="width:100%;margin-top:12px">${dir === 'in' ? 'Add inward' : 'Record outward'}</button>`, (ov) => {
     const prev = () => { const w = +($('#bwW').value || 0); $('#bwPrev').textContent = w ? `Closing will be ${g3(x.close + (dir === 'in' ? w : -w))} g gross${x.cover ? ` · net ${g3(x.close + (dir === 'in' ? w : -w) - x.cover)} g` : ''}` : ''; };
     $('#bwW').oninput = prev;
+    const BWT = { Sales: 'sale', 'New stock in': 'newStock', 'Sales return': 'salesReturn' };   // v2.45 invoice number for these
+    const refUi = () => { const tk = BWT[$('#bwR').value]; $('#bwRef').innerHTML = tk ? `<label class="f">${esc(REF_RULES[tk].label)} *</label>${refField(tk, '', '', (f) => f === 'pfx' ? 'id="bwPfx"' : 'id="bwRefN"')}<div class="mut sm" style="margin-top:3px">${esc(REF_RULES[tk].hint)}</div>` : ''; };
+    $('#bwR').onchange = refUi; refUi();
     $('#bwSave').onclick = async () => { const w = +String($('#bwW').value).replace(',', '.'); if (!(w > 0)) return toast('Enter the weight in grams');
       if (dir === 'out' && x.close && w > x.close + 1e-6) return toast(`Only ${g3(x.close)} g in this box`);
       const k = $('#bwI').value, n = +$('#bwN').value || 0; if (k && !(n > 0)) return toast('Enter the number of pieces');
       if (k && dir === 'out' && n > (expOf(l.id).lines[k] || 0)) return toast('More pieces than in the box');
-      const reason = $('#bwR').value, note = $('#bwNote').value.trim();
-      try { await api('move', { kind: dir, date: S.D.date, locId: l.id, lines: k ? { [k]: n } : {}, wt: Math.round(w * 1000) / 1000, reason, note });
+      const reason = $('#bwR').value, note = $('#bwNote').value.trim(); const tk = BWT[reason]; const ref = tk ? refOf(tk, $('#bwPfx')?.value, $('#bwRefN')?.value) : '';
+      if (tk) { const bad = refCheck(tk, ref); if (bad) { $('#bwRefN')?.classList.add('err'); return toast(bad, 3500); } }
+      const body = { kind: dir, date: S.D.date, locId: l.id, lines: k ? { [k]: n } : {}, wt: Math.round(w * 1000) / 1000, reason, note, ref };
+      try { try { await api('move', body); } catch (e) { if (e.data?.dup && dupAsk(e)) await api('move', { ...body, dupOk: true }); else if (e.data?.dup) return; else throw e; }
         closeModal(); toast(`✓ ${dir === 'in' ? 'Inward' : 'Outward'} ${g3(w)} g · ${reason}`); await load(); if (S.view === 'boxwt') vBoxWt(); } catch (e) { fail(e); } };
   });
 }

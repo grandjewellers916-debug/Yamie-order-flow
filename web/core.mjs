@@ -134,6 +134,22 @@ export const TXN_TYPES = [
   { k: 'sample', label: 'Samples', dir: -1 },
   { k: 'grandApproval', label: 'Grand approval sales', dir: -1 },
 ];
+// v2.45 invoice number required for these entry types (prefix + number); the same number is checked against earlier entries
+export const REF_RULES = {
+  sale: { pfx: ['YGS', 'YOSB'], label: 'Invoice no.', hint: 'YGS = normal sales · YOSB = order sales bill' },
+  salesReturn: { pfx: ['YSR'], label: 'Sales return no.', hint: 'YSR = sales return' },
+  newStock: { pfx: [], label: 'Purchase invoice no.', hint: 'Supplier / purchase invoice number' },
+};
+export const refNorm = (x) => String(x || '').toUpperCase().replace(/\s+/g, '').slice(0, 60);
+export const refKey = (x) => refNorm(x).replace(/[^A-Z0-9]/g, '');
+export const refJoin = (pfx, num) => { const n = refNorm(num); if (!pfx) return n; return n.startsWith(pfx) ? n : pfx + n; };
+export function refCheck(txn, ref) {
+  const R = REF_RULES[txn]; if (!R) return '';
+  const r = refNorm(ref); if (!r) return `${R.label} is required`;
+  if (R.pfx.length && !R.pfx.some((p) => r.startsWith(p) && /\d/.test(r.slice(p.length)))) return `${R.label} must start with ${R.pfx.join(' or ')} and have a number`;
+  if (!R.pfx.length && !/[0-9]/.test(r)) return `${R.label} needs a number`;
+  return '';
+}
 export const REASONS = {
   in: TXN_TYPES.filter((t) => t.dir > 0).map((t) => t.label),
   out: TXN_TYPES.filter((t) => t.dir < 0).map((t) => t.label),
