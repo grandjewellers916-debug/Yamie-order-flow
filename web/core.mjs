@@ -414,7 +414,8 @@ export function erpNameFor(loc, key, settings) {
   return im[type] ?? type;
 }
 export function erpCompare(erp, locs, sm, settings, which = 'closing', opening = null) {
-  const basis = settings?.erpBasis || 'lbl';
+  const basis = ['pcs', 'lbl'].includes(erp?.basis) ? erp.basis : settings?.erpBasis || 'lbl';   // v2.38 chosen on upload, else the settings default
+  const skipK = new Set((erp?.rows || []).filter((x) => x.skip).map((x) => erpKey(x.name))); let skipApp = 0;
   const rows = new Map(); const get = (name) => { const k = erpKey(name); if (!rows.has(k)) rows.set(k, { name, app: 0, cnt: 0, pcs: null, lbl: null, gr: null, net: null, erp: false }); return rows.get(k); };
   let excluded = 0;
   for (const l of locs || []) {
@@ -424,11 +425,13 @@ export function erpCompare(erp, locs, sm, settings, which = 'closing', opening =
     for (const t of types) {
       const name = erpNameFor(l, t, settings); const n = st.lines?.[t] || 0;
       if (name === '-' || name === '') { excluded += n; continue; }
+      if (skipK.has(erpKey(name))) { skipApp += n; continue; }   // v2.38 row not selected for comparison
       const r = get(name); r.app += n; if (counted) r.cnt += +(c.lines?.[t] || 0);
     }
   }
-  const ignored = []; let ignP = 0, ignL = 0;
+  const ignored = [], skipped = []; let ignP = 0, ignL = 0;
   for (const x of erp?.rows || []) {
+    if (x.skip && (x.pcs != null || x.lbl != null)) { skipped.push(x); ignP += +x.pcs || 0; ignL += +x.lbl || 0; continue; }   // v2.38 not compared this time
     if (erpIgnored(x.name, settings)) { ignored.push(x); ignP += +x.pcs || 0; ignL += +x.lbl || 0; continue; }   // v1.97 disregarded rows
     if (x.pcs == null && x.lbl == null) continue;            // weight-only → boxes
     const r = get(x.name); r.name = x.name; Object.assign(r, { pcs: x.pcs, lbl: x.lbl, gr: x.gr, net: x.net, erp: true });
@@ -439,9 +442,9 @@ export function erpCompare(erp, locs, sm, settings, which = 'closing', opening =
   list.sort((a, b) => (ix(a) - ix(b)) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));   // v1.63 ERP report order (Settings › ERP order)
   const app = list.reduce((a, r) => a + r.app, 0);
   const sumOf = (k) => list.reduce((a, r) => a + (+r[k] || 0), 0);
-  const total = { app, pcs: erp?.total?.pcs != null ? erp.total.pcs - ignP : sumOf('pcs'), lbl: erp?.total?.lbl != null ? erp.total.lbl - ignL : sumOf('lbl'), gr: ignored.length ? null : erp?.total?.gr ?? null, net: ignored.length ? null : erp?.total?.net ?? null };
+  const total = { app, pcs: erp?.total?.pcs != null ? erp.total.pcs - ignP : sumOf('pcs'), lbl: erp?.total?.lbl != null ? erp.total.lbl - ignL : sumOf('lbl'), gr: ignored.length || skipped.length ? null : erp?.total?.gr ?? null, net: ignored.length || skipped.length ? null : erp?.total?.net ?? null };
   total.diff = erp ? app - (+total[basis] || 0) : null;
-  return { rows: list, total, basis, excluded, ignored, which, entered: !!erp, matched: !!erp && total.diff === 0 };
+  return { rows: list, total, basis, excluded, ignored, skipped, skipApp, which, entered: !!erp, matched: !!erp && total.diff === 0 };
 }
 
 export function istDate(d = new Date()) {

@@ -811,11 +811,11 @@ const handle = async (req: Request) => {
     if (path === 'erp' && method === 'POST') {
       need('erp'); await openDay(body.date);
       const n = (v: any) => (v === null || v === undefined || v === '' || !isFinite(+v) ? null : +v);
-      const rows = (Array.isArray(body.rows) ? body.rows : []).slice(0, 200).map((x: any) => ({ name: String(x.name || '').trim().slice(0, 60), pcs: n(x.pcs) == null ? null : Math.round(n(x.pcs)!), lbl: n(x.lbl) == null ? null : Math.round(n(x.lbl)!), gr: n(x.gr) == null ? null : r3(n(x.gr)), net: n(x.net) == null ? null : r3(n(x.net)) })).filter((x: any) => x.name);
+      const rows = (Array.isArray(body.rows) ? body.rows : []).slice(0, 200).map((x: any) => ({ name: String(x.name || '').trim().slice(0, 60), pcs: n(x.pcs) == null ? null : Math.round(n(x.pcs)!), lbl: n(x.lbl) == null ? null : Math.round(n(x.lbl)!), gr: n(x.gr) == null ? null : r3(n(x.gr)), net: n(x.net) == null ? null : r3(n(x.net)), ...(x.skip ? { skip: true } : {}) })).filter((x: any) => x.name);
       const t = body.total || {};
       const total = (t.pcs != null || t.lbl != null) ? { pcs: n(t.pcs) == null ? null : Math.round(n(t.pcs)!), lbl: n(t.lbl) == null ? null : Math.round(n(t.lbl)!), gr: n(t.gr), net: n(t.net) } : null;
       const reportDate = /^\d{4}-\d{2}-\d{2}$/.test(body.reportDate || '') && body.reportDate <= today ? body.reportDate : today;
-      const rec = { date: today, reportDate, rows, total, ref: String(body.ref || '').slice(0, 80), source: body.source === 'pdf' ? 'pdf' : 'manual', fileName: String(body.fileName || '').slice(0, 80), by: me.id, at: now() };
+      const rec = { date: today, reportDate, rows, total, ...(['pcs', 'lbl'].includes(body.basis) ? { basis: body.basis } : {}), ref: String(body.ref || '').slice(0, 80), source: body.source === 'pdf' ? 'pdf' : 'manual', fileName: String(body.fileName || '').slice(0, 80), by: me.id, at: now() };
       await s.setJSON(`erp/${today}`, rec);
       // weight-only ERP rows (no Pc / Lbl) → weight-only boxes, created once with the ERP weight
       const added: string[] = [];

@@ -121,6 +121,7 @@ details.msel[open]>summary{border-color:var(--m)}.mslist{position:absolute;z-ind
 .cst{display:inline-block;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.3px}.cst.ok{background:var(--okb);color:var(--ok)}.cst.warn{background:var(--warnb);color:var(--warn)}.cst.bad{background:var(--badb);color:var(--bad)}.cst.pend{background:var(--pendb);color:var(--pend)}
 .cact{display:grid;grid-template-columns:1fr 1fr;gap:9px}.cact .btn{display:flex;align-items:center;justify-content:center;gap:6px}.banner.ok{background:var(--okb);color:var(--ok);border-color:#BFE3CC}
 .rep tr.aud-void td{text-decoration:line-through;color:var(--mut)}.rep tr.aud-void td:nth-last-child(3){text-decoration:none}
+.erpsel{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px}.erpsel .seg{margin-top:4px}tr.erpoff td{opacity:.45}tr.erpoff td:first-child{opacity:1}.chipb.erpoffc{opacity:.6;text-decoration:line-through}.erpfig .chipb.on{background:#F2FBF5;border-color:#15803D;color:#15803D}
 .chist{width:100%;text-align:left;display:flex;gap:10px;align-items:center}
 #printArea{display:none}@media print{body.printing #app,body.printing .toast{display:none!important}body.printing #printArea{display:block}}
 .pchit{font:13px/1.4 system-ui,sans-serif;color:#000;max-width:640px;margin:0 auto}.pchit .ph{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:8px}.pchit .pl{font:700 26px Georgia,serif;letter-spacing:5px}.pchit .ps{font-size:10px;letter-spacing:2px}
@@ -900,7 +901,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.37';
+const VERSION = '2.38';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -3953,19 +3954,34 @@ async function erpUpload(file) {
     const sumP = cnt.reduce((a, x) => a + (x.pcs || 0), 0), sumL = cnt.reduce((a, x) => a + (x.lbl || 0), 0);
     const igP = ign.reduce((a, x) => a + (+x.pcs || 0), 0), igL = ign.reduce((a, x) => a + (+x.lbl || 0), 0);
     const okT = !r.total || (r.total.pcs - igP === sumP && r.total.lbl - igL === sumL);
+    const basis0 = S.D.erp?.basis || S.D.settings.erpBasis || 'lbl'; const skip0 = new Set((S.D.erp?.rows || []).filter((x) => x.skip).map((x) => erpKey(x.name)));   // v2.38 last choice kept
     const have = new Set(S.D.locs.filter((l) => l.erpName).map((l) => l.erpName.toLowerCase().replace(/[^a-z0-9]/g, '')));
     modal('ERP report · check before saving', `${esc(file.name)} · ${esc(r.meta.location || '')} · report date ${reportDate ? dt(reportDate) : '?'}`, `
+      <div class="erpsel"><div><b>Compare app pieces with</b><div class="seg" id="erpBas">${[['lbl', 'Labels (Lbl)'], ['pcs', 'Pieces (Pc)']].map(([k, t]) => `<button data-eb="${k}" class="${basis0 === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+        <div class="mut sm">Tick the rows to compare · <a href="#" id="erpAll">all</a> · <a href="#" id="erpNone">none</a></div></div>
       <h3 style="margin-bottom:6px">Rows with count (${cnt.length})</h3>
-      <div class="tw"><table><tr><th>Ornament</th><th>Pc</th><th>Lbl</th><th>Gross g</th><th>Net g</th></tr>${cnt.map((x) => `<tr><td class="b">${esc(x.name)}</td><td class="${x.pcs < 0 ? 'neg' : ''}">${x.pcs ?? '—'}</td><td>${x.lbl ?? '—'}</td><td>${x.gr != null ? g3(x.gr) : '—'}</td><td>${x.net != null ? g3(x.net) : '—'}</td></tr>`).join('')}
-      ${r.total ? `<tr class="tot"><td>Bottom total (report)</td><td>${r.total.pcs}</td><td>${r.total.lbl}</td><td>${g3(r.total.gr)}</td><td>${g3(r.total.net)}</td></tr>${ign.length ? `<tr class="mut"><td>Disregarded rows (taken out)</td><td>${igP}</td><td>${igL}</td><td></td><td></td></tr><tr class="tot"><td>Total to match</td><td>${r.total.pcs - igP}</td><td>${r.total.lbl - igL}</td><td></td><td></td></tr>` : ''}` : ''}</table></div>
+      <div class="tw"><table><tr><th>✓</th><th>Ornament</th><th>Pc</th><th>Lbl</th><th>Gross g</th><th>Net g</th></tr>${cnt.map((x, i) => `<tr data-erow="${i}" class="${skip0.has(erpKey(x.name)) ? 'erpoff' : ''}"><td><input type="checkbox" data-ek="${i}" ${skip0.has(erpKey(x.name)) ? '' : 'checked'}></td><td class="b">${esc(x.name)}</td><td class="${x.pcs < 0 ? 'neg' : ''}">${x.pcs ?? '—'}</td><td>${x.lbl ?? '—'}</td><td>${x.gr != null ? g3(x.gr) : '—'}</td><td>${x.net != null ? g3(x.net) : '—'}</td></tr>`).join('')}
+      ${r.total ? `<tr class="tot"><td></td><td>Bottom total (report)</td><td>${r.total.pcs}</td><td>${r.total.lbl}</td><td>${g3(r.total.gr)}</td><td>${g3(r.total.net)}</td></tr>${ign.length ? `<tr class="mut"><td></td><td>Disregarded rows (taken out)</td><td>${igP}</td><td>${igL}</td><td></td><td></td></tr><tr class="tot"><td></td><td>Total to match</td><td>${r.total.pcs - igP}</td><td>${r.total.lbl - igL}</td><td></td><td></td></tr>` : ''}` : ''}</table></div>
       ${ign.length ? `<div class="mut sm" style="margin-top:8px">Disregarded (${ign.length}): ${ign.map((x) => `${esc(x.name)}${x.pcs != null ? ` (${x.pcs} pc)` : ''}`).join(', ')} — change in Admin → Settings → ERP rows to disregard.</div>` : ''}
       <div class="${okT ? 'done-b' : 'banner'}" style="margin-top:8px">${okT ? `✓ Rows add up to the report's bottom total${ign.length ? ' after disregarded rows' : ''} (${sumP} Pc / ${sumL} Lbl)` : `Rows add up to ${sumP} Pc / ${sumL} Lbl — report total differs. Check the PDF.`}</div>
       ${wo.length ? `<h3 style="margin:14px 0 6px">Weight only, no count (${wo.length}) — omitted from the match</h3><div class="mut sm" style="margin-bottom:6px">${wo.some((x) => !have.has(x.name.toLowerCase().replace(/[^a-z0-9]/g, ''))) ? 'New ones are added to <b>Boxes → Loose stock (weight only)</b> with the ERP gross weight as opening weight.' : 'Already in Boxes.'}</div>
         <div class="tw"><table><tr><th>Item</th><th>Gross g</th><th>Net g</th><th style="text-align:left">In app</th></tr>${wo.map((x) => `<tr><td class="b">${esc(x.name)}</td><td>${g3(x.gr)}</td><td>${g3(x.net)}</td><td style="text-align:left">${have.has(x.name.toLowerCase().replace(/[^a-z0-9]/g, '')) ? 'Box exists' : '<span class="st stale">New box</span>'}</td></tr>`).join('')}</table></div>` : ''}
       ${reportDate && reportDate < S.D.date ? `<div class="banner" style="margin-top:10px">This is the ERP closing for ${dt(reportDate)} — it will be matched with today's app <b>opening</b> stock.</div>` : ''}
+      <div class="done-b" id="erpSelSum" style="margin-top:10px"></div>
       <button class="btn" style="width:100%;margin-top:14px" id="erpOk">Save ERP figures</button>`, () => {
+      let basis = basis0; const off = new Set(cnt.map((x, i) => skip0.has(erpKey(x.name)) ? i : -1).filter((i) => i >= 0));
+      const sync = () => { document.querySelectorAll('#erpBas [data-eb]').forEach((b) => b.classList.toggle('on', b.dataset.eb === basis));
+        document.querySelectorAll('[data-ek]').forEach((c) => { c.checked = !off.has(+c.dataset.ek); c.closest('tr').classList.toggle('erpoff', !c.checked); });
+        const on = cnt.filter((x, i) => !off.has(i)); const t = on.reduce((a, x) => a + (+x[basis] || 0), 0);
+        $('#erpSelSum').innerHTML = off.size === cnt.length ? '⚠ No rows selected — nothing will be compared' : `Comparing <b>${on.length} of ${cnt.length}</b> rows on <b>${basis === 'lbl' ? 'Lbl' : 'Pc'}</b> · ERP total to match ${t}${off.size ? ` · not compared: ${cnt.filter((x, i) => off.has(i)).map((x) => esc(x.name)).join(', ')}` : ''}`;
+        $('#erpSelSum').className = off.size === cnt.length ? 'banner' : 'done-b'; };
+      document.querySelectorAll('#erpBas [data-eb]').forEach((b) => b.onclick = () => { basis = b.dataset.eb; sync(); });
+      document.querySelectorAll('[data-ek]').forEach((c) => c.onchange = () => { c.checked ? off.delete(+c.dataset.ek) : off.add(+c.dataset.ek); sync(); });
+      $('#erpAll').onclick = (e) => { e.preventDefault(); off.clear(); sync(); }; $('#erpNone').onclick = (e) => { e.preventDefault(); cnt.forEach((x, i) => off.add(i)); sync(); };
+      sync();
       $('#erpOk').onclick = async () => {
-        let rows = r.rows, total = r.total, fileName = file.name;
+        const offK = new Set(cnt.filter((x, i) => off.has(i)).map((x) => erpKey(x.name)));
+        let rows = r.rows.map((x) => { const y = { ...x }; delete y.skip; if (offK.has(erpKey(x.name))) y.skip = true; return y; }), total = r.total, fileName = file.name;
         const prev = S.D.erp?.rows && S.D.erp.reportDate === reportDate ? S.D.erp : null;
         if (prev) {
           const key = (n) => n.toLowerCase().replace(/[^a-z0-9]/g, ''); const newKeys = new Set(rows.map((x) => key(x.name)));
@@ -3977,7 +3993,7 @@ async function erpUpload(file) {
             fileName = `${prev.fileName || 'ERP'} + ${file.name}`;
           }
         }
-        try { const res = await api('erp', { date: S.D.date, rows, total, reportDate, source: 'pdf', fileName, ref: r.meta.title || '' }); closeModal(); toast(res.added.length ? `Saved · ${res.added.length} weight-only box(es) added` : res.matched ? '✓ ERP matches' : '⚠ ERP does not match — admin alerted', 3500); await load(); } catch (e) { fail(e); }
+        try { const res = await api('erp', { date: S.D.date, rows, total, reportDate, basis, source: 'pdf', fileName, ref: r.meta.title || '' }); closeModal(); toast(res.added.length ? `Saved · ${res.added.length} weight-only box(es) added` : res.matched ? '✓ ERP matches' : '⚠ ERP does not match — admin alerted', 3500); await load(); } catch (e) { fail(e); }
       };
     });
   } catch (e) { fail(e); }
@@ -3993,11 +4009,15 @@ function vErp() {
   <div class="row sp wrap" style="margin-bottom:12px"><div><h1>Match with Yamie ERP</h1><div class="mut">${erp ? `ERP ${erp.reportDate ? dt(erp.reportDate) : ''} vs app ${wh} ${dt(S.D.date)}` : dt(S.D.date)} · bottom total must match</div></div>
     <div class="row wrap">${ed ? `<label class="btn sm"><input type="file" accept="application/pdf" id="erpPdf" hidden>⬆ Upload ERP PDF</label><button class="btn sm ghost" id="manual">${manual ? 'Cancel' : 'Enter manually'}</button>` : ''}<button class="btn sm ghost" id="back">← Consolidated</button></div></div>
   <div class="${!E.entered ? 'banner' : E.matched ? 'done-b' : 'banner'}" style="${E.entered && !E.matched ? 'background:var(--badb);color:var(--bad)' : ''}">${!E.entered ? 'Upload the Yamie ERP "Locationwise Item Summary" PDF, or enter the closing Pc / Lbl manually.' : E.matched ? `✓ Matched — app ${wh} ${fmt(E.total.app)} = ERP ${fmt(E.total[E.basis])} ${bL}` : `Not matching — app ${wh} ${fmt(E.total.app)} vs ERP ${fmt(E.total[E.basis])} ${bL} · difference ${sgn(E.total.diff)}`}</div>
+  ${erp ? (() => { const cr = erp.rows.filter((x) => (x.pcs != null || x.lbl != null) && !erpIgnored(x.name, S.D.settings)); return `<div class="card erpfig" style="margin-top:10px"><div class="row sp wrap"><div><b>Figures compared</b> <span class="mut sm">· ${cr.filter((x) => !x.skip).length} of ${cr.length} rows on ${bL}</span></div>
+    ${ed ? `<div class="seg" id="efB">${[['lbl', 'Lbl'], ['pcs', 'Pc']].map(([k, t]) => `<button data-efb="${k}" class="${E.basis === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}</div>
+    <div class="chips" style="margin-top:8px">${cr.map((x) => `<button class="chipb ${x.skip ? "erpoffc" : "on"}" ${ed ? `data-efr="${esc(x.name)}"` : 'disabled'} title="${x.skip ? 'Not compared — tap to compare' : 'Compared — tap to leave out'}">${x.skip ? '○' : '✓'} ${esc(x.name)}</button>`).join('')}</div></div>`; })() : ''}
   <div class="tw erp" style="margin-top:12px"><table><tr><th>ERP ornament</th><th>App ${wh}</th>${E.which === 'closing' ? '<th>Counted</th>' : ''}<th>ERP Pc</th><th>ERP Lbl</th><th>ERP gross g</th><th>Diff (app − ${bL})</th></tr>
   ${METALS.map((m) => { const rs = E.rows.filter((r) => erpMetal(r.name) === m); if (!rs.length) return ''; const sum = (k) => rs.reduce((a, r) => a + (+r[k] || 0), 0); const d = rs.reduce((a, r) => a + (r.diff || 0), 0);
     return `<tr class="mhead ${m === 'Platinum' ? 'pt' : m === 'Silver' ? 'ag' : 'au'}"><td colspan="${E.which === 'closing' ? 7 : 6}">${m}</td></tr>` + rs.map((r) => `<tr><td class="b">${esc(r.name)}${!r.erp ? ' <span class="chip">not in ERP</span>' : ''}</td><td>${fmt(r.app)}</td>${E.which === 'closing' ? `<td class="mut">${fmt(r.cnt)}</td>` : ''}<td class="${r.pcs < 0 ? 'neg' : ''}">${manual ? inp(r, 'pcs') : r.pcs ?? '—'}</td><td>${manual ? inp(r, 'lbl') : r.lbl ?? '—'}</td><td>${r.gr != null ? g3(r.gr) : '—'}</td><td class="${r.diff > 0 ? 'pos' : r.diff < 0 ? 'neg' : ''}">${r.diff == null ? '—' : r.diff ? sgn(r.diff) : '✓'}</td></tr>`).join('') + `<tr class="msub"><td>${m} subtotal</td><td>${fmt(sum('app'))}</td>${E.which === 'closing' ? `<td>${fmt(sum('cnt'))}</td>` : ''}<td>${fmt(sum('pcs'))}</td><td>${fmt(sum('lbl'))}</td><td>${g3(sum('gr'))}</td><td class="${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d ? sgn(d) : '✓'}</td></tr>`; }).join('')}
   <tr class="tot"><td>Bottom total</td><td>${fmt(E.total.app)}</td>${E.which === 'closing' ? `<td>${fmt(S.sum.total.counted)}</td>` : ''}<td>${manual ? `<input type="number" id="tPcs" value="${erp?.total?.pcs ?? ''}">` : E.total.pcs ?? '—'}</td><td>${manual ? `<input type="number" id="tLbl" value="${erp?.total?.lbl ?? ''}">` : E.total.lbl ?? '—'}</td><td>${E.total.gr != null ? g3(E.total.gr) : '—'}</td><td class="${E.total.diff ? 'neg' : 'pos'}">${E.total.diff == null ? '—' : E.total.diff ? sgn(E.total.diff) : '✓ Match'}</td></tr></table></div>
   <div class="mut sm" style="margin-top:6px">App pieces are matched against ERP <b>${bL}</b>. Mapping app item types / categories to ERP ornaments is in Admin → Settings.${E.excluded ? ` ${fmt(E.excluded)} pcs are mapped to "-" (not in the ERP report) and left out.` : ''} Platinum jewellery is matched to <b>${esc(S.D.settings.erpPlatinum || 'YFJ - PLATINUM MM')}</b>. A second PDF for the same date (e.g. the platinum report) can be added to the first.</div>
+  ${E.skipped?.length ? `<div class="mut sm" style="margin-top:8px">Not compared this time: ${E.skipped.map((x) => `${esc(x.name)}${x[E.basis] != null ? ` (${x[E.basis]} ${bL})` : ''}`).join(', ')}${E.skipApp ? ` · ${fmt(E.skipApp)} app pcs left out with them` : ''}.</div>` : ''}
   ${E.ignored?.length ? `<div class="mut sm" style="margin-top:8px">Disregarded ERP rows: ${E.ignored.map((x) => `${esc(x.name)}${x.pcs != null ? ` (${x.pcs} pc)` : ''}`).join(', ')}.</div>` : ''}
   ${wo.length ? `<h3 style="margin:16px 0 6px">Weight-only ERP rows — omitted, kept in Boxes</h3><div class="tw"><table><tr><th>ERP item</th><th>ERP gross g</th><th>App box</th><th>App weight g</th></tr>${wo.map((x) => { const l = S.D.locs.find((y) => y.erpName && erpKey(y.erpName) === erpKey(x.name)); return `<tr><td class="b">${esc(x.name)}</td><td>${g3(x.gr)}</td><td>${l ? esc(l.name) : '—'}</td><td>${l ? g3(expOf(l.id).wt) : '—'}</td></tr>`; }).join('')}</table></div>` : ''}
   ${manual ? `<div class="row wrap" style="margin-top:12px"><input type="text" id="eRef" placeholder="ERP report no. (optional)" style="max-width:320px"><button class="btn" id="eSave">Save & match</button></div>` : ''}
@@ -4008,6 +4028,10 @@ function vErp() {
   $('#closeBtn') && ($('#closeBtn').onclick = closeDayFlow);
   $('#erpPdf') && ($('#erpPdf').onchange = (ev) => ev.target.files[0] && erpUpload(ev.target.files[0]));
   $('#manual') && ($('#manual').onclick = () => { S.erpManual = !S.erpManual; vErp(); });
+  const efSave = async (patch) => { const rows = erp.rows.map((x) => ({ ...x })); const basis = patch.basis || E.basis; if (patch.toggle) { const x = rows.find((y) => y.name === patch.toggle); if (x.skip) delete x.skip; else x.skip = true; }
+    try { const r = await api('erp', { date: S.D.date, rows, total: erp.total, reportDate: erp.reportDate, basis, source: erp.source, fileName: erp.fileName, ref: erp.ref }); toast(r.matched ? '✓ ERP matches' : '⚠ ERP does not match', 2500); await load(); } catch (e) { fail(e); } };
+  $('#main').querySelectorAll('[data-efb]').forEach((b) => b.onclick = () => b.dataset.efb !== E.basis && efSave({ basis: b.dataset.efb }));
+  $('#main').querySelectorAll('[data-efr]').forEach((b) => b.onclick = () => efSave({ toggle: b.dataset.efr }));
   $('#eSave') && ($('#eSave').onclick = async () => {
     const rows = E.rows.map((r) => ({ name: r.name, pcs: null, lbl: null, gr: r.gr, net: r.net }));
     $('#main').querySelectorAll('[data-e]').forEach((i) => { const [n, k] = i.dataset.e.split('|'); const r = rows.find((x) => x.name === n); if (i.value !== '') r[k] = +i.value; });
