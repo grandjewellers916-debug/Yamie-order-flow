@@ -763,6 +763,22 @@ const handle = async (req: Request) => {
         locs: locs.map((l: any) => ({ id: l.id, sec: l.sec, name: l.name, boxNo: l.boxNo || '', group: l.group || '', area: l.area || '', sub: l.sub || '', jtype: l.jtype, jtypes: l.jtypes, purity: l.purity, cat: l.cat, itemType: l.itemType, active: l.active !== false })) });
     }
 
+    // v2.39 transaction history of one location: every stock entry touching it, day by day, with opening / book closing / counted closing
+    if (path === 'loc/txns' && method === 'GET') {
+      if (!can('reports') && !can('move')) return err('Not allowed', 403);
+      const okD = (x: string | null) => (/^\d{4}-\d{2}-\d{2}$/.test(x || '') ? x! : today);
+      const id = String(url.searchParams.get('loc') || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40); if (!id) return err('Pick a location');
+      const from = okD(url.searchParams.get('from')), to = okD(url.searchParams.get('to'));
+      const keys = (await dayKeys(s)).filter((k: string) => k >= from && k <= to).slice(-92);
+      const tot = (x: any) => ({ pcs: sumLines(x?.lines || {}), wt: r3(+x?.wt || 0) });
+      const days = await Promise.all(keys.map(async (k: string) => {
+        const [day, mvs]: any[] = await Promise.all([s.get(`day/${k}`, { type: 'json' }), listJSON(s, `mv/${k}/`)]);
+        const mine = mvs.filter((m: any) => (m.legs || []).some((g: any) => g.locId === id) || (m.edits || []).some((e: any) => (e.before?.legs || []).some((g: any) => g.locId === id))).sort((a: any, b: any) => a.at - b.at);
+        return { date: k, closed: day?.status === 'closed', open: tot(day?.opening?.[id]), book: tot(computeExpected(day?.opening || {}, mvs)[id]), counted: day?.closing?.[id] ? tot(day.closing[id]) : null, mvs: mine };
+      }));
+      return J({ days: days.filter((d) => d.mvs.length || d.open.pcs || d.open.wt || d.book.pcs).reverse(), today });
+    }
+
     // v2.37 audit trail per location: every count, stock entry, correction, reversal, edit and setup change — one row per event
     if (path === 'loc/audit' && method === 'GET') {
       need('reports');
@@ -1056,8 +1072,10 @@ const handle = async (req: Request) => {
     // v1.93 admin: edit a stock entry or refill / transfer of the open day — rebuilt like a new entry; the original is kept in mv.edits, audited and alerted
     if (path === 'move/edit' && method === 'POST') {
       if (me.role !== 'admin') return err('Only the admin can edit stock entries', 403);
-      await openDay(body.date);
-      const key = `mv/${today}/${String(body.id).replace(/[^a-z0-9-]/gi, '')}`;
+      const past = /^\d{4}-\d{2}-\d{2}$/.test(body.day || '') && body.day < today ? body.day : '';   // v2.39 past day: record correction, admin PIN
+      if (past) { if (!body.pin || hashPin(String(body.pin), me.salt) !== me.pinHash) return err(body.pin ? 'Wrong PIN' : 'Enter your PIN to change a past day', 403); }
+      else await openDay(body.date);
+      const key = `mv/${past || today}/${String(body.id).replace(/[^a-z0-9-]/gi, '')}`;
       const mv: any = await s.get(key, { type: 'json' }); if (!mv) return err('Entry not found');
       if (mv.void) return err('This entry was reversed — it cannot be edited', 409);
       if (!['in', 'out', 'move'].includes(mv.kind)) return err('Count corrections cannot be edited here — set the count again instead', 409);
@@ -1087,24 +1105,30 @@ const handle = async (req: Request) => {
       const touched = [...new Set([...(mv.legs || []), ...legs].map((l: any) => l.locId))];
       Object.assign(mv, { kind, txn, reason, legs, ref: body.ref != null ? String(body.ref).slice(0, 60) : mv.ref, note: body.note != null ? String(body.note).slice(0, 200) : mv.note,
         qty: Object.values(lines).reduce((a: number, n: any) => a + n, 0) || mv.qty, wtTotal: wt || 0, editedAt: now(), editLocs: [...new Set([...(mv.editLocs || []), ...touched])] });
-      (mv.edits ||= []).push({ at: now(), by: me.id, byName: me.name, why, before });
-      if (kind === 'move') mv.recv = { state: 'pending', reset: 'edited' };   // the receiving side confirms the corrected transfer again
+      (mv.edits ||= []).push({ at: now(), by: me.id, byName: me.name, why, before, ...(past ? { past: true } : {}) });
+      if (kind === 'move' && !past) mv.recv = { state: 'pending', reset: 'edited' };   // the receiving side confirms the corrected transfer again
       await s.setJSON(key, mv);
-      await audit(s, me, 'movement-edited', { movement: mv.id, reason: why });
+      await audit(s, me, 'movement-edited', { movement: mv.id, reason: why, ...(past ? { day: past } : {}) });
+      if (past) { await addAlert(s, { type: 'info', title: `Past entry edited · ${mv.reason || mv.kind} · ${past}`, body: `${me.name} corrected a ${before.reason || before.kind} entry of ${past}${mv.ref ? ` (${mv.ref})` : ''}. Record only — today's stock is not changed. Reason: ${why}`, by: me.id }); return J({ ok: true, mv }); }
       { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }
       await addAlert(s, { type: 'info', title: `Stock entry edited · ${mv.reason || mv.kind}`, body: `${me.name} changed a ${before.reason || before.kind} entry${mv.ref ? ` (${mv.ref})` : ''}. Reason: ${why}`, by: me.id });
       return J({ ok: true, mv });
     }
 
     if (path === 'move/void' && method === 'POST') {
-      need('move'); await openDay(body.date);
-      const key = `mv/${today}/${String(body.id).replace(/[^a-z0-9-]/gi, '')}`;
+      need('move');
+      const past = /^\d{4}-\d{2}-\d{2}$/.test(body.day || '') && body.day < today ? body.day : '';   // v2.39 past day: admin + PIN, record only
+      if (past) { if (me.role !== 'admin') return err('Only the admin can change a past day', 403); if (!body.pin || hashPin(String(body.pin), me.salt) !== me.pinHash) return err(body.pin ? 'Wrong PIN' : 'Enter your PIN to change a past day', 403); }
+      else await openDay(body.date);
+      const key = `mv/${past || today}/${String(body.id).replace(/[^a-z0-9-]/gi, '')}`;
       const mv: any = await s.get(key, { type: 'json' }); if (!mv) return err('Not found');
+      if (mv.void) return err('Already reversed', 409);
       if (mv.kind === 'set' || mv.kind === 'accept') need('setup');
       if (!String(body.why || '').trim()) return err('Give a reason to reverse this entry');   // v1.74 reversals are audited, never deleted
       await audit(s, me, 'movement-reversed', { movement: mv.id, reason: String(body.why).slice(0, 120) });
-      mv.void = { by: me.id, byName: me.name, at: now(), why: String(body.why || '').slice(0, 120) };
+      mv.void = { by: me.id, byName: me.name, at: now(), why: String(body.why || '').slice(0, 120), ...(past ? { past: true } : {}) };
       await s.setJSON(key, mv);
+      if (past) { await addAlert(s, { type: 'info', title: `Past entry reversed · ${past}`, body: `${me.name} reversed a ${mv.reason || mv.kind} entry of ${past}. Record only — today's stock is not changed. Reason: ${mv.void.why}`, by: me.id }); return J({ ok: true }); }
       { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }
       await addAlert(s, { type: 'info', title: 'Stock entry reversed', body: `${me.name} reversed a ${mv.reason || mv.kind} entry. Reason: ${mv.void.why}`, by: me.id });
       return J({ ok: true });

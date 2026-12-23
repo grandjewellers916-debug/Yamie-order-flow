@@ -122,6 +122,7 @@ details.msel[open]>summary{border-color:var(--m)}.mslist{position:absolute;z-ind
 .cact{display:grid;grid-template-columns:1fr 1fr;gap:9px}.cact .btn{display:flex;align-items:center;justify-content:center;gap:6px}.banner.ok{background:var(--okb);color:var(--ok);border-color:#BFE3CC}
 .rep tr.aud-void td{text-decoration:line-through;color:var(--mut)}.rep tr.aud-void td:nth-last-child(3){text-decoration:none}
 .erpsel{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px}.erpsel .seg{margin-top:4px}tr.erpoff td{opacity:.45}tr.erpoff td:first-child{opacity:1}.chipb.erpoffc{opacity:.6;text-decoration:line-through}.erpfig .chipb.on{background:#F2FBF5;border-color:#15803D;color:#15803D}
+.txd{margin-top:12px}.txh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:6px 8px;background:var(--bg2,#F6F1EC);border-radius:8px}.txr{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid var(--line,#eee)}.txr .txt{width:54px;flex:none;font-size:12px;color:var(--mut)}.txr .txb{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:210px}.txv .grow>div:not(:last-child){text-decoration:line-through;opacity:.55}
 .chist{width:100%;text-align:left;display:flex;gap:10px;align-items:center}
 #printArea{display:none}@media print{body.printing #app,body.printing .toast{display:none!important}body.printing #printArea{display:block}}
 .pchit{font:13px/1.4 system-ui,sans-serif;color:#000;max-width:640px;margin:0 auto}.pchit .ph{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:8px}.pchit .pl{font:700 26px Georgia,serif;letter-spacing:5px}.pchit .ps{font-size:10px;letter-spacing:2px}
@@ -901,7 +902,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.38';
+const VERSION = '2.39';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -2510,7 +2511,7 @@ function vHelp(focus) {
   if (focus) setTimeout(() => $('#hlp-' + focus)?.scrollIntoView({ block: 'start' }), 50);
 }
 const helpBtn = (k) => `<button class="hbtn" data-help="${k}" title="Help" aria-label="Help">?</button>`;
-document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-lhist]'); if (b) { e.stopPropagation(); openLocHistory(b.dataset.lhist); } const a = e.target.closest?.('[data-laud]'); if (a) { e.stopPropagation(); openLocAudit(a.dataset.laud); } });   // v2.28 / v2.37
+document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-lhist]'); if (b) { e.stopPropagation(); openLocHistory(b.dataset.lhist); } const a = e.target.closest?.('[data-laud]'); if (a) { e.stopPropagation(); openLocAudit(a.dataset.laud); } const t = e.target.closest?.('[data-ltx]'); if (t) { e.stopPropagation(); locTxns(t.dataset.ltx); } });   // v2.28 / v2.37
 document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-help]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.help;
   modal(HELP.find((h) => h[0] === k)?.[1] || 'Help', '', `<ol class="hlpol">${(HELP.find((h) => h[0] === k)?.[2] || []).map((x) => `<li>${x}</li>`).join('')}</ol><button class="btn sec" id="hlpAll" style="width:100%;margin-top:10px">All help topics ›</button>`, (ov) => { ov.querySelector('#hlpAll').onclick = () => { closeModal(); go('help'); }; }); }, true);
 // v1.96 counter photo on completing a count (admin toggle; which main locations)
@@ -2756,6 +2757,7 @@ function resultView(id, ctx) {
     ${can('setup') ? `<button class="btn sm ghost" id="setBtn">Items & stock</button><button class="btn sm ghost" id="editBtn">Edit location</button>` : ''}</div>` : ''}
   ${l.sec === 'box' && ((+expOf(id).wt || 0) || (editable() && can('setup') && !ctx.sess)) ? `<h3 style="margin:16px 0 6px">Weight</h3>${wtPanel(l)}` : ''}
   ${myMvs.length ? `<h3 style="margin:18px 0 6px">Today's movements</h3><div class="list card" style="padding:0">${myMvs.map((m) => mvLine(m, id)).join('')}</div>` : ''}
+  ${(can('reports') || can('move')) && !ctx.sess ? '<button class="btn sm ghost" id="txBtn" style="margin-top:10px">🧾 Transaction history</button>' : ''}
   ${myCounts.length > 1 ? `<h3 style="margin:18px 0 6px">Earlier checks today</h3><div class="sm card list" style="padding:0">${myCounts.slice(1).map((x) => `<div class="li">${esc(uname(x.by))} · ${tm(x.at)} · ${x.mode !== 'weight' ? `${fmt(sumLines(x.lines))} pcs` : ''} ${x.wt != null ? g3(x.wt) + ' g' : ''} <span class="st ${x.result}">${STLBL[x.result]}</span></div>`).join('')}</div>` : ''}`;
   modal(head(l), '', html, (ov) => {
     bindPhotos(ov, l, () => resultView(id, ctx));
@@ -2772,7 +2774,44 @@ function resultView(id, ctx) {
     $('#setBtn') && ($('#setBtn').onclick = () => setCountForm(id));
     ov.querySelectorAll('[data-wt]').forEach((b) => b.onclick = () => weightAction(l, b.dataset.wt, (x) => locSheet(x.id)));
     $('#editBtn') && ($('#editBtn').onclick = () => locEdit(l));
+    $('#txBtn') && ($('#txBtn').onclick = () => locTxns(id));
     bindVoid(ov, () => resultView(id, ctx));
+  });
+}
+
+// v2.39 transaction history of one location, with edit / reverse — today's entries change stock; past entries (admin + PIN) correct the record only
+async function locTxns(id, st = {}) {
+  const l = S.locById[id]; if (!l) return; const T = (S.txSt ||= {}); if (T.id !== id) Object.assign(T, { id, from: dBack(S.D.today, 13), to: S.D.today });
+  Object.assign(T, st); let d;
+  modal(`🧾 ${esc(htName(l))} · transactions`, 'Loading…', '<div class="mut" style="padding:20px;text-align:center">Loading…</div>');
+  try { d = await api(`loc/txns?loc=${encodeURIComponent(id)}&from=${T.from}&to=${T.to}`); } catch (e) { closeModal(); return fail(e); }
+  const reopen = () => locTxns(id); const adm = S.me.role === 'admin'; const box = l.sec === 'box' || l.sec === 'storage';
+  const sg = (n) => `${n > 0 ? '+' : ''}${fmt(n)}`; const fig = (x) => x ? `${fmt(x.pcs)} pcs${box || x.wt ? ` · ${g3(x.wt)} g` : ''}` : '—';
+  const nm = (lid) => { const x = S.locById[lid]; return x ? htName(x) : lid; };
+  const row = (m, day) => {
+    const g = (m.legs || []).find((x) => x.locId === id); const L = Object.entries(g?.lines || {}).filter(([, n]) => n); const pcs = L.reduce((a, [, n]) => a + n, 0);
+    const oth = (m.legs || []).filter((x) => x.locId !== id).map((x) => nm(x.locId)); const live = day === S.D.date && editable(); const pastOk = !live && day < S.D.today && adm;
+    const canEd = ['in', 'out', 'move'].includes(m.kind) && !m.void && ((live && adm) || pastOk);
+    const canVoid = !m.void && ((live && can(['set', 'accept'].includes(m.kind) ? 'setup' : 'move')) || pastOk);
+    const canRev = live && !m.void && m.kind === 'move' && !m.revOf && !mvRevBy(m.id) && can('move');
+    return `<div class="txr ${m.void ? 'txv' : ''}"><div class="txt">${tm(m.at)}</div><div class="grow"><div><b>${esc(m.reason || m.kind)}</b>${m.no ? ` <span class="mut sm">${esc(m.no)}</span>` : ''}${oth.length && m.kind === 'move' ? ` <span class="mut sm">${pcs < 0 || (g?.wt || 0) < 0 ? '→' : '←'} ${esc(oth.join(', '))}</span>` : ''}</div>
+      <div class="sm">${g ? L.map(([k, n]) => `${esc(keyText(l, k))} <b class="${n < 0 ? 'neg' : 'ok'}">${sg(n)}</b>`).join(' · ') || '' : '<span class="mut">moved off this location by an edit</span>'}${g?.wt ? ` · <b class="${g.wt < 0 ? 'neg' : 'ok'}">${g.wt > 0 ? '+' : ''}${g3(g.wt)} g</b>` : ''}</div>
+      <div class="mut sm">${esc(uname(m.by))}${m.ref ? ` · ref ${esc(m.ref)}` : ''}${m.note ? ` · ${esc(m.note)}` : ''}${m.void ? ` · <b class="neg">reversed by ${esc(m.void.byName || uname(m.void.by))} — ${esc(m.void.why || '')}</b>` : ''}${m.edits?.length ? ` · <span style="color:var(--warn)">✎ edited ${m.edits.length}× · last by ${esc(m.edits[m.edits.length - 1].byName || '')}: ${esc(m.edits[m.edits.length - 1].why)}</span>` : ''}${m.revOf ? ' · ↩ reversal' : ''}</div></div>
+      <div class="txb">${canEd ? `<button class="btn sm ghost" data-txe="${m.id}" data-day="${day}">✎ Edit</button>` : ''}${canRev ? `<button class="btn sm ghost" data-txr="${m.id}">↩ Reverse</button>` : ''}${canVoid ? `<button class="btn sm ghost" data-txv="${m.id}" data-day="${day}">Void</button>` : ''}</div></div>`; };
+  const byId = {}; for (const x of d.days) for (const m of x.mvs) byId[m.id] = { m, day: x.date };
+  modal(`🧾 ${esc(htName(l))} · transactions`, `${esc(placeOf(l))} · every stock entry, newest day first`, `
+    <div class="row" style="gap:8px;align-items:flex-end"><div class="grow"><label class="f" style="margin-top:0">From</label><input type="date" id="txF" value="${T.from}" max="${S.D.today}"></div><div class="grow"><label class="f" style="margin-top:0">To</label><input type="date" id="txT" value="${T.to}" max="${S.D.today}"></div></div>
+    ${d.days.length ? d.days.map((x) => `<div class="txd"><div class="txh"><b>${dt(x.date)}</b>${x.date === S.D.today ? ' <span class="pill">today</span>' : ''}<span class="mut sm">Opening ${fig(x.open)} · Book closing ${fig(x.book)}${x.counted ? ` · Counted ${fig(x.counted)}` : ''}</span></div>
+      ${x.mvs.length ? x.mvs.map((m) => row(m, x.date)).join('') : '<div class="mut sm" style="padding:6px 2px">No entries</div>'}</div>`).join('') : '<div class="mut" style="padding:16px;text-align:center">No transactions in these dates</div>'}
+    ${adm ? '<div class="mut sm" style="margin-top:10px">Today\'s entries: edit, reverse or void changes the stock. Past days (admin, PIN): corrects the record and reports only — today\'s stock comes from the counts.</div>' : ''}`, (ov) => {
+    ov.querySelector('.md').classList.add('wide');
+    ov.querySelector('#txF').onchange = (e) => e.target.value && locTxns(id, { from: e.target.value }); ov.querySelector('#txT').onchange = (e) => e.target.value && locTxns(id, { to: e.target.value });
+    ov.querySelectorAll('[data-txe]').forEach((b) => b.onclick = () => { const r = byId[b.dataset.txe]; b.dataset.day === S.D.date && editable() ? mvEdit(r.m.id, reopen) : mvEdit(r.m.id, reopen, { day: r.day, m: r.m }); });
+    ov.querySelectorAll('[data-txr]').forEach((b) => b.onclick = () => mvReverse(b.dataset.txr, reopen));
+    ov.querySelectorAll('[data-txv]').forEach((b) => b.onclick = async () => { const r = byId[b.dataset.txv]; const live = r.day === S.D.date && editable();
+      const why = await askText('Void this entry?', `${r.m.reason || r.m.kind} · ${dt(r.day)} ${tm(r.m.at)}${live ? '' : ' — past day: record only, today\'s stock is not changed'}`, { ok: 'Next', ph: 'Reason' }); if (!why) return reopen();
+      let pin; if (!live) { pin = await askText('Enter your PIN', 'Changing a past day needs your PIN', { pin: true, ok: 'Void entry' }); if (!pin) return reopen(); }
+      try { await api('move/void', { date: S.D.date, id: r.m.id, why, ...(live ? {} : { day: r.day, pin }) }); toast('Entry voided'); if (live) await load(); } catch (e) { fail(e); } reopen(); });
   });
 }
 
@@ -2832,21 +2871,22 @@ function bindVoid(root, after) {
   root.querySelectorAll('[data-void]').forEach((b) => b.onclick = async () => { const why = prompt('Void this entry? Reason:'); if (why == null) return; try { await api('move/void', { date: S.D.date, id: b.dataset.void, why }); toast('Entry voided'); await load(); after && after(); } catch (e) { fail(e); } });
 }
 // v1.93 admin: edit a stock entry / refill / transfer of the open day (type, locations, items, qty, weight, bill no., note) — reason required, history kept
-function mvEdit(id, after) {
-  const m = (S.D.mvs || []).find((x) => x.id === id); if (!m || m.void) return;
+function mvEdit(id, after, P) {   // v2.39 P = { day, m } edits an entry of a past day (admin + PIN, record only)
+  const m = P?.m || (S.D.mvs || []).find((x) => x.id === id); if (!m || m.void) return;
   const mv = m.kind === 'move'; const g0 = m.legs[0] || { lines: {} }, g1 = m.legs[1];
   const E = { orig: new Set(Object.keys(g0.lines || {})), txn: m.txn || '', reason: m.reason || '', from: g0.locId, to: g1?.locId || '', wt: Math.abs(g0.wt || 0) || '', ref: m.ref || '', note: m.note || '', why: '',
     rows: Object.entries(g0.lines || {}).map(([k, n]) => ({ k, n: Math.abs(n) })) };
   if (!E.rows.length) E.rows.push({ k: '', n: '' });
-  const locs = activeLocs().slice().sort(byPlace); const lbl = (l) => `${placeOf(l)} › ${l.name}`;
+  const locs = (P ? S.D.locs.filter((l) => l.active !== false || m.legs.some((g) => g.locId === l.id)) : activeLocs()).slice().sort(byPlace); const lbl = (l) => `${placeOf(l)} › ${l.name}`;
   const locSel = (id, v) => `<select id="${id}">${v && !locs.some((l) => l.id === v) ? `<option value="${esc(v)}" selected>${esc(S.locById[v] ? lbl(S.locById[v]) : v)}</option>` : ''}${locs.map((l) => `<option value="${l.id}" ${l.id === v ? 'selected' : ''}>${esc(lbl(l))}</option>`).join('')}</select>`;
   const keysOf = (lid) => { const l = S.locById[lid]; const ks = new Set([...Object.keys(expOf(lid).lines || {}), ...E.rows.map((r) => r.k).filter(Boolean)]); return [...ks].map((k) => [k, l ? keyText(l, k) : k]); };
   const read = () => { const ov = $('#ov'); if (!ov) return; const q = (s) => ov.querySelector(s);
     if (q('#meT')) E.txn = q('#meT').value; if (q('#meR')) E.reason = q('#meR').value; E.from = q('#meF').value; if (q('#meTo')) E.to = q('#meTo').value;
     E.rows = [...ov.querySelectorAll('[data-mer]')].map((r) => { const k0 = r.querySelector('select').value, pv = r.querySelector('[data-mep]').value; return { k: pv && k0 ? withPur(S.locById[E.from], k0, pv) : k0, n: r.querySelector('input').value, np: !!k0 && !pv && !purKnown(S.locById[E.from], k0, E.orig) }; });
-    if (q('#meW')) E.wt = q('#meW').value; E.ref = q('#meRef').value; E.note = q('#meN').value; E.why = q('#meWhy').value; };
+    if (q('#meW')) E.wt = q('#meW').value; E.ref = q('#meRef').value; E.note = q('#meN').value; E.why = q('#meWhy').value; if (q('#mePin')) E.pin = q('#mePin').value; };
   const draw = () => { const fromL = S.locById[E.from]; const ks = keysOf(E.from); const box = fromL?.sec === 'box' || (mv && S.locById[E.to]?.sec === 'box');
-    modal(`✎ Edit ${mv ? 'transfer / refill' : 'stock entry'}`, `${m.no ? esc(m.no) + ' · ' : ''}${esc(m.reason || m.kind)} · entered by ${esc(uname(m.by))} at ${tm(m.at)}`, `
+    modal(`✎ Edit ${mv ? 'transfer / refill' : 'stock entry'}`, `${m.no ? esc(m.no) + ' · ' : ''}${esc(m.reason || m.kind)} · entered by ${esc(uname(m.by))} ${P ? dt(P.day) + ' ' : ''}at ${tm(m.at)}`, `
+      ${P ? `<div class="banner" style="display:block;margin-bottom:6px">Past day (${dt(P.day)}): this corrects the record and the reports only. Today's stock is not changed — it comes from the counts.</div>` : ''}
       ${mv ? '' : m.txn ? `<label class="f">Type</label><select id="meT">${TXN_TYPES.map((t) => `<option value="${t.k}" ${t.k === E.txn ? 'selected' : ''}>${esc(t.label)} (${t.dir > 0 ? 'in' : 'out'})</option>`).join('')}</select>` : `<label class="f">Reason</label><input id="meR" value="${esc(E.reason)}">`}
       <label class="f">${mv ? 'From' : 'Location'}</label>${locSel('meF', E.from)}
       ${mv ? `<label class="f">To</label>${locSel('meTo', E.to)}` : ''}
@@ -2857,18 +2897,20 @@ function mvEdit(id, after) {
       <div class="row" style="gap:8px"><div class="grow"><label class="f">Bill / ref</label><input id="meRef" value="${esc(E.ref)}"></div><div class="grow"><label class="f">Note</label><input id="meN" value="${esc(E.note)}"></div></div>
       <label class="f">Reason for the change *</label><input id="meWhy" value="${esc(E.why)}" placeholder="e.g. wrong quantity entered">
       ${m.edits?.length ? `<div class="mut sm" style="margin-top:8px">Earlier changes: ${m.edits.map((x) => `${esc(x.byName || '')} ${tm(x.at)} — ${esc(x.why)}`).join(' · ')}</div>` : ''}
-      ${mv ? '<div class="banner" style="margin-top:10px">After the change the receiving side must confirm the transfer again.</div>' : ''}
+      ${P ? `<label class="f">Your PIN *</label><input id="mePin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" value="${esc(E.pin || '')}" style="letter-spacing:6px">` : ''}
+      ${mv && !P ? '<div class="banner" style="margin-top:10px">After the change the receiving side must confirm the transfer again.</div>' : ''}
       <div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost grow" id="meNo">Cancel</button><button class="btn grow" id="meOk">Save change</button></div>`, (ov) => {
       ov.querySelector('#meF').onchange = () => { read(); draw(); }; ov.querySelector('#meTo') && (ov.querySelector('#meTo').onchange = () => { read(); draw(); });
       ov.querySelectorAll('[data-mer]').forEach((r) => keyPurSync(ov, S.locById[ov.querySelector('#meF').value], r.querySelector('select'), r.querySelector('[data-mep]'), E.orig));
       ov.querySelector('#meAdd').onclick = () => { read(); E.rows.push({ k: '', n: '' }); draw(); };
       ov.querySelectorAll('[data-merx]').forEach((b) => b.onclick = () => { read(); E.rows.splice(+b.dataset.merx, 1); draw(); });
-      ov.querySelector('#meNo').onclick = () => { closeModal(); render(); };
+      ov.querySelector('#meNo').onclick = () => { closeModal(); P && after ? after() : render(); };
       ov.querySelector('#meOk').onclick = async () => { read(); if (!E.why.trim()) return toast('Give a reason for the change');
         if (E.rows.some((r) => r.k && +r.n > 0 && r.np)) return toast('Select the purity for each item');
         const lines = {}; for (const r of E.rows) if (r.k && +r.n > 0) lines[r.k] = (lines[r.k] || 0) + Math.round(+r.n);
         if (!Object.keys(lines).length && !(+E.wt > 0)) return toast('Enter a quantity or weight');
-        try { await api('move/edit', { date: S.D.date, id: m.id, txn: E.txn || undefined, reason: m.txn ? undefined : E.reason, locId: E.from, toLocId: E.to || undefined, lines, wt: +E.wt || 0, ref: E.ref, note: E.note, why: E.why.trim() });
+        if (P && !(E.pin || '').trim()) return toast('Enter your PIN');
+        try { await api('move/edit', { date: S.D.date, ...(P ? { day: P.day, pin: E.pin.trim() } : {}), id: m.id, txn: E.txn || undefined, reason: m.txn ? undefined : E.reason, locId: E.from, toLocId: E.to || undefined, lines, wt: +E.wt || 0, ref: E.ref, note: E.note, why: E.why.trim() });
           closeModal(); toast('✓ Entry changed'); await load(); after ? after() : render(); } catch (e) { fail(e); } };
     }); };
   draw();
@@ -6132,7 +6174,7 @@ function locTable(sec, ls, lineF, matchPcs) {
   const th = (c) => `<th class="sortable ${so?.k === c.k ? 'on' : ''}" data-sort="${sec}:${c.k}" style="${c.num ? '' : 'text-align:left'}">${esc(cfg.names[c.k] || c.t)}<span class="sarr">${so?.k === c.k ? (so.dir > 0 ? '▲' : '▼') : '↕'}</span></th>`;
   const tot = (k) => rows.reduce((a, l) => a + (k === 'pcs' && lineF ? matchPcs(l) : cols.find((x) => x.k === k).v(l)), 0);
   return `<div class="tw"><table class="ltab"><tr>${selOn ? `<th style="width:34px"><input type="checkbox" class="lsAll" data-ids="${rows.map((l) => l.id).join(',')}" ${rows.length && rows.every((l) => SEL.has(l.id)) ? 'checked' : ''} title="Select all"></th>` : ''}${cols.map(th).join('')}<th></th></tr>${rows.map((l) => `<tr class="${SEL.has(l.id) ? 'lsel' : ''}">${selOn ? `<td><input type="checkbox" class="lsOne" data-id="${l.id}" ${SEL.has(l.id) ? 'checked' : ''}></td>` : ''}${cols.map((c) => cell(c, l)).join('')}
-      <td style="white-space:nowrap">${can('reports') && tileOn('rpt:hist') ? `<button class="btn sm ghost" data-lhist="${l.id}" title="Date-wise history">📅</button> ` : ''}${can('reports') && tileOn('rpt:aud') ? `<button class="btn sm ghost" data-laud="${l.id}" title="Audit trail — every change to this location">🧾</button> ` : ''}${can('setup') && editable() ? `<button class="btn sm ghost" data-edit="${l.id}">✎ Edit</button> <button class="btn sm ghost" data-delloc="${l.id}" style="color:var(--bad)">🗑</button>` : ''}</td></tr>`).join('')}
+      <td style="white-space:nowrap">${can('reports') && tileOn('rpt:hist') ? `<button class="btn sm ghost" data-lhist="${l.id}" title="Date-wise history">📅</button> ` : ''}${can('reports') && tileOn('rpt:aud') ? `<button class="btn sm ghost" data-laud="${l.id}" title="Audit trail — every change to this location">🧾</button> ` : ''}${can('reports') || can('move') ? `<button class="btn sm ghost" data-ltx="${l.id}" title="Transactions — view and edit">⇄</button> ` : ''}${can('setup') && editable() ? `<button class="btn sm ghost" data-edit="${l.id}">✎ Edit</button> <button class="btn sm ghost" data-delloc="${l.id}" style="color:var(--bad)">🗑</button>` : ''}</td></tr>`).join('')}
     ${rows.length > 1 ? `<tr class="tot">${selOn ? '<td></td>' : ''}${cols.map((c, i) => i === 0 ? `<td style="text-align:left">Total · ${rows.length}</td>` : c.num ? `<td>${c.k === 'wt' ? (tot('wt') ? g3(tot('wt')) : '—') : c.k === 'slots' ? '' : fmt(tot(c.k))}</td>` : '<td></td>').join('')}<td></td></tr>` : ''}</table></div>`;
 }
 function colPicker() {
