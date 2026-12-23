@@ -588,6 +588,7 @@ body[data-view="home"] [data-pane]:not([data-pane="home"]),body[data-view="quote
 .od-pill.g{background:#e3f2ea;color:#1f6b46}.od-pill.w{background:#fbefd9;color:#8a5a12}.od-pill.r{background:#f8dede;color:#9b1c1c}
 .od-it{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:var(--surface)}
 .od-it .lead-f{margin-bottom:8px}.od-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cz-od{background:var(--sunk);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:13.5px}.cz-od>div{display:flex;justify-content:space-between;gap:10px;padding:5px 0}.cz-od>div>:last-child{text-align:right}.cz-od small{color:var(--muted)}
 .od-refs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.od-refs img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 .od-seg{display:flex;gap:6px;margin:4px 0 10px}.od-seg button{flex:1}
 #odForm select,#odForm input,#odForm textarea{width:100%;box-sizing:border-box}
@@ -4295,6 +4296,7 @@ body[data-view="store"] #dkHead,body[data-view="store"] #wtop,body[data-view="st
     <button class="btn sm" id="menuCoins" type="button">Gold coins</button>
     <button class="btn sm" id="menuCourier" type="button">Courier label</button>
     <button class="btn sm" id="menuDiamond" type="button">Diamond size</button>
+    <button class="btn sm" id="menuCz" type="button">CZ to diamond</button>
     <button class="btn sm" id="stockBtn" type="button">Stock</button>
     <button class="btn sm" id="menuData" type="button">Stock data</button>
     <button class="btn sm" id="menuAdmin" type="button">Admin settings</button>
@@ -4397,7 +4399,7 @@ body[data-view="store"] #dkHead,body[data-view="store"] #wtop,body[data-view="st
     <div class="fva-box" id="pdFva" hidden><div class="fv-r"><span>Fair value price <small id="pdFvaL"></small></span><b id="pdFvaV"></b></div><div class="fv-m"><span>Making charges collected <small id="pdFvaML"></small></span><b id="pdFvaM"></b></div><div class="fv-s"><span>Discount · You save</span><b id="pdFvaS"></b></div><button type="button" class="fv-t" id="pdFvaHide">Hide ▴</button></div>
     <div class="prod-acts"><button class="btn" type="button" id="pdDel">Clear</button><button class="btn" type="button" id="pdOrd" hidden title="Make an order for this design in Yamie Order Desk">Order</button><span class="pd-check" id="pdCheck" hidden>Price check only · not saved</span><button class="btn primary" type="button" id="pdClose" hidden>Close</button><button class="btn primary" type="button" id="pdSave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Save to Quote</button></div>
     <div class="pd-hid" id="pdHidW" hidden><button class="linkbtn" type="button" id="pdHidT" aria-expanded="false">Show hidden details</button><dl class="specs specs-more" id="pdHidL" hidden></dl></div>
-    <div class="pd-links"><button class="linkbtn" type="button" id="pdDb" hidden>Edit in database</button><button class="linkbtn" type="button" id="pdMk" hidden>Update making</button><button class="linkbtn pd-edit" type="button" id="pdEdit">Edit details</button></div>
+    <div class="pd-links"><button class="linkbtn" type="button" id="pdCz" hidden>Convert CZ weight</button><button class="linkbtn" type="button" id="pdDb" hidden>Edit in database</button><button class="linkbtn" type="button" id="pdMk" hidden>Update making</button><button class="linkbtn pd-edit" type="button" id="pdEdit">Edit details</button></div>
   </section>
 
   <!-- Tag editor -->
@@ -5066,6 +5068,12 @@ body[data-view="store"] #dkHead,body[data-view="store"] #wtop,body[data-view="st
       <label class="note" for="mkvIntro" style="display:block;margin-top:8px">Text at the top (optional)</label>
       <textarea id="mkvIntro" rows="3" maxlength="600" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:10px" placeholder="e.g. Slab 1 = up to 3 g net, Slab 2 = 3 – 6 g. Offer MBD first; go down to MAD only with a manager."></textarea>
   </details>
+  <details class="card datacard setcard" id="setDiaCard" data-pane="settings" data-perm="mkHelper">
+    <summary><span class="dc-t">Diamond rates by size</span><span class="dc-s" id="setDiaMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>
+      <p class="note" style="margin-block:6px 10px">₹ per carat for natural and lab-grown diamond, by the weight of one stone. Used when CZ is converted to diamond.</p>
+      <div class="czRb" id="diaCardBox"></div>
+      <button class="btn primary" type="button" id="diaCardSave">Save diamond rates</button>
+  </details>
   <details class="card datacard setcard" id="setConv" data-pane="settings" data-perm="mkHelper">
     <summary><span class="dc-t">Making conventions · label check</span><span class="dc-s" id="setConvMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>
       <label class="conv-on"><input type="checkbox" id="chkOn"> <span><b>Label check after every scan</b><br><small>Staff tick item, purity, weights, making, fair value, stone, diamond and HUID against the tag before quoting.</small></span></label>
@@ -5144,6 +5152,7 @@ body[data-view="store"] #dkHead,body[data-view="store"] #wtop,body[data-view="st
   <button type="button" class="tab" id="tabCoins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7"/><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg><span>Gold Coins</span></button>
   <button type="button" class="tab" id="tabCourier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10M7.5 5l9 4"/></svg><span>Courier label</span></button>
   <button type="button" class="tab tab-dk" id="tabDiamond"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12l3 5-9 11L3 9z"/><path d="M3 9h18M9 4l3 16 3-16"/></svg><span>Diamond size</span></button>
+  <button type="button" class="tab tab-dk" id="tabCz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12l3 5-9 11L3 9z"/><path d="M3 9h18M9 4l3 16 3-16"/></svg><span>CZ to diamond</span></button>
   <button type="button" class="tab" id="tabSet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.6"/><path d="M12 2.5v2.9M12 18.6v2.9M2.5 12h2.9M18.6 12h2.9M5.3 5.3l2 2M16.7 16.7l2 2M5.3 18.7l2-2M16.7 7.3l2-2"/></svg><span>Settings</span></button>
   <button type="button" class="sb-user" id="sbUser" aria-label="Account and log out"><span class="sb-av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span><b id="sbName">—</b><span class="sb-out">Log out</span></button>
 </nav>
@@ -5309,6 +5318,7 @@ body[data-view="store"] #dkHead,body[data-view="store"] #wtop,body[data-view="st
 
 <script src="ybk.js"></script>
 <script src="parser.js"></script>
+<script src="cz/cz.js"></script>
 <script>
 (function(){
 
@@ -5437,7 +5447,7 @@ async function pullAll(force){
   finally{sync.busy=false}
 }
 function applyRemoteSettings(rs){
-  if(rs.mkTable&&Array.isArray(rs.mkTable.cz))settings.mkTable=rs.mkTable;if(rs.mkView&&typeof rs.mkView==='object')settings.mkView=rs.mkView;
+  if(rs.mkTable&&Array.isArray(rs.mkTable.cz))settings.mkTable=rs.mkTable;if(rs.mkView&&typeof rs.mkView==='object')settings.mkView=rs.mkView;if(rs.diaCard&&typeof rs.diaCard==='object'){settings.diaCard=rs.diaCard;try{paintDiaCard()}catch(e){}}
   if('cats' in rs){settings.cats=rs.cats&&typeof rs.cats==='object'&&Object.keys(rs.cats).length?rs.cats:null;try{applyCats()}catch(e){}}
   if('showRates' in rs){settings.showRates=Array.isArray(rs.showRates)&&rs.showRates.length?rs.showRates:null;try{rebuildPurities()}catch(e){}}
   if(rs.gst!=null)settings.gst=rs.gst;if(rs.huid!=null)settings.huid=rs.huid;
@@ -5451,7 +5461,7 @@ function applyRemoteSettings(rs){
 let settingsTimer=null;
 function saveSettings(){store.set('settings2',settings);if(!sync.key)return;sync.dirtySettings=true;saveSyncState();clearTimeout(settingsTimer);settingsTimer=setTimeout(()=>{if(adminCreds)pushSettingsNow().catch(e=>syncMsg('err',syncErrText(e)))},1500)}
 async function pushSettingsNow(){
-  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,mkView:settings.mkView||null,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},footHide:settings.footHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},linkAuto:settings.linkAuto!==false,auditOn:settings.auditOn!==false,quoteView:settings.quoteView==='all'?'all':'own',finalAsk:settings.finalAsk!==false,cpage:settings.cpage||{},priceRules:settings.priceRules||[],pcTheme:settings.pcTheme||null,fvaSys:Array.isArray(settings.fvaSys)?settings.fvaSys:null,mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
+  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,mkView:settings.mkView||null,diaCard:settings.diaCard||null,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},footHide:settings.footHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},linkAuto:settings.linkAuto!==false,auditOn:settings.auditOn!==false,quoteView:settings.quoteView==='all'?'all':'own',finalAsk:settings.finalAsk!==false,cpage:settings.cpage||{},priceRules:settings.priceRules||[],pcTheme:settings.pcTheme||null,fvaSys:Array.isArray(settings.fvaSys)?settings.fvaSys:null,mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
   sync.v.settings=r.v;sync.dirtySettings=false;saveSyncState();syncMsg('ok','Settings saved to the shared database.');
 }
 // V1.8.7: day's rates need a user with "Set day's rates" on the server too (their PIN goes with the request)
@@ -6759,12 +6769,18 @@ const OD_CATS=['Ring','Earrings','Nose pin','Pendant','Chain','Necklace','Bangle
 const OD_PUR=[['22k','22K (916)'],['18k','18K (750)'],['14k','14K (585)'],['9k','9K (375)'],['pt','Platinum'],['ag','Silver']];
 let odAll=[],odF='mine',odDraft=null;
 const odBase=()=>BRAND.orderDesk.replace(/\/$/,'');
-function odOpen(id){const u=odBase()+'/new?o='+encodeURIComponent(id);if(NATIVE&&NATIVE.openUrl)NATIVE.openUrl(u);else window.open(u,'_blank','noopener')}
+const sdBase=()=>(BRAND.serviceDesk||'').replace(/\/$/,'');
+function odOpen(id){const o=odAll.find(x=>x.id===id),u=(o&&o.sd?sdBase():odBase())+'/new?o='+encodeURIComponent(id);if(NATIVE&&NATIVE.openUrl)NATIVE.openUrl(u);else window.open(u,'_blank','noopener')}
 async function loadOrders(){
   if(!BRAND.orderDesk)return;
   if(!sync.key){$('odList').innerHTML='<p class="note">Connect the shared database first (Settings → Shared database).</p>';return}
-  try{const r=await fetch(odBase()+'/api/pc-orders',{headers:{'x-shop-key':sync.key}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('Order Desk answered '+r.status));odAll=d.orders||[];paintOrders()}
-  catch(e){$('odList').innerHTML=`<p class="note">${esc(navigator.onLine?(e.message||'Could not load orders'):'No internet')}</p>`}
+  const get=async(u,n)=>{const r=await fetch(u,{headers:{'x-shop-key':sync.key}}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||(n+' answered '+r.status));return d.orders||[]};
+  // orders in the Order Desk, and those with a CZ → diamond conversion in Service Desk (V1.11.25)
+  const [a,b]=await Promise.allSettled([get(odBase()+'/api/pc-orders','Order Desk'),sdBase()?get(sdBase()+'/api/o/pc-orders','Service Desk'):Promise.resolve([])]);
+  if(a.status==='rejected'&&!(b.status==='fulfilled'&&b.value.length)){const e=a.reason;$('odList').innerHTML=`<p class="note">${esc(navigator.onLine?(e.message||'Could not load orders'):'No internet')}</p>`;return}
+  const l=a.status==='fulfilled'?a.value:[],have=new Set(l.map(o=>o.id));
+  odAll=l.concat((b.status==='fulfilled'?b.value:[]).filter(o=>!have.has(o.id)).map(o=>Object.assign(o,{sd:1}))).sort((x,y)=>y.at-x.at);paintOrders();
+  if(a.status==='rejected')toast('Order Desk could not be reached. Showing Service Desk orders.',null,true)
 }
 function paintOrders(){
   const q=($('odSearch').value||'').trim().toLowerCase(),me=meName();
@@ -6772,12 +6788,12 @@ function paintOrders(){
   const cls=o=>['ready','final_ok','closed'].includes(o.status)?'g':['qc_fail','rework','lost'].includes(o.status)?'r':o.status==='enquiry'?'w':'';
   $('odList').innerHTML=list.length?list.map(o=>`<button type="button" class="od-row" data-id="${esc(o.id)}"><div style="min-width:0"><b>${esc(o.cust||'Customer')}</b> <span class="od-pill ${cls(o)}">${esc(o.label)}</span>
       <small>${esc(o.items.map(i=>(i.design==='custom'?'✎ ':'')+(i.product||'Item')+(i.designNo?' #'+i.designNo:'')+(i.model?' · '+i.model:'')).join(' | '))}</small>
-      <small>${esc(o.ref)} · by ${esc(o.by)} · ${esc(new Date(o.at).toLocaleDateString('en-IN',{day:'numeric',month:'short'}))}${o.promise?' · delivery '+esc(o.promise):''}</small>
+      <small>${o.sd?'Service Desk · ':''}${esc(o.ref)} · by ${esc(o.by)} · ${esc(new Date(o.at).toLocaleDateString('en-IN',{day:'numeric',month:'short'}))}${o.promise?' · delivery '+esc(o.promise):''}</small>
       ${o.help?'<small style="color:#8a5a12">Waiting for the Design desk</small>':o.answer?`<small style="color:#1f6b46">Design desk: ${esc(o.answer.slice(0,90))}</small>`:''}</div>
       <div class="od-r">${o.total?`<b>${inr(o.total)}</b><small>${o.totalKind==='final'?'final':'estimate'}</small>`:''}</div></button>`).join(''):`<p class="note">${odAll.length?'No orders match.':'No orders sent yet. Tap + New order.'}</p>`;
   $('odList').querySelectorAll('.od-row').forEach(b=>b.onclick=()=>odOpen(b.dataset.id));
 }
-function odNewItem(d){return Object.assign({design:'ours',key:'',cat:'Ring',name:'',modelRef:'',purity:'18k',wt:'',size:'',custom:'',refs:[]},d||{})}
+function odNewItem(d){return Object.assign({design:'ours',key:'',cat:'Ring',name:'',modelRef:'',purity:'18k',wt:'',size:'',custom:'',refs:[],cz:[]},d||{})}
 function odStart(fromQuote){
   const c=bill&&bill.cust||{};
   const items=fromQuote?bill.items.filter(t=>t.sku).map(t=>odNewItem({key:keyOf(t.sku),name:t.item||''})):[];
@@ -6801,19 +6817,22 @@ function paintOdForm(){
         <div class="lead-f"><label>What the customer wants changed</label><textarea data-f="custom" rows="2">${esc(it.custom)}</textarea></div>
         <label class="note" style="display:block;margin-top:4px">Reference images from the customer *</label>
         <div class="od-refs">${it.refs.map((r,k)=>`<img src="${r}" alt="" data-rm="${k}" title="Tap to remove">`).join('')}<label class="btn" style="display:inline-flex;align-items:center">+ Photo<input type="file" accept="image/*" multiple hidden data-ref="${i}"></label></div>`}
+      ${czOdHtml(it,i)}
     </div>`}).join('')}
     <button type="button" class="btn" id="odAddIt" style="width:100%">+ Add another item</button>
     ${bill&&bill.items.length?'<button type="button" class="btn" id="odFromQ" style="width:100%;margin-top:8px">Add the items from the current quote</button>':''}
     <div class="lead-f" style="margin-top:10px"><label>Note for Order Desk</label><input data-k="note" value="${esc(d.note)}" placeholder="Delivery date, budget, anything else"></div>
     <label class="ap-opt"><input type="checkbox" data-k="help" ${d.help?'checked':''}> Not sure — ask the Design desk for help</label>
     ${d.help?`<div class="lead-f"><label>Question for the Design desk</label><input data-k="helpNote" value="${esc(d.helpNote)}" placeholder="e.g. Which setting suits this stone?"></div>`:''}
-    <div class="od-two" style="margin:12px 0 16px"><button type="button" class="btn ghost" id="odCancel">Cancel</button><button type="button" class="btn primary" id="odSend">Send to Order Desk</button></div>`;
+    <div class="od-two" style="margin:12px 0 16px"><button type="button" class="btn ghost" id="odCancel">Cancel</button><button type="button" class="btn primary" id="odSend">${d.items.some(it=>(it.cz||[]).length)?'Send to Service Desk':'Send to Order Desk'}</button></div>`;
   f.querySelectorAll('[data-k]').forEach(el=>el.oninput=el.onchange=()=>{const k=el.dataset.k;d[k]=el.type==='checkbox'?el.checked:el.value;if(k==='help')paintOdForm()});
   f.querySelectorAll('.od-it').forEach(box=>{const it=d.items[+box.dataset.i];
     box.querySelectorAll('[data-f]').forEach(el=>{el.oninput=el.onchange=()=>{it[el.dataset.f]=el.dataset.f==='key'?el.value.toUpperCase():el.value;if(el.dataset.f==='key'&&el.type!=='select-one'){const p=box.querySelector('p.note');const rec=findStock(it.key);if(p)p.textContent=rec?'✓ '+[rec.barcode,rec.category,rec.carat,rec.nw!=null?fmtN(rec.nw)+' g':'',rec.model?'model '+rec.model:''].filter(Boolean).join(' · '):(it.key?'Not found in the stock list — Order Desk will search its copy.':'')}}});
     box.querySelectorAll('[data-des]').forEach(b=>b.onclick=()=>{it.design=b.dataset.des;paintOdForm()});
     box.querySelectorAll('[data-rm]').forEach(im=>im.onclick=()=>{it.refs.splice(+im.dataset.rm,1);paintOdForm()});
     const fi=box.querySelector('[data-ref]');if(fi)fi.onchange=async()=>{for(const file of [...fi.files].slice(0,4-it.refs.length)){const u=await shrink(file);if(u)it.refs.push(u)}paintOdForm()};
+    const cz=box.querySelector('[data-cz]');if(cz)cz.onclick=()=>czForOrder(it);
+    const czx=box.querySelector('[data-czx]');if(czx)czx.onclick=()=>{it.cz=[];paintOdForm()};
     const del=box.querySelector('[data-del]');if(del)del.onclick=()=>{d.items.splice(+del.dataset.del,1);paintOdForm()};});
   $('odAddIt').onclick=()=>{d.items.push(odNewItem());paintOdForm()};
   if($('odFromQ'))$('odFromQ').onclick=()=>{const have=new Set(d.items.map(x=>keyOf(x.key)));bill.items.filter(t=>t.sku&&!have.has(keyOf(t.sku))).forEach(t=>d.items.push(odNewItem({key:keyOf(t.sku),name:t.item||''})));d.items=d.items.filter(x=>x.design==='custom'||x.key);if(!d.items.length)d.items=[odNewItem()];paintOdForm()};
@@ -6827,12 +6846,13 @@ async function odSend(){
     if(it.design==='ours'&&!it.key.trim()){toast(`Item ${i+1}: type the design / tag label`,null,true);return}
     if(it.design==='custom'&&!it.modelRef.trim()&&!it.refs.length){toast(`Item ${i+1}: add a model reference or the customer's image`,null,true);return}}
   const b=$('odSend');b.disabled=true;b.textContent='Sending…';
+  const czOrd=d.items.some(it=>(it.cz||[]).length);   // conversions are kept by Yamie Service Desk
   try{
-    const r=await fetch(odBase()+'/api/pc-order',{method:'POST',headers:{'content-type':'application/json','x-shop-key':sync.key},body:JSON.stringify({by:meName(),cust:{name:d.name.trim(),phone:d.phone.trim()},note:d.note.trim(),help:d.help,helpNote:d.helpNote.trim(),
-      items:d.items.map(it=>it.design==='ours'?{design:'ours',key:keyOf(it.key),label:it.key,name:it.name,qty:1}:{design:'custom',cat:it.cat,name:it.name||it.cat,modelRef:it.modelRef,purity:it.purity,wt:it.wt,size:it.size,custom:it.custom,refs:it.refs})})});
-    const res=await r.json().catch(()=>({}));if(!r.ok)throw new Error(res.error||('Order Desk answered '+r.status));
-    odDraft=null;paintOdForm();toast('Sent to Order Desk');loadOrders();
-  }catch(e){b.disabled=false;b.textContent='Send to Order Desk';toast(navigator.onLine?(e.message||'Could not send'):'No internet',null,true)}
+    const r=await fetch(czOrd?sdBase()+'/api/o/pc-order':odBase()+'/api/pc-order',{method:'POST',headers:{'content-type':'application/json','x-shop-key':sync.key},body:JSON.stringify({by:meName(),byId:curUser&&curUser.id||'',cust:{name:d.name.trim(),phone:d.phone.trim()},note:d.note.trim(),help:d.help,helpNote:d.helpNote.trim(),
+      items:d.items.map(it=>it.design==='ours'?{design:'ours',key:keyOf(it.key),label:it.key,name:it.name,qty:1,cz:it.cz||[],custom:(it.cz||[]).length?'CZ replaced with '+[...new Set(it.cz.map(c=>c.type==='diamond'?'natural diamond':'lab-grown diamond'))].join(' and '):''}:{design:'custom',cat:it.cat,name:it.name||it.cat,modelRef:it.modelRef,purity:it.purity,wt:it.wt,size:it.size,custom:it.custom,refs:it.refs,cz:it.cz||[]})})});
+    const res=await r.json().catch(()=>({}));if(!r.ok)throw new Error(czOrd&&r.status===401?'Service Desk does not accept this shop key yet. Admin: set PC_SHOP_KEY in its Netlify settings.':res.error||((czOrd?'Service':'Order')+' Desk answered '+r.status));
+    odDraft=null;paintOdForm();toast(czOrd?'Sent to Service Desk':'Sent to Order Desk');loadOrders();
+  }catch(e){b.disabled=false;b.textContent=czOrd?'Send to Service Desk':'Send to Order Desk';toast(navigator.onLine?(e.message||'Could not send'):'No internet',null,true)}
 }
 $('tabOrders').onclick=()=>setView('orders');
 $('odNewBtn').onclick=()=>odStart(false);
@@ -7807,6 +7827,7 @@ function paintProduct(){
   $('pdEdit').hidden=!editingId&&sm!=='store';
   $('pdMk').hidden=!p.hasMk;
   $('pdOrd').hidden=!(BRAND.orderDesk&&cur.sku);
+  $('pdCz').hidden=!czHas(cur);
   $('pdDb').hidden=!cur.stockKey||!stockMap.has(cur.stockKey)||!can('stockEdit');
   try{paintSheet(p,ok,g,st)}catch(e){}
 }
@@ -11430,7 +11451,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.24',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.25',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -11670,6 +11691,43 @@ function closeDiamond(fromPop){if(!ydOpen)return;ydOpen=false;const o=$('ydOv');
 window.YD_close=()=>closeDiamond(false);window.openDiamond=openDiamond;
 window.addEventListener('popstate',()=>closeDiamond(true));
 $('menuDiamond').onclick=openDiamond;$('tabDiamond').onclick=openDiamond;
+/* ===== V1.11.25 CZ → diamond weight (shared with Yamie Service Desk: web/cz/cz.js is built there, do not edit it here) ===== */
+let czOpen1=false;
+function czShow(o){try{setMenu(false)}catch(e){}
+  const done=o.onClose;czOpen1=true;try{history.pushState({cz:1},'')}catch(e){}
+  CZ.CZU.open(Object.assign({card:settings.diaCard,canRate:true,toast,copy:t=>{if(NATIVE&&NATIVE.copy){NATIVE.copy(t);return true}return false},
+    noCard:CZ.czCard(settings.diaCard).natural.length+CZ.czCard(settings.diaCard).lab.length?'':'No diamond rates by size yet (Settings › Diamond rates by size). Type the rate.',metalNote:'Stones only, without the metal.'},o,
+    {onClose:a=>{if(czOpen1){czOpen1=false;try{if(history.state&&history.state.cz)history.back()}catch(e){}}if(done)done(a)}}))}
+window.addEventListener('popstate',()=>{if(czOpen1){czOpen1=false;CZ.CZU.close()}});
+/** CZ item with a stone weight on the tag or in stock (diamond items are never converted). */
+function czHas(t){const st=t&&t.stock||{};return !!(t&&t.sku&&num(t.sw)>0&&!isDiamond(t)&&!isDiaTable(t)&&!(num(st.dw)>0)&&!(st.saDia>0)&&!/diamond|\bcvd\b|\blgd\b|moissanite|ruby|emerald|sapphire|pearl|polki|kundan|coral/i.test([st.stoneName,st.stype].filter(Boolean).join(' ')))}
+const czCanOrd=()=>!!(BRAND.orderDesk&&sdBase());
+function czItem(t){const st=t.stock||{},w=num(t.sw),g=num(t.gw);return {sub:[t.sku,t.item].filter(Boolean).join(' · '),groups:[{wt:w,unit:'g',n:num(st.sq)>=1?Math.round(num(st.sq)):1}],maxG:g>0?g:0}}
+/** The window on a priced item: Apply makes an order for this design with the diamond weight. */
+function openCzItem(){const c=bill&&bill.cust||{},t=cur;
+  czShow(Object.assign(czItem(t),czCanOrd()?{applyLabel:'Apply to Order',onApply:l=>{odDraft={name:c.name||'',phone:c.phone||'',note:'',help:false,helpNote:'',items:[odNewItem({key:keyOf(t.sku),name:t.item||'',cz:l})]};setTimeout(()=>{setView('orders');paintOdForm();toast('Diamond weight added to the order')},60)}}:{}))}
+/** From the menu, side bar or Home: a quick calculation; Apply adds it to the order form. */
+function openCz(){czShow(Object.assign({sub:'Quick calculation',groups:[{}]},czCanOrd()?{applyLabel:'Apply to Order',onApply:l=>{
+    const open=odDraft&&odDraft.items.length===1&&!(odDraft.items[0].cz||[]).length&&(odDraft.items[0].key||odDraft.items[0].modelRef||odDraft.items[0].name)?odDraft.items[0]:null;
+    if(open)open.cz=l;else{const it=odNewItem({design:'custom',cz:l});if(odDraft){odDraft.items=odDraft.items.filter(x=>x.key||x.modelRef||x.name||(x.cz||[]).length);odDraft.items.push(it)}else{const c=bill&&bill.cust||{};odDraft={name:c.name||'',phone:c.phone||'',note:'',help:false,helpNote:'',items:[it]}}}
+    setTimeout(()=>{setView('orders');paintOdForm();toast('Diamond weight added to the order')},60)}}:{}))}
+/** Inside the order form: convert, or change the conversion, for one item. */
+function czForOrder(it){
+  const rec=it.design==='ours'&&it.key?findStock(it.key):null,have=(it.cz||[]).length;
+  const g=have?it.cz.map(c=>Object.assign({},c,{old:`${CZ.CZU.typeName(c.type)} ${CZ.czShown(CZ.czCalc(c.wt,c.unit,c.sg,c.n).ct)} ct`,was:CZ.czKey(c)})):[rec&&num(rec.sw)>0&&!(num(rec.dw)>0)?{wt:num(rec.sw),unit:'g',n:num(rec.sq)>=1?Math.round(num(rec.sq)):1}:{}];
+  czShow({sub:[it.key||it.name,rec&&rec.item].filter(Boolean).join(' · '),groups:g,maxG:rec&&num(rec.gw)>0?num(rec.gw):0,locked:rec&&num(rec.dw)>0?'This item already has a diamond weight in stock. It is not CZ.':'',onApply:l=>{it.cz=l;setTimeout(paintOdForm,0)}});
+}
+function czOdHtml(it,i){
+  if(!czCanOrd())return '';const L=it.cz||[];if(!L.length)return `<button type="button" class="linkbtn" data-cz="${i}">Convert CZ weight</button>`;
+  const C=L.map(c=>CZ.czCalc(c.wt,c.unit,c.sg,c.n)),v=L.reduce((t,c,k)=>t+(c.rate?C[k].ct*c.rate:0),0);
+  return `<div class="cz-od"><b>Diamond weight (estimated)</b>${L.map((c,k)=>`<div><span>${esc(c.grp?c.grp+' · ':'')}${esc(CZ.CZU.typeName(c.type))} · ${c.n} pc<br><small>CZ ${esc(c.wt)} ${c.unit}</small></span><span>${CZ.czShown(C[k].ct)} ct${c.rate?`<br><small>${CZ.CZU.inr(C[k].ct*c.rate)}</small>`:''}</span></div>`).join('')}${L.length>1?`<div><b>Total</b><b>${CZ.czShown(C.reduce((t,c)=>t+c.ct,0))} ct${v?' · '+CZ.CZU.inr(v):''}</b></div>`:''}
+    <button type="button" class="linkbtn" data-cz="${i}">Edit conversion</button> <button type="button" class="linkbtn" data-czx="${i}">Remove</button></div>`}
+$('menuCz').onclick=openCz;$('tabCz').onclick=openCz;$('pdCz').onclick=openCzItem;
+let diaEd=null;
+function paintDiaCard(){const c=CZ.czCard(settings.diaCard),n=c.natural.length+c.lab.length;$('setDiaMini').textContent=n?`${n} size${n===1?'':'s'}`:'Not set';if(!diaEd||!$('setDiaCard').open)diaEd=CZ.CZU.rates($('diaCardBox'),settings.diaCard)}
+$('setDiaCard').addEventListener('toggle',()=>{if($('setDiaCard').open)diaEd=CZ.CZU.rates($('diaCardBox'),settings.diaCard)});
+$('diaCardSave').onclick=()=>{let c;try{c=diaEd.get()}catch(e){toast(e.message,null,true);return}settings.diaCard=c;saveSettings();paintDiaCard();toast('Diamond rates saved')};
+paintDiaCard();
 $('menuCourier').onclick=()=>{try{setMenu(false)}catch(e){}withPerm('courier','Needs permission: Courier labels.',()=>setView('courier'))};
 $('qLabelBtn').onclick=()=>withPerm('courier','Needs permission: Courier labels.',()=>{setView('courier');clFromQuote()});
 window.addEventListener('online',()=>{if(clQ.length)clFlush()});
@@ -11696,6 +11754,7 @@ const DASH_ICO={
   cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   diamond:'<path d="M6 4h12l3 5-9 11L3 9z"/><path d="M3 9h18M9 4l3 16 3-16"/>',
+  cz:'<path d="M7 9h10l3 4-8 8-8-8z"/><path d="M4 13h16M6 5h11M14.5 2.5 17 5l-2.5 2.5"/>',
   gem:'<path d="M6 4h12l3 5-9 11L3 9z"/><path d="M3 9h18M9 4l3 16 3-16M7.5 4 9 9l3-5 3 5 1.5-5"/>',
   refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
   menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',grip:'<circle cx="9" cy="7" r="1"/><circle cx="15" cy="7" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="17" r="1"/><circle cx="15" cy="17" r="1"/>',
@@ -11718,11 +11777,12 @@ const DASH_TILES=[
   {id:'quotes',n:'All Quotes',d:'Every saved quote',go:()=>goTab('tabQuotes')},
   {id:'coins',n:'Gold Coins',d:'22K coin prices and rate card',go:()=>goTab('menuCoins')},
   {id:'diamond',n:'Diamond Size',d:'Lab-grown carat ↔ mm, compare shapes',go:()=>openDiamond()},
+  {id:'cz',n:'CZ to Diamond',d:'Diamond weight for a CZ design',go:()=>openCz()},
   {id:'stock',n:'Stock Data',d:'Import and manage the stock list',go:()=>openSettings('dataCard')},
   {id:'alerts',n:'Notifications',d:'Approvals, leads and items for you',ok:()=>!!sync.key,go:()=>{try{openInbox()}catch(e){}}},
   {id:'settings',n:'Settings',d:'Pricing, users and this app',go:()=>openSettings()},
   {id:'help',n:'Help',d:'How to use the home screen',go:()=>dashHelp()}];
-const DASH_DEF={order:['add','inventory','orders','courier','shop','rates','guide','reports','quotes','diamond','settings','help','coins','stock','alerts'],hidden:['coins','stock','alerts'],lay:'3',size:'m'};
+const DASH_DEF={order:['add','inventory','orders','courier','shop','rates','guide','reports','quotes','diamond','cz','settings','help','coins','stock','alerts'],hidden:['coins','stock','alerts'],lay:'3',size:'m'};
 const dashTiles=()=>DASH_TILES.filter(t=>!t.ok||t.ok());
 const dashKey=()=>{let u='';try{u=curUser&&curUser.id||''}catch(e){}return 'dash_'+(u||'guest')};
 function dashPrefs(){

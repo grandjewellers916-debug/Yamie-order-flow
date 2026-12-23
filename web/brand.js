@@ -12,6 +12,7 @@
       site:'https://yamie-price-check.netlify.app',
       look:'https://look.yamiejewellery.com',   // V1.9.39 customer web links use the shop's own address by default
       orderDesk:'https://yamie-order-desk.netlify.app',
+      serviceDesk:'https://yamie-orders-repairs.netlify.app',   // orders with a CZ → diamond conversion go here
       manifest:'manifest.webmanifest',icon:'icons/icon-192.png',touch:'icons/icon-180.png',
       theme:'#5B1E24',
       logoHeader:'brand/yamie/header-w.png',logoLogin:'brand/klaro/logo-cream.png',mark:'brand/klaro/mark-w.png',tagline:'Legacy 1986',erp:'Yamie ERP',

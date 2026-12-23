@@ -698,3 +698,9 @@ Same `web/index.html`, same shared database. Applies on a computer (Chrome / Edg
 
 ## 1.9.68 — kiosk updates later in the day win (4 Dec 2026)
 - If the kiosk feed (`updated_at`) is newer than the day's rates saved on Price Check today, the kiosk rate is used and the band shows "Kiosk · <time>". This is how a midday rate update from **Yamie SOP** (which pushes to the kiosk and Shopify) reaches every Price Check phone within 5 minutes. Rates saved in Price Check after that kiosk update win again. Grand is affected the same way (same kiosk feed).
+
+## 1.11.25 — CZ → diamond weight converter (23 Dec 2026)
+- Estimates the natural or lab-grown diamond weight for a design made with CZ (same volume, shape and cut; SG 5.80, adjustable 5.60–6.00; diamond 3.52). ☰ menu, computer side bar and Home tile **CZ to Diamond**; **Convert CZ weight** on a priced CZ item and in the order form. Stone groups, copy result, value from the rate card.
+- **Apply to Order** puts the diamond stones in the order form. Orders with a conversion go to **Yamie Service Desk** (`BRAND.serviceDesk` → `/api/o/pc-order`, same shop key; its Netlify project needs `PC_SHOP_KEY`); other orders still go to the Order Desk. The Orders page lists both. Grand has no order desk: calculate and copy.
+- Settings › **Diamond rates by size** (`settings.diaCard`, permission Making helpers, shared with all phones): ₹ per carat by the weight of one stone, natural and lab-grown apart. Not filled in by default.
+- `web/cz/cz.js` is built on the `orders-repairs` branch. Do not edit it here. Tests: the server and script in `tools/` (cz_*).

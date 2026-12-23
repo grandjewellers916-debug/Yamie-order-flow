@@ -1553,6 +1553,8 @@ export default async (req: Request) => {
           cz: (Array.isArray(s?.mkTable?.cz) ? s.mkTable.cz : []).slice(0, 200).map((x: any) => ({ purity: cleanStr(x?.purity, 12), slab: cleanStr(x?.slab, 40), mbd: cleanStr(x?.mbd, 20), mad: cleanStr(x?.mad, 20), rate: cleanStr(x?.rate, 20), cat: cleanStr(x?.cat, 40), desc: cleanStr(x?.desc, 160) })),
           dia: (Array.isArray(s?.mkTable?.dia) ? s.mkTable.dia : []).slice(0, 200).map((x: any) => ({ purity: cleanStr(x?.purity, 12), slab: cleanStr(x?.slab, 40), mbd: cleanStr(x?.mbd, 20), mad: cleanStr(x?.mad, 20), rate: cleanStr(x?.rate, 20), cat: cleanStr(x?.cat, 40), desc: cleanStr(x?.desc, 160) })),
         },
+        // V1.11.25 diamond ₹ per carat by the weight of one stone, natural and lab-grown (CZ converter)
+        diaCard: s?.diaCard && typeof s.diaCard === "object" ? Object.fromEntries(["natural", "lab"].map((k) => [k, (Array.isArray(s.diaCard[k]) ? s.diaCard[k] : []).slice(0, 60).map((x: any) => ({ upto: Number(x?.upto) > 0 ? Number(x.upto) : "", rate: Math.max(0, Number(x?.rate) || 0) })).filter((x: any) => x.rate > 0)])) : null,
         cats: cleanCats(s?.cats),
         mkEdit: s?.mkEdit === "all" ? "all" : "admin",
         showImg: s?.showImg !== false,
@@ -1628,8 +1630,9 @@ export default async (req: Request) => {
       }
       // Keep the parts this user may not change
       const prev: any = (await st.get("settings", { type: "json" })) || {}
+      if (!s?.diaCard && prev.diaCard) (out as any).diaCard = prev.diaCard   // a phone on an older version does not know the diamond rates
       const keep = (perm: string, keys: string[]) => { if (!roleHas(role, perm)) keys.forEach((k) => { if (k in prev) (out as any)[k] = prev[k] }) }
-      keep("charges", ["gst", "huid"]); keep("mkHelper", ["mkTable", "mkConv", "chkOn", "mkView"]); keep("suppliers", ["suppliers"]); keep("itemCodes", ["cats"]); keep("ratesShown", ["showRates"]); keep("imgShow", ["showImg", "mkEdit"]); keep("theme", ["ui", "accent", "shCard", "rpCard", "pcTheme"]); keep("webLinks", ["webLinks", "linkAuto"]); keep("pdRows", ["pdHide"]); keep("footer", ["tabHide", "footHide"]); keep("apprSet", ["apprOn"]); keep("promos", ["promos"]); keep("rules", ["priceRules", "fvaSys"])
+      keep("charges", ["gst", "huid"]); keep("mkHelper", ["mkTable", "mkConv", "chkOn", "mkView", "diaCard"]); keep("suppliers", ["suppliers"]); keep("itemCodes", ["cats"]); keep("ratesShown", ["showRates"]); keep("imgShow", ["showImg", "mkEdit"]); keep("theme", ["ui", "accent", "shCard", "rpCard", "pcTheme"]); keep("webLinks", ["webLinks", "linkAuto"]); keep("pdRows", ["pdHide"]); keep("footer", ["tabHide", "footHide"]); keep("apprSet", ["apprOn"]); keep("promos", ["promos"]); keep("rules", ["priceRules", "fvaSys"])
       if (role !== "admin") { if ("auditOn" in prev) (out as any).auditOn = prev.auditOn; else delete (out as any).auditOn }
       if (role !== "admin") { if ("quoteView" in prev) (out as any).quoteView = prev.quoteView; else delete (out as any).quoteView }
       if (role !== "admin") { if ("finalAsk" in prev) (out as any).finalAsk = prev.finalAsk; else delete (out as any).finalAsk }
