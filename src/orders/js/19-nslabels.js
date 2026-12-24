@@ -131,3 +131,35 @@ async function nsLblShare(bid) {
   openSheet(`<h2>Share label info</h2><img src="${url}" style="width:100%;border-radius:12px;border:1px solid var(--line)" alt="">
     <div class="actions"><a class="btn secondary" href="${url}" download="${esc(name)}" style="text-align:center;text-decoration:none">Download picture</a><button class="btn ok" onclick="openWa('',nsLblText(NS.bills.find(x=>x.id==='${bid}')))">Send as text on WhatsApp</button></div>`);
 }
+
+// ---- Label info report: several bills (invoices) on one A4 print, grouped by bill; purity, never touch ----
+function nsLblRepSheet() {
+  const bills = NS.bills.filter((b) => (b.lbl || []).length && (NS.brand === 'all' || b.brand === NS.brand));
+  if (!bills.length) return toast('No bills with label info this month');
+  openSheet(`<h2>🏷 Label info report</h2><p class="sub">${nsMon()} · tick the bills to print together (A4). Change the month on the bills list for other months.</p>
+    <label class="check"><input type="checkbox" checked onchange="document.querySelectorAll('.nlRepB').forEach((c)=>{c.checked=this.checked})"><span><b>All bills</b></span></label>
+    <div class="nsPickL">${bills.map((b) => { const r = b.lbl, d = r.filter((x) => x.done).length; return `<label class="nsPick"><input type="checkbox" class="nlRepB" value="${b.id}" checked><span><b>${esc(b.supplier)}</b>${b.billNo ? ' · ' + esc(b.billNo) : ''}<small>${dshort(b.date)} · ${nsBrandLbl(b.brand)} · ${r.length} row${r.length === 1 ? '' : 's'} · ${d}/${r.length} labelled</small></span></label>`; }).join('')}</div>
+    <label class="check"><input type="checkbox" id="nlRepOpen"><span>Only rows not yet labelled</span></label>
+    <button class="btn block" onclick="nsLblRepPrint()">🖨 Print report</button>`);
+}
+function nsLblRepPrint() {
+  const ids = [...document.querySelectorAll('.nlRepB:checked')].map((c) => c.value), open = $('nlRepOpen') && $('nlRepOpen').checked;
+  const bills = NS.bills.filter((b) => ids.includes(b.id)).sort((a, c) => (a.date < c.date ? -1 : a.date > c.date ? 1 : 0));
+  if (!bills.length) return toast('Tick at least one bill');
+  let n = 0, pcs = 0, cnt = 0;
+  const body = bills.map((b) => { const rows = (b.lbl || []).filter((r) => !open || !r.done); if (!rows.length) return '';
+    cnt += rows.length; const bp = rows.reduce((t, r) => t + (r.pcs || 0), 0); pcs += bp;
+    return `<tr class="bh"><td colspan="12"><b>${esc(b.supplier)}</b>${b.billNo ? ' · bill ' + esc(b.billNo) : ''} · ${dt(b.date)} · ${nsLblShop(b)} <span style="float:right">${rows.length} row${rows.length === 1 ? '' : 's'} · ${bp} pcs</span></td></tr>`
+      + rows.map((r) => `<tr><td>${++n}</td><td>${esc(nsLblPur(b, r))}</td><td><b>${esc(r.item)}</b></td><td>${esc(r.shop || '')}</td><td class="r">${nsRange(r)}</td><td class="r"><b>${esc(r.nlc || '—')}</b></td><td class="r">${esc(r.fva || '—')}</td><td class="r">${esc(r.wast || '—')}</td><td class="r">${esc(r.stone || '—')}</td><td>${esc(r.party || '')}</td><td class="r">${r.pcs || ''}</td><td><span class="bx">${r.done ? '✓' : ''}</span></td></tr>`).join(''); }).join('');
+  if (!cnt) return toast('Nothing to print — all rows are labelled');
+  const brands = [...new Set(bills.map(nsLblShop))].join(' & ');
+  const h = `<style>@page{size:A4 landscape;margin:10mm}.nsLr2{font:11.5px Arial,sans-serif;color:#222}.nsLr2 h1{font:700 20px Georgia,serif;margin:0;color:#78213f}.nsLr2 .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #78213f;padding-bottom:8px;margin-bottom:8px}
+    .nsLr2 table{width:100%;border-collapse:collapse}.nsLr2 th,.nsLr2 td{border:1px solid #bbb;padding:5px 6px;text-align:left}.nsLr2 thead{display:table-header-group}.nsLr2 tr{page-break-inside:avoid}.nsLr2 th{background:#f3ecee;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}.nsLr2 .r{text-align:right}
+    .nsLr2 .bh td{background:#faf6f7;border-top:2px solid #78213f}.nsLr2 .bx{width:14px;height:14px;border:1.5px solid #555;display:inline-block;text-align:center;line-height:13px;font-weight:700}.nsLr2 tfoot td{font-weight:700;background:#faf6f7}
+    .nsLr2 .sig{display:flex;gap:24px;margin-top:36px}.nsLr2 .sig div{flex:1;border-top:1px solid #555;padding-top:4px;font-size:11px;color:#555}</style>
+    <div class="nsLr2"><div class="hd"><div><h1>${brands}</h1><div style="font-size:11px;color:#555">${bills.length} bill${bills.length === 1 ? '' : 's'} · ${dt(bills[0].date)}${bills[bills.length - 1].date !== bills[0].date ? ' – ' + dt(bills[bills.length - 1].date) : ''}${open ? ' · only rows not yet labelled' : ''}</div></div><div style="text-align:right"><b style="font-size:16px;letter-spacing:.08em">LABEL INFO REPORT</b><br>${cnt} rows · ${pcs} pcs</div></div>
+    <table><thead><tr><th style="width:26px">#</th><th>Purity</th><th>Item</th><th>Shop item</th><th class="r">Weight range</th><th class="r">NLC</th><th class="r">FVA</th><th class="r">Wastage</th><th class="r">Stone charge</th><th>Party</th><th class="r">Pcs</th><th style="width:44px">Done</th></tr></thead>
+    <tbody>${body}</tbody><tfoot><tr><td colspan="10">Total · ${bills.length} bill${bills.length === 1 ? '' : 's'} · ${cnt} rows</td><td class="r">${pcs}</td><td></td></tr></tfoot></table>
+    <div class="sig"><div>Set by</div><div>Labelled by</div><div>Checked by</div></div></div>`;
+  closeSheet(); nsPrint(h, 'Label info report ' + nsMon());
+}

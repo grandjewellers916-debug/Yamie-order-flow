@@ -28,7 +28,7 @@ function renderNs() {
   if (NS.tab === 'acct') { el.innerHTML = head + (NS.acct && NS.party ? nsLedgerHtml() : nsAcctListHtml(brand)); return; }
   const list = NS.bills.filter((b) => NS.brand === 'all' || b.brand === NS.brand);
   const T = list.reduce((a, b) => { const t = nsBill(b).t; a.pcs += t.pcs; a.net += t.net; a.cash += t.cash; if (b.kind !== 'smith') a.fine += t.fine; return a; }, { pcs: 0, net: 0, fine: 0, cash: 0 });
-  el.innerHTML = head + `<div class="nsBar">${brand}<input type="month" value="${nsMon()}" onchange="NS.m=this.value;NS.open='';nsLoad()">${list.length ? '<button class="btn small secondary" onclick="nsPrintBills()">🖨 Print</button>' : ''}</div>
+  el.innerHTML = head + `<div class="nsBar">${brand}<input type="month" value="${nsMon()}" onchange="NS.m=this.value;NS.open='';nsLoad()">${list.length ? '<button class="btn small secondary" onclick="nsPrintBills()">🖨 Print</button>' : ''}${list.some((b) => (b.lbl || []).length) ? '<button class="btn small secondary" onclick="nsLblRepSheet()">🏷 Label report</button>' : ''}</div>
     <div class="nsStats"><div><small>Bills</small><b>${list.length}</b></div><div><small>Pieces</small><b>${T.pcs}</b></div><div><small>Net wt</small><b>${nsg3(T.net)} g</b></div><div><small>Fine gold (suppliers)</small><b>${nsg3(T.fine)} g</b></div><div><small>Cash payable</small><b>${rupee2(T.cash)}</b></div></div>
     ${list.length ? list.map(nsBillCard).join('') : `<div class="card"><p class="hint" style="margin:0">No bills in ${nsMon()}. Tap ＋ New bill.</p></div>`}`;
 }
