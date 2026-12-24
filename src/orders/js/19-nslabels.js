@@ -10,6 +10,8 @@ const nsTouch = (l) => (+l.mk ? String(+l.mk) : '');
 const nsPerPc = (l) => { const p = Math.max(1, +l.pcs || 1); return Math.round(((+l.gross || 0) / p) * 1000) / 1000; };
 const nsRange = (r) => (r.wmin !== '' && r.wmax !== '' && +r.wmin !== +r.wmax ? `${nsg3(r.wmin)} – ${nsg3(r.wmax)} g` : r.wmin !== '' || r.wmax !== '' ? `${nsg3(r.wmin !== '' ? r.wmin : r.wmax)} g` : '—');
 const nsLblRows = (b) => (b.lbl || []);
+// purity of a label row, from its bill entries (print-outs show purity, never touch)
+const nsLblPur = (b, r) => { const a = (r.lines || []).map((i) => (b.lines[i] || {}).purity).filter(Boolean); return a.filter((x, k) => a.indexOf(x) === k).join(' / ') || '—'; };
 // shop item names: saved list (grows as new names are typed) + product list
 const nsShopItems = () => { const a = (NS.shopItems || []).concat((S.lists && S.lists.products) || []); return a.filter((x, k) => x && a.findIndex((y) => String(y).toLowerCase() === String(x).toLowerCase()) === k); };
 const nsLblTaken = (b, skip) => { const m = {}; nsLblRows(b).forEach((r, k) => { if (r.id !== skip) (r.lines || []).forEach((i) => { m[i] = k + 1; }); }); return m; };
@@ -95,16 +97,16 @@ function nsLblPrint(bid) {
     .nsLp table{width:100%;border-collapse:collapse;margin:8px 0}.nsLp th,.nsLp td{border:1px solid #bbb;padding:7px;text-align:left}.nsLp th{background:#f3ecee;font-size:11px;text-transform:uppercase;letter-spacing:.04em}.nsLp .r{text-align:right}.nsLp .bx{width:16px;height:16px;border:1.5px solid #555;display:inline-block;text-align:center;line-height:15px;font-weight:700}
     .nsLp .sig{display:flex;gap:24px;margin-top:40px}.nsLp .sig div{flex:1;border-top:1px solid #555;padding-top:4px;font-size:11px;color:#555}</style>
     <div class="nsLp"><div class="hd"><div><h1>${nsLblShop(b)}</h1><div style="font-size:11px;color:#555">${esc(b.supplier)}${b.billNo ? ' · bill ' + esc(b.billNo) : ''} · ${dt(b.date)}</div></div><div style="text-align:right"><b style="font-size:16px;letter-spacing:.08em">LABEL INFO CHECKLIST</b><br>${rows.length} row${rows.length === 1 ? '' : 's'} · ${rows.reduce((t, r) => t + (r.pcs || 0), 0)} pcs</div></div>
-    <table><thead><tr><th style="width:26px">#</th><th>Touch</th><th>Item</th><th>Shop item</th><th class="r">Weight range</th><th class="r">NLC</th><th class="r">FVA</th><th class="r">Wastage</th><th class="r">Stone charge</th><th>Party</th><th class="r">Pcs</th><th style="width:60px">Done</th></tr></thead>
-    <tbody>${rows.map((r, k) => `<tr><td>${k + 1}</td><td>${esc(r.touch || '—')}</td><td><b>${esc(r.item)}</b></td><td>${esc(r.shop || '')}</td><td class="r">${nsRange(r)}</td><td class="r"><b>${esc(r.nlc || '—')}</b></td><td class="r">${esc(r.fva || '—')}</td><td class="r">${esc(r.wast || '—')}</td><td class="r">${esc(r.stone || '—')}</td><td>${esc(r.party || '')}</td><td class="r">${r.pcs || ''}</td><td><span class="bx">${r.done ? '✓' : ''}</span></td></tr>`).join('')}</tbody></table>
+    <table><thead><tr><th style="width:26px">#</th><th>Purity</th><th>Item</th><th>Shop item</th><th class="r">Weight range</th><th class="r">NLC</th><th class="r">FVA</th><th class="r">Wastage</th><th class="r">Stone charge</th><th>Party</th><th class="r">Pcs</th><th style="width:60px">Done</th></tr></thead>
+    <tbody>${rows.map((r, k) => `<tr><td>${k + 1}</td><td>${esc(nsLblPur(b, r))}</td><td><b>${esc(r.item)}</b></td><td>${esc(r.shop || '')}</td><td class="r">${nsRange(r)}</td><td class="r"><b>${esc(r.nlc || '—')}</b></td><td class="r">${esc(r.fva || '—')}</td><td class="r">${esc(r.wast || '—')}</td><td class="r">${esc(r.stone || '—')}</td><td>${esc(r.party || '')}</td><td class="r">${r.pcs || ''}</td><td><span class="bx">${r.done ? '✓' : ''}</span></td></tr>`).join('')}</tbody></table>
     <div class="sig"><div>Set by</div><div>Labelled by</div><div>Checked by</div></div></div>`;
   nsPrint(h, 'Label info ' + (b.billNo || b.supplier));
 }
 function nsLblText(b) {
-  return `🏷 Label info — ${nsLblShop(b)}\n${b.supplier}${b.billNo ? ' · bill ' + b.billNo : ''} · ${dshort(b.date)}\n\n` + nsLblRows(b).map((r, k) => `${k + 1}. ${r.touch ? r.touch + ' · ' : ''}${r.item}${r.shop ? ' [' + r.shop + ']' : ''} · ${nsRange(r)}\n   NLC ${r.nlc || '—'} · FVA ${r.fva || '—'} · Wastage ${r.wast || '—'} · Stone ${r.stone || '—'} · ${r.party || ''}${r.done ? ' ✓' : ''}`).join('\n');
+  return `🏷 Label info — ${nsLblShop(b)}\n${b.supplier}${b.billNo ? ' · bill ' + b.billNo : ''} · ${dshort(b.date)}\n\n` + nsLblRows(b).map((r, k) => `${k + 1}. ${nsLblPur(b, r)} · ${r.item}${r.shop ? ' [' + r.shop + ']' : ''} · ${nsRange(r)}\n   NLC ${r.nlc || '—'} · FVA ${r.fva || '—'} · Wastage ${r.wast || '—'} · Stone ${r.stone || '—'} · ${r.party || ''}${r.done ? ' ✓' : ''}`).join('\n');
 }
 function nsLblImg(b) {
-  const rows = nsLblRows(b), cols = [['#', 50], ['Touch', 120], ['Item', 300], ['Shop item', 230], ['Weight range', 200], ['NLC', 130], ['FVA', 110], ['Wastage', 120], ['Stone charge', 180], ['Party', 220], ['Done', 90]];
+  const rows = nsLblRows(b), cols = [['#', 50], ['Purity', 120], ['Item', 300], ['Shop item', 230], ['Weight range', 200], ['NLC', 130], ['FVA', 110], ['Wastage', 120], ['Stone charge', 180], ['Party', 220], ['Done', 90]];
   const W = cols.reduce((t, c) => t + c[1], 0) + 60, RH = 56, H = 190 + RH * (rows.length + 1) + 40, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
   x.fillStyle = '#78213f'; x.font = '700 38px Georgia,serif'; x.fillText(nsLblShop(b), 30, 64);
@@ -115,7 +117,7 @@ function nsLblImg(b) {
   let y = 160; x.fillStyle = '#f3ecee'; x.fillRect(30, y, W - 60, RH); x.fillStyle = '#222';
   let cx = 30; cols.forEach(([t, w], k) => { cell(t, cx, y + 36, w, k > 3 && k < 9, true); cx += w; });
   rows.forEach((r, k) => { y += RH; x.fillStyle = '#222'; cx = 30;
-    [k + 1, r.touch || '—', r.item, r.shop || '', nsRange(r), r.nlc || '—', r.fva || '—', r.wast || '—', r.stone || '—', r.party || '', r.done ? '✓' : '☐'].forEach((v, j) => { cell(v, cx, y + 36, cols[j][1], j > 3 && j < 9, j === 2 || j === 5); cx += cols[j][1]; }); });
+    [k + 1, nsLblPur(b, r), r.item, r.shop || '', nsRange(r), r.nlc || '—', r.fva || '—', r.wast || '—', r.stone || '—', r.party || '', r.done ? '✓' : '☐'].forEach((v, j) => { cell(v, cx, y + 36, cols[j][1], j > 3 && j < 9, j === 2 || j === 5); cx += cols[j][1]; }); });
   x.strokeStyle = '#bbb'; x.lineWidth = 1.5; cx = 30; for (let k = 0; k <= rows.length + 1; k++) { x.beginPath(); x.moveTo(30, 160 + k * RH); x.lineTo(W - 30, 160 + k * RH); x.stroke(); }
   cols.reduce((p, [, w]) => { x.beginPath(); x.moveTo(p, 160); x.lineTo(p, 160 + RH * (rows.length + 1)); x.stroke(); return p + w; }, 30); x.beginPath(); x.moveTo(W - 30, 160); x.lineTo(W - 30, 160 + RH * (rows.length + 1)); x.stroke();
   return c.toDataURL('image/jpeg', 0.9);

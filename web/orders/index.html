@@ -6230,13 +6230,13 @@ function gReport(id, n) {
   const L = o.lines || [], bs = (o.batches || []).filter((b) => n == null || b.n === n), dd = (s) => s ? `${esc(s.by)}<br><small>${dt(s.at)} ${new Date(s.at).toTimeString().slice(0, 5)}</small>` : "—";
   const h = `<div class="pdoc gRep"><table style="border:0"><tr><td style="border:0"><img src="${LOGO.gMarkK}" style="height:54px"></td><td style="border:0"><h1 style="margin:0">Grand Jewellers · ${n != null ? "Packing list" : "Order report"}</h1>${esc(o.no)} · ${o.type === "custom" ? "Customised" : "Regular stock"} · ${esc(o.purity)}${n != null ? " · Receipt " + n : ""}</td>
     <td style="border:0;text-align:right">Vendor <b>${esc(o.vendor)}</b><br>Ordered ${dt(o.at)} by ${esc(o.by)}<br>Status: <b>${G_ST[o.status][0]}</b></td></tr></table>
-    <h3>Items</h3><table><tr><th>#</th><th>Item / model</th><th>Length / size</th><th class="r">Ordered</th><th class="r">Exp. wt (g)</th><th class="r">Received</th><th class="r">Recd wt (g)</th><th class="r">Pending</th></tr>
-    ${L.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.item)}${l.model ? " · " + esc(l.model) : ""}${l.urgent ? " 🚨" : ""}</td><td>${esc(l.size || "")}</td><td class="r">${l.qty}</td><td class="r">${fmtN(gW3(l.wt * l.qty))}</td><td class="r">${num(l.rq)}</td><td class="r">${fmtN(num(l.rw))}</td><td class="r">${gPend(l) ? "<b>" + gPend(l) + "</b>" + (l.nr ? " (not recd)" : "") : "✓"}</td></tr>`).join("")}
-    <tr><th colspan="3">Total</th><th class="r">${o.qty}</th><th class="r">${fmtN(o.wt)}</th><th class="r">${L.reduce((t, l) => t + num(l.rq), 0)}</th><th class="r">${fmtN(gW3(L.reduce((t, l) => t + num(l.rw), 0)))}</th><th class="r">${gPendAll(o)}</th></tr></table>
-    ${bs.map((b) => `<h3>Receipt ${b.n} · ${dt(b.at)}${b.doc ? " · Doc " + esc(b.doc) : ""}${b.note ? " · " + esc(b.note) : ""}</h3><table><tr><th>Item</th><th class="r">Qty</th><th class="r">Expected (g)</th><th class="r">Received (g)</th><th class="r">Difference</th><th>QC</th><th>Note</th></tr>
+    <h3>Items</h3><table><tr><th>#</th><th>Item / model</th><th>Purity</th><th>Length / size</th><th class="r">Ordered</th><th class="r">Exp. wt (g)</th><th class="r">Received</th><th class="r">Recd wt (g)</th><th class="r">Pending</th></tr>
+    ${L.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.item)}${l.model ? " · " + esc(l.model) : ""}${l.urgent ? " 🚨" : ""}</td><td>${esc(l.purity || o.purity || "")}</td><td>${esc(l.size || "")}</td><td class="r">${l.qty}</td><td class="r">${fmtN(gW3(l.wt * l.qty))}</td><td class="r">${num(l.rq)}</td><td class="r">${fmtN(num(l.rw))}</td><td class="r">${gPend(l) ? "<b>" + gPend(l) + "</b>" + (l.nr ? " (not recd)" : "") : "✓"}</td></tr>`).join("")}
+    <tr><th colspan="4">Total</th><th class="r">${o.qty}</th><th class="r">${fmtN(o.wt)}</th><th class="r">${L.reduce((t, l) => t + num(l.rq), 0)}</th><th class="r">${fmtN(gW3(L.reduce((t, l) => t + num(l.rw), 0)))}</th><th class="r">${gPendAll(o)}</th></tr></table>
+    ${bs.map((b) => `<h3>Receipt ${b.n} · ${dt(b.at)}${b.doc ? " · Doc " + esc(b.doc) : ""}${b.note ? " · " + esc(b.note) : ""}</h3><table><tr><th>Item</th><th>Purity</th><th class="r">Qty</th><th class="r">Expected (g)</th><th class="r">Received (g)</th><th class="r">Difference</th><th>QC</th><th>Note</th></tr>
       ${b.items.map((it) => {
     const l = L[it.i] || {}, dw = gW3(it.wt - it.exp);
-    return `<tr><td>${esc(l.item)}${l.model ? " · " + esc(l.model) : ""}${l.size ? " · " + esc(l.size) : ""}</td><td class="r">${it.qty}</td><td class="r">${fmtN(it.exp)}</td><td class="r">${fmtN(it.wt)}</td><td class="r">${dw ? (dw > 0 ? "+" : "") + fmtN(dw) : "—"}</td><td>${it.qc === "fail" ? "FAILED" : it.qc === "pass" ? "Passed" : "—"}</td><td>${esc([it.note, it.qcNote].filter(Boolean).join(" · "))}</td></tr>`;
+    return `<tr><td>${esc(l.item)}${l.model ? " · " + esc(l.model) : ""}${l.size ? " · " + esc(l.size) : ""}</td><td>${esc(l.purity || o.purity || "")}</td><td class="r">${it.qty}</td><td class="r">${fmtN(it.exp)}</td><td class="r">${fmtN(it.wt)}</td><td class="r">${dw ? (dw > 0 ? "+" : "") + fmtN(dw) : "—"}</td><td>${it.qc === "fail" ? "FAILED" : it.qc === "pass" ? "Passed" : "—"}</td><td>${esc([it.note, it.qcNote].filter(Boolean).join(" · "))}</td></tr>`;
   }).join("")}</table>
       <table><tr><th>Received / checked</th><th>QC</th><th>Laser marking</th><th>Labelling</th><th>Packed</th><th>Sent to Grand</th></tr><tr><td>${dd(b.recv)}</td><td>${dd(b.qc)}</td><td>${dd(b.mark)}</td><td>${dd(b.label)}</td><td>${dd(b.pack)}</td><td>${dd(b.dispatch)}${b.dispatch && b.dispatch.carrier ? `<br><small>Carrier: ${esc(b.dispatch.carrier)}${b.dispatch.recvBy ? " · " + esc(b.dispatch.recvBy) : ""}</small>` : ""}</td></tr>
       <tr><td style="height:40px">Sign</td><td></td><td></td><td></td><td></td><td>${b.dispatch && b.dispatch.sign ? `<img src="${b.dispatch.sign}" style="height:44px" alt="">` : ""}</td></tr></table>`).join("")}
@@ -7234,7 +7234,7 @@ function nsPrintBills() {
     const { L, t } = nsBill(b);
     return b.lines.map((l, i) => {
       const x = L[i];
-      return `<tr><td>${i ? "" : b.date}</td><td>${i ? "" : nsBrandLbl(b.brand)}</td><td>${i ? "" : esc(b.supplier) + (b.kind === "smith" ? " (smith)" : "") + (b.billNo ? " · " + esc(b.billNo) : "")}</td><td>${esc(l.item)}</td><td>${l.purity}</td><td class="r">${x.pcs}</td><td class="r">${nsg3(x.gross)}</td><td class="r">${nsg3(x.tag)}</td><td class="r">${nsg3(x.stone)}</td><td class="r">${nsg3(x.net)}</td><td class="r">${l.mk}%</td><td class="r">${nsg3(x.fine)}</td><td class="r">${x.mkCash ? rupee2(x.mkCash) : ""}</td></tr>`;
+      return `<tr><td>${i ? "" : b.date}</td><td>${i ? "" : nsBrandLbl(b.brand)}</td><td>${i ? "" : esc(b.supplier) + (b.kind === "smith" ? " (smith)" : "") + (b.billNo ? " · " + esc(b.billNo) : "")}</td><td>${esc(l.item)}</td><td>${l.purity}</td><td class="r">${x.pcs}</td><td class="r">${nsg3(x.gross)}</td><td class="r">${nsg3(x.tag)}</td><td class="r">${nsg3(x.stone)}</td><td class="r">${nsg3(x.net)}</td><td class="r">${b.brand === "grand" && b.kind !== "smith" ? "" : l.mk + "%"}</td><td class="r">${nsg3(x.fine)}</td><td class="r">${x.mkCash ? rupee2(x.mkCash) : ""}</td></tr>`;
     }).join("") + `<tr><th colspan="5">Bill total${t.polish ? " · polishing " + rupee2(t.polish) : ""} · stone ${rupee2(t.stoneChg)} · HM ${rupee2(t.hm)} · delivery ${rupee2(t.delivery)}</th><th class="r">${t.pcs}</th><th class="r">${nsg3(t.gross)}</th><th class="r">${nsg3(t.tag)}</th><th class="r">${nsg3(t.stone)}</th><th class="r">${nsg3(t.net)}</th><th></th><th class="r">${nsg3(t.fine)}</th><th class="r">${rupee2(t.cash)}</th></tr>`;
   }).join("")}</table>`, "New stock " + nsMon());
 }
@@ -7435,6 +7435,10 @@ const nsPerPc = (l) => {
 };
 const nsRange = (r) => r.wmin !== "" && r.wmax !== "" && +r.wmin !== +r.wmax ? `${nsg3(r.wmin)} – ${nsg3(r.wmax)} g` : r.wmin !== "" || r.wmax !== "" ? `${nsg3(r.wmin !== "" ? r.wmin : r.wmax)} g` : "—";
 const nsLblRows = (b) => b.lbl || [];
+const nsLblPur = (b, r) => {
+  const a = (r.lines || []).map((i) => (b.lines[i] || {}).purity).filter(Boolean);
+  return a.filter((x, k) => a.indexOf(x) === k).join(" / ") || "—";
+};
 const nsShopItems = () => {
   const a = (NS.shopItems || []).concat(S.lists && S.lists.products || []);
   return a.filter((x, k) => x && a.findIndex((y) => String(y).toLowerCase() === String(x).toLowerCase()) === k);
@@ -7564,8 +7568,8 @@ function nsLblPrint(bid) {
     .nsLp table{width:100%;border-collapse:collapse;margin:8px 0}.nsLp th,.nsLp td{border:1px solid #bbb;padding:7px;text-align:left}.nsLp th{background:#f3ecee;font-size:11px;text-transform:uppercase;letter-spacing:.04em}.nsLp .r{text-align:right}.nsLp .bx{width:16px;height:16px;border:1.5px solid #555;display:inline-block;text-align:center;line-height:15px;font-weight:700}
     .nsLp .sig{display:flex;gap:24px;margin-top:40px}.nsLp .sig div{flex:1;border-top:1px solid #555;padding-top:4px;font-size:11px;color:#555}</style>
     <div class="nsLp"><div class="hd"><div><h1>${nsLblShop(b)}</h1><div style="font-size:11px;color:#555">${esc(b.supplier)}${b.billNo ? " · bill " + esc(b.billNo) : ""} · ${dt(b.date)}</div></div><div style="text-align:right"><b style="font-size:16px;letter-spacing:.08em">LABEL INFO CHECKLIST</b><br>${rows.length} row${rows.length === 1 ? "" : "s"} · ${rows.reduce((t, r) => t + (r.pcs || 0), 0)} pcs</div></div>
-    <table><thead><tr><th style="width:26px">#</th><th>Touch</th><th>Item</th><th>Shop item</th><th class="r">Weight range</th><th class="r">NLC</th><th class="r">FVA</th><th class="r">Wastage</th><th class="r">Stone charge</th><th>Party</th><th class="r">Pcs</th><th style="width:60px">Done</th></tr></thead>
-    <tbody>${rows.map((r, k) => `<tr><td>${k + 1}</td><td>${esc(r.touch || "—")}</td><td><b>${esc(r.item)}</b></td><td>${esc(r.shop || "")}</td><td class="r">${nsRange(r)}</td><td class="r"><b>${esc(r.nlc || "—")}</b></td><td class="r">${esc(r.fva || "—")}</td><td class="r">${esc(r.wast || "—")}</td><td class="r">${esc(r.stone || "—")}</td><td>${esc(r.party || "")}</td><td class="r">${r.pcs || ""}</td><td><span class="bx">${r.done ? "✓" : ""}</span></td></tr>`).join("")}</tbody></table>
+    <table><thead><tr><th style="width:26px">#</th><th>Purity</th><th>Item</th><th>Shop item</th><th class="r">Weight range</th><th class="r">NLC</th><th class="r">FVA</th><th class="r">Wastage</th><th class="r">Stone charge</th><th>Party</th><th class="r">Pcs</th><th style="width:60px">Done</th></tr></thead>
+    <tbody>${rows.map((r, k) => `<tr><td>${k + 1}</td><td>${esc(nsLblPur(b, r))}</td><td><b>${esc(r.item)}</b></td><td>${esc(r.shop || "")}</td><td class="r">${nsRange(r)}</td><td class="r"><b>${esc(r.nlc || "—")}</b></td><td class="r">${esc(r.fva || "—")}</td><td class="r">${esc(r.wast || "—")}</td><td class="r">${esc(r.stone || "—")}</td><td>${esc(r.party || "")}</td><td class="r">${r.pcs || ""}</td><td><span class="bx">${r.done ? "✓" : ""}</span></td></tr>`).join("")}</tbody></table>
     <div class="sig"><div>Set by</div><div>Labelled by</div><div>Checked by</div></div></div>`;
   nsPrint(h, "Label info " + (b.billNo || b.supplier));
 }
@@ -7573,11 +7577,11 @@ function nsLblText(b) {
   return `🏷 Label info — ${nsLblShop(b)}
 ${b.supplier}${b.billNo ? " · bill " + b.billNo : ""} · ${dshort(b.date)}
 
-` + nsLblRows(b).map((r, k) => `${k + 1}. ${r.touch ? r.touch + " · " : ""}${r.item}${r.shop ? " [" + r.shop + "]" : ""} · ${nsRange(r)}
+` + nsLblRows(b).map((r, k) => `${k + 1}. ${nsLblPur(b, r)} · ${r.item}${r.shop ? " [" + r.shop + "]" : ""} · ${nsRange(r)}
    NLC ${r.nlc || "—"} · FVA ${r.fva || "—"} · Wastage ${r.wast || "—"} · Stone ${r.stone || "—"} · ${r.party || ""}${r.done ? " ✓" : ""}`).join("\n");
 }
 function nsLblImg(b) {
-  const rows = nsLblRows(b), cols = [["#", 50], ["Touch", 120], ["Item", 300], ["Shop item", 230], ["Weight range", 200], ["NLC", 130], ["FVA", 110], ["Wastage", 120], ["Stone charge", 180], ["Party", 220], ["Done", 90]];
+  const rows = nsLblRows(b), cols = [["#", 50], ["Purity", 120], ["Item", 300], ["Shop item", 230], ["Weight range", 200], ["NLC", 130], ["FVA", 110], ["Wastage", 120], ["Stone charge", 180], ["Party", 220], ["Done", 90]];
   const W = cols.reduce((t, c2) => t + c2[1], 0) + 60, RH = 56, H = 190 + RH * (rows.length + 1) + 40, c = document.createElement("canvas");
   c.width = W;
   c.height = H;
@@ -7617,7 +7621,7 @@ function nsLblImg(b) {
     y += RH;
     x.fillStyle = "#222";
     cx = 30;
-    [k + 1, r.touch || "—", r.item, r.shop || "", nsRange(r), r.nlc || "—", r.fva || "—", r.wast || "—", r.stone || "—", r.party || "", r.done ? "✓" : "☐"].forEach((v, j) => {
+    [k + 1, nsLblPur(b, r), r.item, r.shop || "", nsRange(r), r.nlc || "—", r.fva || "—", r.wast || "—", r.stone || "—", r.party || "", r.done ? "✓" : "☐"].forEach((v, j) => {
       cell(v, cx, y + 36, cols[j][1], j > 3 && j < 9, j === 2 || j === 5);
       cx += cols[j][1];
     });
