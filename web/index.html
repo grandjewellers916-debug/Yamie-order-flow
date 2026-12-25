@@ -11451,7 +11451,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.25',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.26',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -15272,6 +15272,13 @@ const kcItemLabel=it=>{const t=String(it||'').trim(),k=t.toLowerCase();if(/^mm\b
 const KC_PU={glow9:['Glow 9 • 9K','9k'],y585:['Yamie 585 • 14K','14k']};
 const KC_NAME=Object.fromEntries([...KC_TYPES.map(([i,n])=>[i,n]),...KC_ITEM.map(([i,n])=>[i,n]),['glow9','Glow 9 • 9K'],['y585','Yamie 585 • 14K'],['others','More Jewellery'],['all','All Jewellery']]);
 const KC_PRICE=[[0,5000],[5001,10000],[10001,15000],[15001,20000],[20001,30000],[30001,50000],[50001,75000],[75001,100000],[100001,200000],[200001,Infinity]];
+// V1.11.26 upload date: when the label first came in with a stock upload (Imports history), else its upload stamp
+const KC_UP=[[0,1,'Today'],[1,7,'2–7 days ago'],[7,30,'8–30 days ago'],[30,90,'1–3 months ago'],[90,Infinity,'Over 3 months ago']];
+let kcUpMemo=null,kcUpK='';
+function kcUpAt(r){const H=(stockMeta&&stockMeta.history)||[],k=H.length+':'+((H[0]||{}).at||0);if(!kcUpMemo||kcUpK!==k){kcUpMemo=new Map();kcUpK=k;
+    for(const h of H.slice().reverse())if(h&&h.mode!=='sold'&&Array.isArray(h.nk))for(const x of h.nk)if(!kcUpMemo.has(x))kcUpMemo.set(x,h.at)}
+  return kcUpMemo.get(r.key)||num(r.at)||0}
+function kcUpBucket(r){const t=kcUpAt(r);if(!t)return -1;const d0=new Date();d0.setHours(0,0,0,0);const days=t>=d0.getTime()?0:Math.ceil((d0.getTime()-t)/864e5);return KC_UP.findIndex(b=>days>=b[0]&&days<b[1])}
 const KC_WT=[[0,2,'Under 2 g'],[2,5,'2 – 5 g'],[5,10,'5 – 10 g'],[10,20,'10 – 20 g'],[20,Infinity,'20 g and above']];
 const ICO={arr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
@@ -15361,6 +15368,7 @@ function kcFiltered(){const all=kc.cat==='popular'?kcPopular(60).filter(r=>kcQ(r
     if(skip!=='ph'&&f.ph&&f.ph.size&&!f.ph.has(imgCount(r.key)?'y':'n'))return false;
     if(skip!=='price'&&f.price&&f.price.size&&!(pr.ok&&[...f.price].some(i=>pr.sale>=KC_PRICE[i][0]&&pr.sale<=KC_PRICE[i][1])))return false;
     if(skip!=='pu'&&f.pu&&f.pu.size&&!f.pu.has(caratToPurity(r.carat)||''))return false;
+    if(skip!=='up'&&f.up&&f.up.size&&!f.up.has(kcUpBucket(r)))return false;
     if(skip!=='jt'&&f.jt&&f.jt.size&&!f.jt.has(attrOf(r).jt))return false;
     if(skip!=='mc'&&f.mc&&f.mc.size&&!f.mc.has(attrOf(r).mc))return false;
     if(skip!=='st'&&f.st&&f.st.size&&!attrOf(r).st.some(s=>f.st.has(s)))return false;
@@ -15390,11 +15398,12 @@ function kcList(){const hd=kcHead(kc.cat),{all,pass}=kcFiltered(),f=kc.f;
   const jt=sortM(cnt('jt',r=>attrOf(r).jt)),mc=sortM(cnt('mc',r=>attrOf(r).mc)),st=sortM(cnt('st',r=>attrOf(r).st));
   const wm=cnt('wt',r=>{const w=num(r.nw)||num(r.gw)||0;const i=KC_WT.findIndex(b=>w>=b[0]&&w<b[1]);return w>0&&i>=0?[i]:[]});const wts=KC_WT.map((b,i)=>[i,b[2],wm.get(i)||0]);
   let rows=all.filter(r=>pass(r));const P=r=>{const p=kcPrice(r);return p.ok?p.sale:Infinity};
-  if(kc.sort==='lo')rows.sort((a,b)=>P(a)-P(b));else if(kc.sort==='hi')rows.sort((a,b)=>(P(b)===Infinity?-1:P(b))-(P(a)===Infinity?-1:P(a)));else if(kc.sort==='wt')rows.sort((a,b)=>(num(b.nw)||0)-(num(a.nw)||0));
+  if(kc.sort==='lo')rows.sort((a,b)=>P(a)-P(b));else if(kc.sort==='hi')rows.sort((a,b)=>(P(b)===Infinity?-1:P(b))-(P(a)===Infinity?-1:P(a)));else if(kc.sort==='wt')rows.sort((a,b)=>(num(b.nw)||0)-(num(a.nw)||0));else if(kc.sort==='new')rows.sort((a,b)=>kcUpAt(b)-kcUpAt(a));else if(kc.sort==='old')rows.sort((a,b)=>(kcUpAt(a)||Infinity)-(kcUpAt(b)||Infinity));
   const fullRows=rows;rows=kcCollapse(rows);
   const km=cnt('kind',r=>kcKind(r)),phm=cnt('ph',r=>imgCount(r.key)?'y':'n');
+  const upm=cnt('up',r=>{const i=kcUpBucket(r);return i<0?[]:[i]}),ups=KC_UP.map((b,i)=>[i,b[2],upm.get(i)||0]);
   const phs=[['y','With photo',phm.get('y')||0],['n','Without photo',phm.get('n')||0]],kinds=[['gold','Gold Jewellery',km.get('gold')||0],['dia','Diamond Jewellery',km.get('dia')||0],['lab','Lab-grown Jewellery',km.get('lab')||0]];
-  const chips=[];Object.entries(f).forEach(([id,s])=>s&&s.forEach(v=>chips.push([id,v,id==='price'?prices[v][1]:id==='wt'?KC_WT[v][2]:id==='pu'?PLABEL[v]:id==='ph'?(v==='y'?'With photo':'Without photo'):v])));
+  const chips=[];Object.entries(f).forEach(([id,s])=>s&&s.forEach(v=>chips.push([id,v,id==='price'?prices[v][1]:id==='wt'?KC_WT[v][2]:id==='up'?'Uploaded '+KC_UP[v][2].toLowerCase():id==='pu'?PLABEL[v]:id==='ph'?(v==='y'?'With photo':'Without photo'):v])));
   kc.rows=fullRows;
   const shown=rows.slice(0,kc.lim),ttl=kc.q?`Results for “${kc.q}”`:kcTitle(kc.cat),fo=kc.more.fd!=null?kc.more.fd:false,allN=[...km.values()].reduce((a,b)=>a+b,0);
   const puSel=f.pu||new Set();
@@ -15404,10 +15413,10 @@ function kcList(){const hd=kcHead(kc.cat),{all,pass}=kcFiltered(),f=kc.f;
   <div class="kc-fbar"><div class="kc-pus">${pus.filter(x=>x[2]||puSel.has(x[0])).map(([v,l])=>`<button type="button" class="kc-pc${puSel.has(v)?' on':''}" data-pu="${v}" aria-pressed="${puSel.has(v)}">${esc(l)}</button>`).join('')}</div><span class="kc-sep" aria-hidden="true"></span>
     <button type="button" class="kc-fb${fo?' on':''}" data-ftog="1" aria-expanded="${fo}">Filters${chips.length?` <small>${chips.length}</small>`:''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     ${can('shareItems')?`<button type="button" class="kc-fb${kc.selm?' on':''}" data-selm="1" aria-pressed="${kc.selm}">${kc.selm?'Done selecting':'Select'}</button><button type="button" class="kc-shb" data-share="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>${kc.sel.size?`Share ${kc.sel.size} selected`:`Share ${Math.min(rows.length,300).toLocaleString('en-IN')} design${rows.length===1?'':'s'}`}</button>`:''}
-    <label class="kc-sort"><span class="vh">Sort</span><select id="kcSort"><option value="feat"${kc.sort==='feat'?' selected':''}>Sort: Featured</option><option value="lo"${kc.sort==='lo'?' selected':''}>Sort: Low to High</option><option value="hi"${kc.sort==='hi'?' selected':''}>Sort: High to Low</option><option value="wt"${kc.sort==='wt'?' selected':''}>Sort: Heaviest first</option></select></label>
+    <label class="kc-sort"><span class="vh">Sort</span><select id="kcSort"><option value="feat"${kc.sort==='feat'?' selected':''}>Sort: Featured</option><option value="lo"${kc.sort==='lo'?' selected':''}>Sort: Low to High</option><option value="hi"${kc.sort==='hi'?' selected':''}>Sort: High to Low</option><option value="wt"${kc.sort==='wt'?' selected':''}>Sort: Heaviest first</option><option value="new"${kc.sort==='new'?' selected':''}>Sort: Newest uploads</option><option value="old"${kc.sort==='old'?' selected':''}>Sort: Oldest uploads</option></select></label>
     ${chips.length?`<div class="kc-chips">${chips.map(([id,v,l])=>`<button type="button" class="kc-chip" data-rm="${id}" data-v="${esc(String(v))}">${esc(l)}<span aria-hidden="true">×</span><span class="vh">Remove filter</span></button>`).join('')}<button type="button" class="kc-clr" data-clr="1">Clear All</button></div>`:''}</div>
   <div class="kc-lw${fo?' fo':''}">${fo?`<aside class="kc-fp" aria-label="Filters"><div class="kc-fd">
-    ${kcFacet(all,pass,'ph','Photo',phs)}${kcFacet(all,pass,'price','Price',prices)}${kcFacet(all,pass,'pu','Gold purity',pus)}${kcFacet(all,pass,'jt','Design',jt)}${kcFacet(all,pass,'mc','Metal colour',mc)}${kcFacet(all,pass,'st','Stone type',st)}${kcFacet(all,pass,'wt','Weight range',wts)}</div></aside>`:''}
+    ${kcFacet(all,pass,'ph','Photo',phs)}${kcFacet(all,pass,'price','Price',prices)}${kcFacet(all,pass,'pu','Gold purity',pus)}${kcFacet(all,pass,'jt','Design',jt)}${kcFacet(all,pass,'mc','Metal colour',mc)}${kcFacet(all,pass,'st','Stone type',st)}${kcFacet(all,pass,'up','Upload date',ups)}${kcFacet(all,pass,'wt','Weight range',wts)}</div></aside>`:''}
   ${kc.selm?`<div class="kc-selbar"><b>${kc.sel.size} selected</b><button type="button" data-selall="1">Select all ${shown.length} shown</button>${kc.sel.size?'<button type="button" data-selclr="1">Clear</button>':''}<button type="button" class="kc-shb" data-share="1"${kc.sel.size?'':' disabled'}>Share selected</button></div>`:''}
   <div class="kc-gw">${shown.length?`<div class="kc-grid">${shown.map(kcCard).join('')}</div>${rows.length>shown.length?`<button type="button" class="kc-more" data-lim="1">Show more designs <small>${(rows.length-shown.length).toLocaleString('en-IN')} left</small></button>`:''}`:`<div class="kc-empty">No designs match these filters.${chips.length||kc.kind?' <button type="button" class="kc-clr" data-clr="1">Clear all filters</button>':''}</div>`}</div></div>`}
 function kcCard(r){const p=kcPrice(r),gm=kc.gm&&kc.gm.get(r.key),nm=(gm&&(kcGMap().get(r.key)||{}).n)||kcName(r);
@@ -15482,8 +15491,8 @@ function kcWire(v){
   v.querySelectorAll('[data-price]').forEach(b=>b.onclick=()=>kcPriceIt(b.dataset.price,false));
   v.querySelectorAll('[data-bc]').forEach(b=>b.onclick=()=>{const i=+b.dataset.bc;if(i===0){kc.q='';kcGo('cats')}else kcGo('list')});
   v.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{kc.tab=b.dataset.tab;const y=window.scrollY;kcPaint();window.scrollTo({top:y})});
-  v.querySelectorAll('input[data-f]').forEach(i=>i.onchange=()=>{const id=i.dataset.f;let val=i.value;if(id==='price'||id==='wt')val=+val;const s=kc.f[id]||(kc.f[id]=new Set());i.checked?s.add(val):s.delete(val);kc.lim=24;const y=window.scrollY;kcPaint();window.scrollTo({top:y})});
-  v.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const id=b.dataset.rm;let val=b.dataset.v;if(id==='price'||id==='wt')val=+val;kc.f[id]&&kc.f[id].delete(val);kcPaint()});
+  v.querySelectorAll('input[data-f]').forEach(i=>i.onchange=()=>{const id=i.dataset.f;let val=i.value;if(id==='price'||id==='wt'||id==='up')val=+val;const s=kc.f[id]||(kc.f[id]=new Set());i.checked?s.add(val):s.delete(val);kc.lim=24;const y=window.scrollY;kcPaint();window.scrollTo({top:y})});
+  v.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const id=b.dataset.rm;let val=b.dataset.v;if(id==='price'||id==='wt'||id==='up')val=+val;kc.f[id]&&kc.f[id].delete(val);kcPaint()});
   v.querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>{kc.f={};kc.kind='';kc.lim=24;kcPaint()});
   v.querySelectorAll('[data-fm]').forEach(b=>b.onclick=()=>{kc.more[b.dataset.fm]=1;const y=window.scrollY;kcPaint();window.scrollTo({top:y})});
   v.querySelectorAll('[data-fo]').forEach(b=>b.onclick=()=>{const k=b.dataset.fo+'o';kc.more[k]=kc.more[k]===false;const y=window.scrollY;kcPaint();window.scrollTo({top:y})});
