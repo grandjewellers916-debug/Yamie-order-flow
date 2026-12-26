@@ -29,6 +29,12 @@ function refDupInfo(m: any, byId: any, users: any[]) {
   const g = (m.legs || [])[0] || {}; const l = byId[g.locId];
   return { ref: m.ref, date: m.date, at: m.at, no: m.no || '', reason: m.reason || m.kind, loc: l ? l.name : g.locId, locId: g.locId, lines: g.lines || {}, wt: g.wt || 0, by: users.find((u: any) => u.id === m.by)?.name || m.by };
 }
+// v2.47 same location, item, pieces and weight as an earlier entry with the same invoice number
+function sameLeg(d: any, dir: number, item: string, qty: number, wt: number) {
+  const L = Object.entries(d.lines || {}).filter(([, n]) => n); const q = Math.abs(+qty || 0);
+  const linesOk = q ? (L.length === 1 && Math.abs(L[0][1] as number) === q && (!item || L[0][0] === item)) : !L.length;
+  return linesOk && (!+d.wt || Math.abs(Math.abs(+d.wt || 0) - Math.abs(+wt || 0)) < 0.0005);   // weight only counts when it was recorded (boxes)
+}
 async function refIndex(s: any, mv: any) { if (!mv.ref) return; const k = refKey(mv.ref); if (!k) return; const ix: any = (await s.get(`rx/${k}`, { type: 'json' })) || []; if (!ix.some((e: any) => e.id === mv.id)) { ix.push({ date: mv.date, id: mv.id }); await s.setJSON(`rx/${k}`, ix.slice(-200)); } }
 const rid = () => crypto.randomBytes(5).toString('hex');
 const now = () => Date.now();
@@ -944,10 +950,12 @@ const handle = async (req: Request) => {
         const bad = refCheck(T.k, x.ref); if (bad) return err(`Row ${i + 1}: ${bad}`);   // v2.45
         out.push({ T, loc, qty, wt, item: String(x.item || '').slice(0, 40), ref: REF_RULES[T.k] ? refNorm(x.ref) : String(x.ref || '').slice(0, 60), note: String(x.note || '').slice(0, 200) });
       }
-      if (!body.dupOk) {   // v2.45 the same invoice number entered before → ask first (one bill can have several items)
-        const keys = [...new Set(out.filter((r) => REF_RULES[r.T.k] && r.ref).map((r) => refKey(r.ref)))]; const f = await refFind(s, keys, today);
+      {   // v2.45 the same invoice number entered before → ask first (one bill can have several items); v2.47 exactly the same entry → only admin can save it again
+        const keys = [...new Set(out.filter((r) => REF_RULES[r.T.k] && r.ref).map((r) => refKey(r.ref)))]; const f = keys.length ? await refFind(s, keys, today) : {};
         const dup = Object.values(f).flat().map((m: any) => refDupInfo(m, byId, users));
-        if (dup.length) return J({ error: `Invoice ${[...new Set(dup.map((d: any) => d.ref))].join(', ')} already entered`, dup }, 409);
+        for (const d of dup) d.same = out.some((r) => REF_RULES[r.T.k] && refKey(r.ref) === refKey(d.ref) && r.loc.id === d.locId && sameLeg(d, r.T.dir, r.item, r.qty, r.wt));
+        if (dup.some((d: any) => d.same) && (!body.dupOk || (body.dupOk !== 'same' || me.role !== 'admin'))) return J({ error: 'Exactly the same entry is already saved', dup, same: true }, 409);
+        if (dup.length && !body.dupOk) return J({ error: `Invoice ${[...new Set(dup.map((d: any) => d.ref))].join(', ')} already entered`, dup }, 409);
       }
       const saved = [];
       const dd = await loadDay(s, today); const expAll = computeExpected(dd.day.opening, dd.mvs);
@@ -1001,7 +1009,10 @@ const handle = async (req: Request) => {
       const txnK = TXN_TYPES.find((t: any) => t.label === body.reason)?.k || ({ 'Sales return': 'salesReturn' } as any)[body.reason];   // v2.45 invoice number rules
       if ((body.kind === 'in' || body.kind === 'out') && REF_RULES[txnK]) {
         const bad = refCheck(txnK, body.ref); if (bad) return err(bad); body.ref = refNorm(body.ref);
-        if (!body.dupOk) { const f = await refFind(s, [refKey(body.ref)], today); const dup = Object.values(f).flat().map((m: any) => refDupInfo(m, byId, users)); if (dup.length) return J({ error: `Invoice ${body.ref} already entered`, dup }, 409); }
+        { const f = await refFind(s, [refKey(body.ref)], today); const dup = Object.values(f).flat().map((m: any) => refDupInfo(m, byId, users)); const L0 = legs[0] || { lines: {}, wt: 0 };
+          for (const d of dup) d.same = d.locId === L0.locId && JSON.stringify(Object.entries(d.lines || {}).sort()) === JSON.stringify(Object.entries(L0.lines || {}).sort()) && Math.abs((+d.wt || 0) - (+L0.wt || 0)) < 0.0005;
+          if (dup.some((d: any) => d.same) && (body.dupOk !== 'same' || me.role !== 'admin')) return J({ error: 'Exactly the same entry is already saved', dup, same: true }, 409);
+          if (dup.length && !body.dupOk) return J({ error: `Invoice ${body.ref} already entered`, dup }, 409); }
       }
       if (body.strict && body.kind === 'move') {   // v1.77 refill screen: cannot take more than the source is expected to hold
         const { day: sd, mvs: sm } = await loadDay(s, today); const have = (computeExpected(sd.opening, sm)[body.locId] || { lines: {} }).lines;
@@ -1703,6 +1714,36 @@ const handle = async (req: Request) => {
       await s.setJSON(key, rec);
       await addAlert(s, { type: 'info', title: `Cash chit reopened · ${rec.counter}`, body: `${me.name} reopened ${rec.date} ${rec.shift}. Reason: ${body.reason}`, by: me.id });
       return J({ ok: true, rec });
+    }
+    // v2.47 admin: a count entered in the wrong shift → move it to the other shift; or clear a chit so it can be counted again (earlier count kept in history)
+    if ((path === 'cash/move' || path === 'cash/clear') && method === 'POST') {
+      if (me.role !== 'admin') return err('Only admin can do this', 403);
+      const reason = String(body.reason || '').trim().slice(0, 200); if (!reason) return err('Give a reason');
+      const date = String(body.date || ''); const id = String(body.id || ''); const sub = id.split('_').slice(1).join('_');
+      const key = `cash/${date}/${sub}`; const rec: any = await s.get(key, { type: 'json' }); if (!rec) return err('Not found', 404);
+      const snap = { at: now(), by: me.id, byName: me.name, reason: `${path === 'cash/move' ? 'Moved' : 'Cleared'} by admin: ${reason}`, denoms: rec.denoms, coins: rec.coins, acme: rec.acme, erpPhoto: rec.erpPhoto || null, gt: rec.gt, shift: rec.shift };
+      if (path === 'cash/clear') {
+        rec.history = [...(rec.history || []), snap];
+        rec.denoms = (rec.denoms || []).map((d: any) => ({ note: d.note, bundles: 0, loose: 0 })); rec.coins = 0; rec.acme = ''; delete rec.erpPhoto;
+        Object.assign(rec, { physLocked: false, submitted: false, state: 'draft' }); delete rec.recount; delete rec.verifiedBy; delete rec.verifiedByName; delete rec.closedAt; delete rec.autoMatched; delete rec.submittedAt;
+        rec.log = [...(rec.log || []), { at: now(), by: me.id, name: me.name, act: 'clear', reason }].slice(-30); rec.updatedAt = now(); Object.assign(rec, cashCalc(rec));
+        await s.setJSON(key, rec); await audit(s, me, 'cash-cleared', { chit: rec.id, reason });
+        await addAlert(s, { type: 'info', title: `Cash chit cleared · ${rec.counter} · ${rec.shift}`, body: `${me.name} cleared ${rec.date} ${rec.shift} (was ₹${(snap.gt || 0).toLocaleString('en-IN')}) so it can be counted again. Reason: ${reason}`, by: me.id });
+        return J({ ok: true, rec });
+      }
+      const to = rec.shift === 'Morning' ? 'Evening' : 'Morning';
+      const slug = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const nkey = `cash/${date}/${slug(rec.counter)}_${slug(to)}`; const tgt: any = await s.get(nkey, { type: 'json' });
+      if (tgt && (tgt.gt > 0 || tgt.submitted || tgt.state === 'closed')) return err(`The ${to} chit of ${rec.counter} already has a count (₹${(tgt.gt || 0).toLocaleString('en-IN')}). Clear that one first.`, 409);
+      const n: any = { ...rec, id: `${date}_${slug(rec.counter)}_${slug(to)}`, shift: to, history: [...(rec.history || []), snap], updatedAt: now(), state: 'draft', log: [...(rec.log || []), { at: now(), by: me.id, name: me.name, act: `moved ${rec.shift} → ${to}`, reason }].slice(-30) };
+      delete n.verifiedBy; delete n.verifiedByName; delete n.closedAt; delete n.autoMatched; delete n.recount;
+      if (to === 'Morning') { n.acme = ''; delete n.erpPhoto; n.opening = await cashOpening(s, date, rec.counter); } else { delete n.opening; n.acme = ''; n.submitted = false; delete n.submittedAt; }
+      Object.assign(n, cashCalc(n));
+      if (to === 'Morning' && n.submitted && n.variance === 0 && !n.opening?.disputed) Object.assign(n, { state: 'closed', verifiedBy: me.id, verifiedByName: `${me.name} (matched opening)`, closedAt: now(), autoMatched: true });
+      await s.setJSON(nkey, n); await s.delete(key);
+      await audit(s, me, 'cash-moved', { chit: rec.id, to: n.id, reason });
+      await addAlert(s, { type: 'info', title: `Cash count moved · ${rec.counter}`, body: `${me.name} moved the ${date} count of ₹${(n.gt || 0).toLocaleString('en-IN')} from ${rec.shift} to ${to}. The ${rec.shift} chit is empty again. Reason: ${reason}`, by: me.id });
+      return J({ ok: true, rec: n, removed: rec.id });
     }
     // ----- v1.19 business documents (licences, GST, bank accounts, UPI QR) -----
     if (path === 'docs' && method === 'GET') {
