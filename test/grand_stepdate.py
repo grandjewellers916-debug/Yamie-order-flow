@@ -1,0 +1,26 @@
+# Grand order: admin edits the date of a done step (reason required, logged). Server :8789 seeded (shell_ui + desk_ui).
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 430, 'height': 1000})
+    ctx.add_init_script("localStorage.setItem('yor_api','http://localhost:8789')")
+    pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto('http://localhost:8789/orders/'); pg.wait_for_timeout(800)
+    pg.click('.users button:has-text("Praveen")')
+    for d in '4321': pg.click(f'.pad button:has-text("{d}")')
+    pg.wait_for_timeout(2500)
+    oid = pg.evaluate("""api('grand/save',{o:{type:'stock',vendor:'Thrissur Chains',vphone:'9847000099',by:'Anu',purity:'22K (916)',lockPur:true,lines:[{item:'Chain',model:'Box',wt:5,qty:1}]}}).then(d=>d.o.id)""")
+    pg.evaluate("(id)=>api('grand/list',{}).then(()=>gLoad(true))", oid); pg.wait_for_timeout(1500)
+    rev = pg.evaluate("(id)=>gOrders.find(x=>x.id===id).rev", oid)
+    pg.evaluate("([id,rev])=>api('grand/step',{id,rev,act:'receive',data:{by:'Biju',lines:[{i:0,qty:1,wt:5}]}})", [oid, rev])
+    pg.evaluate("gLoad(true)"); pg.wait_for_timeout(1500)
+    pg.evaluate("(id)=>gShow(id)", oid); pg.wait_for_timeout(500)
+    print('editable chips:', pg.locator('.gSteps span.ed').count())
+    pg.locator('.gSteps span.ed').first.click(); pg.wait_for_timeout(300)
+    pg.fill('#gedD', '2026-12-20'); pg.click('.sheet button:has-text("Save date")'); pg.wait_for_timeout(500)
+    print('no reason -> still open:', pg.locator('#gedD').count())
+    pg.fill('#gedW', 'Entered late'); pg.click('.sheet button:has-text("Save date")'); pg.wait_for_timeout(1200)
+    o = pg.evaluate("(id)=>gOrders.find(x=>x.id===id)", oid)
+    r = o['batches'][0]['recv']
+    print('recv at:', pg.evaluate("(t)=>new Date(t).toISOString()", r['at']), 'edited:', r.get('edited', {}).get('why'), '| log:', o['log'][-1]['t'])
+    print('chip:', pg.inner_text('.gSteps span.on').replace('\n', ' | '))
+    print(errs); b.close()

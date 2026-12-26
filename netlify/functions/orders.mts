@@ -1025,8 +1025,8 @@ export default async (req: Request) => {
       const k = 'grand/o/' + String(body.id || '').replace(/[^A-Z0-9]/gi, ''), o: any = await s.get(k, { type: 'json' });
       if (!o) return err('Order not found', 404);
       if (num(body.rev) !== num(o.rev)) return err('Someone else changed this order. Reload and try again.', 409);
-      if (['cancelled', 'closed'].includes(o.status) && body.act !== 'reopen') return err('This order is ' + o.status, 400);
-      const stepPerm: any = { receive: 'grandRecv', closeShort: 'grandRecv', qc: 'grandQc', mark: 'grandMark', label: 'grandLabel', pack: 'grandPack', dispatch: 'grandDispatch', reopen: 'grandcfg' };
+      if (['cancelled', 'closed'].includes(o.status) && !['reopen', 'stepDate'].includes(body.act)) return err('This order is ' + o.status, 400);
+      const stepPerm: any = { receive: 'grandRecv', closeShort: 'grandRecv', qc: 'grandQc', mark: 'grandMark', label: 'grandLabel', pack: 'grandPack', dispatch: 'grandDispatch', reopen: 'grandcfg', stepDate: 'grandcfg' };
       if (stepPerm[body.act]) need(stepPerm[body.act]);
       const d = body.data || {}, who = clip(d.by, 60) || me.name, t = now();
       o.batches = o.batches || [];
@@ -1067,12 +1067,20 @@ export default async (req: Request) => {
           Object.assign(b.dispatch, { carrier, recvBy: clip(d.recvBy, 80), recvPhone: clip(d.recvPhone, 20), sign });
         }
         b.stage = to; log(`Receipt ${b.n}: ${lbl} done by ${who}${body.act === 'dispatch' ? ` · carrier ${clip(d.carrier, 80)}${d.recvBy ? ' (' + clip(d.recvBy, 80) + ')' : ''} · signed` : ''}`);
+      } else if (body.act === 'stepDate') {
+        const b = bt(), k = String(d.step || ''), names: any = { recv: 'Received', qc: 'QC', mark: 'Laser marking', label: 'Labelling', pack: 'Packed', dispatch: 'Sent to Grand' };
+        if (!names[k] || !b[k]) return err('That step is not done yet', 400);
+        const at = Math.round(num(d.at)), why = clip(d.why, 200);
+        if (!at || at > t + 5 * 60000 || at < t - 400 * 864e5) return err('Pick a valid date (not in the future)', 400);
+        if (!why) return err('Enter the reason', 400);
+        const old = b[k].at; b[k].at = at; b[k].edited = { by: me.name, at: t, from: old, why }; if (k === 'recv') b.at = at;
+        log(`Receipt ${b.n}: ${names[k]} date changed ${new Date(old + 19800000).toISOString().slice(0, 10)} → ${new Date(at + 19800000).toISOString().slice(0, 10)} by ${me.name} (${why})`);
       } else if (body.act === 'closeShort') {
         o.status = 'closed'; o.closedShort = { by: who, at: t, note: clip(d.note, 300) }; log(`Closed with items short by ${who}${d.note ? ': ' + clip(d.note, 200) : ''}`);
       } else if (body.act === 'reopen') {
         o.closedShort = null; o.status = 'sent'; log('Re-opened');
       } else return err('Unknown step', 400);
-      if (!['closed', 'cancelled'].includes(o.status) || body.act === 'reopen') o.status = gStatusOf(o);
+      if ((!['closed', 'cancelled'].includes(o.status) || body.act === 'reopen') && body.act !== 'stepDate') o.status = gStatusOf(o);
       o.rev = num(o.rev) + 1; o.upd = t;
       await s.setJSON(k, o); return J({ o });
     }

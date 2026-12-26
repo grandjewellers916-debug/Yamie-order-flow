@@ -388,7 +388,7 @@ function gBatchHtml(o, b) {
   const nxt = { qc: ['QC check', `gQc('${o.id}',${b.n})`], mark: ['Laser marking done', `gDo('${o.id}',${b.n},'mark')`], label: ['Labelling done', `gDo('${o.id}',${b.n},'label')`], ready: ['Pack with printed packing list', `gDo('${o.id}',${b.n},'pack')`], packed: ['Mark as sent to Grand', `gDo('${o.id}',${b.n},'dispatch')`] }[b.stage];
   const nperm = { qc: 'grandQc', mark: 'grandMark', label: 'grandLabel', ready: 'grandPack', packed: 'grandDispatch' }[b.stage];
   return `<div class="card gBatch"><h3>Receipt ${b.n} <span class="badge ${b.stage === 'sent' ? 'g' : b.stage === 'failed' ? 'r' : 'w'}">${esc(G_STAGE[b.stage])}</span></h3>${items}
-    <div class="gSteps">${steps.map(([k, l]) => { const s = b[k]; return `<span class="${s ? 'on' : ''}"><b>${l}</b>${s ? `<small>${esc(s.by)} · ${dshort(s.at)}</small>` : '<small>—</small>'}</span>`; }).join('')}</div>
+    <div class="gSteps">${steps.map(([k, l]) => { const s = b[k], ed = s && gCanDate(); return `<span class="${s ? 'on' : ''}${ed ? ' ed' : ''}"${ed ? ` onclick="gDateSheet('${o.id}',${b.n},'${k}')" title="Edit date"` : ''}><b>${l}${ed ? ' <i class="gEd">✎</i>' : ''}</b>${s ? `<small>${esc(s.by)} · ${dshort(s.at)}${s.edited ? ' · edited' : ''}</small>` : '<small>—</small>'}</span>`; }).join('')}</div>
     ${nxt && !['closed', 'cancelled'].includes(o.status) ? (can(nperm) ? `<button class="btn block" style="margin-top:10px" onclick="${nxt[1]}">${nxt[0]}</button>` : `<p class="hint" style="margin-top:8px">Next: ${nxt[0]} — needs that permission.</p>`) : ''}
     ${b.dispatch && b.dispatch.carrier ? `<div class="gSign"><span>Carrier <b>${esc(b.dispatch.carrier)}</b>${b.dispatch.recvBy ? '<br>Received by ' + esc(b.dispatch.recvBy) : ''}${b.dispatch.recvPhone ? ' · ' + esc(b.dispatch.recvPhone) : ''}</span>${b.dispatch.sign ? `<img src="${b.dispatch.sign}" alt="Signature">` : ''}</div>` : ''}
     ${['ready', 'packed'].includes(b.stage) ? `<button class="btn small secondary" style="margin-top:8px" onclick="gReport('${o.id}',${b.n})">🖨 Print packing list for receipt ${b.n}</button>` : ''}</div>`;
@@ -444,6 +444,24 @@ function gQcSave(id, n) {
   gStep(id, 'qc', { b: n, by, items: _gq }, 'QC saved');
 }
 // 3–6. marking, labelling, boxing, sent to Grand
+// edit the date of a done step (admin / Grand settings) — reason kept in the history
+const gCanDate = () => can('grandcfg');
+const G_STEPN = { recv: 'Received', qc: 'QC', mark: 'Laser marking', label: 'Labelling', pack: 'Packed', dispatch: 'Sent to Grand' };
+function gDateSheet(id, n, k) {
+  const o = gOrders.find((x) => x.id === id), b = o && (o.batches || []).find((x) => x.n === n), st = b && b[k]; if (!st) return;
+  const d = new Date(st.at), ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, hm = d.toTimeString().slice(0, 5);
+  openSheet(`<h2>Edit date · ${G_STEPN[k]}</h2><p class="sub">${esc(o.no)} · Receipt ${n} · done by ${esc(st.by)} on ${dt(st.at)} ${hm}${st.edited ? ` · last edited by ${esc(st.edited.by)}` : ''}</p>
+    <div class="two"><div class="field"><label>Date</label><input type="date" id="gedD" value="${ymd}" max="${today()}"></div><div class="field"><label>Time</label><input type="time" id="gedT" value="${hm}"></div></div>
+    <div class="field"><label>Reason <i class="req">*</i></label><input id="gedW" placeholder="e.g. entered late, actual date was …"></div>
+    <button class="btn block" onclick="gDateSave('${id}',${n},'${k}')">✓ Save date</button>`);
+}
+function gDateSave(id, n, k) {
+  const dd = f('gedD'), tt = f('gedT') || '12:00', why = f('gedW');
+  if (!dd) return toast('Pick the date'); if (!why) return toast('Enter the reason');
+  const at = new Date(`${dd}T${tt}:00`).getTime(); if (!at) return toast('Bad date');
+  if (at > Date.now() + 5 * 60000) return toast('The date cannot be in the future');
+  gStep(id, 'stepDate', { b: n, step: k, at, why }, `${G_STEPN[k]} date changed`);
+}
 function gDo(id, n, act) {
   const o = gOrders.find((x) => x.id === id); if (!o) return;
   const meta = { mark: ['Laser marking done', 'markStaff', 'Marked by', 'Sent to labelling'], label: ['Labelling done', 'labelStaff', 'Labelled by', 'Ready to box'], pack: ['Pack with printed packing list', 'packStaff', 'Packed by', 'Packed'], dispatch: ['Mark as sent to Grand', 'packStaff', 'Handed over by', 'Sent to Grand'] }[act];

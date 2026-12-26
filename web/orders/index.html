@@ -294,6 +294,7 @@ body.desk.emb .toast{left:50%}
 /* CZ → diamond conversion on a stone */
 .czRef{background:var(--blush);border-radius:11px;padding:10px 12px;margin-top:8px;font-size:12.5px;line-height:1.5}.czRef b{color:var(--wine)}.czRef span{color:var(--muted)}.czRef .choiceRow{margin-top:8px}
 .fnStone.czFn{grid-template-columns:1fr 1fr 1fr 34px}.fnStone.czFn>p{grid-column:1/-1;margin:0}
+.gSteps span.ed{cursor:pointer}.gSteps span.ed:hover{border-color:#8f6ad8}.gEd{font-style:normal;font-size:11px;opacity:.7;float:right}
 
 /* CZ → Diamond converter (shared by Orders and Price Check) */
 .czBg{--czw:#702438;--czd:#491525;--czr:#C99583;--czs:#F2E4DB;--czi:#FAF7F3;--czt:#2a1b20;--czm:#7a666c;--czl:#e6d8d2;position:fixed;inset:0;z-index:9500;background:rgba(42,20,30,.5);display:flex;align-items:center;justify-content:center;padding:16px;color:var(--czt);text-align:left;color-scheme:light}
@@ -6047,8 +6048,8 @@ function gBatchHtml(o, b) {
   const nperm = { qc: "grandQc", mark: "grandMark", label: "grandLabel", ready: "grandPack", packed: "grandDispatch" }[b.stage];
   return `<div class="card gBatch"><h3>Receipt ${b.n} <span class="badge ${b.stage === "sent" ? "g" : b.stage === "failed" ? "r" : "w"}">${esc(G_STAGE[b.stage])}</span></h3>${items}
     <div class="gSteps">${steps.map(([k, l]) => {
-    const s = b[k];
-    return `<span class="${s ? "on" : ""}"><b>${l}</b>${s ? `<small>${esc(s.by)} · ${dshort(s.at)}</small>` : "<small>—</small>"}</span>`;
+    const s = b[k], ed = s && gCanDate();
+    return `<span class="${s ? "on" : ""}${ed ? " ed" : ""}"${ed ? ` onclick="gDateSheet('${o.id}',${b.n},'${k}')" title="Edit date"` : ""}><b>${l}${ed ? ' <i class="gEd">✎</i>' : ""}</b>${s ? `<small>${esc(s.by)} · ${dshort(s.at)}${s.edited ? " · edited" : ""}</small>` : "<small>—</small>"}</span>`;
   }).join("")}</div>
     ${nxt && !["closed", "cancelled"].includes(o.status) ? can(nperm) ? `<button class="btn block" style="margin-top:10px" onclick="${nxt[1]}">${nxt[0]}</button>` : `<p class="hint" style="margin-top:8px">Next: ${nxt[0]} — needs that permission.</p>` : ""}
     ${b.dispatch && b.dispatch.carrier ? `<div class="gSign"><span>Carrier <b>${esc(b.dispatch.carrier)}</b>${b.dispatch.recvBy ? "<br>Received by " + esc(b.dispatch.recvBy) : ""}${b.dispatch.recvPhone ? " · " + esc(b.dispatch.recvPhone) : ""}</span>${b.dispatch.sign ? `<img src="${b.dispatch.sign}" alt="Signature">` : ""}</div>` : ""}
@@ -6118,6 +6119,26 @@ function gQcSave(id, n) {
   const bad = _gq.find((x) => !x.ok && !x.note.trim());
   if (bad) return toast("Give the reason for each failed item");
   gStep(id, "qc", { b: n, by, items: _gq }, "QC saved");
+}
+const gCanDate = () => can("grandcfg");
+const G_STEPN = { recv: "Received", qc: "QC", mark: "Laser marking", label: "Labelling", pack: "Packed", dispatch: "Sent to Grand" };
+function gDateSheet(id, n, k) {
+  const o = gOrders.find((x) => x.id === id), b = o && (o.batches || []).find((x) => x.n === n), st = b && b[k];
+  if (!st) return;
+  const d = new Date(st.at), ymd2 = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, hm = d.toTimeString().slice(0, 5);
+  openSheet(`<h2>Edit date · ${G_STEPN[k]}</h2><p class="sub">${esc(o.no)} · Receipt ${n} · done by ${esc(st.by)} on ${dt(st.at)} ${hm}${st.edited ? ` · last edited by ${esc(st.edited.by)}` : ""}</p>
+    <div class="two"><div class="field"><label>Date</label><input type="date" id="gedD" value="${ymd2}" max="${today()}"></div><div class="field"><label>Time</label><input type="time" id="gedT" value="${hm}"></div></div>
+    <div class="field"><label>Reason <i class="req">*</i></label><input id="gedW" placeholder="e.g. entered late, actual date was …"></div>
+    <button class="btn block" onclick="gDateSave('${id}',${n},'${k}')">✓ Save date</button>`);
+}
+function gDateSave(id, n, k) {
+  const dd = f("gedD"), tt = f("gedT") || "12:00", why = f("gedW");
+  if (!dd) return toast("Pick the date");
+  if (!why) return toast("Enter the reason");
+  const at = (/* @__PURE__ */ new Date(`${dd}T${tt}:00`)).getTime();
+  if (!at) return toast("Bad date");
+  if (at > Date.now() + 5 * 6e4) return toast("The date cannot be in the future");
+  gStep(id, "stepDate", { b: n, step: k, at, why }, `${G_STEPN[k]} date changed`);
 }
 function gDo(id, n, act) {
   const o = gOrders.find((x) => x.id === id);
