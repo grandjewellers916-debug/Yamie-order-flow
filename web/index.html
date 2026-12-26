@@ -920,7 +920,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.46';
+const VERSION = '2.47';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1704,7 +1704,7 @@ function vEod() {
     { const seen = {}; for (const r of send) { if (!REF_RULES[r.type]) continue; const k = [r.ref, r.locId, r.item, r.qty, r.wt].join('|'); if (seen[k]) { if (!confirm(`Two rows are exactly the same (${r.ref}, ${S.locById[r.locId]?.name}, ${r.qty || ''} ${r.item || ''}). Save both?`)) return; } seen[k] = 1; } }
     const neg = rows.map((r, i) => [r, eodCalc(rows, i)]).filter(([r, oc]) => oc && oc.cl < 0);
     if (neg.length && !confirm(`Closing goes below zero for ${neg.map(([r]) => `${S.locById[r.locId].name} · ${r.item}`).join(', ')}. Save anyway?`)) return;
-    const go1 = async (dupOk) => { try { const r = await api('txns', { date: S.D.date, rows: send, ...(dupOk ? { dupOk: true } : {}) }); toast(`✓ ${r.saved} entr${r.saved === 1 ? 'y' : 'ies'} saved`); S.eodRows = null; await load(true); vEod(); } catch (e) { if (!dupOk && e.data?.dup) { if (dupAsk(e)) return go1(true); return; } fail(e); } };
+    const go1 = async (dupOk) => { try { const r = await api('txns', { date: S.D.date, rows: send, ...(dupOk ? { dupOk: true } : {}) }); toast(`✓ ${r.saved} entr${r.saved === 1 ? 'y' : 'ies'} saved`); S.eodRows = null; await load(true); vEod(); } catch (e) { if (e.data?.dup && (!dupOk || (e.data.same && dupOk !== 'same'))) { const a = dupAsk(e); if (a) return go1(a); return; } fail(e); } };
     await go1(false);
   });
   $('#startEve') && ($('#startEve').onclick = async () => {
@@ -2899,6 +2899,11 @@ const refOf = (txn, pfx, num) => { const R = REF_RULES[txn]; return !R ? String(
 function dupAsk(e) {
   const d = e?.data?.dup; if (!d?.length) return false;
   const line = (x) => { const l = S.locById[x.locId] || { name: x.loc }; const it = Object.entries(x.lines || {}).map(([k, n]) => `${keyText(l, k)} ${Math.abs(n)}`).join(', '); return `• ${x.ref} — ${dt(x.date)} ${tm(x.at)} · ${x.reason} · ${l.name}${it ? ' · ' + it : ''}${x.wt ? ' · ' + g3(Math.abs(x.wt)) + ' g' : ''} · by ${x.by}${x.no ? ' · ' + x.no : ''}`; };
+  if (e.data.same) {   // v2.47 exactly the same entry (same invoice, location, item, pieces, weight) — staff cannot save it twice
+    const same = d.filter((x) => x.same);
+    if (S.me.role !== 'admin') { alert(`NOT SAVED — this exact entry is already saved:\n\n${same.map(line).join('\n')}\n\nThe same sale must not be entered twice. If it really is a second piece on this bill, ask the admin.`); return false; }
+    return confirm(`Exactly the same entry is already saved:\n\n${same.map(line).join('\n')}\n\nSave it AGAIN only if it really is a second identical piece on this bill.\nOK = save again (admin) · Cancel = don't save`) ? 'same' : false;
+  }
   return confirm(`This invoice number is already entered:\n\n${d.slice(0, 8).map(line).join('\n')}${d.length > 8 ? `\n… ${d.length - 8} more` : ''}\n\nIs this another item of the same bill?\nOK = save anyway · Cancel = go back and check`);
 }
 
@@ -3067,7 +3072,7 @@ function moveForm(kind, locId, keep) {
       const tk = g.kind !== 'move' ? TXN_TYPES.find((t) => t.label === g.reason)?.k : ''; const ref = REF_RULES[tk] ? refOf(tk, g.pfx, g.ref) : g.ref;   // v2.45
       if (REF_RULES[tk]) { const bad = refCheck(tk, ref); if (bad) { toast(bad, 3500); $('#mRef')?.focus(); $('#mRef')?.classList.add('err'); return; } }
       const body = { kind: g.kind, date: S.D.date, locId: g.locId, toLocId: g.toLocId, lines, wt: fromBox ? wt : 0, toWt: toBox ? wt : 0, wtTotal: wt, reason: g.reason, ref, note: g.note };
-      try { let r; try { r = await api('move', body); } catch (e) { if (e.data?.dup && dupAsk(e)) r = await api('move', { ...body, dupOk: true }); else if (e.data?.dup) return; else throw e; } closeModal(); if (r.mv && !r.queued) undoToast('✓ Saved', () => api('move/void', { date: S.D.date, id: r.mv.id, why: 'Undone right after saving' })); else toast('Saved'); await load(); if (locId && !r.queued) locSheet(locId); } catch (e) { fail(e); }
+      try { let r; try { r = await api('move', body); } catch (e) { if (!e.data?.dup) throw e; let a = dupAsk(e); if (!a) return; try { r = await api('move', { ...body, dupOk: a }); } catch (e2) { if (!e2.data?.same) throw e2; a = dupAsk(e2); if (!a) return; r = await api('move', { ...body, dupOk: a }); } } closeModal(); if (r.mv && !r.queued) undoToast('✓ Saved', () => api('move/void', { date: S.D.date, id: r.mv.id, why: 'Undone right after saving' })); else toast('Saved'); await load(); if (locId && !r.queued) locSheet(locId); } catch (e) { fail(e); }
     };
   });
 }
@@ -4536,6 +4541,17 @@ function cashSync() {
 // morning count: fetch the carried-forward opening (previous evening closing) for an unsaved chit
 async function cashLoadOpening() { const c = S.cash; if (!isMorning(c) || c.state === 'closed' || !c.counter) return;
   try { const j = await api(`cash?openFor=${encodeURIComponent(c.counter)}&openDate=${c.date}&from=${c.date}&to=${c.date}`); c.opening = j.opening || null; } catch {} }
+// v2.47 admin: count saved in the wrong shift → move it; or clear the chit so it can be counted again
+const cashFixBtns = (c) => S.me.role === 'admin' && c?.createdAt && (c.gt > 0 || c.submitted) ? `<button class="btn ghost" id="cMove">⇄ Move to ${c.shift === 'Morning' ? 'Evening' : 'Morning'} (admin)</button><button class="btn ghost" id="cClear">↺ Clear count (admin)</button>` : '';
+function bindCashFix(c) {
+  const done = (r) => { S.cashDirty = false; S.cash = r.rec; const L = S.cashData.records.filter((x) => x.id !== r.removed && x.id !== r.rec.id); L.unshift(r.rec); S.cashData.records = L; drawCash(); };
+  $('#cMove') && ($('#cMove').onclick = async () => { const to = c.shift === 'Morning' ? 'Evening' : 'Morning';
+    const reason = await askText(`Move to ${to}?`, `${c.counter} · ${dt(c.date)}: this count of ₹${(c.gt || 0).toLocaleString('en-IN')} moves to the ${to} chit. The ${c.shift} chit becomes empty for a fresh count.`, { ok: `Move to ${to}`, ph: 'Reason, e.g. morning count entered in the evening window' }); if (!reason) return;
+    try { const r = await api('cash/move', { date: c.date, id: c.id, reason }); toast(`✓ Moved to ${to}`); done(r); } catch (e) { fail(e); } });
+  $('#cClear') && ($('#cClear').onclick = async () => {
+    const reason = await askText('Clear this count?', `${c.counter} · ${dt(c.date)} ${c.shift}: the count of ₹${(c.gt || 0).toLocaleString('en-IN')} is kept in the chit history and the chit opens empty to count again.`, { ok: 'Clear count', ph: 'Reason' }); if (!reason) return;
+    try { const r = await api('cash/clear', { date: c.date, id: c.id, reason }); toast('✓ Cleared — count again'); done(r); } catch (e) { fail(e); } });
+}
 function drawCash() {
   const tabs = [['closing', 'Closing'], ['history', 'History'], ['reports', 'Reports']];
   $('#main').classList.toggle('ccmp', S.ctab === 'closing');
@@ -4596,7 +4612,7 @@ function cashWizard() {
     <div class="csr"><span>Bundles</span><b id="cSumB">${inr(k.a)}</b></div><div class="csr"><span>Loose notes</span><b id="cSumL">${inr(Math.max(0, k.b - (+c.coins || 0)))}</b></div><div class="csr"><span>Coins</span><b id="cSumC">${inr(+c.coins || 0)}</b></div>
     ${!mor && c.physLocked && c.acme !== '' && c.acme != null ? `<div class="csr top"><span>ERP balance</span><b>${inr(+c.acme)}</b></div><div class="csr"><span>Difference</span><b>${diffTxt}</b></div>` : ''}
     ${step === 1 ? `<button class="csb" id="cLock">${mor ? 'Confirm count' : 'Confirm & continue'} ›</button>` : c.physLocked ? '<div class="csl" style="margin-top:12px">🔒 Count locked</div>' : ''}</div></aside></div>
-  <div class="cact c2a noprint">${ro ? `<button class="btn sec" id="cNew">＋ New count</button>${S.me.role === 'admin' ? '<button class="btn ghost" id="cReopen">Reopen (admin)</button>' : ''}` : ''}<button class="btn ghost sm" id="cPrint">${svg('print', 16)} Print</button></div></div>`;
+  <div class="cact c2a noprint">${ro ? `<button class="btn sec" id="cNew">＋ New count</button>${S.me.role === 'admin' ? '<button class="btn ghost" id="cReopen">Reopen (admin)</button>' : ''}` : ''}${cashFixBtns(c)}<button class="btn ghost sm" id="cPrint">${svg('print', 16)} Print</button></div></div>`;
   const read = () => { if (step !== 1) { if (step === 2) { const a = $('#cAcme'); if (a) c.acme = a.value; const r = $('#cRem'); if (r) c.remarks = r.value; } return; }
     c.denoms = CASH_DENOMS.map((d) => ({ note: d, bundles: $(`[data-b="${d}"]`).value, loose: $(`[data-l="${d}"]`).value })); c.coins = $('#cCoins').value; };
   const calc = () => { read(); const kk = cashCalc({ ...c, bs });
@@ -4620,6 +4636,7 @@ function cashWizard() {
     try { const r = await put({}, pin); toast(r.variance ? `⚠ Closed with ${r.result} ${inr(Math.abs(r.variance))}` : '✓ Verified and closed'); drawCash(); } catch (e) { fail(e); } });
   $('#cRecount') && ($('#cRecount').onclick = async () => { const reason = await askText('Request recount', 'What should be rechecked?', { ok: 'Request recount' }); if (!reason) return; try { const r = await api('cash/recount', { date: c.date, id: c.id, reason }); S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; toast('Recount requested'); drawCash(); } catch (e) { fail(e); } });
   $('#cNew') && ($('#cNew').onclick = () => { S.cashDirty = false; S.cashHist = false; S.cash = blankCash(); drawCash(); });
+  bindCashFix(c);
   $('#cReopen') && ($('#cReopen').onclick = async () => { const reason = await askText('Reopen chit', 'Reason to reopen this closed chit', { ok: 'Reopen' }); if (!reason) return; try { const r = await api('cash/reopen', { date: c.date, id: c.id, reason }); S.cashDirty = false; S.cash = r.rec; saCash.at = 0; setTimeout(() => saTick(), 300); const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; drawCash(); } catch (e) { fail(e); } });
   $('#cPrint').onclick = () => { read(); printChit({ ...c, bs }); };
 }
@@ -4643,7 +4660,7 @@ function cashForm() {
       <div class="dent"><input type="number" inputmode="numeric" min="0" step="1" data-l="${d}" value="${esc(x.loose || '')}" placeholder="0" ${dis}><small data-la="${d}"></small></div><div class="dra z" data-ra="${d}">—</div>${mor && c.opening ? `<div class="dcf" data-cf="${d}"></div>` : ''}</div>`; }).join('')}
     <div class="drow"><div class="dnote" style="font-size:12px">Coins</div><div class="dent" style="grid-column:2/4"><input type="number" inputmode="decimal" min="0" step="1" id="cCoins" value="${esc(c.coins || '')}" placeholder="₹ total of coins / ₹5 ₹2 ₹1" ${dis}></div><div class="dra z" id="cCoA">—</div></div>
 </div>
-  <div class="cact noprint">${ro ? `<button class="btn sec" id="cNew">＋ New closing</button>${S.me.role === 'admin' ? '<button class="btn ghost" id="cReopen">Reopen (admin)</button>' : ''}` : `<button class="btn sec" id="cSave">Save draft</button>${can('cashVerify') ? `<button class="btn" id="cClose">${mor ? 'Verify morning count' : 'Verify & close'}</button>` : '<button class="btn" disabled title="Manager or admin">Verify & close (manager)</button>'}`}</div>
+  <div class="cact noprint">${ro ? `<button class="btn sec" id="cNew">＋ New closing</button>${S.me.role === 'admin' ? '<button class="btn ghost" id="cReopen">Reopen (admin)</button>' : ''}${cashFixBtns(c)}` : `${cashFixBtns(c)}<button class="btn sec" id="cSave">Save draft</button>${can('cashVerify') ? `<button class="btn" id="cClose">${mor ? 'Verify morning count' : 'Verify & close'}</button>` : '<button class="btn" disabled title="Manager or admin">Verify & close (manager)</button>'}`}</div>
   <div class="cact c2a noprint"><button class="btn ghost sm" id="cPrint">${svg('print', 16)} Print chit</button><button class="btn ghost sm" id="cCsv">⬇ Export CSV</button></div>
   </div><div class="ccol">
   <div class="ctotal"><div class="sm" style="opacity:.8">GRAND TOTAL · CASH COUNTED (A + B)</div><div class="amt" id="cGT">₹0</div><div class="splits"><span id="cSA">Bundles (A): ₹0</span><span id="cSB">Loose + coins (B): ₹0</span></div></div>
@@ -4699,6 +4716,7 @@ function cashForm() {
   $('#cSave') && ($('#cSave').onclick = () => save(false));
   $('#cClose') && ($('#cClose').onclick = () => save(true));
   $('#cNew') && ($('#cNew').onclick = () => { S.cashDirty = false; S.cashHist = false; S.cash = blankCash(); drawCash(); });
+  bindCashFix(c);
   $('#cReopen') && ($('#cReopen').onclick = async () => { const reason = await askText('Reopen chit', 'Reason to reopen this closed chit', { ok: 'Reopen' }); if (!reason) return; try { const r = await api('cash/reopen', { date: c.date, id: c.id, reason }); S.cashDirty = false; S.cash = r.rec; const i = S.cashData.records.findIndex((x) => x.id === r.rec.id); if (i >= 0) S.cashData.records[i] = r.rec; toast('Reopened'); drawCash(); } catch (e) { fail(e); } });
   $('#cPrint').onclick = () => { read(); printChit(c); };
   $('#cCsv').onclick = () => { read(); cashCSV([c]); };
@@ -5645,7 +5663,7 @@ function bwEntry(l, dir) {
       const reason = $('#bwR').value, note = $('#bwNote').value.trim(); const tk = BWT[reason]; const ref = tk ? refOf(tk, $('#bwPfx')?.value, $('#bwRefN')?.value) : '';
       if (tk) { const bad = refCheck(tk, ref); if (bad) { $('#bwRefN')?.classList.add('err'); return toast(bad, 3500); } }
       const body = { kind: dir, date: S.D.date, locId: l.id, lines: k ? { [k]: n } : {}, wt: Math.round(w * 1000) / 1000, reason, note, ref };
-      try { try { await api('move', body); } catch (e) { if (e.data?.dup && dupAsk(e)) await api('move', { ...body, dupOk: true }); else if (e.data?.dup) return; else throw e; }
+      try { try { await api('move', body); } catch (e) { if (!e.data?.dup) throw e; let a = dupAsk(e); if (!a) return; try { await api('move', { ...body, dupOk: a }); } catch (e2) { if (!e2.data?.same) throw e2; a = dupAsk(e2); if (!a) return; await api('move', { ...body, dupOk: a }); } }
         closeModal(); toast(`✓ ${dir === 'in' ? 'Inward' : 'Outward'} ${g3(w)} g · ${reason}`); await load(); if (S.view === 'boxwt') vBoxWt(); } catch (e) { fail(e); } };
   });
 }
