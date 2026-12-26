@@ -11,7 +11,8 @@ export const DEFAULT_SETTINGS = {
   categories: ['Gold', 'Diamond', 'Platinum', 'Lab-grown', 'Kids', 'Gents', 'Silver'],
   boxFullEvery: 2,     // v1.71 boxes: weight check every day, full piece count every N days (1 = daily, 0 = never)
   boxFullAnchor: '2026-12-09',   // a full-count day; every N days from here
-  boxFullForce: '',    // a date on which a manager asked for a full box count
+  boxFullForce: '',
+  eveOpen: '17:00',    // v2.48 evening stock count and closing cash open at this time (admin can start earlier)    // a date on which a manager asked for a full box count
   cashBundle: { def: 100, per: {} },   // v1.74 notes per bundle (default 100; per-denomination override)
   cashPhotoReq: true,   // v1.74 evening closing needs a photo of the ERP report
   cashVerifyPin: true,  // v1.74 verifier re-enters their PIN
@@ -135,6 +136,10 @@ export const TXN_TYPES = [
   { k: 'grandApproval', label: 'Grand approval sales', dir: -1 },
 ];
 // v2.45 invoice number required for these entry types (prefix + number); the same number is checked against earlier entries
+// v2.48 a stock entry today (not a count correction) makes the location's count mandatory
+export const movedToday = (mvs, id) => (mvs || []).some((m) => !m.void && m.kind !== 'set' && m.kind !== 'accept' && (m.legs || []).some((g) => g.locId === id && (Object.values(g.lines || {}).some((n) => n) || g.wt)));
+export const hmOf = (ms = Date.now()) => new Date(ms + 5.5 * 3600e3).toISOString().slice(11, 16);   // IST HH:MM
+export const hm12 = (hm) => { const [h, m] = String(hm || '17:00').split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
 export const REF_RULES = {
   sale: { pfx: ['YGS', 'YOSB'], label: 'Invoice no.', hint: 'YGS = normal sales · YOSB = order sales bill' },
   salesReturn: { pfx: ['YSR'], label: 'Sales return no.', hint: 'YSR = sales return' },
