@@ -808,7 +808,7 @@ main:has(.rwr){max-width:none;padding-left:clamp(14px,2.2vw,44px);padding-right:
 <body>
 <div id="app"></div>
 <script type="module">
-import { RESTORABLE, DEFAULT_SETTINGS, erpIgnored, erpIgnoreList, itemsErpOrder, SA_TASKS, SA_TONES, saOf, ccOf, periodCats, ccValidate, CC_CATS, CC_LABEL, teamCovers, teamsForLoc, teamsOfUser, CLAIM_MS, itemLbl, DOC_TYPES, VEHICLE_DOC_TYPES, isVehicleDoc, docDaysLeft, docWatch, DOC_REMIND_DEFAULT, CASH_DENOMS, CASH_COUNTERS, CASH_SHIFTS, cashCalc, cashBS, cashNotes, isMorning, SECTIONS, PERMS, ROLE_PERMS, REASONS, TXN_TYPES, metalOf, erpMetal, JTYPES, LINE_JTYPES, JT_SHORT, JT_LABEL, JT_CLS, JT_METAL, JT_CODE, JT_FREE_CODES, applyJewelleryTypes, holidayOf, mainLocsOf, placesFor, defaultPlace, LOC_KINDS, METALS, jtMetal, locJts, normJts, itemOf, jtOfLine, purOfLine, defaultPur, lineKey, keyText, defaultJt, roundOf, roundCounts, summarize, sumLines, r3, locStatus, istDate, erpCompare, erpKey, erpNameFor, REF_RULES, refNorm, refJoin, refCheck } from './core.mjs';
+import { RESTORABLE, DEFAULT_SETTINGS, erpIgnored, erpIgnoreList, itemsErpOrder, SA_TASKS, SA_TONES, saOf, ccOf, periodCats, ccValidate, CC_CATS, CC_LABEL, teamCovers, teamsForLoc, teamsOfUser, CLAIM_MS, itemLbl, DOC_TYPES, VEHICLE_DOC_TYPES, isVehicleDoc, docDaysLeft, docWatch, DOC_REMIND_DEFAULT, CASH_DENOMS, CASH_COUNTERS, CASH_SHIFTS, cashCalc, cashBS, cashNotes, isMorning, SECTIONS, PERMS, ROLE_PERMS, REASONS, TXN_TYPES, metalOf, erpMetal, JTYPES, LINE_JTYPES, JT_SHORT, JT_LABEL, JT_CLS, JT_METAL, JT_CODE, JT_FREE_CODES, applyJewelleryTypes, holidayOf, mainLocsOf, placesFor, defaultPlace, LOC_KINDS, METALS, jtMetal, locJts, normJts, itemOf, jtOfLine, purOfLine, defaultPur, lineKey, keyText, defaultJt, roundOf, roundCounts, summarize, sumLines, r3, locStatus, istDate, erpCompare, erpKey, erpNameFor, REF_RULES, refNorm, refJoin, refCheck, movedToday, hmOf, hm12 } from './core.mjs';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -920,7 +920,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.47';
+const VERSION = '2.48';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1110,6 +1110,7 @@ async function load(quiet) {
     const mSum = S.round === 'morning' ? S.sum : summarize(j.locs, j.day.opening, j.mvs, roundCounts(j.counts, 'morning'), j.settings);
     const one = (sm, k, staleOk, live) => { const req = periodCats(S.cc, k); if (!req.length) return { off: true, done: 0, locs: 0, var: 0, cats: {} }; const cats = {}; let d = 0, n = 0, v = 0;
       for (const c of req) { const X = sm.sec[c] || { locs: 0, pending: 0, stale: 0, var: 0 }; const dn = live ? X.locs - X.pending - (staleOk ? 0 : X.stale) : 0; cats[c] = { done: dn, locs: X.locs, var: live ? X.var + (staleOk ? X.stale : 0) : 0, pend: live ? X.pending : X.locs }; d += dn; n += X.locs; v += cats[c].var; }
+      if (k === 'evening') for (const l of j.locs) { if (l.active === false || req.includes(l.sec) || !movedToday(j.mvs, l.id)) continue; const st = sm.status[l.id]?.state; n++; if (live && st && st !== 'pending' && st !== 'stale') d++; }   // v2.48 moved today → must be counted
       return { done: d, locs: n, var: v, cats }; };
     S.rounds = { morning: one(mSum, 'morning', true, true), evening: one(S.sum, 'evening', false, S.round === 'evening') };
     S.eodCount = j.mvs.filter((m) => m.eod && !m.void).length;
@@ -1839,7 +1840,8 @@ function countBoard() {
 }
 // v1.62 start the evening count (from the Stock board, the day steps or the End-of-day page)
 async function startEvening() {
-  const R = S.rounds;
+  const R = S.rounds; const eo = S.D.settings.eveOpen || '17:00';
+  if (hmOf() < eo) { if (S.me.role !== 'admin') return toast(`🌙 The evening count opens at ${hm12(eo)}`, 3500); if (!confirm(`It is before ${hm12(eo)} (evening count opening time). Start the evening count now (admin)?`)) return; }   // v2.48
   if (!R.morning.off && R.morning.done < R.morning.locs && !confirm(`Morning count is not complete (${R.morning.done}/${R.morning.locs}). Start the evening count anyway?\n\nMake sure today's end-of-day entries (sales, returns, smith…) are saved first.`)) return;
   if (!S.D.day.mvConfirm) return mvConfirmModal();   // v1.74 movements must be confirmed (or none declared) first
   try { await api('round', { date: S.D.date, round: 'evening' }); toast('🌙 Evening count started'); await load(true); S.view = 'stock'; render(); } catch (e) { fail(e); }
@@ -2234,7 +2236,7 @@ function locSheet(id, ctx = {}) {
   if (counting) {
     { const P = S.cc?.[S.round]; const pn = S.round === 'morning' ? 'morning' : 'evening';   // v1.60 counting configuration
       if (P && !P.on) return toast(`The ${pn} count is turned off`, 3500);
-      if (P && !periodCats(S.cc, S.round).includes(l.sec)) return toast(`${CC_LABEL[l.sec]} are not part of the ${pn} count`, 3500);
+      if (P && !periodCats(S.cc, S.round).includes(l.sec) && !(S.round === 'evening' && movedToday(S.D.mvs, l.id))) return toast(`${CC_LABEL[l.sec]} are not part of the ${pn} count`, 3500);
       if (P && P.staff.length && !P.staff.includes(S.me.id) && !can('accept')) return toast(`You are not assigned to the ${pn} count`, 3500); }
     // v1.56 teams + several phones: don't count a location another phone is counting, or another team's location when only the assigned team may count
     const tf = teamsForLoc(S.D.settings, l);
@@ -2558,6 +2560,7 @@ const LPH_AREAS = () => (S.D.settings.mainLocs || []).filter((m) => m.kind === '
 const locPhotoNeeded = (l) => { const st = S.D.settings; if (!st.locPhoto || l.sec !== 'counter') return false; const a = Array.isArray(st.locPhotoAreas) && st.locPhotoAreas.length ? st.locPhotoAreas : LPH_AREAS(); return !l.area || a.includes(l.area); };
 const boxMoved = (id) => (S.D.mvs || []).some((m) => !m.void && m.kind !== 'set' && m.kind !== 'accept' && (m.legs || []).some((g) => g.locId === id));
 const boxMode = (l) => {
+  if (boxMoved(l.id) && l.mode !== 'count') return 'both';   // v2.48 a stock entry today → pieces must be counted too
   if (l.mode === 'weight' || l.mode === 'count') return l.mode;   // per-box override
   const g = S.D.settings.boxCheck || 'auto';
   if (g === 'count' || g === 'both') return g;
@@ -2566,7 +2569,7 @@ const boxMode = (l) => {
   return 'weight';
 };
 const boxFullTxt = () => { const st = S.D.settings; const W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; return (st.boxFullDays || []).length ? ` Full count on ${st.boxFullDays.map((d) => W[d]).join(', ')}.` : +st.boxFullEvery ? ` Full count every ${+st.boxFullEvery} day(s).` : ''; };
-const boxWhy = (l) => { const m = boxMode(l); if (m !== 'both') return ''; const g = S.D.settings.boxCheck || 'auto'; return g === 'both' ? '' : boxFullDay() ? 'Full count day' : boxMoved(l.id) ? 'Box had a movement today' : ''; };
+const boxWhy = (l) => { const m = boxMode(l); if (m !== 'both') return ''; const g = S.D.settings.boxCheck || 'auto'; return boxMoved(l.id) ? 'Stock entry today — count pieces + weight' : g === 'both' ? '' : boxFullDay() ? 'Full count day' : ''; };
 function countFlow(id, ctx) {
   const l = S.locById[id]; const e = expOf(id); const o = opOf(id); const f = S.sum.flows[id] || { in: {}, out: {}, wtIn: 0, wtOut: 0 };
   const spot = !!(S.sum.last[id]?.recountAllowed?.spot); const blind = hideExp() || spot; const box = l.sec === 'box'; const types = ITYPES(); const tol = +S.D.settings.wtTol;
@@ -4542,7 +4545,7 @@ function cashSync() {
 async function cashLoadOpening() { const c = S.cash; if (!isMorning(c) || c.state === 'closed' || !c.counter) return;
   try { const j = await api(`cash?openFor=${encodeURIComponent(c.counter)}&openDate=${c.date}&from=${c.date}&to=${c.date}`); c.opening = j.opening || null; } catch {} }
 // v2.47 admin: count saved in the wrong shift → move it; or clear the chit so it can be counted again
-const cashFixBtns = (c) => S.me.role === 'admin' && c?.createdAt && (c.gt > 0 || c.submitted) ? `<button class="btn ghost" id="cMove">⇄ Move to ${c.shift === 'Morning' ? 'Evening' : 'Morning'} (admin)</button><button class="btn ghost" id="cClear">↺ Clear count (admin)</button>` : '';
+const cashFixBtns = (c) => S.me.role === 'admin' && c?.createdAt ? `<button class="btn ghost" id="cMove">⇄ Move to ${c.shift === 'Morning' ? 'Evening' : 'Morning'} (admin)</button><button class="btn ghost" id="cClear">↺ Clear count (admin)</button>` : '';
 function bindCashFix(c) {
   const done = (r) => { S.cashDirty = false; S.cash = r.rec; const L = S.cashData.records.filter((x) => x.id !== r.removed && x.id !== r.rec.id); L.unshift(r.rec); S.cashData.records = L; drawCash(); };
   $('#cMove') && ($('#cMove').onclick = async () => { const to = c.shift === 'Morning' ? 'Evening' : 'Morning';
@@ -4570,7 +4573,8 @@ function cashWizard() {
   const step = ro ? 4 : !c.physLocked ? 1 : !c.submitted ? 2 : 3;
   const k = cashCalc({ ...c, bs });
   const stepsBar = mor ? [['1', 'Count cash'], ['3', 'Check opening']] : [['1', 'Count cash'], ['2', 'Match ERP'], ['3', 'Verify']];
-  const cur = step === 4 ? 9 : step; const dis = (n) => (ro || step !== n) ? 'disabled' : '';
+  const eo = st.eveOpen || '17:00'; const eLock = !mor && c.date === S.D.today && S.me.role !== 'admin' && hmOf() < eo && !c.createdAt;   // v2.48 closing count opens at the set time
+  const cur = step === 4 ? 9 : step; const dis = (n) => (ro || eLock || step !== n) ? 'disabled' : '';
   const photoUrl = c.erpPhoto?.key ? img(c.erpPhoto.key) : '';
   const diffTxt = k.variance == null ? '—' : (k.variance > 0 ? '+' : '') + inr(k.variance);
   const canVerify = can('cashVerify') && c.countedBy !== S.me.id;
@@ -4578,6 +4582,7 @@ function cashWizard() {
   <div class="cday noprint">${['Morning', 'Evening'].map((sh) => `<button data-sess="${sh}" class="${sessOf(c) === sh ? 'on' : ''}"><div class="b">${sh === 'Morning' ? '☀ Opening count' : '🌙 Closing count'}</div></button>`).join('')}
     <select id="cCounter" ${ro || c.physLocked ? 'disabled' : ''}>${counters.map((x) => `<option ${c.counter === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
   <div class="cwsteps">${stepsBar.map(([n, l]) => `<span class="${+n === cur ? 'on' : (+n < cur ? 'past' : '')}"><i>${+n < cur ? '✓' : n}</i>${l}</span>`).join('')}</div>
+  ${eLock ? `<div class="banner" style="margin:8px 0">🌙 <b>The closing count opens at ${hm12(eo)}.</b> Before that, use ☀ Opening count for the morning cash.</div>` : !mor && c.date === S.D.today && S.me.role === 'admin' && hmOf() < eo && !c.createdAt ? `<div class="banner" style="margin:8px 0">🌙 Closing count opens for staff at ${hm12(eo)} — you can enter it now as admin.</div>` : ''}
   ${c.recount?.open ? `<div class="banner" style="margin:8px 0">↺ <b>Recount requested</b> by ${esc(c.recount.byName)}: ${esc(c.recount.reason)}</div>` : ''}
   ${ro ? `<div class="banner ok">✓ ${c.autoMatched ? 'Matched the carried-forward opening' : 'Verified and closed'} by ${esc(c.verifiedByName)} · ${new Date(c.closedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>` : ''}
   <div class="cwg"><div class="cwl">
@@ -6659,6 +6664,7 @@ function admSettings() {
     <label class="f">Box weight tolerance (± grams)</label><input type="number" step="0.001" id="sT" value="${st.wtTol}">
     <label class="f">Random recount checks — % of verified counts a different person recounts blind (0 = off)</label><input type="number" min="0" max="100" id="sSP" value="${st.spotPct ?? 0}">
     <label class="f">Box check</label><select id="sBC">${BOX_CHECK.map(([k, t]) => `<option value="${k}" ${(st.boxCheck || 'auto') === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <label class="f">Evening count &amp; closing cash open at</label><input type="time" id="sEO" value="${esc(st.eveOpen || '17:00')}" style="max-width:160px"><div class="mut sm">Staff can't start the evening stock count or the closing cash count before this time; admin can.</div>
     <label class="f">Fixed days for full count + weight</label><div class="seg" id="sBD" style="flex-wrap:wrap">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => `<button type="button" data-bd="${i}" class="${(st.boxFullDays || []).includes(i) ? 'on' : ''}">${d}</button>`).join('')}</div>
     <label class="f">…or every N days when no weekday is picked (1 = daily, 0 = never)</label><input type="number" min="0" max="60" id="sBE" value="${st.boxFullEvery ?? 2}">
     <label class="f">Cash: notes per bundle (default / per denomination, blank = default)</label>
@@ -6689,7 +6695,7 @@ function admSettings() {
   const kv = (v) => Object.fromEntries(v.split('\n').map((x) => x.split('=').map((y) => y.trim())).filter((x) => x[0] && x.length > 1));
   document.querySelectorAll('#sBD [data-bd]').forEach((b) => b.onclick = () => b.classList.toggle('on'));
   $('#sBF').onclick = async () => { try { await api('settings', { settings: { boxFullForce: S.D.settings.boxFullForce === S.D.date ? '' : S.D.date } }); toast('Saved'); await load(true); admSettings(); } catch (e) { fail(e); } };
-  $('#sS').onclick = async () => { try { await api('settings', { settings: { shopName: $('#sN').value, waNumber: $('#sW').value, wtTol: +$('#sT').value, boxFullEvery: +$('#sBE').value, boxCheck: $('#sBC').value, locPhoto: $('#sLPh').checked, locPhotoAreas: [...document.querySelectorAll('#sLPA [data-lpa]:checked')].map((b) => b.dataset.lpa), boxFullDays: [...document.querySelectorAll('#sBD [data-bd].on')].map((b) => +b.dataset.bd), spotPct: +$('#sSP').value || 0, cashBundle: { def: +$('#sCB').value || 100, per: Object.fromEntries([...document.querySelectorAll('[data-cbd]')].filter((x) => x.value).map((x) => [x.dataset.cbd, +x.value])) }, cashPhotoReq: $('#sCPh').checked, cashVerifyPin: $('#sCPin').checked, boxFullAnchor: $('#sBA').value, blind: $('#sB').checked, reqPhotos: $('#sPh').checked, erpBasis: $('#sE').value, erpPlatinum: $('#sPt').value, erpTanih: $('#sTn').value, erpSilver: $('#sAg').value, erpItemMap: kv($('#sM').value), erpCatMap: kv($('#sCM').value), erpOrder: $('#sOrd').value.split('\n').map((x) => x.trim()).filter(Boolean),  erpIgnore: $('#sIgn').value.split('\n').map((x) => x.trim()).filter(Boolean), reasons: list($('#sR').value), purities: list($('#sP').value), categories: list($('#sC').value) } }); toast('Settings saved'); load(true); } catch (e) { fail(e); } };
+  $('#sS').onclick = async () => { try { await api('settings', { settings: { eveOpen: $('#sEO')?.value || undefined, shopName: $('#sN').value, waNumber: $('#sW').value, wtTol: +$('#sT').value, boxFullEvery: +$('#sBE').value, boxCheck: $('#sBC').value, locPhoto: $('#sLPh').checked, locPhotoAreas: [...document.querySelectorAll('#sLPA [data-lpa]:checked')].map((b) => b.dataset.lpa), boxFullDays: [...document.querySelectorAll('#sBD [data-bd].on')].map((b) => +b.dataset.bd), spotPct: +$('#sSP').value || 0, cashBundle: { def: +$('#sCB').value || 100, per: Object.fromEntries([...document.querySelectorAll('[data-cbd]')].filter((x) => x.value).map((x) => [x.dataset.cbd, +x.value])) }, cashPhotoReq: $('#sCPh').checked, cashVerifyPin: $('#sCPin').checked, boxFullAnchor: $('#sBA').value, blind: $('#sB').checked, reqPhotos: $('#sPh').checked, erpBasis: $('#sE').value, erpPlatinum: $('#sPt').value, erpTanih: $('#sTn').value, erpSilver: $('#sAg').value, erpItemMap: kv($('#sM').value), erpCatMap: kv($('#sCM').value), erpOrder: $('#sOrd').value.split('\n').map((x) => x.trim()).filter(Boolean),  erpIgnore: $('#sIgn').value.split('\n').map((x) => x.trim()).filter(Boolean), reasons: list($('#sR').value), purities: list($('#sP').value), categories: list($('#sC').value) } }); toast('Settings saved'); load(true); } catch (e) { fail(e); } };
 }
 
 // ---------------- boot ----------------

@@ -4,7 +4,7 @@ import { buildSeed } from '../lib/seed.mjs';
 import { runDocReminders } from '../lib/reminders.mjs';
 import { runAutoBackup, listSnaps, validSnap, restoreMissingPhotos } from '../lib/autobackup.mjs';
 import {
-  DEFAULT_SETTINGS, erpIgnored, ROLE_PERMS, PERMS, SECTIONS, TXN_TYPES, REF_RULES, refNorm, refKey, refCheck, deriveLocMeta, JTYPES, normJts, applyJewelleryTypes, mainLocsOf, placeLoc29, defaultPlace, keyText, lineKey, itemOf, jtOfLine, purOfLine, defaultPur, summarize, closingVerified, computeExpected, locHistoryDay, RESTORABLE, erpCompare,
+  DEFAULT_SETTINGS, erpIgnored, ROLE_PERMS, PERMS, SECTIONS, TXN_TYPES, REF_RULES, refNorm, refKey, refCheck, movedToday, hmOf, hm12, deriveLocMeta, JTYPES, normJts, applyJewelleryTypes, mainLocsOf, placeLoc29, defaultPlace, keyText, lineKey, itemOf, jtOfLine, purOfLine, defaultPur, summarize, closingVerified, computeExpected, locHistoryDay, RESTORABLE, erpCompare,
   latestCounts, locStatus, sumLines, istDate, r3, CASH_DENOMS, cashCalc, cashBS, isMorning,
   teamsForLoc, CLAIM_MS, saOf, ccOf, periodCats, ccValidate, CC_LABEL,
 } from '../../web/core.mjs';
@@ -265,6 +265,7 @@ function roundsDone(locs: any[], day: any, mvs: any[], morning: any[], evening: 
     const req = periodCats(cc, period); if (!req.length) return { off: true, done: 0, locs: 0, var: 0, cats: {} };
     const sm = summarize(locs, day.opening, mvs, cs, settings); const cats: any = {}; let done = 0, n = 0, v = 0;
     for (const k of req) { const X = sm.sec[k] || { locs: 0, pending: 0, stale: 0, var: 0 }; const d = X.locs - X.pending - (staleOk ? 0 : X.stale); cats[k] = { done: d, locs: X.locs, var: X.var + (staleOk ? X.stale : 0) }; done += d; n += X.locs; v += cats[k].var; }
+    if (period === 'evening') for (const l of locs) { if (l.active === false || req.includes(l.sec) || !movedToday(mvs, l.id)) continue; const st = sm.status[l.id]?.state; n++; if (st && st !== 'pending' && st !== 'stale') done++; if (st === 'var') v++; }   // v2.48 moved today → must be counted
     return { done, locs: n, var: v, cats };
   };
   // morning: stale is fine (stock moved later in the day) — it was counted
@@ -561,7 +562,7 @@ const handle = async (req: Request) => {
       if (!TEST) { // v1.60 counting configuration: period on, category part of this period, staff assigned to it
         const cday = LD || openD; const period = LD ? 'evening' : cday.round || 'morning'; const cc = ccOf(settings); const P = cc[period]; const pn = period === 'morning' ? 'Morning' : 'Evening';
         if (!P.on) return err(`${pn} count is turned off in the counting configuration.`, 409);
-        if (!periodCats(cc, period).includes(loc.sec)) return err(`${CC_LABEL[loc.sec]} are not part of the ${pn.toLowerCase()} count.`, 409);
+        if (!periodCats(cc, period).includes(loc.sec) && !(period === 'evening' && movedToday(await listJSON(s, `mv/${wd}/`), loc.id))) return err(`${CC_LABEL[loc.sec]} are not part of the ${pn.toLowerCase()} count.`, 409);
         if (P.staff.length && !P.staff.includes(me.id) && !can('accept')) return err(`You are not assigned to the ${pn.toLowerCase()} count.`, 403);
       }
       const [clm, DYL]: any[] = await Promise.all([s.get(`cl/${wd}/${loc.id}`, { type: 'json' }), loadDayLoc(s, wd, loc.id)]);
@@ -576,6 +577,7 @@ const handle = async (req: Request) => {
       }
       if (LD) { const t = await loadDay(s, today); if ((t.mvs || []).some((m: any) => !m.void && (m.legs || []).some((g: any) => g.locId === loc.id))) return err(`${loc.name} already has stock entries today — count it in today's count instead.`, 409); }
       const mode = loc.sec === 'box' ? (body.mode || 'both') : 'count';
+      if (!TEST && mode === 'weight' && movedToday(DYL.mvs, loc.id)) return err(`${loc.name} had a stock entry today — count the pieces as well as the weight.`, 409);   // v2.48
       const lines: any = {}; for (const [t, n] of Object.entries(body.lines || {})) if (+(n as any) > 0) lines[t] = Math.round(+(n as any));
       // v2.29 every expected item must be answered: counted, given a reason, or explicitly entered as 0 — never taken as 0 because it is missing
       if (mode !== 'weight') { const zero = new Set((Array.isArray(body.zero) ? body.zero : []).map(String)); const miss = Object.entries(exp.lines).filter(([k, n]: any) => n > 0 && !(k in lines) && !zero.has(k) && !(body.reasons || {})[k]).map(([k]) => keyText(loc, k));
@@ -923,6 +925,7 @@ const handle = async (req: Request) => {
     }
     if (path === 'round' && method === 'POST') {
       need('move'); const day = await openDay(body.date);
+      { const eo = (await getSettings(s)).eveOpen || '17:00'; if (body.round === 'evening' && me.role !== 'admin' && /^\d\d:\d\d$/.test(eo) && hmOf() < eo) return err(`The evening count opens at ${hm12(eo)}.`, 409); }   // v2.48
       if (body.round === 'evening' && (day.round || 'morning') === 'morning' && !day.mvConfirm && !day.waived?.movements && !(me.role === 'admin' && body.force)) return err("Confirm today's stock movements (or declare none) before the evening count.", 409);
       const to = body.round === 'evening' ? 'evening' : 'morning';
       if (to === 'morning' && me.role !== 'admin') return err('Only admin can go back to the morning count', 403);
@@ -1504,6 +1507,7 @@ const handle = async (req: Request) => {
       if (Array.isArray(b.locPhotoAreas)) next.locPhotoAreas = b.locPhotoAreas.map((x: any) => String(x).slice(0, 60)).slice(0, 20);
       if (['auto', 'both', 'weight', 'count'].includes(b.boxCheck)) next.boxCheck = b.boxCheck;   // v1.96
       if (Array.isArray(b.boxFullDays)) next.boxFullDays = [...new Set(b.boxFullDays.map((x: any) => Math.round(+x)).filter((x: number) => x >= 0 && x <= 6))];
+      if (typeof b.eveOpen === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(b.eveOpen)) next.eveOpen = b.eveOpen;   // v2.48
       if (b.boxFullEvery != null) next.boxFullEvery = Math.max(0, Math.min(60, Math.round(+b.boxFullEvery || 0)));
       if (typeof b.boxFullAnchor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.boxFullAnchor)) next.boxFullAnchor = b.boxFullAnchor;
       if (typeof b.boxFullForce === 'string' && (b.boxFullForce === '' || /^\d{4}-\d{2}-\d{2}$/.test(b.boxFullForce))) next.boxFullForce = b.boxFullForce;
@@ -1641,6 +1645,7 @@ const handle = async (req: Request) => {
       if (date < today && !isMgr()) await lateDay(date, 'cash');   // v1.94 past-day chits: admin / manager, or a day reopened for late evening cash
       const counter = String(R.counter || '').trim().slice(0, 40); const shift = R.shift === 'Morning' ? 'Morning' : 'Evening';
       if (!counter) return err('Select the counter');
+      { const eo = (await getSettings(s)).eveOpen || '17:00'; if (shift === 'Evening' && date === today && me.role !== 'admin' && /^\d\d:\d\d$/.test(eo) && hmOf() < eo) return err(`The closing cash count opens at ${hm12(eo)}. Use the opening (morning) count before that.`, 409); }   // v2.48
       const slug = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       const id = `${date}_${slug(counter)}_${slug(shift)}`; const key = `cash/${date}/${slug(counter)}_${slug(shift)}`;
       const old = await s.get(key, { type: 'json' });
