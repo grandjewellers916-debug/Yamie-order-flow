@@ -492,6 +492,12 @@ export default async (req: Request) => {
         // V1.11.2 KLARO Catalogue: the photo chosen for each category tile, shared by every phone and computer
         return json(req, { pics: ((await st.get("kccat", { type: "json" })) as any) || {}, cfg: ((await st.get("kccfg", { type: "json" })) as any) || null })
       }
+      if (op === "dayrep") {
+        // V1.11.27 daily report: one saved report per day (figures, notes, edit history)
+        const day = String(new URL(req.url).searchParams.get("day") || "").slice(0, 10)
+        if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) return json(req, { day, doc: ((await st.get("dayrep/" + day, { type: "json" })) as any) || null })
+        return json(req, { list: ((await st.get("dayreps", { type: "json" })) as any[]) || [] })
+      }
       if (op === "kcgrp") {
         // V1.11.23 same-design groups: several labels shown as one product with N pieces
         return json(req, ((await st.get("kcgrp", { type: "json" })) as any) || { on: true, groups: [] })
@@ -960,7 +966,7 @@ export default async (req: Request) => {
       }
       return json(req, { error: "not_linked" }, 400)
     }
-    const OP_PERM: Record<string, string> = { arrivals: "newArr", audit: "audit", staffset: "audit", addrdel: "addrDel", courierset: "courierSet", imgmany: "images", plists: "plists", coins: "coins", coindel: "coinSet", coinset: "coinSet", unsell: "stock", release: "approve", img: "images", quotedel: "delQuote", stock: "stock", stockdel: "stockdel", ratelog: "rates", pubrates: "rates", stockrow: "stockEdit", stocksold: "closeSale", pname: "images", pattr: "images", bkdoc: "stockBulk", bkdocdel: "stockBulk", kccat: "images", kcgrp: "images" }
+    const OP_PERM: Record<string, string> = { arrivals: "newArr", audit: "audit", staffset: "audit", addrdel: "addrDel", courierset: "courierSet", imgmany: "images", plists: "plists", coins: "coins", coindel: "coinSet", coinset: "coinSet", unsell: "stock", release: "approve", img: "images", quotedel: "delQuote", stock: "stock", stockdel: "stockdel", ratelog: "rates", pubrates: "rates", stockrow: "stockEdit", stocksold: "closeSale", pname: "images", pattr: "images", bkdoc: "stockBulk", bkdocdel: "stockBulk", kccat: "images", kcgrp: "images", dayrep: "reports" }
     const role = await callerRole()
     if (op === "settings") { if (!role || ![...SETTINGS_PERMS, "theme", "footer", "apprSet", "promos", "rules"].some((p) => roleHas(role, p))) return json(req, { error: "bad_pin" }, 403) }
     else if (op === "incent") { if (role !== "admin") return json(req, { error: "bad_pin" }, 403) }
@@ -983,6 +989,22 @@ export default async (req: Request) => {
         at: Date.now() }
       await st.setJSON("kccfg", cfg)
       return json(req, { ok: true, cfg })
+    }
+    if (op === "dayrep") {
+      const day = String(body?.day || "").slice(0, 10)
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return json(req, { error: "bad_day" }, 400)
+      const old: any = (await st.get("dayrep/" + day, { type: "json" })) || null
+      const vals: Record<string, any> = {}
+      for (const [k, v] of Object.entries(body?.vals || {}).slice(0, 80)) { const kk = cleanStr(k, 24); if (!kk) continue; vals[kk] = typeof v === "number" ? (isFinite(v) ? Math.round(v * 1000) / 1000 : 0) : cleanStr(v, 1200) }
+      const by = cleanStr(body?.by, 40) || cleanStr(req.headers.get("x-user"), 40), now = Date.now()
+      const changed = Object.keys({ ...(old?.vals || {}), ...vals }).filter((k) => String(old?.vals?.[k] ?? "") !== String(vals[k] ?? ""))
+      const hist = [old ? { at: now, by, n: changed.length, keys: changed.slice(0, 30), before: Object.fromEntries(changed.slice(0, 30).map((k) => [k, old?.vals?.[k] ?? ""])) } : { at: now, by, n: 0, created: 1 }, ...(old?.hist || [])].slice(0, 40)
+      const doc = { day, vals, auto: body?.auto && typeof body.auto === "object" ? Object.fromEntries(Object.entries(body.auto).slice(0, 40).map(([k, v]) => [cleanStr(k, 24), Number(v) || 0])) : (old?.auto || {}), at: now, by, first: old?.first || { at: now, by }, hist }
+      await st.setJSON("dayrep/" + day, doc)
+      const list: any[] = ((await st.get("dayreps", { type: "json" })) as any[]) || []
+      const row = { day, at: now, by, sales: Number(vals.salesV) || 0, n: Number(vals.salesN) || 0 }
+      await st.setJSON("dayreps", [row, ...list.filter((x) => x.day !== day)].sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 400))
+      return json(req, { day, doc })
     }
     if (op === "kcgrp") {
       const seen = new Set<string>(), groups: any[] = []

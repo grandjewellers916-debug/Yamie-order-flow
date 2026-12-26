@@ -3940,7 +3940,23 @@ body:not([data-view="store"]) #kcView{display:none!important}
 .kc-off{font-size:13.5px;color:var(--kok)}.kc-off.mute{color:var(--muted)}
 .kc-add{margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;background:color-mix(in srgb,var(--kb) 9%,var(--surface));color:var(--kb);font-size:15.5px;font-weight:600;min-height:46px}.kc-add svg{width:19px;height:19px}
 .kc-add:hover{background:var(--kb);color:#fff}
+.dr-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 4px}.dr-top input[type=date]{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;background:var(--surface);color:var(--fg)}
+.dr-st{font-size:13px;color:var(--muted);margin-left:auto}.dr-day{margin:8px 0 10px;font-size:18px}
+.dr-g{margin-top:14px}.dr-fs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.dr-fs.t{grid-template-columns:1fr 1fr}
+@media (max-width:640px){.dr-fs.t{grid-template-columns:1fr}}
+.dr-f{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.dr-f>span:first-child{font-size:13.5px;font-weight:600;display:flex;flex-direction:column;gap:1px}.dr-f small{font-weight:500;color:var(--muted);font-size:12px}
+.dr-f.ed{border-color:#B08D57;background:color-mix(in srgb,#B08D57 7%,var(--surface))}.dr-f.ed small{color:#8A5A12}
+.dr-in{display:flex;align-items:center;gap:6px}.dr-in i{font-style:normal;color:var(--muted)}.dr-in input{flex:1;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:600 16px var(--body);font-variant-numeric:tabular-nums;background:var(--bg);color:var(--fg)}
+.dr-f textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;background:var(--bg);color:var(--fg);resize:vertical}
+.dr-rs{border:1px solid var(--line);background:var(--surface);border-radius:8px;min-width:34px;min-height:34px;cursor:pointer;color:#8A5A12;font-size:16px}
+.dr-acts{margin-top:14px}.dr-h{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.dr-h summary{cursor:pointer;font-weight:600}.dr-h>div{font-size:13px;padding:6px 0;border-top:1px solid var(--line)}
+.dr-ld{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:8px 0;font:inherit;color:var(--fg);cursor:pointer}.dr-ld span{flex:1}.dr-ld small{color:var(--muted)}
 .kc-sec{margin-top:34px}
+.kc-back{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:#5B1E24;border-radius:999px;padding:7px 14px 7px 9px;font:600 14px var(--body);cursor:pointer;min-height:40px;margin:0 12px 10px 0;vertical-align:middle}
+.kc-back svg{width:18px;height:18px}.kc-back:hover{border-color:#5B1E24}
+.kc-back+.kc-bc{display:inline-flex!important;vertical-align:middle;margin-bottom:10px}
+@media (max-width:767px){.kc-back{display:none!important}}
 .kc-gpc{position:absolute;left:12px;bottom:12px;z-index:2;background:rgba(31,25,26,.72);color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}
 .kc-pr small{font-size:12px;font-weight:500;color:var(--muted)}
 .kc-pcs{display:flex;flex-direction:column;gap:10px;margin:14px 0 6px;padding:14px;border:1px solid color-mix(in srgb,#B08D57 35%,transparent);border-radius:16px;background:color-mix(in srgb,#B08D57 7%,var(--surface))}
@@ -4812,6 +4828,7 @@ body[data-view="store"] #dkHead,body[data-view="store"] #wtop,body[data-view="st
       <div id="rpCart" hidden></div>
       <div id="rpStaff" hidden></div>
       <div id="rpInc" hidden></div>
+      <div id="rpDaily" hidden></div>
       <div id="rpAudit" hidden><div class="aud-fr"><input type="date" id="audDay" aria-label="Day"><select id="audF" aria-label="Show"><option value="pending">To audit (pending, deferred)</option><option value="all">All closed sales</option><option value="verified">Verified</option><option value="discrepancy">Discrepancy found</option><option value="deferred">Deferred</option></select></div><p class="note" id="audSum"></p><div id="audList"></div></div>
       <div class="rs-acts" style="margin-top:8px"><button class="btn" type="button" id="rpRefresh">Refresh</button><button class="btn primary" type="button" id="rpXlsx">Export Excel</button></div>
   </details>
@@ -11451,7 +11468,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.26',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.27',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -13004,12 +13021,13 @@ const AUD_ST={pending:['Verification pending','#8A5A12'],verified:['Verified','#
 function rpModePaint(){
   const can_a=can('audit')&&auditOn();if(rpMode==='audit'&&!can_a)rpMode='sales';
   if(rpMode==='incent'&&!isAdmin())rpMode='staff';
-  $('rpModes').innerHTML=[['sales','Sales'],['cart','Cart'],['staff','Staff sales'],...(isAdmin()?[['incent','Incentives']]:[]),...(can_a?[['audit','Daily audit']]:[])].map(([k,l])=>`<button type="button" data-rm="${k}" aria-pressed="${rpMode===k}">${l}</button>`).join('');
+  $('rpModes').innerHTML=[['sales','Sales'],['daily','Daily report'],['cart','Cart'],['staff','Staff sales'],...(isAdmin()?[['incent','Incentives']]:[]),...(can_a?[['audit','Daily audit']]:[])].map(([k,l])=>`<button type="button" data-rm="${k}" aria-pressed="${rpMode===k}">${l}</button>`).join('');
   $('rpModes').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{rpMode=b.dataset.rm;store.set('rpMode',rpMode);rpModePaint()});
   const sales=rpMode==='sales';
   ['rpOut','rpCust','rpType'].forEach(id=>$(id).hidden=!sales);$('rpXlsx').hidden=rpMode==='audit';
-  $('rpCart').hidden=rpMode!=='cart';$('rpAudit').hidden=rpMode!=='audit';$('rpStaff').hidden=rpMode!=='staff';$('rpInc').hidden=rpMode!=='incent';
-  document.querySelectorAll('#setReports .rp-f').forEach(f=>{if(f.id!=='rpCustom')f.hidden=rpMode==='audit'});$('rpCustom').hidden=rpMode==='audit'||$('rpRange').value!=='custom';
+  $('rpCart').hidden=rpMode!=='cart';$('rpAudit').hidden=rpMode!=='audit';$('rpDaily').hidden=rpMode!=='daily';if(rpMode==='daily')$('rpXlsx').hidden=true;$('rpStaff').hidden=rpMode!=='staff';$('rpInc').hidden=rpMode!=='incent';
+  document.querySelectorAll('#setReports .rp-f').forEach(f=>{if(f.id!=='rpCustom')f.hidden=rpMode==='audit'||rpMode==='daily'});$('rpCustom').hidden=rpMode==='audit'||rpMode==='daily'||$('rpRange').value!=='custom';
+  if(rpMode==='daily'){buildDaily();return}
   if(rpMode==='cart')buildCartReport();else if(rpMode==='audit')buildAudit();else if(rpMode==='staff')buildStaffReport();else if(rpMode==='incent')buildIncent();else buildReport();
 }
 const cartQs=()=>quotes.filter(q=>q.flow==='cart'&&q.items&&q.items.length&&canSeeQuote(q));
@@ -13094,7 +13112,7 @@ function buildAudit(){
   });
 }
 $('audDay').addEventListener('change',buildAudit);$('audF').addEventListener('change',buildAudit);
-{const _br=buildReport;buildReport=function(){if(rpMode==='staff'){buildStaffReport();return}if(rpMode==='incent'){buildIncent();return}if(rpMode==='cart'){buildCartReport();return}if(rpMode==='audit'){buildAudit();return}return _br()}}
+{const _br=buildReport;buildReport=function(){if(rpMode==='daily'){buildDaily();return}if(rpMode==='staff'){buildStaffReport();return}if(rpMode==='incent'){buildIncent();return}if(rpMode==='cart'){buildCartReport();return}if(rpMode==='audit'){buildAudit();return}return _br()}}
 ['rpRange','rpFrom','rpTo'].forEach(id=>$(id).addEventListener('change',()=>{$('rpCustom').hidden=rpMode==='audit'||$('rpRange').value!=='custom';if(rpMode==='cart')buildCartReport();if(rpMode==='staff')buildStaffReport();if(rpMode==='incent')buildIncent()}));
 $('setReports').addEventListener('toggle',()=>{if($('setReports').open)rpModePaint()});
 {const _x=$('rpXlsx').onclick;$('rpXlsx').onclick=async()=>{if(rpMode==='staff'||rpMode==='incent')return staffXlsx();if(rpMode!=='cart')return _x();withPerm('reports','Needs permission: Reports.',async()=>{
@@ -15323,7 +15341,13 @@ function kcKt(r){const p=kcPu(r);return /K$/.test(p)?p.replace('K',' KT'):p}
 function kcStone(r){const a=attrOf(r);return a.st.join(', ')||(num(r.dw)>0?'Diamond':'')||String(r.stoneName||'').trim()}
 function kcSpec(r){return [kcKt(r),kcStone(r),num(r.nw)>0?fmtW(num(r.nw))+' g':''].filter(Boolean).join(' • ')}
 function kcRates(){return ['22k','18k','14k','9k','platinum','silver'].map(p=>{const v=rateFor(p);return v?`<span class="kc-rt" data-p="${p}"><b>${PLABEL[p]}</b> ${inr(v)}/g</span>`:''}).join('')}
-function kcGo(scr,o){Object.assign(kc,{scr},o||{});kcPaint();try{const m=$('kcView');(m.closest('main')||document.scrollingElement).scrollTo({top:0});window.scrollTo({top:0})}catch(e){}}
+// V1.11.27 Back: every screen remembers where you came from
+const kcHist=[];
+function kcSnap(){return {scr:kc.scr,cat:kc.cat,key:kc.key,kind:kc.kind,sort:kc.sort,q:kc.q,lim:kc.lim,f:Object.fromEntries(Object.entries(kc.f||{}).map(([k,v])=>[k,v instanceof Set?new Set(v):v])),more:{...(kc.more||{})},y:window.scrollY}}
+function kcBack(){const s=kcHist.pop();if(!s){kcGo('cats',{});return}const y=s.y;delete s.y;Object.assign(kc,s);kcPaint();setTimeout(()=>{try{window.scrollTo({top:y||0})}catch(e){}},40)}
+window.kcBack=kcBack;
+function kcGo(scr,o){if(kc.scr){if(scr==='cats')kcHist.length=0;else if(!(scr===kc.scr&&scr==='item'&&o&&o.key===kc.key)){kcHist.push(kcSnap());if(kcHist.length>40)kcHist.shift()}}
+  Object.assign(kc,{scr},o||{});kcPaint();try{const m=$('kcView');(m.closest('main')||document.scrollingElement).scrollTo({top:0});window.scrollTo({top:0})}catch(e){}}
 window.kcGo=kcGo;
 // V1.11.7 photo placement: x,y = the point of the photo (in %) that sits in the middle of the tile; the zoom grows on its own so the tile stays covered
 function kcPosCss(p){const x=+p.x,y=+p.y,m=Math.max(1e-3,Math.min(x,100-x,y,100-y)),z=Math.min(4,Math.max(+p.z||1,50/m));return `object-position:50% 50%;transform-origin:50% 50%;transform:scale(${z.toFixed(3)}) translate(${(50-x).toFixed(2)}%,${(50-y).toFixed(2)}%)`}
@@ -15332,7 +15356,7 @@ function kcAutoPics(){const pics={};for(const r of kcRows()){if(!imgCount(r.key)
 function kcOrder(ids){const c=kcC(),o=c.order||[],hid=new Set(c.hide||[]);return ids.filter(x=>!hid.has(x)).sort((a,b)=>{const i=o.indexOf(a),j=o.indexOf(b);return (i<0?100+KC_ORDER.indexOf(a):i)-(j<0?100+KC_ORDER.indexOf(b):j)})}
 function kcNav(on){const rows=kcRows(),n={};rows.forEach(r=>{const t=kcType(r);n[t]=(n[t]||0)+1;const p=caratToPurity(r.carat);if(p==='9k')n.glow9=(n.glow9||0)+1;if(p==='14k')n.y585=(n.y585||0)+1});
   return {n,html:`<nav class="kc-nav" aria-label="Categories">${kcOrder(KC_ORDER.filter(c=>n[c]&&c!=='others')).map(c=>`<button type="button" class="kc-nl${on===c?' on':''}" data-cat="${c}">${esc(KC_NAME[c])}</button>`).join('')}</nav>`}}
-function kcCrumb(a){return `<nav class="kc-bc" aria-label="Breadcrumb">${a.map((x,i)=>i<a.length-1?`<button type="button" data-bc="${i}">${esc(x[0])}</button><span aria-hidden="true">›</span>`:`<span aria-current="page">${esc(x[0])}</span>`).join('')}</nav>`}
+function kcCrumb(a){return `<button type="button" class="kc-back" data-kback aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back</button><nav class="kc-bc" aria-label="Breadcrumb">${a.map((x,i)=>i<a.length-1?`<button type="button" data-bc="${i}">${esc(x[0])}</button><span aria-hidden="true">›</span>`:`<span aria-current="page">${esc(x[0])}</span>`).join('')}</nav>`}
 function kcImgFill(root){const els=[...root.querySelectorAll('[data-kimg]')];if(!els.length)return;
   const load=el=>{const k=el.dataset.kimg,st=el.dataset.kis||'';el.removeAttribute('data-kimg');getProdImg(k).then(u=>{if(u){el.innerHTML=`<img src="${u}" alt="" loading="lazy"${st?` style="${st}"`:''}>`;el.classList.add('ph')}}).catch(()=>{})};
   if(!('IntersectionObserver' in window)){els.forEach(load);return}
@@ -15472,7 +15496,8 @@ function kcPriceIt(k,add){const r=stockMap.get(k);if(!r)return;setView('home');u
   if(add)setTimeout(()=>toast('Check the label, then tap Add to Cart'),700)}
 function kcWire(v){
   v.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{kc.sel.clear();kc.selm=false;kcGo('list',{cat:b.dataset.cat,f:{},lim:24,more:{},q:'',kind:''})});
-  v.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const t=b.dataset.back;if(t==='cats')kc.q='';kcGo(t==='list'&&kc.cat?'list':'cats')});
+  v.querySelectorAll('[data-kback]').forEach(b=>b.onclick=()=>kcBack());
+  v.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{if(kcHist.length){kcBack();return}const t=b.dataset.back;if(t==='cats')kc.q='';kcGo(t==='list'&&kc.cat?'list':'cats')});
   v.querySelectorAll('[data-selm]').forEach(b=>b.onclick=()=>{kc.selm=!kc.selm;kcPaint()});
   v.querySelectorAll('[data-sel]').forEach(i=>i.onchange=()=>{i.checked?kc.sel.add(i.dataset.sel):kc.sel.delete(i.dataset.sel);const y=window.scrollY;kcPaint();window.scrollTo({top:y})});
   v.querySelectorAll('[data-selall]').forEach(b=>b.onclick=()=>{kc.rows.slice(0,kc.lim).forEach(r=>kc.sel.add(r.key));const y=window.scrollY;kcPaint();window.scrollTo({top:y})});
@@ -15843,6 +15868,60 @@ aiApply();aisPaint();setInterval(aiApply,4000);
   const add=()=>{const sw=document.querySelector('#tbBar .tb-sw');if(!sw||sw.querySelector('.tb-pick'))return;const b=document.createElement('button');b.type='button';b.className='tb-scan tb-pick';b.title='Pick by hand';b.setAttribute('aria-label','Pick the item code by hand');b.innerHTML=HAND;
     b.onclick=()=>{if(document.body.dataset.view!=='home')setView('home');setTimeout(()=>$('manBc').click(),60)};const cam=sw.querySelector('.tb-scan:not(.tb-sbtn)');cam?cam.after(b):sw.appendChild(b)};
   add();setTimeout(add,1500);setTimeout(add,4000)}
+
+// ===================== V1.11.27 Reports › Daily report: the day's figures filled in from the carts, every figure can be edited, plus collections and notes; saved for all staff with edit history =====================
+const DR_F=[
+  ['Footfall & enquiries',[['foot','Customers visited','n'],['walk','Carts started (walk-ins)','n',1],['calls','Phone / online enquiries','n'],['ncN','Not closed (enquiry only)','n',1]]],
+  ['Sales',[['salesN','Sales closed','n',1],['salesV','Sales value','r',1],['goldW','Gold sold (net g)','g',1],['goldV','Gold sales','r',1],['diaN','Diamond pieces','n',1],['diaV','Diamond sales','r',1],['onlN','Online sales','n',1],['onlV','Online sales value','r',1]]],
+  ['Exchange, returns & advances',[['urdW','Old metal received (net g)','g',1],['urdV','Old metal value','r',1],['retV','Sales returns','r',1],['advV','Advances received','r',1]]],
+  ['Collections',[['cash','Cash','r'],['card','Card','r'],['upi','UPI','r'],['bank','Bank transfer','r'],['exp','Expenses paid','r']]],
+  ['Notes',[['notes','Remarks for the day','t'],['follow','Follow-ups / issues','t']]]];
+const DR_ALL=DR_F.flatMap(g=>g[1]);
+let drDay=(()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)})(),drDoc=null,drVals={},drDirty=false,drList=[];
+const drRange=day=>{const a=new Date(day+'T00:00:00').getTime();return [a,a+864e5-1]};
+function drAuto(day){const [a,b]=drRange(day),inR=t=>t>=a&&t<=b,G=1+gstPct()/100;
+  const qs=quotes.filter(q=>q.items&&q.items.length&&canSeeQuote(q));
+  const closed=qs.filter(q=>(q.status==='closed'||q.sales==='closed')&&inR(q.saleDay?new Date(q.saleDay+'T12:00:00').getTime():(q.closedAt||q.updated||0)));
+  const o={walk:qs.filter(q=>q.flow==='cart'&&inR(q.cartAt||q.started||0)).length,ncN:qs.filter(q=>q.sales==='notclosed'&&inR((q.nc&&q.nc.at)||q.cancelledAt||0)).length,
+    salesN:closed.length,salesV:0,goldW:0,goldV:0,diaN:0,diaV:0,onlN:0,onlV:0,urdW:0,urdV:0,retV:0,advV:0};
+  for(const q of closed){const m=qMoney(q),sv=(q.snap&&q.snap.fair!=null)?num(q.snap.fair):(m.fair||Math.round(quoteTotals(q).final)),st=m.s||{};
+    o.salesV+=sv;if((q.channel||'store')==='online'){o.onlN++;o.onlV+=sv}
+    o.urdW+=num(st.oldW)||0;o.urdV+=num(st.old)||0;o.retV+=num(st.ret)||0;o.advV+=num(st.adv)||0;
+    let tot=0;const parts=q.items.map(t=>{const p=priceTag(t),v=p.ok?quotedValue(t,p)*G:0;tot+=v;const sk=t.stock||stockMap.get(t.key||'')||{};return {v,dia:num(sk.dw)>0||num(sk.dq)>0||num(t.dw)>0,nw:num(t.nw)||0}});
+    parts.forEach(x=>{const share=tot>0?sv*x.v/tot:0;if(x.dia){o.diaN++;o.diaV+=share}else{o.goldW+=x.nw;o.goldV+=share}})}
+  ['salesV','goldV','diaV','onlV','urdV','retV','advV'].forEach(k=>o[k]=Math.round(o[k]));['goldW','urdW'].forEach(k=>o[k]=Math.round(o[k]*1000)/1000);return o}
+const drFmt=(t,v)=>v===''||v==null?'—':t==='r'?inr(num(v)||0):t==='g'?fmtW(num(v)||0)+' g':t==='t'?String(v):String(num(v)||0);
+async function drLoad(day){drDay=day;drDirty=false;drDoc=null;drVals={};
+  if(sync.key&&navigator.onLine){try{const r=await syncApi('dayrep&day='+day);drDoc=r&&r.doc||null}catch(e){}try{const l=await syncApi('dayrep');drList=l&&l.list||[]}catch(e){}}
+  else{const loc=store.get('dayrep:'+day);if(loc)drDoc=loc}
+  const A=drAuto(day);DR_ALL.forEach(([k,,t,auto])=>{drVals[k]=drDoc&&drDoc.vals&&k in drDoc.vals?drDoc.vals[k]:auto?A[k]:''});paintDaily()}
+function buildDaily(){if(rpMode!=='daily')return;if(!$('rpDaily').dataset.on){$('rpDaily').dataset.on='1';drLoad(drDay);return}paintDaily()}
+function paintDaily(){const el=$('rpDaily');if(!el||rpMode!=='daily')return;const A=drAuto(drDay),edit=can('reports');
+  const D=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+  const dayTxt=new Date(drDay+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const N=k=>num(drVals[k])||0,coll=['cash','card','upi','bank'].reduce((x,k)=>x+N(k),0);
+  el.innerHTML=`<div class="dr-top"><button type="button" class="btn sm" data-drd="-1" aria-label="Previous day">‹</button><input type="date" id="drDayIn" value="${drDay}" aria-label="Day"><button type="button" class="btn sm" data-drd="1" aria-label="Next day">›</button><button type="button" class="btn sm" id="drToday">Today</button><span class="dr-st">${drDoc?`Saved by ${esc(drDoc.by||'—')} · ${D(drDoc.at)}${drDoc.hist&&drDoc.hist.length>1?` · edited ${drDoc.hist.length-1}×`:''}`:'Not saved yet — figures below are filled in from the carts'}</span></div>
+    <h3 class="dr-day">${esc(dayTxt)}</h3>
+    <div class="rp-k" style="--rpn:4"><div class="hl"><small>Sales value</small><b>${inr(N('salesV'))}</b><small>${N('salesN')} sale${N('salesN')===1?'':'s'}</small></div><div><small>Gold sold</small><b>${fmtW(N('goldW'))} g</b><small>${inr(N('goldV'))}</small></div><div><small>Diamond sales</small><b>${inr(N('diaV'))}</b><small>${N('diaN')} pcs</small></div><div><small>Collections</small><b>${inr(coll)}</b><small>expenses ${inr(N('exp'))}</small></div></div>
+    ${DR_F.map(([h,fs])=>`<div class="dr-g"><div class="rp-h">${esc(h)}</div><div class="dr-fs${fs[0][2]==='t'?' t':''}">${fs.map(([k,l,t,auto])=>{const v=drVals[k],ed=auto&&String(v)!==String(A[k]);
+      return `<label class="dr-f${ed?' ed':''}"><span>${esc(l)}${auto?`<small>${ed?`edited · from carts ${esc(drFmt(t,A[k]))}`:'from carts'}</small>`:''}</span>${t==='t'?`<textarea data-dr="${k}" rows="3"${edit?'':' readonly'} placeholder="${k==='notes'?'How did the day go?':'Customers to call back, problems to fix…'}">${esc(v||'')}</textarea>`:`<span class="dr-in">${t==='r'?'<i>₹</i>':''}<input data-dr="${k}" inputmode="decimal" value="${esc(v===''||v==null?'':String(v))}"${edit?'':' readonly'} placeholder="0">${t==='g'?'<i>g</i>':''}${ed&&edit?`<button type="button" class="dr-rs" data-drr="${k}" title="Use the figure from the carts" aria-label="Use the figure from the carts">↺</button>`:''}</span>`}</label>`}).join('')}</div></div>`).join('')}
+    <div class="rs-acts dr-acts">${edit?`<button type="button" class="btn primary" id="drSave"${drDirty||!drDoc?'':' disabled'}>${drDoc?'Save changes':'Save daily report'}</button><button type="button" class="btn" id="drRe">Refill from carts</button>`:''}<button type="button" class="btn" id="drWa">Share on WhatsApp</button><button type="button" class="btn" id="drPr">Print</button></div>
+    ${drDoc&&drDoc.hist&&drDoc.hist.length?`<details class="dr-h"><summary>Edit history (${drDoc.hist.length})</summary>${drDoc.hist.map(h=>`<div><b>${esc(h.by||'—')}</b> · ${D(h.at)} · ${h.created?'created the report':h.n?`${h.n} change${h.n===1?'':'s'}: ${esc((h.keys||[]).map(k=>{const f=DR_ALL.find(x=>x[0]===k);return f?`${f[1]} (was ${drFmt(f[2],h.before&&h.before[k])})`:k}).join(', '))}`:'saved, no changes'}</div>`).join('')}</details>`:''}
+    ${drList.length?`<details class="dr-h"><summary>Saved days (${drList.length})</summary>${drList.slice(0,60).map(x=>`<button type="button" class="dr-ld" data-drl="${esc(x.day)}"><b>${esc(new Date(x.day+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}))}</b><span>${inr(x.sales)} · ${x.n} sale${x.n===1?'':'s'}</span><small>${esc(x.by||'')}</small></button>`).join('')}</details>`:''}`;
+  const go=d=>{if(drDirty&&!confirm('Leave without saving the changes?'))return;drLoad(d)};
+  $('drDayIn').onchange=e=>e.target.value&&go(e.target.value);
+  el.querySelectorAll('[data-drd]').forEach(b=>b.onclick=()=>{const d=new Date(drDay+'T12:00:00');d.setDate(d.getDate()+ +b.dataset.drd);go(d.toISOString().slice(0,10))});
+  $('drToday').onclick=()=>{const d=new Date();go(new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10))};
+  el.querySelectorAll('[data-drl]').forEach(b=>b.onclick=()=>go(b.dataset.drl));
+  el.querySelectorAll('[data-dr]').forEach(i=>{i.oninput=()=>{const f=DR_ALL.find(x=>x[0]===i.dataset.dr);drVals[f[0]]=f[2]==='t'?i.value:(i.value.trim()===''?'':i.value.replace(/[^0-9.]/g,''));drDirty=true;const sb=$('drSave');if(sb)sb.disabled=false};i.onchange=()=>paintDaily()});
+  el.querySelectorAll('[data-drr]').forEach(b=>b.onclick=e=>{e.preventDefault();drVals[b.dataset.drr]=A[b.dataset.drr];drDirty=true;paintDaily()});
+  const sv=$('drSave');if(sv)sv.onclick=()=>withPerm('reports','Needs permission: Reports.',async()=>{const vals={};DR_ALL.forEach(([k,,t])=>{const v=drVals[k];if(v===''||v==null)return;vals[k]=t==='t'?String(v):num(v)});
+    if(!sync.key){const doc={day:drDay,vals,auto:A,at:Date.now(),by:meName(),hist:[{at:Date.now(),by:meName(),n:0}].concat((drDoc&&drDoc.hist)||[])};store.set('dayrep:'+drDay,doc);drDoc=doc;drDirty=false;paintDaily();toast('Saved on this phone');return}
+    try{const r=await syncApi('dayrep','POST',{day:drDay,vals,auto:A,by:meName()},adminCreds);drDoc=r.doc;drDirty=false;try{const l=await syncApi('dayrep');drList=l.list||[]}catch(e){}paintDaily();toast('Daily report saved for all staff')}catch(e){toast(e&&e.status===403?'Not allowed for this user':'Not saved. '+syncErrText(e),null,true)}},true);
+  const re=$('drRe');if(re)re.onclick=()=>{DR_ALL.forEach(([k,,,auto])=>{if(auto)drVals[k]=A[k]});drDirty=true;paintDaily();toast('Figures refilled from the carts — Save to keep them')};
+  const txt=()=>[`*${BRAND.short||BRAND.name||'Daily report'} · Daily report*`,dayTxt,'',...DR_F.flatMap(([h,fs])=>{const L=fs.filter(([k])=>drVals[k]!==''&&drVals[k]!=null&&!(fs[0][2]!=='t'&&num(drVals[k])===0&&!['salesN','salesV'].includes(k)));return L.length?[`*${h}*`,...L.map(([k,l,t])=>t==='t'?`${l}: ${drVals[k]}`:`${l}: ${drFmt(t,drVals[k])}`),'']:[]}),`Collections total: ${inr(coll)}`].join('\n');
+  $('drWa').onclick=()=>{const t=txt();if(navigator.share&&!DESK.matches)navigator.share({text:t}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')};
+  $('drPr').onclick=()=>{const w=window.open('','_blank');if(!w){toast('Allow pop-ups to print',null,true);return}w.document.write(`<!doctype html><title>Daily report ${drDay}</title><style>body{font:14px system-ui;margin:24px;color:#1f191a}h1{font-size:20px;margin:0 0 2px;color:#5B1E24}h2{font-size:15px;margin:18px 0 6px;color:#5B1E24}table{border-collapse:collapse;width:100%}td{border-bottom:1px solid #ddd;padding:6px 4px}td:last-child{text-align:right;font-variant-numeric:tabular-nums}p{white-space:pre-wrap}</style><h1>Daily report</h1><div>${esc(dayTxt)}${drDoc?` · saved by ${esc(drDoc.by||'')}`:''}</div>${DR_F.map(([h,fs])=>`<h2>${esc(h)}</h2>`+(fs[0][2]==='t'?fs.map(([k,l])=>`<b>${esc(l)}</b><p>${esc(drVals[k]||'—')}</p>`).join(''):`<table>${fs.map(([k,l,t])=>`<tr><td>${esc(l)}</td><td>${esc(drFmt(t,drVals[k]))}</td></tr>`).join('')}</table>`)).join('')}<script>setTimeout(()=>print(),300)<\/script>`);w.document.close()}}
 
 })();
 </script>
