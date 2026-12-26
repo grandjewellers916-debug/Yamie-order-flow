@@ -996,13 +996,17 @@ export default async (req: Request) => {
       const old: any = (await st.get("dayrep/" + day, { type: "json" })) || null
       const vals: Record<string, any> = {}
       for (const [k, v] of Object.entries(body?.vals || {}).slice(0, 80)) { const kk = cleanStr(k, 24); if (!kk) continue; vals[kk] = typeof v === "number" ? (isFinite(v) ? Math.round(v * 1000) / 1000 : 0) : cleanStr(v, 1200) }
+      // V1.11.28 the day's sale lines (corrections and extra sales kept in the report, the sale records are not touched)
+      const sales = (Array.isArray(body?.sales) ? body.sales : []).slice(0, 300).map((x: any) => ({ id: cleanStr(x?.id, 40), t: Number(x?.t) || 0, no: cleanStr(x?.no, 40), inv: cleanStr(x?.inv, 40), cust: cleanStr(x?.cust, 80), items: cleanStr(x?.items, 300), nw: Number(x?.nw) || 0, amt: Number(x?.amt) || 0, pay: cleanStr(x?.pay, 20), staff: cleanStr(x?.staff, 40), note: cleanStr(x?.note, 200), man: x?.man ? 1 : 0, x: x?.x ? 1 : 0 })).filter((x: any) => x.id)
       const by = cleanStr(body?.by, 40) || cleanStr(req.headers.get("x-user"), 40), now = Date.now()
       const changed = Object.keys({ ...(old?.vals || {}), ...vals }).filter((k) => String(old?.vals?.[k] ?? "") !== String(vals[k] ?? ""))
+      const sKey = (a: any[]) => JSON.stringify((a || []).map((x) => [x.id, x.inv, x.cust, x.nw, x.amt, x.pay, x.staff, x.note, x.x]))
+      if (old && sKey(old.sales) !== sKey(sales)) changed.push("sales")
       const hist = [old ? { at: now, by, n: changed.length, keys: changed.slice(0, 30), before: Object.fromEntries(changed.slice(0, 30).map((k) => [k, old?.vals?.[k] ?? ""])) } : { at: now, by, n: 0, created: 1 }, ...(old?.hist || [])].slice(0, 40)
-      const doc = { day, vals, auto: body?.auto && typeof body.auto === "object" ? Object.fromEntries(Object.entries(body.auto).slice(0, 40).map(([k, v]) => [cleanStr(k, 24), Number(v) || 0])) : (old?.auto || {}), at: now, by, first: old?.first || { at: now, by }, hist }
+      const doc = { day, vals, sales, auto: body?.auto && typeof body.auto === "object" ? Object.fromEntries(Object.entries(body.auto).slice(0, 40).map(([k, v]) => [cleanStr(k, 24), Number(v) || 0])) : (old?.auto || {}), at: now, by, first: old?.first || { at: now, by }, hist }
       await st.setJSON("dayrep/" + day, doc)
       const list: any[] = ((await st.get("dayreps", { type: "json" })) as any[]) || []
-      const row = { day, at: now, by, sales: Number(vals.salesV) || 0, n: Number(vals.salesN) || 0 }
+      const row = { day, at: now, by, sales: Number(vals.salesV) || 0, n: Number(vals.salesN) || 0, gw: Number(vals.goldW) || 0, dia: Number(vals.diaV) || 0, urd: Number(vals.urdV) || 0, coll: ["cash", "card", "upi", "bank"].reduce((a, k) => a + (Number(vals[k]) || 0), 0), foot: Number(vals.foot) || 0 }
       await st.setJSON("dayreps", [row, ...list.filter((x) => x.day !== day)].sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 400))
       return json(req, { day, doc })
     }

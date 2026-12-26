@@ -3952,6 +3952,12 @@ body:not([data-view="store"]) #kcView{display:none!important}
 .dr-rs{border:1px solid var(--line);background:var(--surface);border-radius:8px;min-width:34px;min-height:34px;cursor:pointer;color:#8A5A12;font-size:16px}
 .dr-acts{margin-top:14px}.dr-h{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.dr-h summary{cursor:pointer;font-weight:600}.dr-h>div{font-size:13px;padding:6px 0;border-top:1px solid var(--line)}
 .dr-ld{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:8px 0;font:inherit;color:var(--fg);cursor:pointer}.dr-ld span{flex:1}.dr-ld small{color:var(--muted)}
+.dr-vw{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin:4px 0 6px;background:var(--surface)}.dr-vw button{border:0;background:none;border-radius:999px;padding:7px 16px;font:600 14px var(--body);cursor:pointer;color:var(--fg)}.dr-vw button[aria-pressed=true]{background:#5B1E24;color:#fff}
+.dr-st2 td{vertical-align:middle}.dr-c{width:100%;min-width:80px;min-height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit;font-size:13.5px;background:var(--bg);color:var(--fg)}.dr-c.w{min-width:130px}.dr-c.n{min-width:80px;text-align:right;font-variant-numeric:tabular-nums}
+.dr-c.dr-ed{border-color:#B08D57;background:color-mix(in srgb,#B08D57 10%,var(--bg))}.dr-x td{opacity:.45;text-decoration:line-through}.dr-x td:last-child{opacity:1;text-decoration:none}.dr-man td:first-child{color:#8A5A12}
+.dr-rm{border:1px solid var(--line);background:var(--surface);border-radius:8px;min-width:32px;min-height:32px;cursor:pointer;color:#A02B2B}
+.dr-sa{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}.dr-mt tr[data-drgo]{cursor:pointer}.dr-mt tr[data-drgo]:hover td{background:color-mix(in srgb,#B08D57 8%,transparent)}
+.dr-ok{color:#1C5E36;font-size:12.5px;font-weight:600}.dr-no{color:var(--muted);font-size:12.5px}
 .kc-sec{margin-top:34px}
 .kc-back{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:#5B1E24;border-radius:999px;padding:7px 14px 7px 9px;font:600 14px var(--body);cursor:pointer;min-height:40px;margin:0 12px 10px 0;vertical-align:middle}
 .kc-back svg{width:18px;height:18px}.kc-back:hover{border-color:#5B1E24}
@@ -11468,7 +11474,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.27',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.28',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -13021,7 +13027,7 @@ const AUD_ST={pending:['Verification pending','#8A5A12'],verified:['Verified','#
 function rpModePaint(){
   const can_a=can('audit')&&auditOn();if(rpMode==='audit'&&!can_a)rpMode='sales';
   if(rpMode==='incent'&&!isAdmin())rpMode='staff';
-  $('rpModes').innerHTML=[['sales','Sales'],['daily','Daily report'],['cart','Cart'],['staff','Staff sales'],...(isAdmin()?[['incent','Incentives']]:[]),...(can_a?[['audit','Daily audit']]:[])].map(([k,l])=>`<button type="button" data-rm="${k}" aria-pressed="${rpMode===k}">${l}</button>`).join('');
+  $('rpModes').innerHTML=[['sales','Sales'],['daily','Daily sales report'],['cart','Cart'],['staff','Staff sales'],...(isAdmin()?[['incent','Incentives']]:[]),...(can_a?[['audit','Daily audit']]:[])].map(([k,l])=>`<button type="button" data-rm="${k}" aria-pressed="${rpMode===k}">${l}</button>`).join('');
   $('rpModes').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{rpMode=b.dataset.rm;store.set('rpMode',rpMode);rpModePaint()});
   const sales=rpMode==='sales';
   ['rpOut','rpCust','rpType'].forEach(id=>$(id).hidden=!sales);$('rpXlsx').hidden=rpMode==='audit';
@@ -15877,8 +15883,17 @@ const DR_F=[
   ['Collections',[['cash','Cash','r'],['card','Card','r'],['upi','UPI','r'],['bank','Bank transfer','r'],['exp','Expenses paid','r']]],
   ['Notes',[['notes','Remarks for the day','t'],['follow','Follow-ups / issues','t']]]];
 const DR_ALL=DR_F.flatMap(g=>g[1]);
+let drView=store.get('drView')||'day',drRows=[],drAutoRows=new Map(),drMonth='';
 let drDay=(()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)})(),drDoc=null,drVals={},drDirty=false,drList=[];
 const drRange=day=>{const a=new Date(day+'T00:00:00').getTime();return [a,a+864e5-1]};
+// V1.11.28 the day's closed sales, one line each (from the carts; corrections are kept in the report, the sale itself is not changed)
+function drAutoSales(day){const [a,b]=drRange(day),inR=t=>t>=a&&t<=b;
+  return quotes.filter(q=>q.items&&q.items.length&&canSeeQuote(q)&&(q.status==='closed'||q.sales==='closed')&&inR(q.saleDay?new Date(q.saleDay+'T12:00:00').getTime():(q.closedAt||q.updated||0)))
+    .map(q=>{const m=qMoney(q),sv=(q.snap&&q.snap.fair!=null)?num(q.snap.fair):(m.fair||Math.round(quoteTotals(q).final));
+      return {id:q.id,t:q.closedAt||q.updated||0,no:q.no||q.cart||'',inv:q.invoice||'',cust:(q.cust&&q.cust.name)||'',items:q.items.map(t=>t.sku||t.key||t.item||'').filter(Boolean).join(', '),nw:Math.round(q.items.reduce((x,t)=>x+(num(t.nw)||0),0)*1000)/1000,amt:Math.round(sv),pay:'',staff:q.staff||q.cartBy||q.by||'',note:''}})
+    .sort((x,y)=>x.t-y.t)}
+const DR_PAY=['','Cash','Card','UPI','Bank','Mixed','Finance'];
+const DR_SF=['inv','cust','nw','amt','pay','staff','note','x'];
 function drAuto(day){const [a,b]=drRange(day),inR=t=>t>=a&&t<=b,G=1+gstPct()/100;
   const qs=quotes.filter(q=>q.items&&q.items.length&&canSeeQuote(q));
   const closed=qs.filter(q=>(q.status==='closed'||q.sales==='closed')&&inR(q.saleDay?new Date(q.saleDay+'T12:00:00').getTime():(q.closedAt||q.updated||0)));
@@ -15894,21 +15909,44 @@ const drFmt=(t,v)=>v===''||v==null?'—':t==='r'?inr(num(v)||0):t==='g'?fmtW(num
 async function drLoad(day){drDay=day;drDirty=false;drDoc=null;drVals={};
   if(sync.key&&navigator.onLine){try{const r=await syncApi('dayrep&day='+day);drDoc=r&&r.doc||null}catch(e){}try{const l=await syncApi('dayrep');drList=l&&l.list||[]}catch(e){}}
   else{const loc=store.get('dayrep:'+day);if(loc)drDoc=loc}
-  const A=drAuto(day);DR_ALL.forEach(([k,,t,auto])=>{drVals[k]=drDoc&&drDoc.vals&&k in drDoc.vals?drDoc.vals[k]:auto?A[k]:''});paintDaily()}
+  const A=drAuto(day);DR_ALL.forEach(([k,,t,auto])=>{drVals[k]=drDoc&&drDoc.vals&&k in drDoc.vals?drDoc.vals[k]:auto?A[k]:''});
+  const au=drAutoSales(day),sv=new Map(((drDoc&&drDoc.sales)||[]).map(x=>[x.id,x]));drAutoRows=new Map(au.map(x=>[x.id,x]));
+  drRows=au.map(x=>{const o=sv.get(x.id);if(!o)return {...x};const r={...x};DR_SF.forEach(f=>{if(o[f]!=null&&o[f]!=='')r[f]=o[f]});if(!o.x)delete r.x;return r}).concat(((drDoc&&drDoc.sales)||[]).filter(x=>x.man).map(x=>({...x})));
+  paintDaily()}
 function buildDaily(){if(rpMode!=='daily')return;if(!$('rpDaily').dataset.on){$('rpDaily').dataset.on='1';drLoad(drDay);return}paintDaily()}
-function paintDaily(){const el=$('rpDaily');if(!el||rpMode!=='daily')return;const A=drAuto(drDay),edit=can('reports');
+function paintDaily(){const el=$('rpDaily');if(!el||rpMode!=='daily')return;if(drView==='month'){paintMonth();return}const A=drAuto(drDay),edit=can('reports');
   const D=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
   const dayTxt=new Date(drDay+'T12:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const N=k=>num(drVals[k])||0,coll=['cash','card','upi','bank'].reduce((x,k)=>x+N(k),0);
-  el.innerHTML=`<div class="dr-top"><button type="button" class="btn sm" data-drd="-1" aria-label="Previous day">‹</button><input type="date" id="drDayIn" value="${drDay}" aria-label="Day"><button type="button" class="btn sm" data-drd="1" aria-label="Next day">›</button><button type="button" class="btn sm" id="drToday">Today</button><span class="dr-st">${drDoc?`Saved by ${esc(drDoc.by||'—')} · ${D(drDoc.at)}${drDoc.hist&&drDoc.hist.length>1?` · edited ${drDoc.hist.length-1}×`:''}`:'Not saved yet — figures below are filled in from the carts'}</span></div>
+  const live=drRows.filter(r=>!r.x),lT=live.reduce((x,r)=>x+(num(r.amt)||0),0),lW=live.reduce((x,r)=>x+(num(r.nw)||0),0);
+  const salesTbl=`<div class="dr-g"><div class="rp-h">Sales of the day · ${live.length} line${live.length===1?'':'s'} · ${inr(Math.round(lT))}</div>
+    <div class="rp-scroll"><table class="rp-t dr-st2"><tr><th>Time</th><th>Quote / cart</th><th>Invoice no.</th><th>Customer</th><th>Items</th><th>Net g</th><th>Amount ₹</th><th>Payment</th><th>Staff</th><th>Note</th><th></th></tr>
+    ${drRows.map((r,i)=>{const a=drAutoRows.get(r.id),ed=f=>a&&String(a[f]??'')!==String(r[f]??'')?' dr-ed':'',ro=edit?'':' readonly';
+      return `<tr class="${r.x?'dr-x':''}${r.man?' dr-man':''}"><td>${r.t?new Date(r.t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}):'—'}</td><td>${r.man?'<i>Added</i>':esc(r.no||'—')}</td>
+        <td><input class="dr-c${ed('inv')}" data-ds="${i}" data-f="inv" value="${esc(r.inv||'')}"${ro} placeholder="—"></td><td><input class="dr-c w${ed('cust')}" data-ds="${i}" data-f="cust" value="${esc(r.cust||'')}"${ro}></td>
+        <td>${r.man?`<input class="dr-c w" data-ds="${i}" data-f="items" value="${esc(r.items||'')}"${ro} placeholder="labels / item">`:`<small>${esc(r.items||'')}</small>`}</td>
+        <td><input class="dr-c n${ed('nw')}" data-ds="${i}" data-f="nw" inputmode="decimal" value="${esc(String(r.nw??''))}"${ro}></td><td><input class="dr-c n${ed('amt')}" data-ds="${i}" data-f="amt" inputmode="decimal" value="${esc(String(r.amt??''))}"${ro}></td>
+        <td><select class="dr-c" data-ds="${i}" data-f="pay"${edit?'':' disabled'}>${DR_PAY.map(p=>`<option value="${p}"${p===(r.pay||'')?' selected':''}>${p||'—'}</option>`).join('')}</select></td>
+        <td><input class="dr-c${ed('staff')}" data-ds="${i}" data-f="staff" value="${esc(r.staff||'')}"${ro}></td><td><input class="dr-c w" data-ds="${i}" data-f="note" value="${esc(r.note||'')}"${ro} placeholder=""></td>
+        <td>${edit?(r.man?`<button type="button" class="dr-rm" data-dsx="${i}" aria-label="Delete this line">✕</button>`:`<button type="button" class="dr-rm" data-dsh="${i}" title="${r.x?'Count this sale again':'Leave this sale out of the report'}" aria-label="${r.x?'Count this sale again':'Leave this sale out of the report'}">${r.x?'↺':'✕'}</button>`):''}</td></tr>`}).join('')||'<tr><td colspan="11">No closed sales on this day.</td></tr>'}
+    ${drRows.length?`<tr class="rp-tot"><td>Total</td><td></td><td></td><td></td><td></td><td style="text-align:right">${fmtW(lW)}</td><td style="text-align:right">${inr(Math.round(lT))}</td><td></td><td></td><td></td><td></td></tr>`:''}</table></div>
+    <div class="dr-sa">${edit?'<button type="button" class="btn sm" id="drAddS">+ Add a sale</button>':''}${edit&&(Math.round(lT)!==Math.round(N('salesV'))||live.length!==N('salesN'))?`<span class="note">List total ${inr(Math.round(lT))} · ${live.length} sale${live.length===1?'':'s'} differs from the figures above.</span><button type="button" class="btn sm" id="drUseL">Use the list total</button>`:''}</div></div>`;
+  el.innerHTML=`<div class="dr-vw"><button type="button" data-drv="day" aria-pressed="true">Day</button><button type="button" data-drv="month" aria-pressed="false">Month</button></div><div class="dr-top"><button type="button" class="btn sm" data-drd="-1" aria-label="Previous day">‹</button><input type="date" id="drDayIn" value="${drDay}" aria-label="Day"><button type="button" class="btn sm" data-drd="1" aria-label="Next day">›</button><button type="button" class="btn sm" id="drToday">Today</button><span class="dr-st">${drDoc?`Saved by ${esc(drDoc.by||'—')} · ${D(drDoc.at)}${drDoc.hist&&drDoc.hist.length>1?` · edited ${drDoc.hist.length-1}×`:''}`:'Not saved yet — figures below are filled in from the carts'}</span></div>
     <h3 class="dr-day">${esc(dayTxt)}</h3>
     <div class="rp-k" style="--rpn:4"><div class="hl"><small>Sales value</small><b>${inr(N('salesV'))}</b><small>${N('salesN')} sale${N('salesN')===1?'':'s'}</small></div><div><small>Gold sold</small><b>${fmtW(N('goldW'))} g</b><small>${inr(N('goldV'))}</small></div><div><small>Diamond sales</small><b>${inr(N('diaV'))}</b><small>${N('diaN')} pcs</small></div><div><small>Collections</small><b>${inr(coll)}</b><small>expenses ${inr(N('exp'))}</small></div></div>
-    ${DR_F.map(([h,fs])=>`<div class="dr-g"><div class="rp-h">${esc(h)}</div><div class="dr-fs${fs[0][2]==='t'?' t':''}">${fs.map(([k,l,t,auto])=>{const v=drVals[k],ed=auto&&String(v)!==String(A[k]);
+    ${DR_F.map(([h,fs],gi)=>(gi===2?salesTbl:'')+`<div class="dr-g"><div class="rp-h">${esc(h)}</div><div class="dr-fs${fs[0][2]==='t'?' t':''}">${fs.map(([k,l,t,auto])=>{const v=drVals[k],ed=auto&&String(v)!==String(A[k]);
       return `<label class="dr-f${ed?' ed':''}"><span>${esc(l)}${auto?`<small>${ed?`edited · from carts ${esc(drFmt(t,A[k]))}`:'from carts'}</small>`:''}</span>${t==='t'?`<textarea data-dr="${k}" rows="3"${edit?'':' readonly'} placeholder="${k==='notes'?'How did the day go?':'Customers to call back, problems to fix…'}">${esc(v||'')}</textarea>`:`<span class="dr-in">${t==='r'?'<i>₹</i>':''}<input data-dr="${k}" inputmode="decimal" value="${esc(v===''||v==null?'':String(v))}"${edit?'':' readonly'} placeholder="0">${t==='g'?'<i>g</i>':''}${ed&&edit?`<button type="button" class="dr-rs" data-drr="${k}" title="Use the figure from the carts" aria-label="Use the figure from the carts">↺</button>`:''}</span>`}</label>`}).join('')}</div></div>`).join('')}
     <div class="rs-acts dr-acts">${edit?`<button type="button" class="btn primary" id="drSave"${drDirty||!drDoc?'':' disabled'}>${drDoc?'Save changes':'Save daily report'}</button><button type="button" class="btn" id="drRe">Refill from carts</button>`:''}<button type="button" class="btn" id="drWa">Share on WhatsApp</button><button type="button" class="btn" id="drPr">Print</button></div>
-    ${drDoc&&drDoc.hist&&drDoc.hist.length?`<details class="dr-h"><summary>Edit history (${drDoc.hist.length})</summary>${drDoc.hist.map(h=>`<div><b>${esc(h.by||'—')}</b> · ${D(h.at)} · ${h.created?'created the report':h.n?`${h.n} change${h.n===1?'':'s'}: ${esc((h.keys||[]).map(k=>{const f=DR_ALL.find(x=>x[0]===k);return f?`${f[1]} (was ${drFmt(f[2],h.before&&h.before[k])})`:k}).join(', '))}`:'saved, no changes'}</div>`).join('')}</details>`:''}
+    ${drDoc&&drDoc.hist&&drDoc.hist.length?`<details class="dr-h"><summary>Edit history (${drDoc.hist.length})</summary>${drDoc.hist.map(h=>`<div><b>${esc(h.by||'—')}</b> · ${D(h.at)} · ${h.created?'created the report':h.n?`${h.n} change${h.n===1?'':'s'}: ${esc((h.keys||[]).map(k=>{if(k==='sales')return 'sale lines';const f=DR_ALL.find(x=>x[0]===k);return f?`${f[1]} (was ${drFmt(f[2],h.before&&h.before[k])})`:k}).join(', '))}`:'saved, no changes'}</div>`).join('')}</details>`:''}
     ${drList.length?`<details class="dr-h"><summary>Saved days (${drList.length})</summary>${drList.slice(0,60).map(x=>`<button type="button" class="dr-ld" data-drl="${esc(x.day)}"><b>${esc(new Date(x.day+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}))}</b><span>${inr(x.sales)} · ${x.n} sale${x.n===1?'':'s'}</span><small>${esc(x.by||'')}</small></button>`).join('')}</details>`:''}`;
   const go=d=>{if(drDirty&&!confirm('Leave without saving the changes?'))return;drLoad(d)};
+  el.querySelectorAll('[data-drv]').forEach(b=>b.onclick=()=>{drView=b.dataset.drv;store.set('drView',drView);paintDaily()});
+  const mark=()=>{drDirty=true;const sb=$('drSave');if(sb)sb.disabled=false};
+  el.querySelectorAll('[data-ds]').forEach(i=>{const r=drRows[+i.dataset.ds],f=i.dataset.f;const put=()=>{let v=i.value;if(f==='nw'||f==='amt')v=v.trim()===''?'':(num(v.replace(/[^0-9.]/g,''))||0);r[f]=v;mark()};i.oninput=put;i.onchange=()=>{put();paintDaily()}});
+  el.querySelectorAll('[data-dsh]').forEach(b=>b.onclick=()=>{const r=drRows[+b.dataset.dsh];r.x=r.x?0:1;mark();paintDaily()});
+  el.querySelectorAll('[data-dsx]').forEach(b=>b.onclick=()=>{drRows.splice(+b.dataset.dsx,1);mark();paintDaily()});
+  const ad=$('drAddS');if(ad)ad.onclick=()=>{drRows.push({id:'m'+Date.now().toString(36),t:Date.now(),man:1,no:'',inv:'',cust:'',items:'',nw:'',amt:'',pay:'',staff:meName(),note:''});mark();paintDaily();setTimeout(()=>{const c=el.querySelector(`[data-ds="${drRows.length-1}"][data-f="inv"]`);c&&c.focus()},30)};
+  const ul=$('drUseL');if(ul)ul.onclick=()=>{drVals.salesV=Math.round(lT);drVals.salesN=live.length;mark();paintDaily()};
   $('drDayIn').onchange=e=>e.target.value&&go(e.target.value);
   el.querySelectorAll('[data-drd]').forEach(b=>b.onclick=()=>{const d=new Date(drDay+'T12:00:00');d.setDate(d.getDate()+ +b.dataset.drd);go(d.toISOString().slice(0,10))});
   $('drToday').onclick=()=>{const d=new Date();go(new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10))};
@@ -15916,12 +15954,42 @@ function paintDaily(){const el=$('rpDaily');if(!el||rpMode!=='daily')return;cons
   el.querySelectorAll('[data-dr]').forEach(i=>{i.oninput=()=>{const f=DR_ALL.find(x=>x[0]===i.dataset.dr);drVals[f[0]]=f[2]==='t'?i.value:(i.value.trim()===''?'':i.value.replace(/[^0-9.]/g,''));drDirty=true;const sb=$('drSave');if(sb)sb.disabled=false};i.onchange=()=>paintDaily()});
   el.querySelectorAll('[data-drr]').forEach(b=>b.onclick=e=>{e.preventDefault();drVals[b.dataset.drr]=A[b.dataset.drr];drDirty=true;paintDaily()});
   const sv=$('drSave');if(sv)sv.onclick=()=>withPerm('reports','Needs permission: Reports.',async()=>{const vals={};DR_ALL.forEach(([k,,t])=>{const v=drVals[k];if(v===''||v==null)return;vals[k]=t==='t'?String(v):num(v)});
-    if(!sync.key){const doc={day:drDay,vals,auto:A,at:Date.now(),by:meName(),hist:[{at:Date.now(),by:meName(),n:0}].concat((drDoc&&drDoc.hist)||[])};store.set('dayrep:'+drDay,doc);drDoc=doc;drDirty=false;paintDaily();toast('Saved on this phone');return}
-    try{const r=await syncApi('dayrep','POST',{day:drDay,vals,auto:A,by:meName()},adminCreds);drDoc=r.doc;drDirty=false;try{const l=await syncApi('dayrep');drList=l.list||[]}catch(e){}paintDaily();toast('Daily report saved for all staff')}catch(e){toast(e&&e.status===403?'Not allowed for this user':'Not saved. '+syncErrText(e),null,true)}},true);
+    if(!sync.key){const doc={day:drDay,vals,sales:drRows,auto:A,at:Date.now(),by:meName(),hist:[{at:Date.now(),by:meName(),n:0}].concat((drDoc&&drDoc.hist)||[])};store.set('dayrep:'+drDay,doc);drDoc=doc;drDirty=false;paintDaily();toast('Saved on this phone');return}
+    try{const r=await syncApi('dayrep','POST',{day:drDay,vals,sales:drRows.map(x=>{const o={...x};if(!o.x)delete o.x;return o}),auto:A,by:meName()},adminCreds);drDoc=r.doc;drDirty=false;try{const l=await syncApi('dayrep');drList=l.list||[]}catch(e){}paintDaily();toast('Daily report saved for all staff')}catch(e){toast(e&&e.status===403?'Not allowed for this user':'Not saved. '+syncErrText(e),null,true)}},true);
   const re=$('drRe');if(re)re.onclick=()=>{DR_ALL.forEach(([k,,,auto])=>{if(auto)drVals[k]=A[k]});drDirty=true;paintDaily();toast('Figures refilled from the carts — Save to keep them')};
   const txt=()=>[`*${BRAND.short||BRAND.name||'Daily report'} · Daily report*`,dayTxt,'',...DR_F.flatMap(([h,fs])=>{const L=fs.filter(([k])=>drVals[k]!==''&&drVals[k]!=null&&!(fs[0][2]!=='t'&&num(drVals[k])===0&&!['salesN','salesV'].includes(k)));return L.length?[`*${h}*`,...L.map(([k,l,t])=>t==='t'?`${l}: ${drVals[k]}`:`${l}: ${drFmt(t,drVals[k])}`),'']:[]}),`Collections total: ${inr(coll)}`].join('\n');
   $('drWa').onclick=()=>{const t=txt();if(navigator.share&&!DESK.matches)navigator.share({text:t}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')};
-  $('drPr').onclick=()=>{const w=window.open('','_blank');if(!w){toast('Allow pop-ups to print',null,true);return}w.document.write(`<!doctype html><title>Daily report ${drDay}</title><style>body{font:14px system-ui;margin:24px;color:#1f191a}h1{font-size:20px;margin:0 0 2px;color:#5B1E24}h2{font-size:15px;margin:18px 0 6px;color:#5B1E24}table{border-collapse:collapse;width:100%}td{border-bottom:1px solid #ddd;padding:6px 4px}td:last-child{text-align:right;font-variant-numeric:tabular-nums}p{white-space:pre-wrap}</style><h1>Daily report</h1><div>${esc(dayTxt)}${drDoc?` · saved by ${esc(drDoc.by||'')}`:''}</div>${DR_F.map(([h,fs])=>`<h2>${esc(h)}</h2>`+(fs[0][2]==='t'?fs.map(([k,l])=>`<b>${esc(l)}</b><p>${esc(drVals[k]||'—')}</p>`).join(''):`<table>${fs.map(([k,l,t])=>`<tr><td>${esc(l)}</td><td>${esc(drFmt(t,drVals[k]))}</td></tr>`).join('')}</table>`)).join('')}<script>setTimeout(()=>print(),300)<\/script>`);w.document.close()}}
+  $('drPr').onclick=()=>{const w=window.open('','_blank');if(!w){toast('Allow pop-ups to print',null,true);return}w.document.write(`<!doctype html><title>Daily report ${drDay}</title><style>body{font:14px system-ui;margin:24px;color:#1f191a}h1{font-size:20px;margin:0 0 2px;color:#5B1E24}h2{font-size:15px;margin:18px 0 6px;color:#5B1E24}table{border-collapse:collapse;width:100%}td{border-bottom:1px solid #ddd;padding:6px 4px}td:last-child{text-align:right;font-variant-numeric:tabular-nums}p{white-space:pre-wrap}</style><h1>Daily report</h1><div>${esc(dayTxt)}${drDoc?` · saved by ${esc(drDoc.by||'')}`:''}</div><h2>Sales of the day</h2><table>${drRows.filter(r=>!r.x).map(r=>`<tr><td>${esc([r.inv||r.no,r.cust,r.items,r.staff,r.pay].filter(Boolean).join(' · '))}</td><td>${r.nw?fmtW(num(r.nw))+' g · ':''}${inr(num(r.amt)||0)}</td></tr>`).join('')||'<tr><td>None</td><td></td></tr>'}</table>${DR_F.map(([h,fs])=>`<h2>${esc(h)}</h2>`+(fs[0][2]==='t'?fs.map(([k,l])=>`<b>${esc(l)}</b><p>${esc(drVals[k]||'—')}</p>`).join(''):`<table>${fs.map(([k,l,t])=>`<tr><td>${esc(l)}</td><td>${esc(drFmt(t,drVals[k]))}</td></tr>`).join('')}</table>`)).join('')}<script>setTimeout(()=>print(),300)<\/script>`);w.document.close()}}
+
+// V1.11.28 Month: one row per day (saved report figures, or the cart figures for days not saved yet); tap a day to open it
+async function paintMonth(){const el=$('rpDaily');if(!el)return;if(!drMonth)drMonth=drDay.slice(0,7);
+  if(sync.key&&navigator.onLine&&!paintMonth.busy){paintMonth.busy=1;try{const l=await syncApi('dayrep');drList=l&&l.list||[]}catch(e){}paintMonth.busy=0}
+  const [y,m]=drMonth.split('-').map(Number),days=new Date(y,m,0).getDate(),today=new Date(),tk=new Date(today.getTime()-today.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  const saved=new Map(drList.map(x=>[x.day,x])),rows=[];
+  for(let d=1;d<=days;d++){const day=`${drMonth}-${String(d).padStart(2,'0')}`;if(day>tk)break;const sv=saved.get(day);
+    if(sv)rows.push({day,saved:sv,n:sv.n,v:sv.sales,gw:sv.gw||0,dia:sv.dia||0,urd:sv.urd||0,coll:sv.coll||0,foot:sv.foot||0});
+    else{const a=drAuto(day);rows.push({day,saved:null,n:a.salesN,v:a.salesV,gw:a.goldW,dia:a.diaV,urd:a.urdV,coll:0,foot:0})}}
+  const T=rows.reduce((t,r)=>{['n','v','gw','dia','urd','coll','foot'].forEach(k=>t[k]+=num(r[k])||0);return t},{n:0,v:0,gw:0,dia:0,urd:0,coll:0,foot:0});
+  const mTxt=new Date(y,m-1,1).toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  el.innerHTML=`<div class="dr-vw"><button type="button" data-drv="day" aria-pressed="false">Day</button><button type="button" data-drv="month" aria-pressed="true">Month</button></div>
+    <div class="dr-top"><button type="button" class="btn sm" data-drm="-1" aria-label="Previous month">‹</button><input type="month" id="drMonIn" value="${drMonth}" aria-label="Month"><button type="button" class="btn sm" data-drm="1" aria-label="Next month">›</button><span class="dr-st">${rows.filter(r=>r.saved).length} of ${rows.length} days saved</span></div>
+    <h3 class="dr-day">${esc(mTxt)}</h3>
+    <div class="rp-k" style="--rpn:4"><div class="hl"><small>Sales value</small><b>${inr(Math.round(T.v))}</b><small>${T.n} sale${T.n===1?'':'s'}</small></div><div><small>Gold sold</small><b>${fmtW(T.gw)} g</b><small>this month</small></div><div><small>Diamond sales</small><b>${inr(Math.round(T.dia))}</b><small>this month</small></div><div><small>Collections</small><b>${inr(Math.round(T.coll))}</b><small>saved days only</small></div></div>
+    <div class="rp-scroll"><table class="rp-t dr-mt"><tr><th>Day</th><th>Customers</th><th>Sales</th><th>Sales ₹</th><th>Gold g</th><th>Diamond ₹</th><th>Old metal ₹</th><th>Collections ₹</th><th>Report</th></tr>
+    ${rows.slice().reverse().map(r=>`<tr data-drgo="${r.day}" tabindex="0" role="button"><td><b>${esc(new Date(r.day+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}))}</b></td><td>${r.saved?r.foot||'—':'—'}</td><td>${r.n}</td><td>${inr(Math.round(r.v))}</td><td>${fmtW(num(r.gw)||0)}</td><td>${inr(Math.round(r.dia))}</td><td>${inr(Math.round(r.urd))}</td><td>${r.saved?inr(Math.round(r.coll)):'—'}</td><td>${r.saved?`<span class="dr-ok">Saved · ${esc(r.saved.by||'')}</span>`:'<span class="dr-no">From carts</span>'}</td></tr>`).join('')||'<tr><td colspan="9">No days yet.</td></tr>'}
+    <tr class="rp-tot"><td>Total</td><td>${T.foot||'—'}</td><td>${T.n}</td><td>${inr(Math.round(T.v))}</td><td>${fmtW(T.gw)}</td><td>${inr(Math.round(T.dia))}</td><td>${inr(Math.round(T.urd))}</td><td>${inr(Math.round(T.coll))}</td><td></td></tr></table></div>
+    <p class="note">Tap a day to open its daily sales report — check and correct the sales, add collections and notes, and save. Days not saved yet show the figures from the carts.</p>
+    <div class="rs-acts dr-acts"><button type="button" class="btn" id="drMx">Export Excel</button><button type="button" class="btn" id="drMw">Share on WhatsApp</button></div>`;
+  el.querySelectorAll('[data-drv]').forEach(b=>b.onclick=()=>{drView=b.dataset.drv;store.set('drView',drView);paintDaily()});
+  $('drMonIn').onchange=e=>{if(e.target.value){drMonth=e.target.value;paintMonth()}};
+  el.querySelectorAll('[data-drm]').forEach(b=>b.onclick=()=>{const d=new Date(y,m-1+ +b.dataset.drm,1);drMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;paintMonth()});
+  el.querySelectorAll('[data-drgo]').forEach(t=>{const g=()=>{drView='day';store.set('drView','day');drLoad(t.dataset.drgo)};t.onclick=g;t.onkeydown=e=>{if(e.key==='Enter')g()}});
+  $('drMw').onclick=()=>{const t=[`*${BRAND.short||BRAND.name||''} · Sales ${mTxt}*`,`Sales: ${T.n} · ${inr(Math.round(T.v))}`,`Gold sold: ${fmtW(T.gw)} g`,`Diamond sales: ${inr(Math.round(T.dia))}`,`Old metal: ${inr(Math.round(T.urd))}`,`Collections (saved days): ${inr(Math.round(T.coll))}`].join('\n');if(navigator.share&&!DESK.matches)navigator.share({text:t}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')};
+  $('drMx').onclick=async()=>{await loadScript('vendor/exceljs.min.js',()=>!!window.ExcelJS);const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Daily sales '+drMonth);
+    ws.addRow(['Day','Customers','Sales','Sales value','Gold sold g','Diamond sales','Old metal value','Collections','Report']);ws.getRow(1).font={bold:true};
+    rows.forEach(r=>ws.addRow([r.day,r.saved?r.foot:'',r.n,Math.round(r.v),+(num(r.gw)||0).toFixed(3),Math.round(r.dia),Math.round(r.urd),r.saved?Math.round(r.coll):'',r.saved?'Saved by '+(r.saved.by||''):'From carts']));
+    ws.addRow(['Total',T.foot,T.n,Math.round(T.v),+T.gw.toFixed(3),Math.round(T.dia),Math.round(T.urd),Math.round(T.coll),'']).font={bold:true};ws.columns.forEach(c=>c.width=16);
+    deliverFile(`${BRAND.name}-daily-sales-${drMonth}.xlsx`,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',await wb.xlsx.writeBuffer())}}
 
 })();
 </script>
