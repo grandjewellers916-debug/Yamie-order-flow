@@ -4,7 +4,7 @@ import { buildSeed } from '../lib/seed.mjs';
 import { runDocReminders } from '../lib/reminders.mjs';
 import { runAutoBackup, listSnaps, validSnap, restoreMissingPhotos } from '../lib/autobackup.mjs';
 import {
-  DEFAULT_SETTINGS, erpIgnored, ROLE_PERMS, PERMS, SECTIONS, TXN_TYPES, REF_RULES, refNorm, refKey, refCheck, movedToday, hmOf, hm12, deriveLocMeta, JTYPES, normJts, applyJewelleryTypes, mainLocsOf, placeLoc29, defaultPlace, keyText, lineKey, itemOf, jtOfLine, purOfLine, defaultPur, summarize, closingVerified, computeExpected, locHistoryDay, RESTORABLE, erpCompare,
+  DEFAULT_SETTINGS, erpIgnored, ROLE_PERMS, PERMS, SECTIONS, TXN_TYPES, REF_RULES, refNorm, refKey, refCheck, movedToday, hmOf, hm12, PARTY_OF, PARTY_NEED, deriveLocMeta, JTYPES, normJts, applyJewelleryTypes, mainLocsOf, placeLoc29, defaultPlace, keyText, lineKey, itemOf, jtOfLine, purOfLine, defaultPur, summarize, closingVerified, computeExpected, locHistoryDay, RESTORABLE, erpCompare,
   latestCounts, locStatus, sumLines, istDate, r3, CASH_DENOMS, cashCalc, cashBS, isMorning,
   teamsForLoc, CLAIM_MS, saOf, ccOf, periodCats, ccValidate, CC_LABEL,
 } from '../../web/core.mjs';
@@ -15,6 +15,14 @@ const store = () => getStore({ name: 'yamie-stock', consistency: 'strong' });
 const bstore = () => getStore({ name: 'yamie-stock-backup', consistency: 'strong' });   // v2.30 automatic backups, apart from the live data
 const J = (data: any, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (msg: string, status = 400) => J({ error: msg }, status);
+// v2.52 smith / supplier on an entry: { id, name } from cfg/parties; required for smith issues / receipts once the list has a smith
+async function partyFor(s: any, txn: string, id: any) {
+  const kind = (PARTY_OF as any)[txn]; if (!kind) return { party: null };
+  const list: any[] = (((await s.get('cfg/parties', { type: 'json' })) as any)?.list || []).filter((p: any) => p.active !== false && (p.kind === kind || p.kind === 'both'));
+  const p = list.find((x: any) => x.id === id); if (p) return { party: { id: p.id, name: p.name } };
+  if ((PARTY_NEED as any)[txn] && list.length) return { error: `Choose the ${kind}` };
+  return { party: null };
+}
 // v2.45 invoice numbers: index rx/<KEY> → [{ date, id }] so a number entered before (any day) is found
 async function refFind(s: any, keys: string[], today: string) {
   const out: any = {}; if (!keys.length) return out;
@@ -518,7 +526,8 @@ const handle = async (req: Request) => {
         }
         if (ch) { d.day.ccAlerts = flags; await s.setJSON(`day/${today}`, d.day); }
       } catch {} }
-      return J({ prevDay, today, date, day: d.day, mvs: d.mvs, counts: d.allCounts, sessions, erp, claims, locs, settings, me: pubUser(me), alerts, days, rpSent, shopLocs, grandDE, userNames: Object.fromEntries(users.map((u) => [u.id, u.name])) });
+      const parties = ((await s.get('cfg/parties', { type: 'json' })) as any)?.list || [];   // v2.52
+      return J({ parties, prevDay, today, date, day: d.day, mvs: d.mvs, counts: d.allCounts, sessions, erp, claims, locs, settings, me: pubUser(me), alerts, days, rpSent, shopLocs, grandDE, userNames: Object.fromEntries(users.map((u) => [u.id, u.name])) });
     }
 
     // helpers needing an open day
@@ -786,6 +795,21 @@ const handle = async (req: Request) => {
         locs: locs.map((l: any) => ({ id: l.id, sec: l.sec, name: l.name, boxNo: l.boxNo || '', group: l.group || '', area: l.area || '', sub: l.sub || '', jtype: l.jtype, jtypes: l.jtypes, purity: l.purity, cat: l.cat, itemType: l.itemType, active: l.active !== false })) });
     }
 
+    // v2.52 smiths / suppliers list (data entry): add, edit, delete (kept as inactive so old entries keep the name)
+    if ((path === 'parties/save' || path === 'parties/delete') && method === 'POST') {
+      if (!can('move') && !can('setup')) return err('Not allowed', 403);
+      const doc: any = ((await s.get('cfg/parties', { type: 'json' })) as any) || { list: [] }; const list = doc.list;
+      if (path === 'parties/delete') { const p = list.find((x: any) => x.id === body.id); if (!p) return err('Not found', 404); p.active = false; p.deletedAt = now(); p.deletedBy = me.id; await s.setJSON('cfg/parties', doc); await audit(s, me, 'party-deleted', { id: p.id, name: p.name }); return J({ ok: true, list }); }
+      const b = body.party || {}; const name = String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 60); if (!name) return err('Enter a name');
+      const kind = ['smith', 'supplier', 'both'].includes(b.kind) ? b.kind : 'smith';
+      if (list.some((x: any) => x.active !== false && x.id !== b.id && x.name.toLowerCase() === name.toLowerCase())) return err(`${name} is already in the list`, 409);
+      let p = list.find((x: any) => x.id === b.id);
+      const f = { name, kind, phone: String(b.phone || '').replace(/[^\d+ ]/g, '').slice(0, 20), place: String(b.place || '').slice(0, 60), note: String(b.note || '').slice(0, 160) };
+      if (p) { Object.assign(p, f, { active: true, updatedAt: now(), updatedBy: me.id }); await audit(s, me, 'party-edited', { id: p.id, name }); }
+      else { p = { id: `p${now().toString(36)}${rid()}`, ...f, active: true, createdAt: now(), createdBy: me.id }; list.push(p); await audit(s, me, 'party-added', { id: p.id, name }); }
+      await s.setJSON('cfg/parties', doc); return J({ ok: true, party: p, list });
+    }
+
     // v2.46 admin: correct today's opening of one location (e.g. carry forward yesterday's book closing) — admin + PIN, audited
     if (path === 'loc/opening' && method === 'POST') {
       if (me.role !== 'admin') return err('Only the admin can correct an opening', 403);
@@ -951,7 +975,8 @@ const handle = async (req: Request) => {
         if (!qty && !wt) return err(`Row ${i + 1}: enter quantity or weight`);
         if (qty && !x.item) return err(`Row ${i + 1}: choose the item`);
         const bad = refCheck(T.k, x.ref); if (bad) return err(`Row ${i + 1}: ${bad}`);   // v2.45
-        out.push({ T, loc, qty, wt, item: String(x.item || '').slice(0, 40), ref: REF_RULES[T.k] ? refNorm(x.ref) : String(x.ref || '').slice(0, 60), note: String(x.note || '').slice(0, 200) });
+        const pf = await partyFor(s, T.k, x.party); if (pf.error) return err(`Row ${i + 1}: ${pf.error}`);   // v2.52
+        out.push({ party: pf.party, T, loc, qty, wt, item: String(x.item || '').slice(0, 40), ref: REF_RULES[T.k] ? refNorm(x.ref) : String(x.ref || '').slice(0, 60), note: String(x.note || '').slice(0, 200) });
       }
       {   // v2.45 the same invoice number entered before → ask first (one bill can have several items); v2.47 exactly the same entry → only admin can save it again
         const keys = [...new Set(out.filter((r) => REF_RULES[r.T.k] && r.ref).map((r) => refKey(r.ref)))]; const f = keys.length ? await refFind(s, keys, today) : {};
@@ -964,7 +989,7 @@ const handle = async (req: Request) => {
       const dd = await loadDay(s, today); const expAll = computeExpected(dd.day.opening, dd.mvs);
       for (const r of out) {
         const sign = r.T.dir;
-        const mv = { id: `${now()}-${rid()}`, date: today, kind: sign > 0 ? 'in' : 'out', txn: r.T.k, reason: r.T.label, ref: r.ref, note: r.note, qty: r.qty, wtTotal: r.wt,
+        const mv = { ...(r.party ? { party: r.party } : {}), id: `${now()}-${rid()}`, date: today, kind: sign > 0 ? 'in' : 'out', txn: r.T.k, reason: r.T.label, ref: r.ref, note: r.note, qty: r.qty, wtTotal: r.wt,
           legs: [{ locId: r.loc.id, lines: r.qty ? { [r.item]: sign * r.qty } : {}, wt: r.loc.sec === 'box' && ((expAll[r.loc.id]?.wt || 0) > 0 || sign > 0) ? sign * r.wt : 0 }]   /* v1.28: weight for boxes only */, by: me.id, at: now(), eod: true };
         const L0 = (expAll[r.loc.id] ||= { lines: {}, wt: 0 }); L0.wt = r3(L0.wt + mv.legs[0].wt);
         (mv as any).no = await txnNo(s, today, mv.id);
@@ -1010,6 +1035,7 @@ const handle = async (req: Request) => {
       } else return err('Unknown movement');
       if (!legs.some((l) => Object.keys(l.lines).length || l.wt)) return err('Enter a quantity or weight');
       const txnK = TXN_TYPES.find((t: any) => t.label === body.reason)?.k || ({ 'Sales return': 'salesReturn' } as any)[body.reason];   // v2.45 invoice number rules
+      const pfM = body.kind === 'in' || body.kind === 'out' ? await partyFor(s, txnK, body.party) : { party: null } as any; if (pfM.error) return err(pfM.error);   // v2.52
       if ((body.kind === 'in' || body.kind === 'out') && REF_RULES[txnK]) {
         const bad = refCheck(txnK, body.ref); if (bad) return err(bad); body.ref = refNorm(body.ref);
         { const f = await refFind(s, [refKey(body.ref)], today); const dup = Object.values(f).flat().map((m: any) => refDupInfo(m, byId, users)); const L0 = legs[0] || { lines: {}, wt: 0 };
@@ -1021,7 +1047,7 @@ const handle = async (req: Request) => {
         const { day: sd, mvs: sm } = await loadDay(s, today); const have = (computeExpected(sd.opening, sm)[body.locId] || { lines: {} }).lines;
         for (const [k, n] of Object.entries(lines)) if ((n as number) > (have[k] || 0)) return err(`${byId[body.locId].name} only has ${have[k] || 0} ${keyText(byId[body.locId], k)}`, 409);
       }
-      const mv = { id: `${now()}-${rid()}`, date: today, kind: body.kind, txn: TXN_TYPES.find((t: any) => t.label === body.reason)?.k, wtTotal: r3(body.wtTotal ?? body.wt), reason: String(body.reason || '').slice(0, 60), ref: String(body.ref || '').slice(0, 60), note: String(body.note || '').slice(0, 300), legs, by: me.id, at: now(), ...(body.kind === 'accept' ? { countId: body.countId } : {}), ...(body.kind === 'move' && body.revOf ? { revOf: String(body.revOf).slice(0, 40) } : {}) };   // v1.98 revOf = reversal of a refill / transfer
+      const mv = { ...(pfM.party ? { party: pfM.party } : {}), id: `${now()}-${rid()}`, date: today, kind: body.kind, txn: TXN_TYPES.find((t: any) => t.label === body.reason)?.k, wtTotal: r3(body.wtTotal ?? body.wt), reason: String(body.reason || '').slice(0, 60), ref: String(body.ref || '').slice(0, 60), note: String(body.note || '').slice(0, 300), legs, by: me.id, at: now(), ...(body.kind === 'accept' ? { countId: body.countId } : {}), ...(body.kind === 'move' && body.revOf ? { revOf: String(body.revOf).slice(0, 40) } : {}) };   // v1.98 revOf = reversal of a refill / transfer
       if (body.kind === 'move') (mv as any).recv = { state: 'pending' };   // v1.74 phase 10: the receiving side confirms the transfer
       (mv as any).no = await txnNo(s, today, mv.id);
       await s.setJSON(`mv/${today}/${mv.id}`, mv); await refIndex(s, mv);
