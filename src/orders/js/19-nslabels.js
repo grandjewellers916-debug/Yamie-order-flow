@@ -5,7 +5,7 @@
 // Stored on the bill as b.lbl (server: np/lbl). Optional — bills work without it.
 // ======================================================================
 const nsLblCan = () => can('nsLabel');
-const nsLblOn = (b) => b && b.brand === 'grand';
+const nsLblOn = (b) => !!b;   // Yamie and Grand bills
 const nsTouch = (l) => (+l.mk ? String(+l.mk) : '');
 const nsPerPc = (l) => { const p = Math.max(1, +l.pcs || 1); return Math.round(((+l.gross || 0) / p) * 1000) / 1000; };
 const nsRange = (r) => (r.wmin !== '' && r.wmax !== '' && +r.wmin !== +r.wmax ? `${nsg3(r.wmin)} – ${nsg3(r.wmax)} g` : r.wmin !== '' || r.wmax !== '' ? `${nsg3(r.wmin !== '' ? r.wmin : r.wmax)} g` : '—');
