@@ -924,7 +924,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.53';
+const VERSION = '2.54';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -4201,7 +4201,7 @@ async function erpUpload(file) {
     const sumP = cnt.reduce((a, x) => a + (x.pcs || 0), 0), sumL = cnt.reduce((a, x) => a + (x.lbl || 0), 0);
     const igP = ign.reduce((a, x) => a + (+x.pcs || 0), 0), igL = ign.reduce((a, x) => a + (+x.lbl || 0), 0);
     const okT = !r.total || (r.total.pcs - igP === sumP && r.total.lbl - igL === sumL);
-    const basis0 = S.D.erp?.basis || S.D.settings.erpBasis || 'lbl'; const skip0 = new Set((S.D.erp?.rows || []).filter((x) => x.skip).map((x) => erpKey(x.name)));   // v2.38 last choice kept
+    const basis0 = S.D.settings.erpBasis || 'pcs';   // v2.54 settings decide (Pc) const skip0 = new Set((S.D.erp?.rows || []).filter((x) => x.skip).map((x) => erpKey(x.name)));   // v2.38 last choice kept
     const have = new Set(S.D.locs.filter((l) => l.erpName).map((l) => l.erpName.toLowerCase().replace(/[^a-z0-9]/g, '')));
     modal('ERP report · check before saving', `${esc(file.name)} · ${esc(r.meta.location || '')} · report date ${reportDate ? dt(reportDate) : '?'}`, `
       <div class="erpsel"><div><b>Compare app pieces with</b><div class="seg" id="erpBas">${[['lbl', 'Labels (Lbl)'], ['pcs', 'Pieces (Pc)']].map(([k, t]) => `<button data-eb="${k}" class="${basis0 === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
@@ -6748,7 +6748,7 @@ function admSettings() {
     <div class="row wrap" id="sLPA" style="gap:10px;margin:4px 0 0 26px">${LPH_AREAS().map((a) => `<label class="sm"><input type="checkbox" data-lpa="${esc(a)}" ${!(st.locPhotoAreas || []).length || st.locPhotoAreas.includes(a) ? 'checked' : ''}> ${esc(a)}</label>`).join('')}</div>
     <label class="chk"><input type="checkbox" id="sPh" ${st.reqPhotos ? 'checked' : ''}> Require item photos — one photo per piece before a tray can be submitted</label>
     <label class="chk"><input type="checkbox" id="sB" ${st.blind ? 'checked' : ''}> Blind count — staff don't see expected numbers while counting</label>
-    <label class="f">Match app count against ERP</label><select id="sE"><option value="lbl" ${st.erpBasis !== 'pcs' ? 'selected' : ''}>Labels (Lbl)</option><option value="pcs" ${st.erpBasis === 'pcs' ? 'selected' : ''}>Pieces (Pc)</option></select>
+    <label class="f">Match app count against ERP</label><select id="sE"><option value="lbl" ${st.erpBasis === 'lbl' ? 'selected' : ''}>Labels (Lbl)</option><option value="pcs" ${st.erpBasis !== 'lbl' ? 'selected' : ''}>Pieces (Pc)</option></select>
     <label class="f">App item type → ERP ornament (one per line, e.g. Ring = G-Ring)</label><textarea id="sM" style="min-height:150px">${esc(Object.entries(st.erpItemMap || {}).map(([a, b]) => `${a} = ${b}`).join('\n'))}</textarea>
     <label class="f">Category → ERP ornament (overrides item type; use - for "not in this ERP report")</label><textarea id="sCM">${esc(Object.entries(st.erpCatMap || {}).map(([a, b]) => `${a} = ${b}`).join('\n'))}</textarea>
     <label class="f">ERP ornament order — Match with ERP table and reports (one per line, top first)</label><textarea id="sOrd" style="min-height:150px">${esc((st.erpOrder?.length ? st.erpOrder : DEFAULT_SETTINGS.erpOrder).join('\n'))}</textarea>

@@ -161,7 +161,12 @@ async function audit(s: any, who: any, act: string, detail: any = {}) {
 }
 const pubUser = (u: any) => ({ id: u.id, name: u.name, role: u.role, perms: u.perms, active: u.active !== false, phone: u.phone || '', settingsOff: Array.isArray(u.settingsOff) ? u.settingsOff : [] });
 async function getSettings(s: any) {
-  const st: any = { ...DEFAULT_SETTINGS, ...((await s.get('cfg/settings', { type: 'json' })) || {}) };
+  const raw: any = (await s.get('cfg/settings', { type: 'json' })) || {};
+  if (!raw.erpPc254) {   // v2.54 one-time: ERP matching switches to Pc (admin can still choose Lbl in Settings); today's upload follows
+    raw.erpBasis = 'pcs'; raw.erpPc254 = true; await s.setJSON('cfg/settings', raw);
+    const d = istDate(); const e: any = await s.get(`erp/${d}`, { type: 'json' }); if (e && e.basis !== 'pcs') { e.basis = 'pcs'; await s.setJSON(`erp/${d}`, e); }
+  }
+  const st: any = { ...DEFAULT_SETTINGS, ...raw };
   applyJewelleryTypes(st); st.jtypes = [...JTYPES];   // v1.28 admin-managed jewellery types
   st.mainLocs = mainLocsOf(st); st.areas = st.mainLocs.map((m: any) => m.name);   // v1.29 main → sub locations
   st.subDisplays = [...new Set(st.mainLocs.flatMap((m: any) => (m.subs || []).map((x: any) => x.name)))];
