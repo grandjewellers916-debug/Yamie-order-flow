@@ -141,6 +141,9 @@ export const TXN_TYPES = [
 export const movedToday = (mvs, id) => (mvs || []).some((m) => !m.void && m.kind !== 'set' && m.kind !== 'accept' && (m.legs || []).some((g) => g.locId === id && (Object.values(g.lines || {}).some((n) => n) || g.wt)));
 export const hmOf = (ms = Date.now()) => new Date(ms + 5.5 * 3600e3).toISOString().slice(11, 16);   // IST HH:MM
 export const hm12 = (hm) => { const [h, m] = String(hm || '17:00').split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+// v2.52 smiths / suppliers picked in data entry
+export const PARTY_OF = { smithIssue: 'smith', smithReceipt: 'smith', repairIssue: 'smith', newStock: 'supplier' };
+export const PARTY_NEED = { smithIssue: true, smithReceipt: true };   // required once the list has someone of that kind
 export const REF_RULES = {
   sale: { pfx: ['YGS', 'YOSB'], label: 'Invoice no.', hint: 'YGS = normal sales · YOSB = order sales bill' },
   platSale: { pfx: ['YPS'], label: 'Invoice no.', hint: 'YPS = platinum sales' },
@@ -541,4 +544,4 @@ export function saOf(st) {
 }
 
 // v2.30 record types a restore may write — one list for the app and the server (the app's own list used to miss bullion, Grand stock and reviews)
-export const RESTORABLE = /^(cfg\/(locs|users|settings)|day\/\d{4}-\d{2}-\d{2}|(mv|ct|ss|al)\/\d{4}-\d{2}-\d{2}\/[\w@#.\/-]+|erp\/\d{4}-\d{2}-\d{2}|seen\/[\w-]+|cash\/\d{4}-\d{2}-\d{2}\/[\w-]+|doc\/[\w-]+|sx\/boxes|sx[elid]\/[^\n]+|rv\/\d{4}-\d{2}\/[\w-]+|rps\/\d{4}-\d{2}-\d{2}\/[\w-]+|coin\/(log|set)|cch\/[\w-]+)$/;
+export const RESTORABLE = /^(cfg\/(locs|users|settings|parties)|day\/\d{4}-\d{2}-\d{2}|(mv|ct|ss|al)\/\d{4}-\d{2}-\d{2}\/[\w@#.\/-]+|erp\/\d{4}-\d{2}-\d{2}|seen\/[\w-]+|cash\/\d{4}-\d{2}-\d{2}\/[\w-]+|doc\/[\w-]+|sx\/boxes|sx[elid]\/[^\n]+|rv\/\d{4}-\d{2}\/[\w-]+|rps\/\d{4}-\d{2}-\d{2}\/[\w-]+|coin\/(log|set)|cch\/[\w-]+)$/;
