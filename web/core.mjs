@@ -125,6 +125,7 @@ export const ROLE_PERMS = {
 // End-of-day transaction types. dir +1 = stock in, −1 = stock out. admin: only admin may enter.
 export const TXN_TYPES = [
   { k: 'sale', label: 'Sales', dir: -1 },
+  { k: 'platSale', label: 'Platinum sales', dir: -1 },   // v2.49 invoice series YPS
   { k: 'salesReturn', label: 'Sales returns', dir: 1 },
   { k: 'newStock', label: 'New stock in', dir: 1 },
   { k: 'withdrawal', label: 'Stock withdrawal', dir: -1, admin: true },
@@ -142,6 +143,7 @@ export const hmOf = (ms = Date.now()) => new Date(ms + 5.5 * 3600e3).toISOString
 export const hm12 = (hm) => { const [h, m] = String(hm || '17:00').split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
 export const REF_RULES = {
   sale: { pfx: ['YGS', 'YOSB'], label: 'Invoice no.', hint: 'YGS = normal sales · YOSB = order sales bill' },
+  platSale: { pfx: ['YPS'], label: 'Invoice no.', hint: 'YPS = platinum sales' },
   salesReturn: { pfx: ['YSR'], label: 'Sales return no.', hint: 'YSR = sales return' },
   newStock: { pfx: [], label: 'Purchase invoice no.', hint: 'Supplier / purchase invoice number' },
 };
