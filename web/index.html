@@ -924,7 +924,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.52';
+const VERSION = '2.53';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -5143,7 +5143,8 @@ function drawSx() {
   const X = S.sx; S.sxBox ||= X.boxes[0].id; const b = X.boxes.find((x) => x.id === S.sxBox) || X.boxes[0];
   const tabs = `<div class="tabs" data-fbar="sx-tabs" style="margin-bottom:12px">${X.boxes.map((x) => `<button class="tab ${x.id === b.id ? 'on' : ''}" data-sxb="${x.id}" data-fk="${x.id}">${x.kind === 'bullion' ? '🥇' : '🏷'} ${esc(x.name)}</button>`).join('')}</div>`;
   const head = `<div class="row sp wrap" style="margin-bottom:10px"><div><h1>Bullion &amp; Grand</h1><div class="mut">Separate boxes — <b>not part of stock</b> counts, Consolidated or reports</div></div></div>`;
-  $('#main').innerHTML = head + tabs + (b.kind === 'bullion' ? sxBullionHtml(b) : sxLabelsHtml(b));
+  $('#main').innerHTML = head + tabs + (b.kind === 'bullion' ? `<div class="row" style="justify-content:flex-end;margin:-4px 0 10px"><button class="btn sm ghost" id="pyMgrB">👥 Smiths &amp; suppliers</button></div>` + sxBullionHtml(b) : sxLabelsHtml(b));
+  $('#pyMgrB') && ($('#pyMgrB').onclick = () => partyMgr(() => drawSx()));
   $('#main').querySelectorAll('[data-sxb]').forEach((x) => x.onclick = () => { S.sxBox = x.dataset.sxb; S.sxSel = new Set(); drawSx(); });
   b.kind === 'bullion' ? bindBullion(b) : bindLabels(b);
 }
@@ -5212,14 +5213,21 @@ function bullionReport(b) {
 }
 function bindBullion(b) {
   const smiths = [...new Set(S.sx.entries.map((e) => e.smith).filter(Boolean))], parties = [...new Set(S.sx.entries.map((e) => e.party).filter(Boolean))];
-  const entry = (dir, side) => modal(`${dir === 'in' ? '＋ Inward' : '− Outward'} · ${esc(b.name)}${b.sides ? ' · ' + SIDE_LBL[side] : ''}`, 'Weight in grams', `
-    <div class="g2"><div><label class="f" style="margin-top:0">Date</label><input type="date" id="beD" value="${S.D.today}"></div><div><label class="f" style="margin-top:0">Purity</label><div class="seg" id="beP">${b.purities.map((p, i) => `<button data-p="${p}" class="${i ? '' : 'on'}">${p}</button>`).join('')}</div></div></div>
-    <label class="f">Weight (g) *</label><input type="number" step="0.001" inputmode="decimal" id="beW" placeholder="0.000">
-    <div class="g2"><div><label class="f">Smith name</label><input id="beS2" list="beSL"><datalist id="beSL">${smiths.map((x) => `<option value="${esc(x)}">`).join('')}</datalist></div><div><label class="f">Doc no. (optional)</label><input id="beF"></div></div>
-    <label class="f">${dir === 'in' ? 'Received from' : 'Issued to'} (party)</label><input id="beN" list="beNL"><datalist id="beNL">${parties.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
-    <div class="g2"><div><label class="f">Reason</label><select id="beR">${(dir === 'in' ? BUL_IN : BUL_OUT).map((r) => `<option>${r}</option>`).join('')}</select></div><div><label class="f">Note</label><input id="beT"></div></div>
+  // v2.53 smith / party picked from the Smiths & suppliers list (names from older entries still offered)
+  const nameSel = (id, kind, val, olds) => { const L = partiesOf(kind).map((p) => p.name); const extra = olds.filter((x) => !L.some((n) => n.toLowerCase() === x.toLowerCase()));
+    return `<select id="${id}"><option value="">${kind === 'smith' ? 'Smith' : 'Party'} (optional)…</option>${L.map((n) => `<option ${n === val ? 'selected' : ''}>${esc(n)}</option>`).join('')}${extra.length ? `<optgroup label="From earlier entries">${extra.map((n) => `<option ${n === val ? 'selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>` : ''}<option value="__new">＋ Add ${kind === 'smith' ? 'smith' : 'party'}…</option><option value="__mgr">⚙ Edit list…</option></select>`; };
+  const entry = (dir, side, F = {}) => modal(`${dir === 'in' ? '＋ Inward' : '− Outward'} · ${esc(b.name)}${b.sides ? ' · ' + SIDE_LBL[side] : ''}`, 'Weight in grams', `
+    <div class="g2"><div><label class="f" style="margin-top:0">Date</label><input type="date" id="beD" value="${F.date || S.D.today}"></div><div><label class="f" style="margin-top:0">Purity</label><div class="seg" id="beP">${b.purities.map((p, i) => `<button data-p="${p}" class="${(F.pur ? F.pur === p : !i) ? 'on' : ''}">${p}</button>`).join('')}</div></div></div>
+    <label class="f">Weight (g) *</label><input type="number" step="0.001" inputmode="decimal" id="beW" placeholder="0.000" value="${esc(F.wt || '')}">
+    <div class="g2"><div><label class="f">Smith</label>${nameSel('beS2', 'smith', F.smith, smiths)}</div><div><label class="f">Doc no. (optional)</label><input id="beF" value="${esc(F.ref || '')}"></div></div>
+    <label class="f">${dir === 'in' ? 'Received from' : 'Issued to'} (party)</label>${nameSel('beN', '', F.party, parties)}
+    <div class="g2"><div><label class="f">Reason</label><select id="beR">${(dir === 'in' ? BUL_IN : BUL_OUT).map((r) => `<option ${r === F.mode ? 'selected' : ''}>${r}</option>`).join('')}</select></div><div><label class="f">Note</label><input id="beT" value="${esc(F.note || '')}"></div></div>
     <button class="btn ${dir === 'in' ? 'ok' : ''}" id="beS" style="width:100%;margin-top:14px">Save ${dir === 'in' ? 'inward' : 'outward'}</button>`, () => {
-    let pur = b.purities[0]; document.querySelectorAll('#beP [data-p]').forEach((x) => x.onclick = () => { pur = x.dataset.p; document.querySelectorAll('#beP [data-p]').forEach((y) => y.classList.toggle('on', y === x)); });
+    let pur = F.pur || b.purities[0]; document.querySelectorAll('#beP [data-p]').forEach((x) => x.onclick = () => { pur = x.dataset.p; document.querySelectorAll('#beP [data-p]').forEach((y) => y.classList.toggle('on', y === x)); });
+    const keep = () => ({ date: $('#beD').value, pur, wt: $('#beW').value, smith: $('#beS2').value, party: $('#beN').value, ref: $('#beF').value, mode: $('#beR').value, note: $('#beT').value });
+    ['beS2', 'beN'].forEach((id) => $('#' + id).onchange = (e) => { const v = e.target.value; if (v !== '__new' && v !== '__mgr') return; const f = keep(); f[id === 'beS2' ? 'smith' : 'party'] = '';
+      if (v === '__mgr') return partyMgr(() => entry(dir, side, f));
+      partyEdit(null, id === 'beS2' ? 'smith' : 'supplier', (p) => { if (p) f[id === 'beS2' ? 'smith' : 'party'] = p.name; entry(dir, side, f); }); });
     $('#beS').onclick = async () => { try { await api('sx/entry', { boxId: b.id, side, dir, purity: pur, wt: $('#beW').value, date: $('#beD').value, smith: $('#beS2').value, party: $('#beN').value, mode: $('#beR').value, ref: $('#beF').value, note: $('#beT').value }); closeModal(); toast(`✓ ${dir === 'in' ? 'Inward' : 'Outward'} saved`); vSx(); } catch (e) { fail(e); } };
     setTimeout(() => $('#beW').focus(), 50); });
   $('#main').querySelectorAll('[data-bin]').forEach((x) => x.onclick = () => entry('in', x.dataset.bin));

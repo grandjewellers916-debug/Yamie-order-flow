@@ -797,7 +797,7 @@ const handle = async (req: Request) => {
 
     // v2.52 smiths / suppliers list (data entry): add, edit, delete (kept as inactive so old entries keep the name)
     if ((path === 'parties/save' || path === 'parties/delete') && method === 'POST') {
-      if (!can('move') && !can('setup')) return err('Not allowed', 403);
+      if (!can('move') && !can('setup') && !can('special') && !can('grandBul')) return err('Not allowed', 403);   // v2.53 bullion users too
       const doc: any = ((await s.get('cfg/parties', { type: 'json' })) as any) || { list: [] }; const list = doc.list;
       if (path === 'parties/delete') { const p = list.find((x: any) => x.id === body.id); if (!p) return err('Not found', 404); p.active = false; p.deletedAt = now(); p.deletedBy = me.id; await s.setJSON('cfg/parties', doc); await audit(s, me, 'party-deleted', { id: p.id, name: p.name }); return J({ ok: true, list }); }
       const b = body.party || {}; const name = String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 60); if (!name) return err('Enter a name');
