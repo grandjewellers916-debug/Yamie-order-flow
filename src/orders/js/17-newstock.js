@@ -43,10 +43,18 @@ function nsBillCard(b) {
       <div class="nsCash">${smith ? `<span>Making ${t.mkWt} g × ${rupee2(b.rate)}/g <b>${rupee2(t.mkCash)}</b></span>${t.polish ? `<span>Polishing <b>${rupee2(t.polish)}</b></span>` : ''}` : ''}<span>Stone <b>${rupee2(t.stoneChg)}</b></span><span>Hallmarking <b>${rupee2(t.hm)}</b></span><span>Delivery <b>${rupee2(t.delivery)}</b></span><span class="big">Cash payable <b>${rupee2(t.cash)}</b></span><span class="big">${smith ? 'To smith account' : 'Fine gold'} <b>${nsg3(t.fine)} g</b></span></div>
       ${b.note ? `<p class="hint">${esc(b.note)}</p>` : ''}<p class="hint" style="margin:4px 0 8px">Entered by ${esc(b.by)}${b.edBy ? ' · edited by ' + esc(b.edBy) : ''}</p>
       ${typeof nsLblHtml === 'function' ? nsLblHtml(b) : ''}
-      <div class="actions"><button class="btn small" onclick="nsPack('${b.id}')">📦 Packing list</button>${mine ? `<button class="btn small soft" onclick="nsEdit('${b.id}')">✎ Edit</button>` : ''}${can('newStockAll') || me.role === 'admin' ? `<button class="btn small secondary" onclick="nsDel('${b.id}')">Delete</button>` : ''}</div></div>` : ''}</div>`;
+      <div class="actions"><button class="btn small" onclick="nsPack('${b.id}')">📦 Packing list</button>${mine ? `<button class="btn small soft" onclick="nsEdit('${b.id}')">✎ Edit</button>` : ''}${mine ? `<button class="btn small soft" onclick="nsMoveBrand('${b.id}')">⇄ Move to ${b.brand === 'grand' ? 'Yamie' : 'Grand'} stock</button>` : ''}${can('newStockAll') || me.role === 'admin' ? `<button class="btn small secondary" onclick="nsDel('${b.id}')">Delete</button>` : ''}</div></div>` : ''}</div>`;
 }
 function nsNew() { NS.edit = { date: today(), brand: NS.brand === 'grand' ? 'grand' : 'yamie', kind: 'supplier', supplier: '', billNo: '', rate: '', hmRate: localStorage.yod_nsHm || '', polish: '', delivery: '', note: '', lines: [nsBlank()] }; NS.cur = 0; NS.isEd = false; NS.last = null; renderNs(); }
 function nsEdit(id) { const b = NS.bills.find((x) => x.id === id); if (!b) return; NS.edit = JSON.parse(JSON.stringify(b)); NS.edit.m = NS.m; NS.edit.lines.push(nsBlank(b.lines[b.lines.length - 1].purity)); NS.cur = NS.edit.lines.length - 1; NS.isEd = false; NS.last = null; renderNs(); }
+// move a bill between Yamie and Grand stock (supplier account follows the bill)
+async function nsMoveBrand(id) {
+  const b = NS.bills.find((x) => x.id === id); if (!b) return;
+  const to = b.brand === 'grand' ? 'yamie' : 'grand';
+  if (!confirm(`Move the bill from ${b.supplier} (${b.date}) to ${nsBrandLbl(to)} stock?`)) return;
+  try { const d = await api('np/save', { bill: Object.assign(JSON.parse(JSON.stringify(b)), { m: NS.m, brand: to }) }); toast(`✓ Moved to ${nsBrandLbl(to)} stock`); NS.m = d.m; NS.open = d.bill.id; nsLoad(); }
+  catch (e) { toast(isNet(e) ? 'No internet — not moved' : e.message); }
+}
 async function nsDel(id) { const b = NS.bills.find((x) => x.id === id); if (!b || !confirm(`Delete the bill from ${b.supplier} (${b.date})?`)) return; try { await api('np/del', { m: NS.m, id }); toast('Deleted'); nsLoad(); } catch (e) { toast(e.message); } }
 // ---------- bill form: one item at a time, finished items listed below ----------
 function nsForm() {
