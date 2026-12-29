@@ -21,7 +21,7 @@ export const DEFAULT_SETTINGS = {
   spotPct: 0,
   reqPhotos: false,    // require one photo per piece for each item before submit
   waNumber: '',        // admin WhatsApp number for reports
-  erpBasis: 'lbl',
+  erpBasis: 'pcs',   // v2.54 Praveen: match app stock with ERP Pc
   erpItemMap: { Ring: 'G-Ring', Stud: 'G-Earring', Pendant: 'G-Pendant', Set: 'G- Jewellery Set', Bracelet: 'G-Bracelet', Necklace: 'G-Necklace', Bangle: 'G-Bangle', Chain: 'G-Chain', Nosepin: 'G-Nosepins', Coin: 'G-Gold Coin', Findings: 'Findings', Mixed: 'G-Diamond Jewellery' },
   erpIgnore: ['Findings Loose (18)', 'Findings Loose (22)', 'Findings loose (9K)', 'MM - GOLD PART', 'NEW GOLD ORNAMETS'],   // v1.97 ERP rows disregarded when matching stock
   erpOrder: ['Findings', 'G- Jewellery Set', 'G-Bangle', 'G-Bracelet', 'G-Chain', 'G-Diamond Jewellery', 'G-Earring', 'G-Gold Coin', 'G-Necklace', 'G-Nosepins', 'G-Pendant', 'G-Ring', 'Tanih - CVD Jewellery'],   // v1.63 Praveen's report order
@@ -440,7 +440,7 @@ export function erpNameFor(loc, key, settings) {
   return im[type] ?? type;
 }
 export function erpCompare(erp, locs, sm, settings, which = 'closing', opening = null) {
-  const basis = ['pcs', 'lbl'].includes(erp?.basis) ? erp.basis : settings?.erpBasis || 'lbl';   // v2.38 chosen on upload, else the settings default
+  const basis = ['pcs', 'lbl'].includes(erp?.basis) ? erp.basis : settings?.erpBasis || 'pcs';   // v2.38 chosen on upload, else the settings default
   const skipK = new Set((erp?.rows || []).filter((x) => x.skip).map((x) => erpKey(x.name))); let skipApp = 0;
   const rows = new Map(); const get = (name) => { const k = erpKey(name); if (!rows.has(k)) rows.set(k, { name, app: 0, cnt: 0, pcs: null, lbl: null, gr: null, net: null, erp: false }); return rows.get(k); };
   let excluded = 0;
