@@ -9560,7 +9560,7 @@ function stmSortSheet(){
   showModal('Sort by','',[]);$('modal').classList.add('stm-sheet');
   $('modalBody').innerHTML=`<div class="stm-sort">${opts.map(([c,l])=>`<button type="button" class="stm-so${stSort.k===c?' on':''}" data-c="${c}">${esc(l)}${stSort.k===c?`<span>${stSort.d>0?'↑ Low to high / A–Z':'↓ High to low / Z–A'}</span>`:''}</button>`).join('')}</div>`;
   $('modalActs').innerHTML='<button type="button" class="btn ghost" id="soDir">Reverse order</button><button type="button" class="btn primary" id="soOk">Done</button>';
-  $('modalBody').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const k=b.dataset.c;stSort=stSort.k===k?{k,d:-stSort.d}:{k,d:['price','fv','save','gw','nw','sa','mk','dw','dq','labelDate'].includes(k)?-1:1};store.set('stSort',stSort);closeModal();runFindTable()});
+  $('modalBody').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const k=b.dataset.c;stSort=stSort.k===k?{k,d:-stSort.d}:{k,d:['price','fv','save','gw','nw','sa','mk','dw','dq','labelDate','phd'].includes(k)?-1:1};store.set('stSort',stSort);closeModal();runFindTable()});
   $('soDir').onclick=()=>{stSort={k:stSort.k,d:-stSort.d};store.set('stSort',stSort);closeModal();runFindTable()};$('soOk').onclick=()=>closeModal();
 }
 function stmMoreSheet(){
@@ -9801,7 +9801,7 @@ $('repBtnM').onclick=()=>withPerm('reports','Needs permission: Reports.',()=>DES
 // ---- Search: the whole stock list as a table (sortable; click or Enter prices the item) ----
 const ST_COLS=[['img','',0],['key','Label no.',0],['category','Item type',0],['item','Item name',0],['carat','Purity',0],['gw','Gr. wt',1],['sw','St. wt',1],['nw','Net wt',1],['dw','Dia ct',1,1],['sa','Stone ₹',1],['mk','Making',1],['huid','HUID',1,1],['location','Location',0],['supplier','Supplier',0],['labelDate','Labelled',0,1],['act','',0]];
 // V1.7.81 the stock list on a computer: every column it can show, which ones are on and in what order (per computer)
-const ST_ALL=[['img','Photo',0],['pname','Product name',0],['cl','Collection',0],['jt','Design',0],['mc','Metal colour',0],['stt','Stone type',0],['shp','Shape',0],['sst','Stone shape',0],['item','Item name',0],['category','Item type',0],['carat','Purity',0],['key','Label no.',0],['gw','Gr. wt',1],['sw','St. wt',1],['nw','Net wt',1],['dw','Dia ct',1],['dq','Dia pcs',1],['sa','Stone ₹',1],['mk','Making',1],['fva','FVA',1],['price','Label price',1],['fv','Fair value',1],['save','Savings',1],['huid','HUID',1],['huidNo','HUID no.',0],['stoneName','Stones',0],['location','Location',0],['supplier','Supplier',0],['model','Model',0],['size','Size',0],['nlc','NLC',1],['scol','Stone colour',0],['imp','Imported',0],['labelDate','Labelled',0]];
+const ST_ALL=[['img','Photo',0],['pname','Product name',0],['cl','Collection',0],['jt','Design',0],['mc','Metal colour',0],['stt','Stone type',0],['shp','Shape',0],['sst','Stone shape',0],['item','Item name',0],['category','Item type',0],['carat','Purity',0],['key','Label no.',0],['gw','Gr. wt',1],['sw','St. wt',1],['nw','Net wt',1],['dw','Dia ct',1],['dq','Dia pcs',1],['sa','Stone ₹',1],['mk','Making',1],['fva','FVA',1],['price','Label price',1],['fv','Fair value',1],['save','Savings',1],['huid','HUID',1],['huidNo','HUID no.',0],['stoneName','Stones',0],['location','Location',0],['supplier','Supplier',0],['model','Model',0],['size','Size',0],['nlc','NLC',1],['scol','Stone colour',0],['imp','Imported',0],['labelDate','Labelled',0],['phd','Photo added',0]];
 const ST_DEF=['img','pname','item','category','carat','key','gw','nw','sa','mk','price','fv','location','labelDate'];
 const ST_ADMIN=['nlc','supplier','fva'];   // only with the Hidden product details permission
 let stCols=(()=>{const v=store.get('stCols',null);return Array.isArray(v)&&v.length?v.filter(k=>ST_ALL.some(c=>c[0]===k)):ST_DEF.slice()})();
@@ -9826,6 +9826,7 @@ function stPrice(r){
 let stSort=(()=>{const v=store.get('stSort',null);return v&&v.k&&(v.d===1||v.d===-1)?v:{k:'key',d:1}})(),stLimit=200;
 function stVal(r,k){
   if(k.startsWith('x_'))return xpOf(r,k.slice(2))||null;
+  if(k==='phd')return +imgIdx[r.key]||null;   // V1.11.29 when the photo was last added / changed
   const N=v=>{const n=num(v);return isNaN(n)?null:n};
   if(k==='pname')return pnameOf(r)||null;if(k==='jt')return attrOf(r).jt||null;if(k==='scol')return attrOf(r).sc.join(', ')||null;if(k==='mc')return mcLabel(r)||null;if(k==='stt')return attrOf(r).st.join(', ')||null;if(k==='shp')return attrOf(r).sh.join(', ')||null;if(k==='cl')return attrOf(r).cl.join(', ')||null;if(k==='sst')return attrOf(r).ss.join(', ')||null;
   if(k==='price'||k==='fv'||k==='save'){const v=stPrice(r)[k==='price'?'lp':k];return isNaN(v)?null:v}
@@ -9912,6 +9913,7 @@ function stCell(r,c,img,W,mkOf){
     case 'huid':return num(r.huid)>0?String(num(r.huid)):'–';
     case 'nlc':return num(r.nlc)>0?inr(num(r.nlc)):'–';
     case 'imp':return r.imp?'<span class="lab-y" title="Imported">Yes</span>':'<span class="lab-n">–</span>';
+    case 'phd':return imgIdx[r.key]?`<span title="Photo added ${esc(new Date(+imgIdx[r.key]).toLocaleString('en-IN'))}">${esc(new Date(+imgIdx[r.key]).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'2-digit'}))}</span>`:'<span class="lab-n" title="No photo">–</span>';
     case 'labelDate':return r.labelDate?`<span class="lab-y" title="Labelled ${esc(r.labelDate)}">✓</span>`:'<span class="lab-n" title="No labelling date">–</span>';
     default:{const v=r[c];return v==null||v===''?'–':`<span title="${esc(v)}">${esc(v)}</span>`}
   }
@@ -9994,7 +9996,7 @@ function runFindTable(){
   el.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const r=stockMap.get(b.dataset.ed);if(r)stockForm(r)});
   el.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>{stPage=+b.dataset.pg;runFindTable();$('findQ').scrollIntoView({block:'nearest'})});
   if($('stPer'))$('stPer').onchange=()=>{stPer=+$('stPer').value;stPage=1;runFindTable()};
-  if($('stSortSel'))$('stSortSel').onchange=()=>{const k=$('stSortSel').value;stSort={k,d:['price','fv','save','gw','nw','sa','mk','dw','dq','labelDate'].includes(k)?-1:1};store.set('stSort',stSort);runFindTable()};
+  if($('stSortSel'))$('stSortSel').onchange=()=>{const k=$('stSortSel').value;stSort={k,d:['price','fv','save','gw','nw','sa','mk','dw','dq','labelDate','phd'].includes(k)?-1:1};store.set('stSort',stSort);runFindTable()};
   if($('stDir'))$('stDir').onclick=()=>{stSort={k:stSort.k,d:-stSort.d};store.set('stSort',stSort);runFindTable()};
   if($('stColsB'))$('stColsB').onclick=stColsForm;if($('stXlsx'))$('stXlsx').onclick=()=>withPerm('stExport','Needs permission: Export Search to Excel.',()=>stExport(rows));
   if($('stList'))$('stList').onclick=()=>{stGrid=false;store.set('stGrid',false);runFindTable()};if($('stGridB'))$('stGridB').onclick=()=>{stGrid=true;store.set('stGrid',true);runFindTable()};
@@ -11474,7 +11476,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.28',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.29',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -15428,7 +15430,7 @@ function kcList(){const hd=kcHead(kc.cat),{all,pass}=kcFiltered(),f=kc.f;
   const jt=sortM(cnt('jt',r=>attrOf(r).jt)),mc=sortM(cnt('mc',r=>attrOf(r).mc)),st=sortM(cnt('st',r=>attrOf(r).st));
   const wm=cnt('wt',r=>{const w=num(r.nw)||num(r.gw)||0;const i=KC_WT.findIndex(b=>w>=b[0]&&w<b[1]);return w>0&&i>=0?[i]:[]});const wts=KC_WT.map((b,i)=>[i,b[2],wm.get(i)||0]);
   let rows=all.filter(r=>pass(r));const P=r=>{const p=kcPrice(r);return p.ok?p.sale:Infinity};
-  if(kc.sort==='lo')rows.sort((a,b)=>P(a)-P(b));else if(kc.sort==='hi')rows.sort((a,b)=>(P(b)===Infinity?-1:P(b))-(P(a)===Infinity?-1:P(a)));else if(kc.sort==='wt')rows.sort((a,b)=>(num(b.nw)||0)-(num(a.nw)||0));else if(kc.sort==='new')rows.sort((a,b)=>kcUpAt(b)-kcUpAt(a));else if(kc.sort==='old')rows.sort((a,b)=>(kcUpAt(a)||Infinity)-(kcUpAt(b)||Infinity));
+  if(kc.sort==='lo')rows.sort((a,b)=>P(a)-P(b));else if(kc.sort==='hi')rows.sort((a,b)=>(P(b)===Infinity?-1:P(b))-(P(a)===Infinity?-1:P(a)));else if(kc.sort==='wt')rows.sort((a,b)=>(num(b.nw)||0)-(num(a.nw)||0));else if(kc.sort==='new')rows.sort((a,b)=>kcUpAt(b)-kcUpAt(a));else if(kc.sort==='pnew')rows.sort((a,b)=>(+imgIdx[b.key]||0)-(+imgIdx[a.key]||0));else if(kc.sort==='pold')rows.sort((a,b)=>(+imgIdx[a.key]||Infinity)-(+imgIdx[b.key]||Infinity));else if(kc.sort==='old')rows.sort((a,b)=>(kcUpAt(a)||Infinity)-(kcUpAt(b)||Infinity));
   const fullRows=rows;rows=kcCollapse(rows);
   const km=cnt('kind',r=>kcKind(r)),phm=cnt('ph',r=>imgCount(r.key)?'y':'n');
   const upm=cnt('up',r=>{const i=kcUpBucket(r);return i<0?[]:[i]}),ups=KC_UP.map((b,i)=>[i,b[2],upm.get(i)||0]);
@@ -15443,7 +15445,7 @@ function kcList(){const hd=kcHead(kc.cat),{all,pass}=kcFiltered(),f=kc.f;
   <div class="kc-fbar"><div class="kc-pus">${pus.filter(x=>x[2]||puSel.has(x[0])).map(([v,l])=>`<button type="button" class="kc-pc${puSel.has(v)?' on':''}" data-pu="${v}" aria-pressed="${puSel.has(v)}">${esc(l)}</button>`).join('')}</div><span class="kc-sep" aria-hidden="true"></span>
     <button type="button" class="kc-fb${fo?' on':''}" data-ftog="1" aria-expanded="${fo}">Filters${chips.length?` <small>${chips.length}</small>`:''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     ${can('shareItems')?`<button type="button" class="kc-fb${kc.selm?' on':''}" data-selm="1" aria-pressed="${kc.selm}">${kc.selm?'Done selecting':'Select'}</button><button type="button" class="kc-shb" data-share="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>${kc.sel.size?`Share ${kc.sel.size} selected`:`Share ${Math.min(rows.length,300).toLocaleString('en-IN')} design${rows.length===1?'':'s'}`}</button>`:''}
-    <label class="kc-sort"><span class="vh">Sort</span><select id="kcSort"><option value="feat"${kc.sort==='feat'?' selected':''}>Sort: Featured</option><option value="lo"${kc.sort==='lo'?' selected':''}>Sort: Low to High</option><option value="hi"${kc.sort==='hi'?' selected':''}>Sort: High to Low</option><option value="wt"${kc.sort==='wt'?' selected':''}>Sort: Heaviest first</option><option value="new"${kc.sort==='new'?' selected':''}>Sort: Newest uploads</option><option value="old"${kc.sort==='old'?' selected':''}>Sort: Oldest uploads</option></select></label>
+    <label class="kc-sort"><span class="vh">Sort</span><select id="kcSort"><option value="feat"${kc.sort==='feat'?' selected':''}>Sort: Featured</option><option value="lo"${kc.sort==='lo'?' selected':''}>Sort: Low to High</option><option value="hi"${kc.sort==='hi'?' selected':''}>Sort: High to Low</option><option value="wt"${kc.sort==='wt'?' selected':''}>Sort: Heaviest first</option><option value="new"${kc.sort==='new'?' selected':''}>Sort: Newest uploads</option><option value="old"${kc.sort==='old'?' selected':''}>Sort: Oldest uploads</option><option value="pnew"${kc.sort==='pnew'?' selected':''}>Sort: Newest photos</option><option value="pold"${kc.sort==='pold'?' selected':''}>Sort: Oldest photos</option></select></label>
     ${chips.length?`<div class="kc-chips">${chips.map(([id,v,l])=>`<button type="button" class="kc-chip" data-rm="${id}" data-v="${esc(String(v))}">${esc(l)}<span aria-hidden="true">×</span><span class="vh">Remove filter</span></button>`).join('')}<button type="button" class="kc-clr" data-clr="1">Clear All</button></div>`:''}</div>
   <div class="kc-lw${fo?' fo':''}">${fo?`<aside class="kc-fp" aria-label="Filters"><div class="kc-fd">
     ${kcFacet(all,pass,'ph','Photo',phs)}${kcFacet(all,pass,'price','Price',prices)}${kcFacet(all,pass,'pu','Gold purity',pus)}${kcFacet(all,pass,'jt','Design',jt)}${kcFacet(all,pass,'mc','Metal colour',mc)}${kcFacet(all,pass,'st','Stone type',st)}${kcFacet(all,pass,'up','Upload date',ups)}${kcFacet(all,pass,'wt','Weight range',wts)}</div></aside>`:''}
