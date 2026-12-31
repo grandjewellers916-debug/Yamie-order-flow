@@ -440,6 +440,10 @@ function foot(){const city=(street.match(/Kadavanthra[^-]*/i)||[''])[0].replace(
   $('foot').innerHTML=parts.join('<span class="sep" aria-hidden="true"></span>');
   $('note2').textContent=(C.items||[]).some(x=>x.p||x.f)?'Prices as on the day this link was made; the final price is confirmed at billing.':'Message us for prices.'}
 if(!id){fail('Link not complete','Please open the full link that was sent to you.');return}
+// V1.11.30 an open page picks up new prices when the shop's rates change (checked every 3 minutes and when the page comes back to the front)
+async function reFresh(){if(!C)return;try{const r=await fetch(api('col'),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.items||(j.priced||0)===(C.priced||0))return;
+  const keep={cp:C.cp,wa:C.wa};C=Object.assign(j,{wa:j.wa||keep.wa});if(KL){klInit(C.cp||{});foot();paint()}else{paint();try{rates(C.cp||{})}catch(e){}}}catch(e){}}
+setInterval(reFresh,180000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reFresh()});
 fetch(api('col'),{cache:'no-store'}).then(async r=>{const j=await r.json().catch(()=>({}));
   if(r.status===410){fail('This link has expired','Ask us for a new link — we will be happy to share our latest designs.');return}
   if(!r.ok||!j.items){fail('Link not found','This collection link is not available. Ask us for a new link.');return}

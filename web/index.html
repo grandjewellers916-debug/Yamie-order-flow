@@ -11476,7 +11476,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.29',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.30',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -13682,7 +13682,7 @@ async function refreshLinks(auto){
   try{const r=await syncApi('cols');const L=((r&&r.cols)||[]).filter(c=>c.exp>Date.now()&&(!auto||c.rk!==sig));
     for(const c of L){try{const x=await repriceLink(c.id);done++;sold+=x.gone}catch(e){}}
   }catch(e){if(!auto)toast('Could not update the links — check the internet',null,true)}finally{linksBusy=false}
-  if(done&&auto)toast(`${done} customer link${done>1?'s':''} updated to today's gold rate`);
+  if(done&&auto&&(can('fva')||isAdmin()||can('shareItems')))toast(`${done} customer link${done>1?'s':''} updated to today's gold rate`);
   return {done,sold}}
 function linksExtras(box,L){
   const h=box.querySelector('h5');const auto=settings.linkAuto!==false;
@@ -13697,8 +13697,10 @@ function linksExtras(box,L){
       try{const x=await repriceLink(c.id);toast(`“${c.title}” updated to today's rate${x.gone?` · ${x.gone} sold`:''}`);try{openLists()}catch(e){}}catch(e){u.disabled=false;u.textContent='Update prices';toast('Could not update — check the internet',null,true)}}})}
 // automatic: any phone with the app open checks every 5 minutes and soon after the rates change
 let lkLastSig='';
-function lkTick(){try{if(settings.linkAuto===false||!curUser||!(can('fva')||isAdmin()))return;const sig=rateSig();if(!sig)return;lkLastSig=sig;refreshLinks(true)}catch(e){appErr(e,'lkTick')}}
-setTimeout(lkTick,20000);setInterval(()=>{lkLastSig='';lkTick()},5*60000);
+// V1.11.30 any signed-in phone updates the links (not only managers), as soon as the rates change, when the app comes back to the front, and every 5 minutes
+function lkTick(){try{if(settings.linkAuto===false||!curUser||!sync.key)return;const sig=rateSig();if(!sig)return;lkLastSig=sig;refreshLinks(true)}catch(e){appErr(e,'lkTick')}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>{lkLastSig='';lkTick()},6000)});
+setTimeout(lkTick,12000);setInterval(()=>{lkLastSig='';lkTick()},5*60000);
 {const _pr=paintRates;paintRates=function(){const r=_pr.apply(this,arguments);try{const sig=rateSig();if(sig&&sig!==lkLastSig)setTimeout(lkTick,4000)}catch(e){}return r}}
 
 // ===================== V1.9.73 expired customer links: renew (Edit) or delete =====================
