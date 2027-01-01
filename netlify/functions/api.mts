@@ -43,6 +43,18 @@ function sameLeg(d: any, dir: number, item: string, qty: number, wt: number) {
   const linesOk = q ? (L.length === 1 && Math.abs(L[0][1] as number) === q && (!item || L[0][0] === item)) : !L.length;
   return linesOk && (!+d.wt || Math.abs(Math.abs(+d.wt || 0) - Math.abs(+wt || 0)) < 0.0005);   // weight only counts when it was recorded (boxes)
 }
+// v2.56 Grand approval sales: each approval gets a doc no (GA-0001…); the pieces stay in our stock "at Grand Jewellers" until returned (to a location) or sold (invoice no.)
+async function apprNo(s: any) { const m: any = (await s.get('meta/apprSeq', { type: 'json' })) || { n: 0 }; m.n++; await s.setJSON('meta/apprSeq', m); return `GA-${String(m.n).padStart(4, '0')}`; }
+function apprBal(a: any, before?: string) {   // balance now, or at the start of day `before`
+  const L: any = {}; let wt = 0; if (!a || a.void) return { lines: L, wt: 0 };
+  if (!before || a.date < before) { for (const [k, n] of Object.entries(a.lines || {})) L[k] = (L[k] || 0) + (n as number); wt = +a.wt || 0; }
+  for (const e of a.events || []) { if (e.void || (before && e.date >= before)) continue; for (const [k, n] of Object.entries(e.lines || {})) L[k] = (L[k] || 0) - (n as number); wt -= +e.wt || 0; }
+  for (const k of Object.keys(L)) if (!L[k]) delete L[k]; return { lines: L, wt: r3(Math.max(0, wt)) };
+}
+async function apprOpen(s: any, day?: string) {   // open approvals with balances (now and at the start of `day`)
+  const all: any[] = await listJSON(s, 'appr/');
+  return all.filter((a) => !a.void).map((a) => ({ no: a.no, date: a.date, locId: a.locId, bal: apprBal(a), open0: day ? apprBal(a, day) : null })).filter((x) => Object.keys(x.bal.lines).length || x.bal.wt || (x.open0 && (Object.keys(x.open0.lines).length || x.open0.wt)));
+}
 async function refIndex(s: any, mv: any) { if (!mv.ref) return; const k = refKey(mv.ref); if (!k) return; const ix: any = (await s.get(`rx/${k}`, { type: 'json' })) || []; if (!ix.some((e: any) => e.id === mv.id)) { ix.push({ date: mv.date, id: mv.id }); await s.setJSON(`rx/${k}`, ix.slice(-200)); } }
 const rid = () => crypto.randomBytes(5).toString('hex');
 const now = () => Date.now();
@@ -108,8 +120,8 @@ async function cashOpening(s: any, date: string, counter: string) {
   const slug = counter.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const { blobs } = await s.list({ prefix: 'cash/' });
   const all = blobs.map((b: any) => b.key).filter((k: string) => { const [, d, rest] = k.split('/'); return d < date && !rest.endsWith('_morning'); }).sort().reverse();
-  // v1.89 the latest evening count counts as the opening even if it was only saved as a draft (flagged)
-  const pick = async (keys: string[]) => { for (const k of keys.slice(0, 20)) { const r = await s.get(k, { type: 'json' }); if (r?.state === 'closed' || (r && r.gt != null && Number.isFinite(+r.gt))) return { id: r.id, date: r.date, gt: r.gt, denoms: r.denoms, coins: r.coins || 0, closedBy: r.verifiedByName, countedBy: r.countedByName, draft: r.state !== 'closed', counter: r.counter }; } return null; };
+  // v1.89 the latest evening count counts as the opening even if it was only saved as a draft (flagged); v2.55 an empty ₹0 draft is skipped
+  const pick = async (keys: string[]) => { for (const k of keys.slice(0, 20)) { const r = await s.get(k, { type: 'json' }); if (r?.state === 'closed' || (r && Number.isFinite(+r.gt) && +r.gt > 0)) return { id: r.id, date: r.date, gt: r.gt, denoms: r.denoms, coins: r.coins || 0, closedBy: r.verifiedByName, countedBy: r.countedByName, draft: r.state !== 'closed', counter: r.counter }; } return null; };
   const mine = await pick(all.filter((k: string) => k.split('/')[2].startsWith(slug + '_')));
   const any = await pick(all);
   // v1.91 if this counter's last evening is older than another counter's (the cash was counted under a different counter name), use the newest one and say which counter it came from
@@ -311,7 +323,7 @@ async function dayReadiness(s: any, date: string) {
   const photoReq = settings.cashPhotoReq !== false; const noPhoto = ev.filter((c: any) => c.state === 'closed' && photoReq && !c.erpPhoto);
   add('cash', 'Cash closed and verified', ev.some((c: any) => c.state === 'closed') && !unclosed.length, !chits.length ? 'no cash count today' : unclosed.length ? `${unclosed.length} chit${unclosed.length > 1 ? 's' : ''} not verified` : `${ev.filter((c: any) => c.state === 'closed').length} evening closing verified`, { list: unclosed.map((c: any) => ({ id: c.id, name: `${c.counter} · ${c.shift}`, state: c.state })) });
   add('erpphoto', 'ERP report photo uploaded', !photoReq || (ev.some((c: any) => c.state === 'closed') && !noPhoto.length), noPhoto.length ? `${noPhoto.length} closing without photo` : !photoReq ? 'not required' : ev.some((c: any) => c.state === 'closed') ? 'attached' : 'after the cash closing');
-  const erp = await s.get(`erp/${date}`, { type: 'json' }); const ec = erpCmp(erp, locs, d.day, d.mvs, d.counts, settings);
+  const erp = await s.get(`erp/${date}`, { type: 'json' }); const ec = await erpCmp(s, erp, locs, d.day, d.mvs, d.counts, settings);
   add('erp', 'ERP stock total matches', !ec.entered || ec.matched, !ec.entered ? 'not entered' : ec.matched ? 'matched' : `difference ${ec.total.diff > 0 ? '+' : ''}${ec.total.diff}`);
   for (const i of items) { const w = d.day?.waived?.[i.key] || (i.key === 'erpphoto' && d.day?.waived?.cash); if (!i.ok && w) { i.ok = true; i.waived = w; i.detail = `closed by admin (${w.byName}) — ${w.reason}`; } }   // v2.03 admin override
   const blocking = items.filter((i) => !i.ok);
@@ -326,7 +338,7 @@ async function closeDay(s: any, date: string, by: string, auto = false) {
   day.summary = daySummaryLine(locs, day, mvs, counts, settings);
   day.summary.rounds = roundsDone(locs, day, mvs, mc, counts, settings);
   const erp = await s.get(`erp/${date}`, { type: 'json' });
-  const ec = erpCmp(erp, locs, day, mvs, counts, settings);
+  const ec = await erpCmp(s, erp, locs, day, mvs, counts, settings);
   day.summary.erp = { entered: ec.entered, matched: ec.matched, app: ec.total.app, pcs: ec.total.pcs, lbl: ec.total.lbl, diff: ec.total.diff };
   day.status = 'closed'; day.closedAt = now(); day.closedBy = by; day.autoClosed = auto;
   if (auto) { try { const rp = await dayReadiness(s, date); day.autoCloseNote = rp.items.filter((i: any) => !i.ok).map((i: any) => `${i.label}: ${i.detail}`); } catch {} }   // v1.74 a day closed by the system at midnight keeps a record of what was still open
@@ -350,8 +362,9 @@ async function ensureToday(s: any) {
   return s.get(`day/${today}`, { type: 'json' });
 }
 const erpWhich = (erp: any, date: string) => (erp?.reportDate && erp.reportDate < date ? 'opening' : 'closing');
-function erpCmp(erp: any, locs: any[], day: any, mvs: any[], counts: any[], settings: any) {
-  return erpCompare(erp, locs, summarize(locs, day.opening, mvs, counts, settings), settings, erpWhich(erp, day.date), day.opening);
+async function erpCmp(s: any, erp: any, locs: any[], day: any, mvs: any[], counts: any[], settings: any) {   // v2.56 approvals at Grand count as our stock
+  const ap = await apprOpen(s, day.date); const w = erpWhich(erp, day.date);
+  return erpCompare(erp, locs, summarize(locs, day.opening, mvs, counts, settings), settings, w, day.opening, ap.map((x) => ({ locId: x.locId, lines: (w === 'opening' ? x.open0 : x.bal)?.lines || {} })));
 }
 async function addAlert(s: any, a: any) {
   const date = istDate(); const at = now();
@@ -532,7 +545,8 @@ const handle = async (req: Request) => {
         if (ch) { d.day.ccAlerts = flags; await s.setJSON(`day/${today}`, d.day); }
       } catch {} }
       const parties = ((await s.get('cfg/parties', { type: 'json' })) as any)?.list || [];   // v2.52
-      return J({ parties, prevDay, today, date, day: d.day, mvs: d.mvs, counts: d.allCounts, sessions, erp, claims, locs, settings, me: pubUser(me), alerts, days, rpSent, shopLocs, grandDE, userNames: Object.fromEntries(users.map((u) => [u.id, u.name])) });
+      const appr = await apprOpen(s, date);   // v2.56 stock at Grand Jewellers on approval
+      return J({ appr, parties, prevDay, today, date, day: d.day, mvs: d.mvs, counts: d.allCounts, sessions, erp, claims, locs, settings, me: pubUser(me), alerts, days, rpSent, shopLocs, grandDE, userNames: Object.fromEntries(users.map((u) => [u.id, u.name])) });
     }
 
     // helpers needing an open day
@@ -800,6 +814,46 @@ const handle = async (req: Request) => {
         locs: locs.map((l: any) => ({ id: l.id, sec: l.sec, name: l.name, boxNo: l.boxNo || '', group: l.group || '', area: l.area || '', sub: l.sub || '', jtype: l.jtype, jtypes: l.jtypes, purity: l.purity, cat: l.cat, itemType: l.itemType, active: l.active !== false })) });
     }
 
+    // v2.56 Grand approval register
+    if (path === 'appr' && method === 'GET') {
+      if (!can('move') && !can('reports')) return err('Not allowed', 403);
+      const all: any[] = (await listJSON(s, 'appr/')).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 400);
+      return J({ list: all.map((a) => ({ ...a, bal: apprBal(a) })) });
+    }
+    if ((path === 'appr/return' || path === 'appr/sold') && method === 'POST') {
+      need('move'); await openDay(body.date);
+      const no = String(body.no || '').toUpperCase(); const a: any = await s.get(`appr/${no}`, { type: 'json' }); if (!a || a.void) return err('Approval not found', 404);
+      const bal = apprBal(a); const lines: any = {};
+      for (const [k, n] of Object.entries(body.lines || {})) { const v = Math.round(+(n as any) || 0); if (v < 0) return err('Quantities must be positive'); if (!v) continue; if (v > (bal.lines[k] || 0)) return err(`Only ${bal.lines[k] || 0} of ${k.split('|')[0]} left on ${no}`, 409); lines[k] = v; }
+      const wt = Math.max(0, r3(body.wt)); if (wt > bal.wt + 0.0005) return err(`Only ${bal.wt} g left on ${no}`, 409);
+      if (!Object.keys(lines).length && !wt) return err('Enter the pieces' + (bal.wt ? ' or weight' : ''));
+      const locs = await getLocs(s); const src = locs.find((l: any) => l.id === a.locId);
+      if (path === 'appr/return') {
+        const to = locs.find((l: any) => l.id === body.toLocId && l.active !== false); if (!to) return err('Choose the location it goes to');
+        const mv: any = { id: `${now()}-${rid()}`, date: today, kind: 'in', txn: 'grandApprovalReturn', reason: 'Grand approval return', ref: no, appr: no, note: String(body.note || '').slice(0, 200), legs: [{ locId: to.id, lines, wt: to.sec === 'box' ? wt : 0 }], by: me.id, at: now() };
+        mv.no = await txnNo(s, today, mv.id); await s.setJSON(`mv/${today}/${mv.id}`, mv);
+        (a.events ||= []).push({ type: 'return', date: today, at: mv.at, by: me.id, byName: me.name, lines, wt, toLocId: to.id, mvId: mv.id, note: mv.note });
+        await s.setJSON(`appr/${no}`, a); await audit(s, me, 'approval-returned', { no, to: to.id });
+        { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }
+        return J({ ok: true, mv, appr: { ...a, bal: apprBal(a) } });
+      }
+      const inv = refNorm(body.invoice); const okP = ['YGS', 'YOSB', 'YPS'].find((p) => inv.startsWith(p) && /\d/.test(inv.slice(p.length)));
+      if (!okP) return err('Invoice no. must start with YGS, YOSB or YPS and have a number');
+      if (!body.dupOk) { const all: any[] = await listJSON(s, 'appr/'); const f = await refFind(s, [refKey(inv)], today);
+        const hit = [...Object.values(f).flat().map((m: any) => `${m.reason} ${m.ref} (${m.date})`), ...all.flatMap((x) => (x.events || []).filter((e: any) => !e.void && e.type === 'sold' && refKey(e.invoice) === refKey(inv)).map((e: any) => `${x.no} sold ${e.invoice} (${e.date})`))];
+        if (hit.length) return J({ error: `Invoice ${inv} already entered: ${hit.join('; ')}`, dupInv: hit }, 409); }
+      (a.events ||= []).push({ type: 'sold', date: today, at: now(), by: me.id, byName: me.name, lines, wt, invoice: inv, note: String(body.note || '').slice(0, 200) });
+      await s.setJSON(`appr/${no}`, a); await audit(s, me, 'approval-sold', { no, invoice: inv });
+      await addAlert(s, { type: 'info', title: `Approval sold · ${no}`, body: `${me.name}: ${Object.entries(lines).map(([k, n]) => `${k.split('|')[0]} ${n}`).join(', ')}${wt ? ` · ${wt} g` : ''} from ${src?.name || a.locId} sold at Grand Jewellers — invoice ${inv}.`, by: me.id });
+      return J({ ok: true, appr: { ...a, bal: apprBal(a) } });
+    }
+    if (path === 'appr/unsold' && method === 'POST') {   // admin: undo a wrongly posted sale on an approval
+      if (me.role !== 'admin') return err('Only admin', 403);
+      const a: any = await s.get(`appr/${String(body.no || '').toUpperCase()}`, { type: 'json' }); const e = a?.events?.find((x: any) => x.type === 'sold' && x.at === +body.at && !x.void); if (!e) return err('Not found', 404);
+      e.void = { at: now(), by: me.id, why: String(body.why || '').slice(0, 120) }; await s.setJSON(`appr/${a.no}`, a); await audit(s, me, 'approval-sale-undone', { no: a.no, invoice: e.invoice });
+      return J({ ok: true, appr: { ...a, bal: apprBal(a) } });
+    }
+
     // v2.52 smiths / suppliers list (data entry): add, edit, delete (kept as inactive so old entries keep the name)
     if ((path === 'parties/save' || path === 'parties/delete') && method === 'POST') {
       if (!can('move') && !can('setup') && !can('special') && !can('grandBul')) return err('Not allowed', 403);   // v2.53 bullion users too
@@ -922,7 +976,7 @@ const handle = async (req: Request) => {
       }
       if (added.length) await s.setJSON('cfg/locs', data);
       const locs = await getLocs(s); const settings = await getSettings(s); const { day, mvs, counts } = await loadDay(s, today);
-      const ec = erpCmp(rec, locs, day, mvs, counts, settings);
+      const ec = await erpCmp(s, rec, locs, day, mvs, counts, settings);
       const bl = ec.basis === 'lbl' ? 'Lbl' : 'Pc';
       await addAlert(s, { type: ec.matched ? 'report' : 'variance', title: ec.matched ? 'ERP matched' : 'ERP does not match', body: `${me.name} loaded ERP ${reportDate}: ${ec.total.pcs ?? '—'} Pc / ${ec.total.lbl ?? '—'} Lbl. App ${ec.which} ${ec.total.app}. Difference ${ec.total.diff > 0 ? '+' : ''}${ec.total.diff} (${bl}).${added.length ? ` Added to Boxes (weight only): ${added.join(', ')}.` : ''}`, by: me.id, ok: ec.matched });
       return J({ ok: true, erp: rec, matched: ec.matched, added });
@@ -994,14 +1048,16 @@ const handle = async (req: Request) => {
       const dd = await loadDay(s, today); const expAll = computeExpected(dd.day.opening, dd.mvs);
       for (const r of out) {
         const sign = r.T.dir;
-        const mv = { ...(r.party ? { party: r.party } : {}), id: `${now()}-${rid()}`, date: today, kind: sign > 0 ? 'in' : 'out', txn: r.T.k, reason: r.T.label, ref: r.ref, note: r.note, qty: r.qty, wtTotal: r.wt,
+        const gaNo = r.T.k === 'grandApproval' ? await apprNo(s) : '';   // v2.56
+        const mv = { ...(r.party ? { party: r.party } : {}), id: `${now()}-${rid()}`, date: today, kind: sign > 0 ? 'in' : 'out', txn: r.T.k, reason: r.T.label, ref: gaNo || r.ref, note: r.note, qty: r.qty, wtTotal: r.wt,
           legs: [{ locId: r.loc.id, lines: r.qty ? { [r.item]: sign * r.qty } : {}, wt: r.loc.sec === 'box' && ((expAll[r.loc.id]?.wt || 0) > 0 || sign > 0) ? sign * r.wt : 0 }]   /* v1.28: weight for boxes only */, by: me.id, at: now(), eod: true };
         const L0 = (expAll[r.loc.id] ||= { lines: {}, wt: 0 }); L0.wt = r3(L0.wt + mv.legs[0].wt);
         (mv as any).no = await txnNo(s, today, mv.id);
         await s.setJSON(`mv/${today}/${mv.id}`, mv); saved.push(mv); await refIndex(s, mv);
+        if (gaNo) await s.setJSON(`appr/${gaNo}`, { no: gaNo, date: today, at: mv.at, by: me.id, byName: me.name, mvId: mv.id, locId: r.loc.id, lines: r.qty ? { [r.item]: r.qty } : {}, wt: Math.abs(mv.legs[0].wt || 0), note: r.note, events: [] });
       }
       { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }
-      return J({ ok: true, saved: saved.length });
+      return J({ ok: true, saved: saved.length, mvs: saved.map((m: any) => ({ id: m.id, txn: m.txn, ref: m.ref })) });
     }
 
     if (path === 'move' && method === 'POST') {
@@ -1052,10 +1108,12 @@ const handle = async (req: Request) => {
         const { day: sd, mvs: sm } = await loadDay(s, today); const have = (computeExpected(sd.opening, sm)[body.locId] || { lines: {} }).lines;
         for (const [k, n] of Object.entries(lines)) if ((n as number) > (have[k] || 0)) return err(`${byId[body.locId].name} only has ${have[k] || 0} ${keyText(byId[body.locId], k)}`, 409);
       }
+      const gaNoM = body.kind === 'out' && txnK === 'grandApproval' ? await apprNo(s) : ''; if (gaNoM) body.ref = gaNoM;   // v2.56
       const mv = { ...(pfM.party ? { party: pfM.party } : {}), id: `${now()}-${rid()}`, date: today, kind: body.kind, txn: TXN_TYPES.find((t: any) => t.label === body.reason)?.k, wtTotal: r3(body.wtTotal ?? body.wt), reason: String(body.reason || '').slice(0, 60), ref: String(body.ref || '').slice(0, 60), note: String(body.note || '').slice(0, 300), legs, by: me.id, at: now(), ...(body.kind === 'accept' ? { countId: body.countId } : {}), ...(body.kind === 'move' && body.revOf ? { revOf: String(body.revOf).slice(0, 40) } : {}) };   // v1.98 revOf = reversal of a refill / transfer
       if (body.kind === 'move') (mv as any).recv = { state: 'pending' };   // v1.74 phase 10: the receiving side confirms the transfer
       (mv as any).no = await txnNo(s, today, mv.id);
       await s.setJSON(`mv/${today}/${mv.id}`, mv); await refIndex(s, mv);
+      if (gaNoM) { const L: any = {}; for (const [k, n] of Object.entries(legs[0].lines || {})) L[k] = Math.abs(n as number); await s.setJSON(`appr/${gaNoM}`, { no: gaNoM, date: today, at: mv.at, by: me.id, byName: me.name, mvId: mv.id, locId: legs[0].locId, lines: L, wt: Math.abs(legs[0].wt || 0), note: mv.note, events: [] }); }
       if (body.kind === 'set' || body.kind === 'accept') await audit(s, me, body.kind === 'accept' ? 'count-approved' : 'stock-set', { locId: body.locId });
       { const dd: any = await ensureToday(s); if ((dd.round || 'morning') === 'morning' && dd.mvConfirm) { dd.mvConfirm = null; await s.setJSON(`day/${today}`, dd); } }   // v1.74 a new movement needs re-confirming
       if (body.kind === 'set' || body.kind === 'accept') {
@@ -1216,6 +1274,8 @@ const handle = async (req: Request) => {
       if (mv.void) return err('Already reversed', 409);
       if (mv.kind === 'set' || mv.kind === 'accept') need('setup');
       if (!String(body.why || '').trim()) return err('Give a reason to reverse this entry');   // v1.74 reversals are audited, never deleted
+      if (mv.txn === 'grandApproval' && mv.ref) { const a: any = await s.get(`appr/${mv.ref}`, { type: 'json' }); if (a && (a.events || []).some((e: any) => !e.void)) return err(`Returns / sales are posted against ${mv.ref} — reverse those first`, 409); if (a) { a.void = { at: now(), by: me.id, why: String(body.why).slice(0, 120) }; await s.setJSON(`appr/${mv.ref}`, a); } }   // v2.56
+      if (mv.txn === 'grandApprovalReturn' && mv.appr) { const a: any = await s.get(`appr/${mv.appr}`, { type: 'json' }); const e = a?.events?.find((x: any) => x.mvId === mv.id); if (e) { e.void = { at: now(), by: me.id }; await s.setJSON(`appr/${mv.appr}`, a); } }
       await audit(s, me, 'movement-reversed', { movement: mv.id, reason: String(body.why).slice(0, 120) });
       mv.void = { by: me.id, byName: me.name, at: now(), why: String(body.why || '').slice(0, 120), ...(past ? { past: true } : {}) };
       await s.setJSON(key, mv);
