@@ -3959,6 +3959,23 @@ body:not([data-view="store"]) #kcView{display:none!important}
 .dr-rm{border:1px solid var(--line);background:var(--surface);border-radius:8px;min-width:32px;min-height:32px;cursor:pointer;color:#A02B2B}
 .dr-sa{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}.dr-mt tr[data-drgo]{cursor:pointer}.dr-mt tr[data-drgo]:hover td{background:color-mix(in srgb,#B08D57 8%,transparent)}
 .dr-ok{color:#1C5E36;font-size:12.5px;font-weight:600}.dr-no{color:var(--muted);font-size:12.5px}
+.set-search{margin:4px 0 14px;display:grid;gap:8px}
+.sq-box{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 12px;min-height:48px}
+.sq-box svg{width:19px;height:19px;color:var(--muted);flex:none}
+.sq-box input{flex:1;border:0;background:transparent;font:16px var(--body);color:var(--fg);min-height:46px;outline:none}
+.sq-box input::-webkit-search-cancel-button{display:none}
+.sq-x-btn{border:0;background:var(--sunk);color:var(--muted);border-radius:50%;width:28px;height:28px;cursor:pointer}
+.sq-res{display:grid;gap:6px}.sq-res:empty{display:none}
+.sq-r{display:flex;align-items:center;gap:12px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;color:var(--fg);font:inherit}
+.sq-r:hover{border-color:var(--gold)}
+.sq-i{width:34px;height:34px;border-radius:10px;background:var(--sunk);display:grid;place-items:center;flex:none}.sq-i svg{width:19px;height:19px}
+.sq-x{display:grid;gap:2px;flex:1;min-width:0}.sq-x small{color:var(--muted);font-size:12px}.sq-x b{font-weight:600;font-size:14.5px}.sq-x em{font-style:normal;color:var(--muted);font-size:12.5px}
+.sq-x mark{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.sq-c{color:var(--muted);font-size:20px}.sq-none{padding:8px 4px}
+body.sq-on[data-view="settings"] details.setcard,body.sq-on[data-view="settings"] .set-gh,body.sq-on[data-view="settings"] .set-grid{display:none!important}
+body[data-view="settings"][data-sc] .set-search{display:none}
+.sq-flash{animation:sqf 2.2s ease}@keyframes sqf{0%,60%{background:color-mix(in srgb,var(--gold) 28%,transparent);border-radius:10px}100%{background:transparent}}
+.pds-r{display:grid;gap:6px;padding:12px 0;border-top:1px solid var(--line)}.pds-r small{color:var(--muted)}
 .kc-sec{margin-top:34px}
 .kc-back{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:#5B1E24;border-radius:999px;padding:7px 14px 7px 9px;font:600 14px var(--body);cursor:pointer;min-height:40px;margin:0 12px 10px 0;vertical-align:middle}
 .kc-back svg{width:18px;height:18px}.kc-back:hover{border-color:#5B1E24}
@@ -11477,7 +11494,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.31',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.32',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -16007,6 +16024,60 @@ async function paintMonth(){const el=$('rpDaily');if(!el)return;if(!drMonth)drMo
     rows.forEach(r=>ws.addRow([r.day,r.saved?r.foot:'',r.n,Math.round(r.v),+(num(r.gw)||0).toFixed(3),Math.round(r.dia),Math.round(r.urd),r.saved?Math.round(r.coll):'',r.saved?'Saved by '+(r.saved.by||''):'From carts']));
     ws.addRow(['Total',T.foot,T.n,Math.round(T.v),+T.gw.toFixed(3),Math.round(T.dia),Math.round(T.urd),Math.round(T.coll),'']).font={bold:true};ws.columns.forEach(c=>c.width=16);
     deliverFile(`${BRAND.name}-daily-sales-${drMonth}.xlsx`,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',await wb.xlsx.writeBuffer())}}
+
+// ===================== V1.11.32 Settings › Sales of an earlier day · and a search box over all settings =====================
+{
+const host=$('setQm');
+if(host&&!$('setPreDay')){host.insertAdjacentHTML('afterend',`<details class="card datacard setcard" id="setPreDay" data-pane="settings" data-perm="roles"><summary><span class="dc-t">Sales of an earlier day</span><span class="dc-s" id="setPreDayMini"></span><span class="dc-chev" aria-hidden="true">▾</span></summary>
+  <p class="note" style="margin-block:4px 0">Enter a sale made on an earlier day with that day's gold rate (cart › Earlier day), or give an invoice an earlier date at checkout. Admins can pick any day.</p>
+  <div class="pds-r"><b>Staff may go back</b><small>For users whose role has the permission “Sales of an earlier day”.</small><div class="seg" id="pdsSeg">${PD_OPTS.map(n=>`<button type="button" data-v="${n}">${n===1?'1 day':n+' d'}</button>`).join('')}</div></div>
+  <div class="pds-r"><b>Who has it</b><p class="note" id="pdsWho" style="margin:0"></p><div class="rs-acts"><button type="button" class="btn sm" id="pdsRoles">Give it to a role › Roles</button></div></div>
+</details>`)}
+try{SET_ICO.setPreDay='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M13.5 15H9m0 0 2-2m-2 2 2 2"/></svg>';SET_DESC.setPreDay='Earlier-day sales: who can, and how many days back';
+  const g=SET_GROUPS.find(x=>x[2].includes('setQm'));if(g&&!g[2].includes('setPreDay'))g[2].splice(g[2].indexOf('setQm')+1,0,'setPreDay')}catch(e){}
+function pdsPaint(){const n=+settings.preDayMax||7;document.querySelectorAll('#pdsSeg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===n)));
+  const who=roles.filter(r=>(r.perms||[]).includes('preDay')).map(r=>r.name);
+  if($('pdsWho'))$('pdsWho').textContent=who.length?`Roles with it: ${who.join(', ')} · plus admins.`:'Only admins now. Tick “Sales of an earlier day” for a role in Roles.';
+  if($('setPreDayMini'))$('setPreDayMini').textContent=`${n} day${n===1?'':'s'}`}
+document.querySelectorAll('#pdsSeg button').forEach(b=>b.onclick=()=>withPerm('roles','Needs an admin.',()=>{settings.preDayMax=+b.dataset.v;saveSettings();pdsPaint();toast(`Staff can date sales up to ${b.dataset.v} day${b.dataset.v==='1'?'':'s'} back`)},true));
+if($('pdsRoles'))$('pdsRoles').onclick=()=>{if(DESK.matches)openSetCard('setRoles');else{const c=$('setRoles');if(c){c.open=true;c.scrollIntoView({block:'start',behavior:'smooth'})}}};
+$('setPreDay')&&$('setPreDay').addEventListener('toggle',pdsPaint);pdsPaint();
+
+// ---- search over every setting: card names, their descriptions, every label and button inside, and the role permissions ----
+const SQ_ALIAS={setPreDay:'predate pre date back date backdate earlier day previous day old date yesterday invoice date',setBackup:'backup restore',setRoles:'permission permissions access staff rights',adminCard:'users pin password login',setRates:'gold rate today rate price',setAi:'ai name naming artificial',setReports:'report reports daily sales'};
+const sqNorm=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+const grpOf=id=>{const g=SET_GROUPS.find(x=>x[2].includes(id));return g?g[0]:'More'};
+function sqIndex(){const out=[];
+  setCards().forEach(c=>{const t=(c.querySelector('.dc-t')||{}).textContent||c.id;
+    out.push({id:c.id,card:t,txt:t,sub:SET_DESC[c.id]||'',hay:sqNorm(t+' '+(SET_DESC[c.id]||'')+' '+(SQ_ALIAS[c.id]||'')),w:3});
+    const seen=new Set();
+    c.querySelectorAll('b,label,.flabel,h3,h4,legend,button,.dc-s,small,p.note').forEach(el=>{if(el.closest('summary'))return;const x=(el.textContent||'').replace(/\s+/g,' ').trim();if(x.length<3||x.length>140||seen.has(x))return;seen.add(x);out.push({id:c.id,card:t,txt:x,el,hay:sqNorm(x),w:el.matches('b,label,.flabel,h3,h4,legend')?2:1})})});
+  if($('setRoles'))PERM_LIST.forEach(([k,l])=>out.some(e=>e.id==='setRoles'&&e.txt.includes(l))||out.push({id:'setRoles',card:'Roles',txt:'Permission: '+l,hay:sqNorm(l+' '+k+(k==='preDay'?' '+SQ_ALIAS.setPreDay:'')),w:1,perm:k}));
+  return out}
+function sqRun(){const q=sqNorm($('setQ').value),res=$('setQres');document.body.classList.toggle('sq-on',!!q);$('setQx').hidden=!q;
+  if(!q){res.innerHTML='';return}
+  const toks=q.split(' '),idx=sqIndex().filter(e=>toks.every(t=>e.hay.includes(t)));
+  idx.sort((a,b)=>b.w-a.w||(a.hay.startsWith(toks[0])?-1:0)-(b.hay.startsWith(toks[0])?-1:0));
+  const shown=[],seen=new Set(),per={};for(const e of idx){const k=e.id+'|'+e.txt;if(seen.has(k)||(per[e.id]||0)>=4)continue;seen.add(k);per[e.id]=(per[e.id]||0)+1;shown.push(e);if(shown.length>=40)break}
+  const hl=s=>{let h=esc(s);toks.forEach(t=>{if(t.length>1)h=h.replace(new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>')});return h};
+  res.innerHTML=shown.length?shown.map((e,i)=>`<button type="button" class="sq-r" data-i="${i}"><span class="sq-i">${SET_ICO[e.id]||SET_ICO.setPd}</span><span class="sq-x"><small>${esc(grpOf(e.id))} › ${esc(e.card)}</small><b>${hl(e.txt)}</b>${e.sub?`<em>${hl(e.sub)}</em>`:''}</span><span class="sq-c">›</span></button>`).join(''):`<p class="note sq-none">No setting matches “${esc($('setQ').value.trim())}”.</p>`;
+  res.querySelectorAll('.sq-r').forEach(b=>b.onclick=()=>sqOpen(shown[+b.dataset.i]))}
+function sqOpen(e){const c=$(e.id);if(!c)return;$('setQ').value='';sqRun();
+  const go=()=>{let el=e.el;if(e.perm){el=[...c.querySelectorAll('label')].find(l=>l.textContent.includes(PERM_LIST.find(p=>p[0]===e.perm)[1]))||null}
+    const tgt=el&&el.offsetParent?el:c;setTimeout(()=>{tgt.scrollIntoView({block:'center',behavior:'smooth'});const f=el&&el.offsetParent?(el.closest('.ais-r,.pds-r,.f,.row,label,div')||el):null;if(f){f.classList.add('sq-flash');setTimeout(()=>f.classList.remove('sq-flash'),2200)}},120)};
+  if(e.id==='setReports'){openSetCard('setReports');return}
+  if(DESK.matches){openSetCard(e.id);if(document.body.dataset.sc===e.id)go();else{const t=setInterval(()=>{if(document.body.dataset.sc===e.id){clearInterval(t);go()}},300);setTimeout(()=>clearInterval(t),20000)}}
+  else{if(c.dataset.perm&&!can(c.dataset.perm)){openLogin('perm',`Needs permission: ${permLabel(c.dataset.perm)}.`,()=>{paintAdmin();c.open=true;go()},'',c.dataset.perm);return}c.open=true;c.dispatchEvent(new Event('toggle'));go()}}
+function sqMount(){if($('setSearch'))return;const first=$('setGrid')||$('setBar')||setCards()[0];if(!first)return;
+  const w=document.createElement('div');w.id='setSearch';w.className='set-search';w.dataset.pane='settings';
+  w.innerHTML=`<div class="sq-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg><input id="setQ" type="search" placeholder="Search settings — e.g. earlier day, backup, GST" autocomplete="off" aria-label="Search settings"><button type="button" id="setQx" class="sq-x-btn" hidden aria-label="Clear">✕</button></div><div id="setQres" class="sq-res" aria-live="polite"></div>`;
+  first.parentElement.insertBefore(w,first);
+  const gh=document.querySelector('.set-gh');if(gh&&!DESK.matches&&gh.parentElement===w.parentElement&&gh.compareDocumentPosition(w)&Node.DOCUMENT_POSITION_FOLLOWING)gh.before(w);
+  $('setQ').addEventListener('input',sqRun);$('setQ').addEventListener('keydown',ev=>{if(ev.key==='Escape'){$('setQ').value='';sqRun()}if(ev.key==='Enter'){const b=$('setQres').querySelector('.sq-r');if(b)b.click()}});
+  $('setQx').onclick=()=>{$('setQ').value='';sqRun();$('setQ').focus()}}
+{const sv=setView;setView=function(v){sv(v);if(v==='settings')try{sqMount();const s=$('setSearch'),g=$('setGrid');if(s&&g&&s.nextElementSibling!==g&&DESK.matches)g.before(s)}catch(e){appErr&&appErr(e,'setSearch')}else{try{if($('setQ')&&$('setQ').value){$('setQ').value='';sqRun()}}catch(e){}}}}
+setTimeout(()=>{try{sqMount();try{sortSettings()}catch(e){}}catch(e){}},50);
+}
 
 })();
 </script>
