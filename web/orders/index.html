@@ -7492,8 +7492,8 @@ function nsLblHtml(b) {
   if (!nsLblOn(b)) return "";
   const rows = nsLblRows(b), taken = nsLblTaken(b), left = b.lines.filter((l, i) => !taken[i]).length, done = rows.filter((r) => r.done).length;
   return `<div class="nsLbl"><div class="nsLblHd"><b>🏷 Label info</b> <small class="hint" style="margin:0">optional · ${rows.length ? `${done}/${rows.length} labelled` : "not set"}${rows.length && left ? ` · ${left} item${left === 1 ? "" : "s"} without values` : ""}</small></div>
-    ${rows.length ? `<div class="nsTblW"><table class="gTbl nsLblT"><tr><th></th><th>Purity</th><th>Touch</th><th>Item</th><th>Shop item</th><th class="r">Weight range</th><th class="r">NLC</th><th class="r">FVA</th><th class="r">Wastage</th><th class="r">Stone charge</th><th>Party</th>${nsLblCan() ? "<th></th>" : ""}</tr>
-      ${rows.map((r) => `<tr class="${r.done ? "done" : ""}"><td><label class="nsTick" title="${r.done ? esc("Labelled by " + r.done.by) : "Mark labelled"}"><input type="checkbox" ${r.done ? "checked" : ""} onchange="nsLblTick('${b.id}','${r.id}',this.checked)"></label></td><td><b>${esc(nsLblPur(b, r))}</b></td><td>${esc(r.touch || "—")}</td><td><b>${esc(r.item)}</b><br><small>${r.pcs ? r.pcs + " pc" : "another range"}${r.done ? " · ✓ " + esc(r.done.by) : ""}</small></td><td>${esc(r.shop || "—")}</td><td class="r">${nsRange(r)}</td><td class="r"><b>${esc(r.nlc || "—")}</b></td><td class="r">${esc(r.fva || "—")}</td><td class="r">${esc(r.wast || "—")}</td><td class="r">${esc(r.stone || "—")}</td><td>${esc(r.party || "")}</td>${nsLblCan() ? `<td><button class="btn small soft" onclick="nsLblSheet('${b.id}','${r.id}')">✎</button></td>` : ""}</tr>`).join("")}</table></div>` : `<p class="hint" style="margin:4px 0 8px">${nsLblCan() ? "Set NLC, FVA, wastage and stone charges for each item." : "The owner has not set label info for this bill yet."}</p>`}
+    ${rows.length ? `<div class="nsTblW"><table class="gTbl nsLblT"><tr><th></th><th>Purity</th><th>Touch</th><th>Item</th><th>Shop item</th><th class="r">Packet wt</th><th class="r">Weight range</th><th class="r">NLC</th><th class="r">FVA</th><th class="r">Wastage</th><th class="r">Stone charge</th><th>Party</th>${nsLblCan() ? "<th></th>" : ""}</tr>
+      ${rows.map((r) => `<tr class="${r.done ? "done" : ""}"><td><label class="nsTick" title="${r.done ? esc("Labelled by " + r.done.by) : "Mark labelled"}"><input type="checkbox" ${r.done ? "checked" : ""} onchange="nsLblTick('${b.id}','${r.id}',this.checked)"></label></td><td><b>${esc(nsLblPur(b, r))}</b></td><td>${esc(r.touch || "—")}</td><td><b>${esc(r.item)}</b><br><small>${r.pcs ? r.pcs + " pc" : "another range"}${r.done ? " · ✓ " + esc(r.done.by) : ""}</small></td><td>${esc(r.shop || "—")}</td><td class="r">${nsLblPkt(b, r)}</td><td class="r">${nsRange(r)}</td><td class="r"><b>${esc(r.nlc || "—")}</b></td><td class="r">${esc(r.fva || "—")}</td><td class="r">${esc(r.wast || "—")}</td><td class="r">${esc(r.stone || "—")}</td><td>${esc(r.party || "")}</td>${nsLblCan() ? `<td><button class="btn small soft" onclick="nsLblSheet('${b.id}','${r.id}')">✎</button></td>` : ""}</tr>`).join("")}</table></div>` : `<p class="hint" style="margin:4px 0 8px">${nsLblCan() ? "Set NLC, FVA, wastage and stone charges for each item." : "The owner has not set label info for this bill yet."}</p>`}
     <div class="actions" style="flex-wrap:wrap">${nsLblCan() ? `<button class="btn small" onclick="nsLblSheet('${b.id}')">${rows.length ? "✎ Edit label info" : "＋ Set label info"}</button>` : ""}${rows.length ? `<button class="btn small secondary" onclick="nsLblPrint('${b.id}')">🖨 Print checklist</button><button class="btn small secondary" onclick="nsLblShare('${b.id}')">↗ Share</button>` : ""}</div></div>`;
 }
 const NL_F = [["nlc", "NLC"], ["fva", "FVA"], ["wast", "Wastage"], ["stone", "Stone charge"]];
@@ -7600,6 +7600,11 @@ const NS_A5 = (c) => `@page{size:A5 landscape;margin:6mm}.pdoc{padding:0!importa
   .${c} table{width:100%;border-collapse:collapse;margin:4px 0}.${c} th,.${c} td{font-size:9.5px;border:.6pt solid #444;padding:2.5px 4px;text-align:left;background:#fff!important;color:#000}.${c} th{font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}.${c} thead{display:table-header-group}.${c} tr{page-break-inside:avoid}.${c} .r{text-align:right;white-space:nowrap}
   .${c} .bh td{border-top:1.2pt solid #000}.${c} tfoot td{font-weight:700}.${c} .bx{width:10px;height:10px;border:1pt solid #000;display:inline-block;text-align:center;line-height:10px;font-weight:700;font-size:8px}
   .${c} .sig{display:flex;gap:16px;margin-top:22px}.${c} .sig div{flex:1;border-top:.6pt solid #000;padding-top:2px;font-size:8px;color:#000}`;
+const nsLblPkt = (b, r) => {
+  if (!r.pcs) return "";
+  const g = (r.lines || []).reduce((t, i) => t + (+(b.lines[i] || {}).gross || 0), 0);
+  return g ? nsg3(g) + " g" : "";
+};
 const nsLblShop = (b) => b.brand === "grand" ? "Grand Jewellers" : "Yamie Fine Jewellery";
 function nsLblPrint(bid) {
   const b = NS.bills.find((x) => x.id === bid);
@@ -7607,8 +7612,8 @@ function nsLblPrint(bid) {
   const rows = nsLblRows(b);
   const h = `<style>${NS_A5("nsLp")}</style>
     <div class="nsLp"><div class="hd"><div><h1>${nsLblShop(b)}</h1><div style="font-size:11px;color:#555">${esc(b.supplier)}${b.billNo ? " · bill " + esc(b.billNo) : ""} · ${dt(b.date)}</div></div><div style="text-align:right"><b style="font-size:16px;letter-spacing:.08em">LABEL INFO CHECKLIST</b><br>${rows.length} row${rows.length === 1 ? "" : "s"} · ${rows.reduce((t, r) => t + (r.pcs || 0), 0)} pcs</div></div>
-    <table><thead><tr><th style="width:26px">#</th><th>Purity</th><th>Item</th><th>Shop item</th><th class="r">Weight range</th><th class="r">NLC</th><th class="r">FVA</th><th class="r">Wastage</th><th class="r">Stone charge</th><th>Party</th><th class="r">Pcs</th><th style="width:60px">Done</th></tr></thead>
-    <tbody>${rows.map((r, k) => `<tr><td>${k + 1}</td><td>${esc(nsLblPur(b, r))}</td><td><b>${esc(r.item)}</b></td><td>${esc(r.shop || "")}</td><td class="r">${nsRange(r)}</td><td class="r"><b>${esc(r.nlc || "—")}</b></td><td class="r">${esc(r.fva || "—")}</td><td class="r">${esc(r.wast || "—")}</td><td class="r">${esc(r.stone || "—")}</td><td>${esc(r.party || "")}</td><td class="r">${r.pcs || ""}</td><td><span class="bx">${r.done ? "✓" : ""}</span></td></tr>`).join("")}</tbody></table>
+    <table><thead><tr><th style="width:26px">#</th><th>Purity</th><th>Item</th><th>Shop item</th><th class="r">Packet wt</th><th class="r">Weight range</th><th class="r">NLC</th><th class="r">FVA</th><th class="r">Wastage</th><th class="r">Stone charge</th><th>Party</th><th class="r">Pcs</th><th style="width:60px">Done</th></tr></thead>
+    <tbody>${rows.map((r, k) => `<tr><td>${k + 1}</td><td>${esc(nsLblPur(b, r))}</td><td><b>${esc(r.item)}</b></td><td>${esc(r.shop || "")}</td><td class="r">${nsLblPkt(b, r)}</td><td class="r">${nsRange(r)}</td><td class="r"><b>${esc(r.nlc || "—")}</b></td><td class="r">${esc(r.fva || "—")}</td><td class="r">${esc(r.wast || "—")}</td><td class="r">${esc(r.stone || "—")}</td><td>${esc(r.party || "")}</td><td class="r">${r.pcs || ""}</td><td><span class="bx">${r.done ? "✓" : ""}</span></td></tr>`).join("")}</tbody></table>
     <div class="sig"><div>Set by</div><div>Labelled by</div><div>Checked by</div></div></div>`;
   nsPrint(h, "Label info " + (b.billNo || b.supplier));
 }
@@ -7616,11 +7621,11 @@ function nsLblText(b) {
   return `🏷 Label info — ${nsLblShop(b)}
 ${b.supplier}${b.billNo ? " · bill " + b.billNo : ""} · ${dshort(b.date)}
 
-` + nsLblRows(b).map((r, k) => `${k + 1}. ${nsLblPur(b, r)} · ${r.item}${r.shop ? " [" + r.shop + "]" : ""} · ${nsRange(r)}
+` + nsLblRows(b).map((r, k) => `${k + 1}. ${nsLblPur(b, r)} · ${r.item}${r.shop ? " [" + r.shop + "]" : ""}${nsLblPkt(b, r) ? " · packet " + nsLblPkt(b, r) : ""} · ${nsRange(r)}
    NLC ${r.nlc || "—"} · FVA ${r.fva || "—"} · Wastage ${r.wast || "—"} · Stone ${r.stone || "—"} · ${r.party || ""}${r.done ? " ✓" : ""}`).join("\n");
 }
 function nsLblImg(b) {
-  const rows = nsLblRows(b), cols = [["#", 50], ["Purity", 120], ["Item", 300], ["Shop item", 230], ["Weight range", 200], ["NLC", 130], ["FVA", 110], ["Wastage", 120], ["Stone charge", 180], ["Party", 220], ["Done", 90]];
+  const rows = nsLblRows(b), cols = [["#", 50], ["Purity", 120], ["Item", 300], ["Shop item", 230], ["Packet wt", 160], ["Weight range", 200], ["NLC", 130], ["FVA", 110], ["Wastage", 120], ["Stone charge", 180], ["Party", 220], ["Done", 90]];
   const W = cols.reduce((t, c2) => t + c2[1], 0) + 60, RH = 56, H = 190 + RH * (rows.length + 1) + 40, c = document.createElement("canvas");
   c.width = W;
   c.height = H;
@@ -7651,15 +7656,15 @@ function nsLblImg(b) {
   x.fillStyle = "#000";
   let cx = 30;
   cols.forEach(([t, w], k) => {
-    cell(t, cx, y + 36, w, k > 3 && k < 9, true);
+    cell(t, cx, y + 36, w, k > 3 && k < 10, true);
     cx += w;
   });
   rows.forEach((r, k) => {
     y += RH;
     x.fillStyle = "#222";
     cx = 30;
-    [k + 1, nsLblPur(b, r), r.item, r.shop || "", nsRange(r), r.nlc || "—", r.fva || "—", r.wast || "—", r.stone || "—", r.party || "", r.done ? "✓" : "☐"].forEach((v, j) => {
-      cell(v, cx, y + 36, cols[j][1], j > 3 && j < 9, j === 2 || j === 5);
+    [k + 1, nsLblPur(b, r), r.item, r.shop || "", nsLblPkt(b, r), nsRange(r), r.nlc || "—", r.fva || "—", r.wast || "—", r.stone || "—", r.party || "", r.done ? "✓" : "☐"].forEach((v, j) => {
+      cell(v, cx, y + 36, cols[j][1], j > 3 && j < 10, j === 2 || j === 6);
       cx += cols[j][1];
     });
   });
@@ -7732,14 +7737,14 @@ function nsLblRepPrint() {
     cnt += rows.length;
     const bp = rows.reduce((t, r) => t + (r.pcs || 0), 0);
     pcs += bp;
-    return `<tr class="bh"><td colspan="12"><b>${esc(b.supplier)}</b>${b.billNo ? " · bill " + esc(b.billNo) : ""} · ${dt(b.date)} · ${nsLblShop(b)} <span style="float:right">${rows.length} row${rows.length === 1 ? "" : "s"} · ${bp} pcs</span></td></tr>` + rows.map((r) => `<tr><td>${++n}</td><td>${esc(nsLblPur(b, r))}</td><td><b>${esc(r.item)}</b></td><td>${esc(r.shop || "")}</td><td class="r">${nsRange(r)}</td><td class="r"><b>${esc(r.nlc || "—")}</b></td><td class="r">${esc(r.fva || "—")}</td><td class="r">${esc(r.wast || "—")}</td><td class="r">${esc(r.stone || "—")}</td><td>${esc(r.party || "")}</td><td class="r">${r.pcs || ""}</td><td><span class="bx">${r.done ? "✓" : ""}</span></td></tr>`).join("");
+    return `<tr class="bh"><td colspan="13"><b>${esc(b.supplier)}</b>${b.billNo ? " · bill " + esc(b.billNo) : ""} · ${dt(b.date)} · ${nsLblShop(b)} <span style="float:right">${rows.length} row${rows.length === 1 ? "" : "s"} · ${bp} pcs</span></td></tr>` + rows.map((r) => `<tr><td>${++n}</td><td>${esc(nsLblPur(b, r))}</td><td><b>${esc(r.item)}</b></td><td>${esc(r.shop || "")}</td><td class="r">${nsLblPkt(b, r)}</td><td class="r">${nsRange(r)}</td><td class="r"><b>${esc(r.nlc || "—")}</b></td><td class="r">${esc(r.fva || "—")}</td><td class="r">${esc(r.wast || "—")}</td><td class="r">${esc(r.stone || "—")}</td><td>${esc(r.party || "")}</td><td class="r">${r.pcs || ""}</td><td><span class="bx">${r.done ? "✓" : ""}</span></td></tr>`).join("");
   }).join("");
   if (!cnt) return toast("Nothing to print — all rows are labelled");
   const brands = [...new Set(bills.map(nsLblShop))].join(" & ");
   const h = `<style>${NS_A5("nsLr2")}</style>
     <div class="nsLr2"><div class="hd"><div><h1>${brands}</h1><div style="font-size:11px;color:#555">${bills.length} bill${bills.length === 1 ? "" : "s"} · ${dt(bills[0].date)}${bills[bills.length - 1].date !== bills[0].date ? " – " + dt(bills[bills.length - 1].date) : ""}${open ? " · only rows not yet labelled" : ""}</div></div><div style="text-align:right"><b style="font-size:16px;letter-spacing:.08em">LABEL INFO REPORT</b><br>${cnt} rows · ${pcs} pcs</div></div>
-    <table><thead><tr><th style="width:26px">#</th><th>Purity</th><th>Item</th><th>Shop item</th><th class="r">Weight range</th><th class="r">NLC</th><th class="r">FVA</th><th class="r">Wastage</th><th class="r">Stone charge</th><th>Party</th><th class="r">Pcs</th><th style="width:44px">Done</th></tr></thead>
-    <tbody>${body}</tbody><tfoot><tr><td colspan="10">Total · ${bills.length} bill${bills.length === 1 ? "" : "s"} · ${cnt} rows</td><td class="r">${pcs}</td><td></td></tr></tfoot></table>
+    <table><thead><tr><th style="width:26px">#</th><th>Purity</th><th>Item</th><th>Shop item</th><th class="r">Packet wt</th><th class="r">Weight range</th><th class="r">NLC</th><th class="r">FVA</th><th class="r">Wastage</th><th class="r">Stone charge</th><th>Party</th><th class="r">Pcs</th><th style="width:44px">Done</th></tr></thead>
+    <tbody>${body}</tbody><tfoot><tr><td colspan="11">Total · ${bills.length} bill${bills.length === 1 ? "" : "s"} · ${cnt} rows</td><td class="r">${pcs}</td><td></td></tr></tfoot></table>
     <div class="sig"><div>Set by</div><div>Labelled by</div><div>Checked by</div></div></div>`;
   closeSheet();
   nsPrint(h, "Label info report " + nsMon());
