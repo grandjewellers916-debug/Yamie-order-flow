@@ -89,13 +89,17 @@ function nsLblSave() {
 function nsLblTick(bid, rid, on) { window._nl = null; nsLblPost({ id: bid, tick: { rid, done: !!on } }, on ? '✓ Labelled' : 'Un-ticked'); }
 
 // ---- print (A4) and share (picture to WhatsApp) ----
+// A5 landscape, white, no shading — label checklist and label report
+const NS_A5 = (c) => `@page{size:A5 landscape;margin:6mm}.pdoc{padding:0!important;background:#fff;color:#000}.pdoc>p{font-size:8px!important;color:#000!important;margin:4px 0 0}
+  .${c}{font:9.5px Arial,sans-serif;color:#000;background:#fff}.${c} h1{font:700 14px Georgia,serif;margin:0;color:#000}.${c} .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.5px solid #000;padding-bottom:4px;margin-bottom:5px}.${c} .hd div{color:#000!important;font-size:9px!important}.${c} .hd b{font-size:12px!important}
+  .${c} table{width:100%;border-collapse:collapse;margin:4px 0}.${c} th,.${c} td{font-size:9.5px;border:.6pt solid #444;padding:2.5px 4px;text-align:left;background:#fff!important;color:#000}.${c} th{font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}.${c} thead{display:table-header-group}.${c} tr{page-break-inside:avoid}.${c} .r{text-align:right;white-space:nowrap}
+  .${c} .bh td{border-top:1.2pt solid #000}.${c} tfoot td{font-weight:700}.${c} .bx{width:10px;height:10px;border:1pt solid #000;display:inline-block;text-align:center;line-height:10px;font-weight:700;font-size:8px}
+  .${c} .sig{display:flex;gap:16px;margin-top:22px}.${c} .sig div{flex:1;border-top:.6pt solid #000;padding-top:2px;font-size:8px;color:#000}`;
 const nsLblShop = (b) => (b.brand === 'grand' ? 'Grand Jewellers' : 'Yamie Fine Jewellery');
 function nsLblPrint(bid) {
   const b = NS.bills.find((x) => x.id === bid); if (!b) return;
   const rows = nsLblRows(b);
-  const h = `<style>@page{size:A4 landscape;margin:10mm}.nsLp{font:12px Arial,sans-serif;color:#222}.nsLp h1{font:700 20px Georgia,serif;margin:0;color:#78213f}.nsLp .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #78213f;padding-bottom:8px;margin-bottom:10px}
-    .nsLp table{width:100%;border-collapse:collapse;margin:8px 0}.nsLp th,.nsLp td{border:1px solid #bbb;padding:7px;text-align:left}.nsLp th{background:#f3ecee;font-size:11px;text-transform:uppercase;letter-spacing:.04em}.nsLp .r{text-align:right}.nsLp .bx{width:16px;height:16px;border:1.5px solid #555;display:inline-block;text-align:center;line-height:15px;font-weight:700}
-    .nsLp .sig{display:flex;gap:24px;margin-top:40px}.nsLp .sig div{flex:1;border-top:1px solid #555;padding-top:4px;font-size:11px;color:#555}</style>
+  const h = `<style>${NS_A5('nsLp')}</style>
     <div class="nsLp"><div class="hd"><div><h1>${nsLblShop(b)}</h1><div style="font-size:11px;color:#555">${esc(b.supplier)}${b.billNo ? ' · bill ' + esc(b.billNo) : ''} · ${dt(b.date)}</div></div><div style="text-align:right"><b style="font-size:16px;letter-spacing:.08em">LABEL INFO CHECKLIST</b><br>${rows.length} row${rows.length === 1 ? '' : 's'} · ${rows.reduce((t, r) => t + (r.pcs || 0), 0)} pcs</div></div>
     <table><thead><tr><th style="width:26px">#</th><th>Purity</th><th>Item</th><th>Shop item</th><th class="r">Weight range</th><th class="r">NLC</th><th class="r">FVA</th><th class="r">Wastage</th><th class="r">Stone charge</th><th>Party</th><th class="r">Pcs</th><th style="width:60px">Done</th></tr></thead>
     <tbody>${rows.map((r, k) => `<tr><td>${k + 1}</td><td>${esc(nsLblPur(b, r))}</td><td><b>${esc(r.item)}</b></td><td>${esc(r.shop || '')}</td><td class="r">${nsRange(r)}</td><td class="r"><b>${esc(r.nlc || '—')}</b></td><td class="r">${esc(r.fva || '—')}</td><td class="r">${esc(r.wast || '—')}</td><td class="r">${esc(r.stone || '—')}</td><td>${esc(r.party || '')}</td><td class="r">${r.pcs || ''}</td><td><span class="bx">${r.done ? '✓' : ''}</span></td></tr>`).join('')}</tbody></table>
@@ -109,16 +113,16 @@ function nsLblImg(b) {
   const rows = nsLblRows(b), cols = [['#', 50], ['Purity', 120], ['Item', 300], ['Shop item', 230], ['Weight range', 200], ['NLC', 130], ['FVA', 110], ['Wastage', 120], ['Stone charge', 180], ['Party', 220], ['Done', 90]];
   const W = cols.reduce((t, c) => t + c[1], 0) + 60, RH = 56, H = 190 + RH * (rows.length + 1) + 40, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
-  x.fillStyle = '#78213f'; x.font = '700 38px Georgia,serif'; x.fillText(nsLblShop(b), 30, 64);
+  x.fillStyle = '#000'; x.font = '700 38px Georgia,serif'; x.fillText(nsLblShop(b), 30, 64);
   x.font = '700 26px Arial'; x.textAlign = 'right'; x.fillText('LABEL INFO CHECKLIST', W - 30, 64); x.textAlign = 'left';
-  x.fillStyle = '#555'; x.font = '24px Arial'; x.fillText(`${b.supplier}${b.billNo ? ' · bill ' + b.billNo : ''} · ${dshort(b.date)}`, 30, 108);
-  x.fillStyle = '#78213f'; x.fillRect(30, 128, W - 60, 3);
+  x.fillStyle = '#000'; x.font = '24px Arial'; x.fillText(`${b.supplier}${b.billNo ? ' · bill ' + b.billNo : ''} · ${dshort(b.date)}`, 30, 108);
+  x.fillStyle = '#000'; x.fillRect(30, 128, W - 60, 2);
   const cell = (t, cx, cy, w, right, bold) => { x.font = (bold ? '700 ' : '') + '24px Arial'; let s = String(t); while (s.length > 1 && x.measureText(s).width > w - 20) s = s.slice(0, -2) + '…'; x.textAlign = right ? 'right' : 'left'; x.fillText(s, right ? cx + w - 10 : cx + 10, cy); x.textAlign = 'left'; };
-  let y = 160; x.fillStyle = '#f3ecee'; x.fillRect(30, y, W - 60, RH); x.fillStyle = '#222';
+  let y = 160; x.fillStyle = '#000';
   let cx = 30; cols.forEach(([t, w], k) => { cell(t, cx, y + 36, w, k > 3 && k < 9, true); cx += w; });
   rows.forEach((r, k) => { y += RH; x.fillStyle = '#222'; cx = 30;
     [k + 1, nsLblPur(b, r), r.item, r.shop || '', nsRange(r), r.nlc || '—', r.fva || '—', r.wast || '—', r.stone || '—', r.party || '', r.done ? '✓' : '☐'].forEach((v, j) => { cell(v, cx, y + 36, cols[j][1], j > 3 && j < 9, j === 2 || j === 5); cx += cols[j][1]; }); });
-  x.strokeStyle = '#bbb'; x.lineWidth = 1.5; cx = 30; for (let k = 0; k <= rows.length + 1; k++) { x.beginPath(); x.moveTo(30, 160 + k * RH); x.lineTo(W - 30, 160 + k * RH); x.stroke(); }
+  x.strokeStyle = '#444'; x.lineWidth = 1.5; cx = 30; for (let k = 0; k <= rows.length + 1; k++) { x.beginPath(); x.moveTo(30, 160 + k * RH); x.lineTo(W - 30, 160 + k * RH); x.stroke(); }
   cols.reduce((p, [, w]) => { x.beginPath(); x.moveTo(p, 160); x.lineTo(p, 160 + RH * (rows.length + 1)); x.stroke(); return p + w; }, 30); x.beginPath(); x.moveTo(W - 30, 160); x.lineTo(W - 30, 160 + RH * (rows.length + 1)); x.stroke();
   return c.toDataURL('image/jpeg', 0.9);
 }
@@ -153,10 +157,7 @@ function nsLblRepPrint() {
       + rows.map((r) => `<tr><td>${++n}</td><td>${esc(nsLblPur(b, r))}</td><td><b>${esc(r.item)}</b></td><td>${esc(r.shop || '')}</td><td class="r">${nsRange(r)}</td><td class="r"><b>${esc(r.nlc || '—')}</b></td><td class="r">${esc(r.fva || '—')}</td><td class="r">${esc(r.wast || '—')}</td><td class="r">${esc(r.stone || '—')}</td><td>${esc(r.party || '')}</td><td class="r">${r.pcs || ''}</td><td><span class="bx">${r.done ? '✓' : ''}</span></td></tr>`).join(''); }).join('');
   if (!cnt) return toast('Nothing to print — all rows are labelled');
   const brands = [...new Set(bills.map(nsLblShop))].join(' & ');
-  const h = `<style>@page{size:A4 landscape;margin:10mm}.nsLr2{font:11.5px Arial,sans-serif;color:#222}.nsLr2 h1{font:700 20px Georgia,serif;margin:0;color:#78213f}.nsLr2 .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #78213f;padding-bottom:8px;margin-bottom:8px}
-    .nsLr2 table{width:100%;border-collapse:collapse}.nsLr2 th,.nsLr2 td{border:1px solid #bbb;padding:5px 6px;text-align:left}.nsLr2 thead{display:table-header-group}.nsLr2 tr{page-break-inside:avoid}.nsLr2 th{background:#f3ecee;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}.nsLr2 .r{text-align:right}
-    .nsLr2 .bh td{background:#faf6f7;border-top:2px solid #78213f}.nsLr2 .bx{width:14px;height:14px;border:1.5px solid #555;display:inline-block;text-align:center;line-height:13px;font-weight:700}.nsLr2 tfoot td{font-weight:700;background:#faf6f7}
-    .nsLr2 .sig{display:flex;gap:24px;margin-top:36px}.nsLr2 .sig div{flex:1;border-top:1px solid #555;padding-top:4px;font-size:11px;color:#555}</style>
+  const h = `<style>${NS_A5('nsLr2')}</style>
     <div class="nsLr2"><div class="hd"><div><h1>${brands}</h1><div style="font-size:11px;color:#555">${bills.length} bill${bills.length === 1 ? '' : 's'} · ${dt(bills[0].date)}${bills[bills.length - 1].date !== bills[0].date ? ' – ' + dt(bills[bills.length - 1].date) : ''}${open ? ' · only rows not yet labelled' : ''}</div></div><div style="text-align:right"><b style="font-size:16px;letter-spacing:.08em">LABEL INFO REPORT</b><br>${cnt} rows · ${pcs} pcs</div></div>
     <table><thead><tr><th style="width:26px">#</th><th>Purity</th><th>Item</th><th>Shop item</th><th class="r">Weight range</th><th class="r">NLC</th><th class="r">FVA</th><th class="r">Wastage</th><th class="r">Stone charge</th><th>Party</th><th class="r">Pcs</th><th style="width:44px">Done</th></tr></thead>
     <tbody>${body}</tbody><tfoot><tr><td colspan="10">Total · ${bills.length} bill${bills.length === 1 ? '' : 's'} · ${cnt} rows</td><td class="r">${pcs}</td><td></td></tr></tfoot></table>
