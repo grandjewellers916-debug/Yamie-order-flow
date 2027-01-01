@@ -1597,6 +1597,7 @@ export default async (req: Request) => {
         // V1.9.41 which quote system the shop uses: the cart (default) or the original step-by-step quote
         qMode: s?.qMode === "steps" ? "steps" : "cart",
         linkAuto: s?.linkAuto !== false,
+        preDayMax: [1, 2, 3, 7, 15, 31, 90, 365].includes(Number(s?.preDayMax)) ? Number(s.preDayMax) : 7,   // V1.11.31 how many days back staff with the permission may date a sale
         quoteView: s?.quoteView === "all" ? "all" : "own",
         finalAsk: s?.finalAsk !== false,   // V1.9.86 closing a sale asks for the final amount offered (admin switch)   // V1.9.83 Checkout: staff see all quotations, or only their own
         auditOn: s?.auditOn !== false,   // V1.9.81 Daily audit on / off (admin)   // V1.9.72 re-price customer links when the day's rates change

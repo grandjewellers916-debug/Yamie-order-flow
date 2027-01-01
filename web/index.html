@@ -2623,6 +2623,7 @@ body.cartm .ct-fab.on{display:flex}
 .xs-seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;min-height:38px}
 .xs-seg button{border:0;background:var(--bg,#fff);padding:0 12px;cursor:pointer;font-size:13.5px;color:var(--fg)}
 .xs-seg button[aria-pressed="true"]{background:#5B3A8C;color:#fff}
+.ct-sd{align-items:center;gap:10px;flex-wrap:wrap}.ct-sd label{font-weight:600;font-size:14px}.ct-sd input{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;background:var(--surface);color:var(--fg)}.ct-sd small{color:var(--muted);font-size:12.5px}
 .xs-adds{display:flex;gap:8px;flex-wrap:wrap}.xs-adds .xs-add{flex:1 1 140px}
 .xs-add{margin-top:8px;border:1px dashed #B79AD6;background:none;color:#5B3A8C;border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:600}
 .xs-ft{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
@@ -5477,14 +5478,14 @@ function applyRemoteSettings(rs){
   if(rs.mkEdit)settings.mkEdit=rs.mkEdit;if(Array.isArray(rs.pdHide))settings.pdHide=rs.pdHide;if(rs.tabHide&&typeof rs.tabHide==='object')settings.tabHide=rs.tabHide;if(rs.footHide&&typeof rs.footHide==='object')settings.footHide=rs.footHide;if(typeof rs.apprOn==='boolean')settings.apprOn=rs.apprOn;if(Array.isArray(rs.promos))settings.promos=rs.promos;if(Array.isArray(rs.priceRules))settings.priceRules=rs.priceRules;if(rs.pcTheme&&typeof rs.pcTheme==='object'){settings.pcTheme=rs.pcTheme;try{pcApply()}catch(e){}}if(Array.isArray(rs.fvaSys))settings.fvaSys=rs.fvaSys;if(Array.isArray(rs.mkConv))settings.mkConv=rs.mkConv;if(Array.isArray(rs.suppliers)){settings.suppliers=rs.suppliers;try{paintSupMini();if($('setSup').open)paintSup()}catch(e){}}if(typeof rs.chkOn==='boolean')settings.chkOn=rs.chkOn;try{paintConv()}catch(e){}try{paintPromoBar()}catch(e){}try{paintApprSet();renderBill(true)}catch(e){}try{applyTabs()}catch(e){}if(rs.ui)settings.ui=rs.ui;if(rs.accent)settings.accent=rs.accent;if(rs.shCard&&typeof rs.shCard==='object')settings.shCard=rs.shCard;if(Array.isArray(rs.webLinks)){settings.webLinks=rs.webLinks;try{paintWl()}catch(e){}}try{applyTheme()}catch(e){}if('showImg' in rs)settings.showImg=rs.showImg!==false;
   if(typeof rs.cartNoPh==='boolean')settings.cartNoPh=rs.cartNoPh;if(typeof rs.cartDefName==='string')settings.cartDefName=rs.cartDefName;   // V1.9.45
   if(rs.qMode==='cart'||rs.qMode==='steps'){const ch=(settings.qMode||'cart')!==rs.qMode;settings.qMode=rs.qMode;if(ch)setTimeout(()=>{try{applyCartMode()}catch(e){}},0)}   // V1.9.41
-  if(typeof rs.linkAuto==='boolean')settings.linkAuto=rs.linkAuto;if(typeof rs.auditOn==='boolean')settings.auditOn=rs.auditOn;if(rs.quoteView==='all'||rs.quoteView==='own')settings.quoteView=rs.quoteView;if(typeof rs.finalAsk==='boolean')settings.finalAsk=rs.finalAsk;  if(rs.look&&typeof rs.look==='object')settings.look=rs.look;if(rs.cpage&&typeof rs.cpage==='object')settings.cpage=rs.cpage;   // V1.9.35
+  if(typeof rs.linkAuto==='boolean')settings.linkAuto=rs.linkAuto;if(rs.preDayMax)settings.preDayMax=+rs.preDayMax;if(typeof rs.auditOn==='boolean')settings.auditOn=rs.auditOn;if(rs.quoteView==='all'||rs.quoteView==='own')settings.quoteView=rs.quoteView;if(typeof rs.finalAsk==='boolean')settings.finalAsk=rs.finalAsk;  if(rs.look&&typeof rs.look==='object')settings.look=rs.look;if(rs.cpage&&typeof rs.cpage==='object')settings.cpage=rs.cpage;   // V1.9.35
   store.set('settings2',settings);try{paintAdminExtras()}catch(e){}
   try{renderTable('cz');renderTable('dia');$('setGst').value=settings.gst;$('setHuid').value=settings.huid;renderEditor();renderBill(true)}catch(e){}
 }
 let settingsTimer=null;
 function saveSettings(){store.set('settings2',settings);if(!sync.key)return;sync.dirtySettings=true;saveSyncState();clearTimeout(settingsTimer);settingsTimer=setTimeout(()=>{if(adminCreds)pushSettingsNow().catch(e=>syncMsg('err',syncErrText(e)))},1500)}
 async function pushSettingsNow(){
-  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,mkView:settings.mkView||null,diaCard:settings.diaCard||null,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},footHide:settings.footHide||{},apprOn:settings.apprOn!==false,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},linkAuto:settings.linkAuto!==false,auditOn:settings.auditOn!==false,quoteView:settings.quoteView==='all'?'all':'own',finalAsk:settings.finalAsk!==false,cpage:settings.cpage||{},priceRules:settings.priceRules||[],pcTheme:settings.pcTheme||null,fvaSys:Array.isArray(settings.fvaSys)?settings.fvaSys:null,mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
+  const r=await syncApi('settings','POST',{settings:{gst:settings.gst,huid:settings.huid,mkTable:settings.mkTable,mkView:settings.mkView||null,diaCard:settings.diaCard||null,cats:settings.cats||null,showRates:settings.showRates||null,mkEdit:settings.mkEdit||'admin',showImg:settings.showImg!==false,ui:settings.ui||'iosBrand',accent:settings.accent||'brand',shCard:settings.shCard||null,webLinks:Array.isArray(settings.webLinks)?settings.webLinks:null,pdHide:settings.pdHide||[],tabHide:settings.tabHide||{},footHide:settings.footHide||{},apprOn:settings.apprOn!==false,preDayMax:settings.preDayMax||7,qMode:settings.qMode||'cart',cartNoPh:settings.cartNoPh===true,cartDefName:settings.cartDefName||'Gold Sales',look:settings.look||{},linkAuto:settings.linkAuto!==false,auditOn:settings.auditOn!==false,quoteView:settings.quoteView==='all'?'all':'own',finalAsk:settings.finalAsk!==false,cpage:settings.cpage||{},priceRules:settings.priceRules||[],pcTheme:settings.pcTheme||null,fvaSys:Array.isArray(settings.fvaSys)?settings.fvaSys:null,mkConv:settings.mkConv||[],chkOn:settings.chkOn!==false,promos:(settings.promos||[]).map(x=>Object.assign({},x,{min:num(x.min)||0,val:num(x.val)||0}))}},adminCreds);
   sync.v.settings=r.v;sync.dirtySettings=false;saveSyncState();syncMsg('ok','Settings saved to the shared database.');
 }
 // V1.8.7: day's rates need a user with "Set day's rates" on the server too (their PIN goes with the request)
@@ -11476,7 +11477,7 @@ setView('home');
 window.__pc={totals:()=>totals(),qimg:()=>makeQuoteImage(false),shareText:()=>shareText(),openSettings:c=>openSettings(c),inbox:()=>({inbox,me:curUser&&curUser.id,ca:canApprove(),items:myInbox(),busy:inboxBusy}),poll:()=>pollInbox(true)}; // used by the automated checks
 
 // ---------- version ----------
-const APP_VERSION='1.11.30',APP_BUILD='__BUILD__';
+const APP_VERSION='1.11.31',APP_BUILD='__BUILD__';
 /* V1.9.16 phone book on every customer number box (share, report, wishlist, lead, quote, order), like Order Desk */
 const canPickContact=()=>!!((NATIVE&&NATIVE.pickContact)||(navigator.contacts&&navigator.contacts.select));
 const pbClean=p=>{const d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/^\+?91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'')};
@@ -12012,7 +12013,7 @@ let curUser=null;{const ss=store.get('session',null);if(ss)curUser=users.find(u=
 let adminUntil=0; // admin override on a staff login (15 minutes)
 // ---------- roles & permissions ----------
 const PERM_LIST=[
-['stockdel','Delete sold tags from stock'],['suppliers','Edit the supplier list'],['rates',"Set day's rates"],['rateEdit','Change a rate on a cart (separate gold rate, old gold, sales return)'],['preDay','Enter a sale of an earlier day with that day\'s gold rate (admin)'],
+['stockdel','Delete sold tags from stock'],['suppliers','Edit the supplier list'],['rates',"Set day's rates"],['rateEdit','Change a rate on a cart (separate gold rate, old gold, sales return)'],['preDay','Sales of an earlier day · cart and checkout (within the days the admin allows)'],
   ['mkEdit','Update making on the price card'],['mkDisc','Making after discount on quotes'],
   ['closeSale','Close sale (invoice no.)'],['audit','Daily audit · verify closed sales'],['cancelQuote','Cancel quote (enquiry)'],['reopen','Reopen sold / cancelled quotes'],
   ['delQuote','Delete quotes'],['images','Add product photos'],['imgDel','Delete / replace product photos'],['imgBulk','Bulk upload photos'],['stockList','Stock list in Search (phone app)'],['addDisc','Additional discount (flat)'],['round','Round final amounts to the nearest ₹50'],['stockEdit','Edit stock items · making, FVA, label details'],['stockAdd','Add new items to stock'],['newArr','Publish new arrivals'],['stockBulk','Bulk update stock items'],['reports','Reports'],['fva','Fair Value price'],['share','Share quotes on WhatsApp'],['pdHidden','See hidden details (NLC, FVA…)'],['approve','Approve quotes · set discount'],['leads','Share WhatsApp leads'],['webApp','Use the web version (browser on a computer / phone)'],['shopTab','Shop tab: see and share website / catalogue links'],['webLinks','Add / change shop links'],['qPrint','Print quote (A4 · network printer)'],['shareStatus','WhatsApp status card'],['quotesList','All quotations tab'],['qsCust','Quote step: Customer details'],['qsSale','Quote step: Sale type'],['qsItems','Quote step: Items'],['qsUrd','Quote step: URD & buy-back'],['qsSr','Quote step: Sales return'],['qsAdv','Quote step: Advance'],['qsSum','Quote step: Summary'],['qsClose','Quote step: Close sale'],['qsWa','Quote step: WhatsApp share'],['search','Search page · find items'],['stFilters','Search filters (item, design, colour…)'],['stRanges','Range search (weight, price, fair value…)'],['stSelect','Select items in Search'],['stExport','Export Search to Excel'],['stReport','Product details report (cards · share / print)'],['shareItems','Share items on WhatsApp (picture cards)'],['shareAllPh','Send all photos of an item'],['sharePdf','Items as PDF'],['shareUser','Send items to another user'],['shareFv','Share fair value & savings'],['shareCost','Share making, NLC & supplier'],
@@ -12053,7 +12054,7 @@ let elev={role:'',until:0};   // another user's approval, 15 minutes
 const roleName=id=>id==='admin'?'Admin':(roles.find(r=>r.id===id)||{name:id||'—'}).name;
 // 'settings' was one permission before v1.6.42; it still grants all the settings functions
 const OLD_SETTINGS=['suppliers','textSize','imgShow','ratesShown','charges','mkHelper','itemCodes','pdRows'];
-const ADMIN_ONLY=['preDay','delQuote','stock','theme','footer','apprSet','export','special','promos','rules'];   // Stock data is an admin function
+const ADMIN_ONLY=['delQuote','stock','theme','footer','apprSet','export','special','promos','rules'];   // Stock data is an admin function
 function roleHas(role,perm){if(role==='admin')return true;if(perm==='rateEdit'&&role==='manager')return true;   // V1.9.47 managers always may change a rate
   if(ADMIN_ONLY.includes(perm))return false;const ps=((roles.find(r=>r.id===role)||{}).perms||[]);return ps.includes(perm)||(OLD_SETTINGS.includes(perm)&&ps.includes('settings'))||(perm==='roles'&&ps.includes('users'))}
 // A manager's PIN approval covers only what it was asked for (e.g. sharing), not everything the manager can do
@@ -12710,6 +12711,7 @@ function paintCart(){
   if(st==='awaiting'){
     lk.innerHTML=`<b>Quotation ${esc(bill.no||'…')}</b> · cart ${esc(bill.cart||'')} · confirmed ${bill.confirmedAt?new Date(bill.confirmedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}${bill.cust&&bill.cust.name?' · '+esc(bill.cust.name):''}
       <div class="row"><button type="button" class="btn sm" id="ctPrint">Print</button><button type="button" class="btn sm" id="ctPdf">Download PDF</button><button type="button" class="btn sm" id="ctShare">Share</button>${can('reopen')||isAdmin()?'<button type="button" class="btn sm" id="ctReopen">Reopen</button>':''}</div>
+      ${can('preDay')||isAdmin()||bill.saleDay?`<div class="row ct-sd"><label for="ctSaleDay">Sale / invoice date</label><input type="date" id="ctSaleDay" min="${can('preDay')||isAdmin()?pdMin():(bill.saleDay||dayKey(Date.now()))}" max="${dayKey(Date.now())}" value="${bill.saleDay||dayKey(Date.now())}"${can('preDay')||isAdmin()?'':' disabled'}><small>${bill.saleDay?`Priced at ${esc(dLabel(bill.saleDay))} rates`:'Today · change it for an invoice of an earlier day'}</small></div>`:''}
       <div class="row"><input id="ctInv" placeholder="${esc(BRAND.erp||'ACME')} invoice no." autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(bill.invoice||'')}" aria-label="${esc(BRAND.erp||'ACME')} invoice number"><button type="button" class="btn primary" id="ctClose">Close sale</button></div>
       <div class="ct-ia"><div class="ct-ia-r"><button type="button" class="qe-sign" id="ctInvSign" title="Minus for a refund" aria-label="Change sign: minus for a refund">±</button><input id="ctInvAmt" class="num" inputmode="decimal" placeholder="Invoice amount ₹ · − for a refund" autocomplete="off" aria-label="Invoice amount" value="${esc(bill.invAmtDraft||'')}"></div><span id="ctInvDiff" class="aud-diff" aria-live="polite"></span>
       <label class="ct-iadj" id="ctInvAdjL" hidden><input type="checkbox" id="ctInvAdj"> <span>Settle the difference as discount, so the final amount matches the invoice</span></label></div>`;
@@ -12967,6 +12969,9 @@ async function closeCartSale(){
   withPerm('closeSale','Enter your PIN to close the sale.',async()=>{
     if(iaRaw&&!isNaN(ia)){const d=invMatch(ia,iaAdj);if(d&&!iaAdj)toast(`Invoice differs from the cart by ${d>0?'−':'+'}${inr(Math.abs(d))} · noted for the audit`,null,true)}
     const before=JSON.stringify({status:bill.status,sales:bill.sales,invoice:bill.invoice});
+    {const sd=$('ctSaleDay')&&$('ctSaleDay').value,td=dayKey(Date.now());   // V1.11.31 an invoice dated an earlier day: the sale counts on that day (the confirmed prices stay as they are)
+      if(sd&&sd!==(bill.saleDay||td)){if(!(can('preDay')||isAdmin())){toast('Needs the “Sales of an earlier day” permission',null,true);return}if(sd>td||sd<pdMin()){toast(`Pick a day within the last ${pdMax()} days`,null,true);return}
+        if(sd===td){pdLog('','checkout');delete bill.saleDay;delete bill.saleDayBy}else{bill.saleDay=sd;bill.saleDayBy=rateWho();pdLog(sd,'checkout')}}}
     bill.invoice=v;bill.status='closed';bill.sales='closed';bill.invSt='linked';bill.closedAt=saleTs();bill.closedReal=Date.now();bill.closedBy=staffName();bill.closedById=curUser?curUser.id:'';
     bill.audit={state:'pending',hist:(bill.audit&&bill.audit.hist)||[]};if(bill.invAmt)bill.audit.invAmt=bill.invAmt;
     saveBill(true);
@@ -13352,6 +13357,11 @@ $('ctRate').onclick=()=>{if(ctLocked()||isClosed())return;if(!canRate()&&cartHas
 
 // ===================== V1.9.48 a sale of an earlier day (admin): that day's gold rate, dated that day =====================
 function saleTs(){return bill.saleDay?new Date(bill.saleDay+'T12:00:00').getTime():Date.now()}
+// V1.11.31 who may date a sale earlier, and how far back (admin: any day; others: the days the admin allows)
+const PD_OPTS=[1,2,3,7,15,31,90,365];
+const pdMax=()=>isAdmin()?3650:(+settings.preDayMax||7);
+const pdMin=()=>dayKey(Date.now()-pdMax()*864e5);
+const pdLog=(day,where)=>{bill.saleDayHist=(bill.saleDayHist||[]).concat([{at:Date.now(),by:rateWho(),day:day||'',where}]).slice(-20)};
 const dLabel=d=>new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 function dayRates(d){const e=rateLog.find(x=>x.day===d&&x.rates);if(e)return {e,exact:true};const p=rateLog.filter(x=>x.day&&x.day<d&&x.rates).sort((a,b)=>a.day<b.day?1:-1)[0];return p?{e:p,exact:false}:null}
 function openPreDay(){
@@ -13359,10 +13369,12 @@ function openPreDay(){
   $('modalTitle').textContent='Sale of an earlier day';$('modalTitle').classList.remove('price-pop');
   const paint=()=>{const f=dayRates(day),r=f?f.e.rates:{};
     $('modalBody').innerHTML=`<p class="note" style="margin-top:0">For a sale made on an earlier day and entered now. The cart is priced at that day's gold rate and is counted on that day in reports, the daily audit and incentives.</p>
-    <div class="crt-d"><label for="pdDay"><b>Sale date</b></label><input type="date" id="pdDay" max="${yd}" value="${day}"></div>
+    <div class="crt-d"><label for="pdDay"><b>Sale date</b></label><input type="date" id="pdDay" min="${pdMin()}" max="${yd}" value="${day}"></div>
+    ${isAdmin()?`<div class="crt-d"><label for="pdMaxSel"><b>Staff may go back</b></label><select id="pdMaxSel">${PD_OPTS.map(n=>`<option value="${n}"${(+settings.preDayMax||7)===n?' selected':''}>${n===1?'1 day':n+' days'}</option>`).join('')}</select><small class="note">Users with the “Sales of an earlier day” permission. Admins can pick any day.</small></div>`:`<p class="note">You can date a sale up to ${pdMax()} day${pdMax()===1?'':'s'} back.</p>`}
     <p class="note crt-src">${f?(f.exact?`Rates saved for ${dLabel(day)}${f.e.by?' by '+esc(f.e.by):''}.`:`No rates were saved on ${dLabel(day)} — showing ${dLabel(f.e.day)}. Check and correct them.`):'No saved rates for that day — enter them.'}</p>
     <div class="crt">${P.map(p=>{const v=bill.saleDay===day&&bill.overrides[p.id]!=null?bill.overrides[p.id]:r[p.id];return `<label class="crt-r"><b>${esc(p.label)}</b><small>Today ${baseRate(p.id)==null?'—':inr(baseRate(p.id))}</small><input class="num" data-p="${p.id}" inputmode="decimal" value="${v>0?v:''}" placeholder="Rate ₹/g"></label>`}).join('')}</div>`;
-    $('pdDay').onchange=()=>{const v=$('pdDay').value;if(v&&v<=yd){day=v;paint()}else toast('Pick a day before today',null,true)}};
+    $('pdDay').onchange=()=>{const v=$('pdDay').value;if(v&&v<=yd&&v>=pdMin()){day=v;paint()}else toast(v>yd?'Pick a day before today':`You can go back up to ${pdMax()} days`,null,true)};
+    const ms=$('pdMaxSel');if(ms)ms.onchange=()=>{settings.preDayMax=+ms.value;saveSettings();toast(`Staff can date sales up to ${ms.value} day${ms.value==='1'?'':'s'} back`)}};
   paint();
   const a=$('modalActs');a.innerHTML='';const mk=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.className='btn '+c;b.textContent=t;b.onclick=f;a.appendChild(b)};
   mk('Use this day and rate','primary',()=>{const ov={};let bad=false;
@@ -13371,16 +13383,17 @@ function openPreDay(){
     if(bad){toast('Check the rate',null,true);return}
     if(need.length){toast(`Enter the ${need.map(p=>PLABEL[p]||p).join(', ')} rate for the items in the cart`,null,true);return}
     if(!Object.keys(ov).length){toast('Enter at least one rate',null,true);return}
-    bill.saleDay=day;bill.overrides=ov;bill.rateBy=rateWho();bill.rateAt=Date.now();bill.saleDayBy=rateWho();
+    if(day<pdMin()){toast(`You can go back up to ${pdMax()} days`,null,true);return}
+    bill.saleDay=day;bill.overrides=ov;bill.rateBy=rateWho();bill.rateAt=Date.now();bill.saleDayBy=rateWho();pdLog(day,'cart');
     if(bill.cartAt)bill.cartAt=saleTs();
     closeModal();saveBill();renderBill();toast(`Sale of ${dLabel(day)} at that day's rate`)});
-  if(bill.saleDay)mk("Today's sale",'ghost',()=>{delete bill.saleDay;delete bill.saleDayBy;bill.overrides={};delete bill.rateBy;delete bill.rateAt;if(bill.cartAt)bill.cartAt=Date.now();closeModal();saveBill();renderBill();toast("Back to today's sale and rates")});
+  if(bill.saleDay)mk("Today's sale",'ghost',()=>{pdLog('','cart');delete bill.saleDay;delete bill.saleDayBy;bill.overrides={};delete bill.rateBy;delete bill.rateAt;if(bill.cartAt)bill.cartAt=Date.now();closeModal();saveBill();renderBill();toast("Back to today's sale and rates")});
   mk('Cancel','ghost',closeModal);$('modal').hidden=false}
-$('ctDay').onclick=()=>{if(ctLocked()||isClosed())return;withPerm('preDay','A sale of an earlier day needs an admin. Enter the admin PIN.',openPreDay,false)};
+$('ctDay').onclick=()=>{if(ctLocked()||isClosed())return;withPerm('preDay','A sale of an earlier day needs a user with that permission. Enter the PIN.',openPreDay,false)};
 {const _sv=saveBill;saveBill=function(){const had=!!bill.cartAt;const r=_sv.apply(this,arguments);try{if(!had&&bill.cartAt&&bill.saleDay){bill.cartAt=saleTs()}}catch(e){}return r}}
 {const _pc=paintCart;paintCart=function(){const r=_pc.apply(this,arguments);try{
   const lk=ctLocked()||isClosed(),b=$('ctDay'),n=$('ctRnote');
-  b.hidden=lk||!(isAdmin()||bill.saleDay);b.textContent=bill.saleDay?`Sale of ${dLabel(bill.saleDay)} ✎`:'Earlier day';b.classList.toggle('on',!!bill.saleDay);
+  b.hidden=lk||!(can('preDay')||isAdmin()||bill.saleDay);b.textContent=bill.saleDay?`Sale of ${dLabel(bill.saleDay)} ✎`:'Earlier day';b.classList.toggle('on',!!bill.saleDay);
   if(bill.saleDay){$('ctRate').hidden=true;n.hidden=false;n.classList.add('pd');
     n.innerHTML=`<b>Sale of ${esc(dLabel(bill.saleDay))}</b> (entered later) · that day's rate: ${Object.entries(bill.overrides||{}).map(([k,v])=>`${esc(PLABEL[k]||k)} ${inr(v)}`).join(' · ')}${bill.saleDayBy?` · by ${esc(bill.saleDayBy)}`:''}`}
   else n.classList.remove('pd');
