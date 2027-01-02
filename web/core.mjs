@@ -142,8 +142,8 @@ export const movedToday = (mvs, id) => (mvs || []).some((m) => !m.void && m.kind
 export const hmOf = (ms = Date.now()) => new Date(ms + 5.5 * 3600e3).toISOString().slice(11, 16);   // IST HH:MM
 export const hm12 = (hm) => { const [h, m] = String(hm || '17:00').split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
 // v2.52 smiths / suppliers picked in data entry
-export const PARTY_OF = { smithIssue: 'smith', smithReceipt: 'smith', repairIssue: 'smith', newStock: 'supplier' };
-export const PARTY_NEED = { smithIssue: true, smithReceipt: true };   // required once the list has someone of that kind
+export const PARTY_OF = { smithIssue: 'smith', smithReceipt: 'smith', repairIssue: 'smith', newStock: 'supplier', partnerDrawing: 'partner' };   // v2.57 partner drawings kept under the partner's name
+export const PARTY_NEED = { smithIssue: true, smithReceipt: true, partnerDrawing: true };   // required once the list has someone of that kind
 export const REF_RULES = {
   sale: { pfx: ['YGS', 'YOSB'], label: 'Invoice no.', hint: 'YGS = normal sales · YOSB = order sales bill' },
   platSale: { pfx: ['YPS'], label: 'Invoice no.', hint: 'YPS = platinum sales' },
@@ -455,9 +455,9 @@ export function erpCompare(erp, locs, sm, settings, which = 'closing', opening =
       const r = get(name); r.app += n; if (counted) r.cnt += +(c.lines?.[t] || 0);
     }
   }
-  let apprTot = 0; const LB = Object.fromEntries((locs || []).map((l) => [l.id, l]));
+  let apprTot = 0, ptnrTot = 0; const LB = Object.fromEntries((locs || []).map((l) => [l.id, l]));
   for (const a of appr || []) { const l = LB[a.locId] || { id: a.locId, sec: 'tray' }; for (const [t, n] of Object.entries(a.lines || {})) { if (!n) continue; const name = erpNameFor(l, t, settings);
-    if (name === '-' || name === '') { excluded += n; continue; } if (skipK.has(erpKey(name))) { skipApp += n; continue; } const r = get(name); r.app += n; r.appr = (r.appr || 0) + n; apprTot += n; } }
+    if (name === '-' || name === '') { excluded += n; continue; } if (skipK.has(erpKey(name))) { skipApp += n; continue; } const r = get(name); r.app += n; if (a.kind === 'partner') { r.ptnr = (r.ptnr || 0) + n; ptnrTot += n; } else { r.appr = (r.appr || 0) + n; apprTot += n; } } }
   const ignored = [], skipped = []; let ignP = 0, ignL = 0;
   for (const x of erp?.rows || []) {
     if (x.skip && (x.pcs != null || x.lbl != null)) { skipped.push(x); ignP += +x.pcs || 0; ignL += +x.lbl || 0; continue; }   // v2.38 not compared this time
@@ -473,7 +473,7 @@ export function erpCompare(erp, locs, sm, settings, which = 'closing', opening =
   const sumOf = (k) => list.reduce((a, r) => a + (+r[k] || 0), 0);
   const total = { app, pcs: erp?.total?.pcs != null ? erp.total.pcs - ignP : sumOf('pcs'), lbl: erp?.total?.lbl != null ? erp.total.lbl - ignL : sumOf('lbl'), gr: ignored.length || skipped.length ? null : erp?.total?.gr ?? null, net: ignored.length || skipped.length ? null : erp?.total?.net ?? null };
   total.diff = erp ? app - (+total[basis] || 0) : null;
-  return { apprTot, rows: list, total, basis, excluded, ignored, skipped, skipApp, which, entered: !!erp, matched: !!erp && total.diff === 0 };
+  return { apprTot, ptnrTot, rows: list, total, basis, excluded, ignored, skipped, skipApp, which, entered: !!erp, matched: !!erp && total.diff === 0 };
 }
 
 export function istDate(d = new Date()) {

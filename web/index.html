@@ -925,7 +925,7 @@ function todaySearch() {
 }
 const SEC_LABEL = (k) => ({ counter: 'Counter', tray: 'Tray', box: 'Box' }[k] || k);
 const STLBL = { pending: 'Not checked', ok: 'Verified', var: 'Discrepancy', stale: 'Recount' };
-const VERSION = '2.56';
+const VERSION = '2.57';
 const ICON = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   counter: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
@@ -1246,7 +1246,7 @@ function render(soft) {
   S.cardF = null;   // section filters only shape the cards on their own page
   VIEWS()();
 }
-const VIEWS = () => { const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, rates: vRates, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, items: vItems, rptacc: vRptAccess, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt, help: vHelp, check: vCheck, floor: vFloor, txh: vTxh, appr: vAppr }[S.view] || vHome;
+const VIEWS = () => { const v = { sx: vSx, reports: vReports, home: vHub, stock: vHome, cash: vCash, docs: vDocs, coins: vCoins, rates: vRates, boxwt: vBoxWt, counter: () => vSection('counter'), tray: () => vSection('tray'), box: () => vSection('box'), total: vTotal, items: vItems, rptacc: vRptAccess, more: vMore, alerts: vAlerts, log: vLog, eod: vEod, admin: vAdmin, history: vHistory, mgmt: vMgmt, help: vHelp, check: vCheck, floor: vFloor, txh: vTxh, appr: vAppr, ptnr: vAppr }[S.view] || vHome;
   return v; };
 // v1.16: version on screen — web app version, plus the APK version inside the Android app
 const apkVer = () => { try { return window.YamieStock?.version?.() || ''; } catch { return ''; } };
@@ -1274,9 +1274,9 @@ function topCustomise() {
   const redraw = () => { const h = $('#tkBody'); if (h) { h.innerHTML = body(); bind(); } };
   modal('Customise top bar', '', `<div id="tkBody">${body()}</div>`, bind);
 }
-const modOf = (v) => v === 'home' ? 'today' : ['stock', 'counter', 'tray', 'box', 'boxwt', 'total', 'items', 'eod', 'txh', 'appr'].includes(v) ? 'stock' : v === 'cash' ? 'cash' : 'more';
+const modOf = (v) => v === 'home' ? 'today' : ['stock', 'counter', 'tray', 'box', 'boxwt', 'total', 'items', 'eod', 'txh', 'appr', 'ptnr'].includes(v) ? 'stock' : v === 'cash' ? 'cash' : 'more';
 function sideItems(mod) {
-  if (mod === 'stock') return [['stock', 'Overview', 'stock'], ['counter', 'Counters', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['boxwt', 'Box weights', 'box'], ['items', 'By item', 'total'], ['total', 'Consolidated', 'total'], ['eod', 'Movements', 'clip'], ['txh', 'Transactions', 'clip'], ['appr', 'Grand approvals', 'clip']].filter(([k]) => k === 'txh' || k === 'appr' ? (can('reports') || can('move')) : k === 'eod' ? can('move') : k === 'total' ? can('reports') : k === 'items' ? (can('reports') || can('accept') || can('count')) : true);
+  if (mod === 'stock') return [['stock', 'Overview', 'stock'], ['counter', 'Counters', 'counter'], ['tray', 'Trays', 'tray'], ['box', 'Boxes', 'box'], ['boxwt', 'Box weights', 'box'], ['items', 'By item', 'total'], ['total', 'Consolidated', 'total'], ['eod', 'Movements', 'clip'], ['txh', 'Transactions', 'clip'], ['appr', 'Grand approvals', 'clip'], ['ptnr', 'Partner drawings', 'clip']].filter(([k]) => k === 'txh' || k === 'appr' || k === 'ptnr' ? (can('reports') || can('move')) : k === 'eod' ? can('move') : k === 'total' ? can('reports') : k === 'items' ? (can('reports') || can('accept') || can('count')) : true);
   if (mod === 'more') return [['more', 'Settings', 'gear'], ['alerts', 'Alerts', 'bell'], ['log', 'Day log', 'list'], ['mgmt', 'Manage exceptions', 'rep', can('accept') || can('close')], ['reports', 'Reports', 'rep', can('reports')], ['docs', 'Documents', 'doc', can('docs') || can('docsEdit')], ['rates', 'Gold rates', 'coin', true], ['coins', 'Gold coin prices', 'coin', can('coins') || can('coinSet')], ['sx', 'Bullion & Grand', 'gold', can('special') || can('grandBul')], ['admin', 'Administration', 'gear', can('setup') || can('users')]].filter((x) => x[3] === undefined || x[3]).filter((x) => !['alerts', 'log', 'reports', 'docs', 'coins', 'sx'].includes(x[0]) || tileOn(x[0])).filter((x) => x[0] !== 'admin' || ADM_TABS().length).map((x) => x.slice(0, 3));
   return [];
 }
@@ -1713,7 +1713,7 @@ function vEod() {
     { const seen = {}; for (const r of send) { if (!REF_RULES[r.type]) continue; const k = [r.ref, r.locId, r.item, r.qty, r.wt].join('|'); if (seen[k]) { if (!confirm(`Two rows are exactly the same (${r.ref}, ${S.locById[r.locId]?.name}, ${r.qty || ''} ${r.item || ''}). Save both?`)) return; } seen[k] = 1; } }
     const neg = rows.map((r, i) => [r, eodCalc(rows, i)]).filter(([r, oc]) => oc && oc.cl < 0);
     if (neg.length && !confirm(`Closing goes below zero for ${neg.map(([r]) => `${S.locById[r.locId].name} · ${r.item}`).join(', ')}. Save anyway?`)) return;
-    const go1 = async (dupOk) => { try { const r = await api('txns', { date: S.D.date, rows: send, ...(dupOk ? { dupOk: true } : {}) }); const ga = (r.mvs || r.list || []).filter((m) => m.txn === 'grandApproval').map((m) => m.ref); toast(`✓ ${r.saved} entr${r.saved === 1 ? 'y' : 'ies'} saved${ga.length ? ` · approval ${ga.join(', ')}` : ''}`, ga.length ? 5000 : 2500); S.eodRows = null; await load(true); vEod(); } catch (e) { if (e.data?.dup && (!dupOk || (e.data.same && dupOk !== 'same'))) { const a = dupAsk(e); if (a) return go1(a); return; } fail(e); } };
+    const go1 = async (dupOk) => { try { const r = await api('txns', { date: S.D.date, rows: send, ...(dupOk ? { dupOk: true } : {}) }); const ga = (r.mvs || r.list || []).filter((m) => m.txn === 'grandApproval' || m.txn === 'partnerDrawing').map((m) => m.ref); toast(`✓ ${r.saved} entr${r.saved === 1 ? 'y' : 'ies'} saved${ga.length ? ` · doc ${ga.join(', ')}` : ''}`, ga.length ? 5000 : 2500); S.eodRows = null; await load(true); vEod(); } catch (e) { if (e.data?.dup && (!dupOk || (e.data.same && dupOk !== 'same'))) { const a = dupAsk(e); if (a) return go1(a); return; } fail(e); } };
     await go1(false);
   });
   $('#startEve') && ($('#startEve').onclick = async () => {
@@ -1785,12 +1785,12 @@ function vHome() {
   ${editable() && (can('move') || can('close') || can('setup')) ? `<div class="acts">
     ${can('move') ? `<button class="btn" id="eodBtn">🧾 End-of-day entries</button><button class="btn sec" data-mv="in">＋ Stock in</button><button class="btn sec" data-mv="out">− Stock out</button><button class="btn ghost" data-mv="move">⇄ Move</button>` : ''}
     ${can('close') ? `<button class="btn ghost" id="closeBtn">Close day</button>` : ''}</div>` : ''}
-  ${can('reports') || can('move') ? `<div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost grow" id="txhBtn">🧾 Transaction history — by location</button><button class="btn ghost grow" id="apprBtnS">🤝 Grand approvals${(S.D.appr || []).length ? ` · ${(S.D.appr || []).length} open` : ''}</button></div>` : ''}
+  ${can('reports') || can('move') ? `<div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost grow" id="txhBtn">🧾 Transaction history — by location</button><button class="btn ghost grow" id="apprBtnS">🤝 Grand approvals${apprPcs('grand') ? ` · ${fmt(apprPcs('grand'))} pcs` : ''}</button><button class="btn ghost grow" id="ptnrBtnS">👤 Partner drawings${apprPcs('partner') ? ` · ${fmt(apprPcs('partner'))} pcs` : ''}</button></div>` : ''}
   ${varLocs.length ? `<h3 style="margin:20px 0 8px">Needs attention</h3><div class="locs">${varLocs.map(locCard).join('')}</div>` : ''}
   `;
   bindBanner();
   $('#gTog').onclick = () => { try { localStorage.setItem('ysc_guide', guideOn() ? '0' : '1'); } catch {} vHome(); };
-  $('#txhBtn') && ($('#txhBtn').onclick = () => go('txh')); $('#apprBtnS') && ($('#apprBtnS').onclick = () => go('appr'));
+  $('#txhBtn') && ($('#txhBtn').onclick = () => go('txh')); $('#apprBtnS') && ($('#apprBtnS').onclick = () => go('appr')); $('#ptnrBtnS') && ($('#ptnrBtnS').onclick = () => go('ptnr'));
   $('#main').querySelectorAll('.nsx[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
   $('#scFix') && ($('#scFix').onclick = () => locSheet(varLocs[0].id));
   bindFloorCard($('#main'));
@@ -3028,38 +3028,50 @@ async function shrink(file, max = 1280) {
 async function saveLoc(loc) { const r = await api('loc', { loc }); await load(true); return r.loc; }
 
 // ---------------- movements ----------------
-// v2.56 Grand approvals: samples / stock sent to Grand Jewellers stay in our count until returned or sold
-const apprPcs = () => (S.D.appr || []).reduce((a, x) => a + Object.values(x.bal?.lines || {}).reduce((b, n) => b + n, 0), 0);
+// v2.56 Grand approvals / v2.57 partner drawings: stock out on approval (GA-…) or with a partner (PD-…) stays in our count until returned or sold
+const AK = { grand: { t: 'Grand approvals', ic: '🤝', at: 'At Grand', sub: 'Stock sent to Grand Jewellers on approval — still counted as ours until it comes back or is sold', how: 'post <b>Grand approval sales</b> in End-of-day entries or Stock out — the doc no. (GA-…) is given automatically.', sold: '🧾 Sold', none: 'Nothing at Grand Jewellers on approval' },
+  partner: { t: 'Partner drawings', ic: '👤', at: 'With partner', sub: 'Samples taken by partners for wearing — kept under the partner\'s name and still counted as ours until returned or taken for good (billed)', how: 'post <b>Partner drawings</b> in End-of-day entries or Stock out and choose the partner — the doc no. (PD-…) is given automatically.', sold: '🧾 Taken for good', none: 'Nothing with partners' } };
+const apprPcs = (kind) => (S.D.appr || []).filter((x) => !kind || (x.kind || 'grand') === kind).reduce((a, x) => a + Object.values(x.bal?.lines || {}).reduce((b, n) => b + n, 0), 0);
 const apprLinesTxt = (l, L) => Object.entries(L || {}).filter(([, n]) => n).map(([k, n]) => `${keyText(l || {}, k)} ${fmt(n)}`).join(', ') || '—';
 async function vAppr() {
-  S.apF ||= 'open';
-  $('#main').innerHTML = `<div class="row sp wrap" style="margin-bottom:10px"><div><h1>Grand approvals</h1><div class="mut">Stock sent to Grand Jewellers on approval — still counted as ours until it comes back or is sold</div></div></div><div class="card mut">Loading…</div>`;
+  const V = S.view, K = V === 'ptnr' ? 'partner' : 'grand', C = AK[K]; S.apF ||= 'open';
+  const head = (x) => `<div class="row sp wrap" style="margin-bottom:10px"><div><h1>${C.ic} ${C.t}</h1><div class="mut">${C.sub}${x || ''}</div></div>
+    <div class="row" style="gap:6px"><div class="seg">${[['appr', '🤝 Grand'], ['ptnr', '👤 Partners']].map(([k, t]) => `<button data-apv="${k}" class="${V === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  $('#main').innerHTML = head() + `</div></div><div class="card mut">Loading…</div>`;
+  $('#main').querySelectorAll('[data-apv]').forEach((b) => b.onclick = () => go(b.dataset.apv));
   let d; try { d = await api('appr'); } catch (e) { return fail(e); }
-  if (S.view !== 'appr') return;
-  const L = d.list.filter((a) => S.apF === 'all' || (!a.void && (Object.keys(a.bal.lines).length || a.bal.wt)));
-  const tot = d.list.filter((a) => !a.void).reduce((x, a) => x + Object.values(a.bal.lines).reduce((b, n) => b + n, 0), 0);
-  const ev = (a, l) => (a.events || []).map((e) => `<div class="sm ${e.void ? 'mut' : ''}" style="${e.void ? 'text-decoration:line-through' : ''}">${e.type === 'sold' ? '🧾 Sold' : '↩ Returned'} ${dt(e.date)} · ${esc(apprLinesTxt(l, e.lines))}${e.wt ? ` · ${g3(e.wt)} g` : ''}${e.type === 'sold' ? ` · invoice <b>${esc(e.invoice)}</b>` : ` → ${esc(S.locById[e.toLocId] ? htName(S.locById[e.toLocId]) : e.toLocId)}`} · ${esc(e.byName || '')}${e.type === 'sold' && !e.void && S.me.role === 'admin' ? ` <a href="#" data-unsold="${esc(a.no)}|${e.at}">undo</a>` : ''}</div>`).join('');
-  $('#main').innerHTML = `<div class="row sp wrap" style="margin-bottom:10px"><div><h1>Grand approvals</h1><div class="mut">Stock sent to Grand Jewellers on approval — still counted as ours until it comes back or is sold · now at Grand: <b>${fmt(tot)} pcs</b></div></div>
-    <div class="seg">${[['open', 'Open'], ['all', 'All']].map(([k, t]) => `<button data-apf="${k}" class="${S.apF === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
-    <div class="mut sm" style="margin-bottom:8px">New approval: post <b>Grand approval sales</b> in End-of-day entries or Stock out — the doc no. (GA-…) is given automatically.</div>
-    ${L.length ? L.map((a) => { const l = S.locById[a.locId]; const open = !a.void && (Object.keys(a.bal.lines).length || a.bal.wt);
-      return `<div class="card apc ${open ? '' : 'apx'}"><div class="row sp wrap"><div><b style="font-size:17px">${esc(a.no)}</b> <span class="mut sm">${dt(a.date)} · from ${esc(l ? htName(l) : a.locId)} · ${esc(a.byName || '')}</span>${a.void ? ' <span class="pill" style="background:#FDE9E7;color:#B42318">reversed</span>' : open ? '' : ' <span class="pill">closed</span>'}</div>
-        ${open && can('move') ? `<div class="row" style="gap:6px"><button class="btn sm ghost" data-apret="${esc(a.no)}">↩ Return</button><button class="btn sm" data-apsold="${esc(a.no)}">🧾 Sold</button></div>` : ''}</div>
-        <div class="sm" style="margin-top:6px">Sent: ${esc(apprLinesTxt(l, a.lines))}${a.wt ? ` · ${g3(a.wt)} g` : ''}${a.note ? ` · ${esc(a.note)}` : ''}</div>
+  if (S.view !== V) return;
+  const mine = d.list.filter((a) => (a.kind || 'grand') === K);
+  const isOpen = (a) => !a.void && (Object.keys(a.bal.lines).length || a.bal.wt);
+  const pNames = [...new Set(mine.map((a) => a.party?.name).filter(Boolean))].sort();
+  if (S.apP && !pNames.includes(S.apP)) S.apP = '';
+  const L = mine.filter((a) => (S.apF === 'all' || isOpen(a)) && (K !== 'partner' || !S.apP || a.party?.name === S.apP));
+  const pcs = (arr) => arr.filter((a) => !a.void).reduce((x, a) => x + Object.values(a.bal.lines).reduce((b, n) => b + n, 0), 0);
+  const byP = K === 'partner' ? pNames.map((n) => [n, pcs(mine.filter((a) => a.party?.name === n))]).filter(([, n]) => n) : [];
+  const ev = (a, l) => (a.events || []).map((e) => `<div class="sm ${e.void ? 'mut' : ''}" style="${e.void ? 'text-decoration:line-through' : ''}">${e.type === 'sold' ? C.sold : '↩ Returned'} ${dt(e.date)} · ${esc(apprLinesTxt(l, e.lines))}${e.wt ? ` · ${g3(e.wt)} g` : ''}${e.type === 'sold' ? ` · invoice <b>${esc(e.invoice)}</b>` : ` → ${esc(S.locById[e.toLocId] ? htName(S.locById[e.toLocId]) : e.toLocId)}`} · ${esc(e.byName || '')}${e.type === 'sold' && !e.void && S.me.role === 'admin' ? ` <a href="#" data-unsold="${esc(a.no)}|${e.at}">undo</a>` : ''}</div>`).join('');
+  $('#main').innerHTML = head(` · now ${K === 'partner' ? 'with partners' : 'at Grand'}: <b>${fmt(pcs(mine))} pcs</b>`) + `<div class="seg">${[['open', 'Open'], ['all', 'All']].map(([k, t]) => `<button data-apf="${k}" class="${S.apF === k ? 'on' : ''}">${t}</button>`).join('')}</div></div></div>
+    ${byP.length ? `<div class="row wrap" style="gap:6px;margin-bottom:8px">${[['', 'All partners']].concat(byP.map(([n, c]) => [n, `${n} · ${fmt(c)} pcs`])).map(([v, t]) => `<button class="btn sm ${S.apP === v ? '' : 'ghost'}" data-app="${esc(v)}">${esc(t)}</button>`).join('')}</div>` : ''}
+    <div class="mut sm" style="margin-bottom:8px">New: ${C.how}</div>
+    ${L.length ? L.map((a) => { const l = S.locById[a.locId]; const open = isOpen(a);
+      return `<div class="card apc ${open ? '' : 'apx'}"><div class="row sp wrap"><div><b style="font-size:17px">${esc(a.no)}</b>${a.party?.name ? ` <span class="pill" style="background:#EEF2FF;color:#3730A3">👤 ${esc(a.party.name)}</span>` : ''} <span class="mut sm">${dt(a.date)} · from ${esc(l ? htName(l) : a.locId)} · ${esc(a.byName || '')}</span>${a.void ? ' <span class="pill" style="background:#FDE9E7;color:#B42318">reversed</span>' : open ? '' : ' <span class="pill">closed</span>'}</div>
+        ${open && can('move') ? `<div class="row" style="gap:6px"><button class="btn sm ghost" data-apret="${esc(a.no)}">↩ Return</button><button class="btn sm" data-apsold="${esc(a.no)}">${C.sold}</button></div>` : ''}</div>
+        <div class="sm" style="margin-top:6px">${K === 'partner' ? 'Taken' : 'Sent'}: ${esc(apprLinesTxt(l, a.lines))}${a.wt ? ` · ${g3(a.wt)} g` : ''}${a.note ? ` · ${esc(a.note)}` : ''}</div>
         ${ev(a, l)}
-        ${open ? `<div class="sm" style="margin-top:4px">At Grand now: <b>${esc(apprLinesTxt(l, a.bal.lines))}</b>${a.bal.wt ? ` · <b>${g3(a.bal.wt)} g</b>` : ''}</div>` : ''}</div>`; }).join('') : `<div class="card mut" style="text-align:center">${S.apF === 'open' ? 'Nothing at Grand Jewellers on approval' : 'No approvals yet'}</div>`}`;
+        ${open ? `<div class="sm" style="margin-top:4px">${C.at} now: <b>${esc(apprLinesTxt(l, a.bal.lines))}</b>${a.bal.wt ? ` · <b>${g3(a.bal.wt)} g</b>` : ''}</div>` : ''}</div>`; }).join('') : `<div class="card mut" style="text-align:center">${S.apF === 'open' ? C.none : 'Nothing yet'}</div>`}`;
+  $('#main').querySelectorAll('[data-apv]').forEach((b) => b.onclick = () => go(b.dataset.apv));
   $('#main').querySelectorAll('[data-apf]').forEach((b) => b.onclick = () => { S.apF = b.dataset.apf; vAppr(); });
+  $('#main').querySelectorAll('[data-app]').forEach((b) => b.onclick = () => { S.apP = b.dataset.app; vAppr(); });
   $('#main').querySelectorAll('[data-apret]').forEach((b) => b.onclick = () => apprAct('return', d.list.find((a) => a.no === b.dataset.apret)));
   $('#main').querySelectorAll('[data-apsold]').forEach((b) => b.onclick = () => apprAct('sold', d.list.find((a) => a.no === b.dataset.apsold)));
-  $('#main').querySelectorAll('[data-unsold]').forEach((b) => b.onclick = async (e) => { e.preventDefault(); const [no, at] = b.dataset.unsold.split('|'); const why = await askText('Undo this sale?', `${no}: the pieces go back to "at Grand"`, { ok: 'Undo sale', ph: 'Reason' }); if (!why) return vAppr();
+  $('#main').querySelectorAll('[data-unsold]').forEach((b) => b.onclick = async (e) => { e.preventDefault(); const [no, at] = b.dataset.unsold.split('|'); const why = await askText('Undo this sale?', `${no}: the pieces go back to "${C.at.toLowerCase()}"`, { ok: 'Undo sale', ph: 'Reason' }); if (!why) return vAppr();
     try { await api('appr/unsold', { no, at: +at, why }); toast('Sale undone'); await load(true); } catch (er) { fail(er); } vAppr(); });
 }
 function apprAct(kind, a, F = {}) {
-  const l = S.locById[a.locId]; const keys = Object.keys(a.bal.lines); const ret = kind === 'return';
-  modal(`${ret ? '↩ Return' : '🧾 Sold'} · ${esc(a.no)}`, `From ${esc(l ? htName(l) : a.locId)} · sent ${dt(a.date)}`, `
-    <div class="tw"><table><tr><th style="text-align:left">Item</th><th>At Grand</th><th>${ret ? 'Returned' : 'Sold'}</th></tr>${keys.map((k) => `<tr><td style="text-align:left">${esc(keyText(l || {}, k))}</td><td>${fmt(a.bal.lines[k])}</td><td><input type="number" min="0" max="${a.bal.lines[k]}" inputmode="numeric" data-apk="${esc(k)}" value="${F.lines?.[k] ?? (keys.length === 1 ? a.bal.lines[k] : '')}" style="width:90px;margin:0"></td></tr>`).join('')}</table></div>
+  const l = S.locById[a.locId]; const keys = Object.keys(a.bal.lines); const ret = kind === 'return'; const C = AK[a.kind || 'grand'];
+  modal(`${ret ? '↩ Return' : C.sold} · ${esc(a.no)}`, `${a.party?.name ? '👤 ' + esc(a.party.name) + ' · ' : ''}From ${esc(l ? htName(l) : a.locId)} · ${dt(a.date)}`, `
+    <div class="tw"><table><tr><th style="text-align:left">Item</th><th>${C.at}</th><th>${ret ? 'Returned' : 'Sold'}</th></tr>${keys.map((k) => `<tr><td style="text-align:left">${esc(keyText(l || {}, k))}</td><td>${fmt(a.bal.lines[k])}</td><td><input type="number" min="0" max="${a.bal.lines[k]}" inputmode="numeric" data-apk="${esc(k)}" value="${F.lines?.[k] ?? (keys.length === 1 ? a.bal.lines[k] : '')}" style="width:90px;margin:0"></td></tr>`).join('')}</table></div>
     <div class="row" style="gap:8px;margin-top:6px"><button class="btn sm ghost" id="apAll">All</button></div>
-    ${a.bal.wt ? `<label class="f">Weight (g) — at Grand ${g3(a.bal.wt)} g</label><input type="number" step="0.001" inputmode="decimal" id="apW" value="${esc(F.wt ?? '')}">` : ''}
+    ${a.bal.wt ? `<label class="f">Weight (g) — ${C.at.toLowerCase()} ${g3(a.bal.wt)} g</label><input type="number" step="0.001" inputmode="decimal" id="apW" value="${esc(F.wt ?? '')}">` : ''}
     ${ret ? `<label class="f">Send to location *</label>${locTree(F.to || a.locId, F.tA, F.tS, '', (x) => x === 'l' ? 'id="apTo"' : `id="apTo${x.toUpperCase()}"`)}`
       : `<label class="f">Invoice no. *</label><div class="rfld"><select id="apPf" class="rpfx">${['YGS', 'YOSB', 'YPS'].map((x) => `<option ${x === (F.pf || 'YGS') ? 'selected' : ''}>${x}</option>`).join('')}</select><input id="apInv" value="${esc(F.inv || '')}" placeholder="Number *" autocomplete="off"></div><div class="mut sm" style="margin-top:3px">YGS normal · YOSB order sales bill · YPS platinum</div>`}
     <label class="f">Note</label><input id="apN" value="${esc(F.note || '')}" maxlength="200">
@@ -3081,8 +3093,8 @@ function apprAct(kind, a, F = {}) {
 }
 
 // v2.52 smiths / suppliers: picker in data entry + add / edit / delete
-const PK = { smith: 'Smith', supplier: 'Supplier', both: 'Smith & supplier' };
-const partiesOf = (kind) => (S.D.parties || []).filter((p) => p.active !== false && (!kind || p.kind === kind || p.kind === 'both')).sort((a, b) => a.name.localeCompare(b.name));
+const PK = { smith: 'Smith', supplier: 'Supplier', both: 'Smith & supplier', partner: 'Partner' };   // v2.57 partners
+const partiesOf = (kind) => (S.D.parties || []).filter((p) => p.active !== false && (!kind || p.kind === kind || (p.kind === 'both' && kind !== 'partner'))).sort((a, b) => a.name.localeCompare(b.name));
 function partySel(txn, val, att) {
   const kind = PARTY_OF[txn]; if (!kind) return '';
   const L = partiesOf(kind); const need = PARTY_NEED[txn] && L.length;
@@ -3105,8 +3117,8 @@ function partyEdit(p, kind, after) {
 }
 function partyMgr(after) {
   const L = partiesOf(''); const back = () => partyMgr(after);
-  modal('👥 Smiths & suppliers', `${L.length} in the list · picked in Smith issues / receipts, Repair issues and New stock in`, `
-    <div class="row" style="gap:8px;margin-bottom:10px"><button class="btn sm" data-pyadd="smith">＋ Smith</button><button class="btn sm ghost" data-pyadd="supplier">＋ Supplier</button></div>
+  modal('👥 Smiths, suppliers & partners', `${L.length} in the list · picked in Smith issues / receipts, Repair issues, New stock in and Partner drawings`, `
+    <div class="row" style="gap:8px;margin-bottom:10px"><button class="btn sm" data-pyadd="smith">＋ Smith</button><button class="btn sm ghost" data-pyadd="supplier">＋ Supplier</button><button class="btn sm ghost" data-pyadd="partner">＋ Partner</button></div>
     ${L.length ? `<div class="list card" style="padding:0">${L.map((p) => `<div class="li"><div class="grow"><b>${esc(p.name)}</b> <span class="pill">${PK[p.kind]}</span><div class="mut sm">${[p.phone, p.place, p.note].filter(Boolean).map(esc).join(' · ') || '—'}</div></div><button class="btn sm ghost" data-pye="${esc(p.id)}">✎ Edit</button><button class="btn sm ghost" data-pyd="${esc(p.id)}">🗑</button></div>`).join('')}</div>` : '<div class="mut" style="padding:14px;text-align:center">No smiths or suppliers yet</div>'}
     <button class="btn ghost" style="width:100%;margin-top:12px" id="pyDone">Done</button>`, (ov) => {
     ov.querySelectorAll('[data-pyadd]').forEach((b) => b.onclick = () => partyEdit(null, b.dataset.pyadd, back));
@@ -4201,7 +4213,7 @@ function vTotal() {
   const czAll = (open) => `<button class="btn sm ghost noprint" data-czall="${open ? 1 : 0}">${open ? 'Expand all' : 'Collapse all'}</button>`;
   $('#main').innerHTML = `${viewBanner()}
   <div class="row sp wrap" style="margin-bottom:12px"><div><h1>Consolidated stock</h1><div class="mut">${dt(S.D.date)} · ${S.D.day.status === 'closed' ? 'Closed' : 'Live'}${S.round === 'evening' ? ' · evening count' : ''}${jfName ? ` · <b>${esc(jfName)}</b>` : ''}</div></div>
-  <div class="row noprint">${czAll(0)}${czAll(1)}${(S.D.appr || []).length ? `<button class="btn sm ghost" id="toAppr">🤝 At Grand: ${fmt(apprPcs())} pcs</button>` : ''}${can('reports') ? `<button class="btn sm sec" id="erpTab">ERP match</button>${can('share') ? `<button class="btn sm" id="toRep">📤 Share / Excel / PDF</button><button class="btn sm ghost" id="csv">Export CSV</button><button class="btn sm ghost" id="prt">Print</button>${S.D.settings.waNumber ? `<button class="btn sm ok" id="wa">WhatsApp</button>` : ''}` : ''}` : ''}</div></div>
+  <div class="row noprint">${czAll(0)}${czAll(1)}${apprPcs('grand') ? `<button class="btn sm ghost" id="toAppr">🤝 At Grand: ${fmt(apprPcs('grand'))} pcs</button>` : ''}${apprPcs('partner') ? `<button class="btn sm ghost" id="toPtnr">👤 With partners: ${fmt(apprPcs('partner'))} pcs</button>` : ''}${can('reports') ? `<button class="btn sm sec" id="erpTab">ERP match</button>${can('share') ? `<button class="btn sm" id="toRep">📤 Share / Excel / PDF</button><button class="btn sm ghost" id="csv">Export CSV</button><button class="btn sm ghost" id="prt">Print</button>${S.D.settings.waNumber ? `<button class="btn sm ok" id="wa">WhatsApp</button>` : ''}` : ''}` : ''}</div></div>
   ${blind ? '<div class="card mut">Expected totals are hidden while counting is in progress.</div>' : `
   <div class="seg jfseg noprint" data-fbar="cons-jt" style="margin:0 0 10px">${[['all', 'All stock'], ...jfShown.map((j) => [j, JF_LBL[j]])].map(([k, t]) => `<button data-jf="${esc(k)}" data-fk="${esc(k)}" class="${k === 'all' ? (S.jfs.length ? '' : 'on') : S.jfs.includes(k) ? 'on' : ''}">${k !== 'all' && S.jfs.includes(k) ? '✓ ' : ''}${t}</button>`).join('')}</div>
   ${fBar}
@@ -4217,7 +4229,7 @@ function vTotal() {
   $('#main').querySelectorAll('[data-czall]').forEach((b) => b.onclick = () => { const o = b.dataset.czall === '1'; const m = czGet(); $('#main').querySelectorAll('details.cz').forEach((d) => { d.open = o; m[d.dataset.cz] = o; }); try { localStorage.setItem('ysc_cz', JSON.stringify(m)); } catch {} });
   $('#closeBtn') && ($('#closeBtn').onclick = closeDayFlow);
   $('#csv') && ($('#csv').onclick = exportCSV);
-  $('#toAppr') && ($('#toAppr').onclick = () => go('appr'));
+  $('#toAppr') && ($('#toAppr').onclick = () => go('appr')); $('#toPtnr') && ($('#toPtnr').onclick = () => go('ptnr'));
   $('#erpTab') && ($('#erpTab').onclick = () => { S.tab = 'erp'; vTotal(); });
   $('#toRep') && ($('#toRep').onclick = () => { const P = rpState(); P.type = 'place'; P.sec = 'all'; P.f = { jt: [...S.jfs], a: [...CF.a], pl: [...CF.pl], i: [...CF.i], p: [...CF.p] }; go('reports'); });
   $('#main').querySelectorAll('[data-jf]').forEach((b) => b.onclick = () => { const j = b.dataset.jf; if (j === 'all') S.jfs = []; else S.jfs = S.jfs.includes(j) ? S.jfs.filter((x) => x !== j) : [...S.jfs, j]; vTotal(); });
@@ -4242,7 +4254,7 @@ async function loadPdfjs() {
 // v1.97 item types in ERP report order — used by every list and report
 const ITYPES = () => itemsErpOrder(S.D.settings);
 const erpDate = (t) => { const m = /(\d{2})\/(\d{2})\/(\d{4})\s*$/.exec(t || '') || /And\s+(\d{2})\/(\d{2})\/(\d{4})/.exec(t || ''); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
-const erpCmpC = (erp) => { const w = erp?.reportDate && erp.reportDate < S.D.date ? 'opening' : 'closing'; return erpCompare(erp, S.D.locs, S.sum, S.D.settings, w, S.D.day.opening, (S.D.appr || []).map((x) => ({ locId: x.locId, lines: (w === 'opening' ? x.open0 : x.bal)?.lines || {} }))); };   // v2.56 approvals at Grand are ours
+const erpCmpC = (erp) => { const w = erp?.reportDate && erp.reportDate < S.D.date ? 'opening' : 'closing'; return erpCompare(erp, S.D.locs, S.sum, S.D.settings, w, S.D.day.opening, (S.D.appr || []).map((x) => ({ kind: x.kind, locId: x.locId, lines: (w === 'opening' ? x.open0 : x.bal)?.lines || {} }))); };   // v2.56 approvals at Grand are ours
 async function erpUpload(file) {
   try {
     toast('Reading ERP report…');
@@ -4315,9 +4327,9 @@ function vErp() {
     <div class="chips" style="margin-top:8px">${cr.map((x) => `<button class="chipb ${x.skip ? "erpoffc" : "on"}" ${ed ? `data-efr="${esc(x.name)}"` : 'disabled'} title="${x.skip ? 'Not compared — tap to compare' : 'Compared — tap to leave out'}">${x.skip ? '○' : '✓'} ${esc(x.name)}</button>`).join('')}</div></div>`; })() : ''}
   <div class="tw erp" style="margin-top:12px"><table><tr><th>ERP ornament</th><th>App ${wh}</th>${E.which === 'closing' ? '<th>Counted</th>' : ''}<th>ERP Pc</th><th>ERP Lbl</th><th>ERP gross g</th><th>Diff (app − ${bL})</th></tr>
   ${METALS.map((m) => { const rs = E.rows.filter((r) => erpMetal(r.name) === m); if (!rs.length) return ''; const sum = (k) => rs.reduce((a, r) => a + (+r[k] || 0), 0); const d = rs.reduce((a, r) => a + (r.diff || 0), 0);
-    return `<tr class="mhead ${m === 'Platinum' ? 'pt' : m === 'Silver' ? 'ag' : 'au'}"><td colspan="${E.which === 'closing' ? 7 : 6}">${m}</td></tr>` + rs.map((r) => `<tr><td class="b">${esc(r.name)}${!r.erp ? ' <span class="chip">not in ERP</span>' : ''}</td><td>${fmt(r.app)}${r.appr ? `<div class="mut sm">incl. ${fmt(r.appr)} at Grand</div>` : ''}</td>${E.which === 'closing' ? `<td class="mut">${fmt(r.cnt)}</td>` : ''}<td class="${r.pcs < 0 ? 'neg' : ''}">${manual ? inp(r, 'pcs') : r.pcs ?? '—'}</td><td>${manual ? inp(r, 'lbl') : r.lbl ?? '—'}</td><td>${r.gr != null ? g3(r.gr) : '—'}</td><td class="${r.diff > 0 ? 'pos' : r.diff < 0 ? 'neg' : ''}">${r.diff == null ? '—' : r.diff ? sgn(r.diff) : '✓'}</td></tr>`).join('') + `<tr class="msub"><td>${m} subtotal</td><td>${fmt(sum('app'))}</td>${E.which === 'closing' ? `<td>${fmt(sum('cnt'))}</td>` : ''}<td>${fmt(sum('pcs'))}</td><td>${fmt(sum('lbl'))}</td><td>${g3(sum('gr'))}</td><td class="${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d ? sgn(d) : '✓'}</td></tr>`; }).join('')}
+    return `<tr class="mhead ${m === 'Platinum' ? 'pt' : m === 'Silver' ? 'ag' : 'au'}"><td colspan="${E.which === 'closing' ? 7 : 6}">${m}</td></tr>` + rs.map((r) => `<tr><td class="b">${esc(r.name)}${!r.erp ? ' <span class="chip">not in ERP</span>' : ''}</td><td>${fmt(r.app)}${r.appr ? `<div class="mut sm">incl. ${fmt(r.appr)} at Grand</div>` : ''}${r.ptnr ? `<div class="mut sm">incl. ${fmt(r.ptnr)} with partners</div>` : ''}</td>${E.which === 'closing' ? `<td class="mut">${fmt(r.cnt)}</td>` : ''}<td class="${r.pcs < 0 ? 'neg' : ''}">${manual ? inp(r, 'pcs') : r.pcs ?? '—'}</td><td>${manual ? inp(r, 'lbl') : r.lbl ?? '—'}</td><td>${r.gr != null ? g3(r.gr) : '—'}</td><td class="${r.diff > 0 ? 'pos' : r.diff < 0 ? 'neg' : ''}">${r.diff == null ? '—' : r.diff ? sgn(r.diff) : '✓'}</td></tr>`).join('') + `<tr class="msub"><td>${m} subtotal</td><td>${fmt(sum('app'))}</td>${E.which === 'closing' ? `<td>${fmt(sum('cnt'))}</td>` : ''}<td>${fmt(sum('pcs'))}</td><td>${fmt(sum('lbl'))}</td><td>${g3(sum('gr'))}</td><td class="${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d ? sgn(d) : '✓'}</td></tr>`; }).join('')}
   <tr class="tot"><td>Bottom total</td><td>${fmt(E.total.app)}</td>${E.which === 'closing' ? `<td>${fmt(S.sum.total.counted)}</td>` : ''}<td>${manual ? `<input type="number" id="tPcs" value="${erp?.total?.pcs ?? ''}">` : E.total.pcs ?? '—'}</td><td>${manual ? `<input type="number" id="tLbl" value="${erp?.total?.lbl ?? ''}">` : E.total.lbl ?? '—'}</td><td>${E.total.gr != null ? g3(E.total.gr) : '—'}</td><td class="${E.total.diff ? 'neg' : 'pos'}">${E.total.diff == null ? '—' : E.total.diff ? sgn(E.total.diff) : '✓ Match'}</td></tr></table></div>
-  <div class="mut sm" style="margin-top:6px">${E.apprTot ? `App figures include <b>${fmt(E.apprTot)} pcs at Grand Jewellers on approval</b> (Grand approvals). ` : ''}App pieces are matched against ERP <b>${bL}</b>. Mapping app item types / categories to ERP ornaments is in Admin → Settings.${E.excluded ? ` ${fmt(E.excluded)} pcs are mapped to "-" (not in the ERP report) and left out.` : ''} Platinum jewellery is matched to <b>${esc(S.D.settings.erpPlatinum || 'YFJ - PLATINUM MM')}</b>. A second PDF for the same date (e.g. the platinum report) can be added to the first.</div>
+  <div class="mut sm" style="margin-top:6px">${E.apprTot ? `App figures include <b>${fmt(E.apprTot)} pcs at Grand Jewellers on approval</b> (Grand approvals). ` : ''}${E.ptnrTot ? `App figures include <b>${fmt(E.ptnrTot)} pcs with partners</b> (Partner drawings). ` : ''}App pieces are matched against ERP <b>${bL}</b>. Mapping app item types / categories to ERP ornaments is in Admin → Settings.${E.excluded ? ` ${fmt(E.excluded)} pcs are mapped to "-" (not in the ERP report) and left out.` : ''} Platinum jewellery is matched to <b>${esc(S.D.settings.erpPlatinum || 'YFJ - PLATINUM MM')}</b>. A second PDF for the same date (e.g. the platinum report) can be added to the first.</div>
   ${E.skipped?.length ? `<div class="mut sm" style="margin-top:8px">Not compared this time: ${E.skipped.map((x) => `${esc(x.name)}${x[E.basis] != null ? ` (${x[E.basis]} ${bL})` : ''}`).join(', ')}${E.skipApp ? ` · ${fmt(E.skipApp)} app pcs left out with them` : ''}.</div>` : ''}
   ${E.ignored?.length ? `<div class="mut sm" style="margin-top:8px">Disregarded ERP rows: ${E.ignored.map((x) => `${esc(x.name)}${x.pcs != null ? ` (${x.pcs} pc)` : ''}`).join(', ')}.</div>` : ''}
   ${wo.length ? `<h3 style="margin:16px 0 6px">Weight-only ERP rows — omitted, kept in Boxes</h3><div class="tw"><table><tr><th>ERP item</th><th>ERP gross g</th><th>App box</th><th>App weight g</th></tr>${wo.map((x) => { const l = S.D.locs.find((y) => y.erpName && erpKey(y.erpName) === erpKey(x.name)); return `<tr><td class="b">${esc(x.name)}</td><td>${g3(x.gr)}</td><td>${l ? esc(l.name) : '—'}</td><td>${l ? g3(expOf(l.id).wt) : '—'}</td></tr>`; }).join('')}</table></div>` : ''}
@@ -6031,7 +6043,7 @@ const tileOn = (k) => !S.me || S.me.role === 'admin' || !(S.me.settingsOff || []
 function moreGroups() {
   const adm = (tab, focus) => `adm:${tab}:${focus || ''}`;
   return [
-    ['Daily work', [['check', 'list', 'Count checklist', 'Verify every count · find discrepancies fast', true], ['floor', 'map', 'Showroom floor map', 'Every counter, shelf and tray on the map · tap to count', true], ['help', 'help', 'Help', 'How to count, move stock, close cash', true], ['eod', 'clip', 'End-of-day entries', 'Sales, returns, smith, samples', can('move')], ['txh', 'clip', 'Transaction history', 'Every entry of a location · view and edit', can('reports') || can('move')], ['appr', 'clip', 'Grand approvals', 'Stock at Grand Jewellers · return or sell', can('reports') || can('move')], ['log', 'list', 'Day log', 'Movements and checks today', true], ['alerts', 'warn', 'Alerts', 'Variances and reports', can('alerts')], ['history', 'clock', 'History', 'Past days, closing stock', can('reports')]]],
+    ['Daily work', [['check', 'list', 'Count checklist', 'Verify every count · find discrepancies fast', true], ['floor', 'map', 'Showroom floor map', 'Every counter, shelf and tray on the map · tap to count', true], ['help', 'help', 'Help', 'How to count, move stock, close cash', true], ['eod', 'clip', 'End-of-day entries', 'Sales, returns, smith, samples', can('move')], ['txh', 'clip', 'Transaction history', 'Every entry of a location · view and edit', can('reports') || can('move')], ['appr', 'clip', 'Grand approvals', 'Stock at Grand Jewellers · return or sell', can('reports') || can('move')], ['ptnr', 'clip', 'Partner drawings', 'Samples with partners · return or bill', can('reports') || can('move')], ['log', 'list', 'Day log', 'Movements and checks today', true], ['alerts', 'warn', 'Alerts', 'Variances and reports', can('alerts')], ['history', 'clock', 'History', 'Past days, closing stock', can('reports')]]],
     ['Stock & reports', [['total', 'total', 'Consolidated', 'Item count by location', can('reports')], ['reports', 'rep', 'Reports', 'Excel · PDF · WhatsApp', can('reports')], ['boxwt', 'box', 'Box weights', 'Box weight tracker', true]]],
     ['Gold & bullion', [['rates', 'coin', 'Gold rates', 'Set today\'s rates · announce to all phones, kiosk, website', true], ['coins', 'coin', 'Gold coins', 'Our price vs Bhima, rate card', can('coins') || can('coinSet')], ['sx', 'gold', 'Bullion & Grand', 'Bullion boxes, Grand stock', can('special') || can('grandBul')]]],
     ['Reports', [['rptacc', 'rep', 'Report access', 'Choose which reports each person can open', S.me.role === 'admin']]],
