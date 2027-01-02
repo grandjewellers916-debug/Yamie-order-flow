@@ -15,6 +15,7 @@ const store = () => getStore({ name: 'yamie-stock', consistency: 'strong' });
 const bstore = () => getStore({ name: 'yamie-stock-backup', consistency: 'strong' });   // v2.30 automatic backups, apart from the live data
 const J = (data: any, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (msg: string, status = 400) => J({ error: msg }, status);
+const istDay = (ms: number) => new Date((+ms || 0) + 5.5 * 3600e3).toISOString().slice(0, 10);   // v2.58
 // v2.52 smith / supplier on an entry: { id, name } from cfg/parties; required for smith issues / receipts once the list has a smith
 async function partyFor(s: any, txn: string, id: any) {
   const kind = (PARTY_OF as any)[txn]; if (!kind) return { party: null };
@@ -1502,9 +1503,19 @@ const handle = async (req: Request) => {
         const dir = body.dir === 'out' ? 'out' : 'in'; const pur = T(body.purity, 10); if (!b.purities.includes(pur)) return err('Pick 999 or 995');
         const side = b.sides && body.side === 'grand' ? 'grand' : 'yamie'; if (!sideOk(b, side)) return err(side === 'grand' ? 'Bullion at Grand is entered by Grand staff' : 'Bullion at Yamie is entered by Yamie', 403);
         const wt = W(body.wt); if (!(wt > 0)) return err('Enter the weight');
-        if (dir === 'out') { const ents = (await listJSON(s, `sxe/${b.id}/`)).filter((e: any) => (e.side || 'yamie') === side); const bal = ((side === 'grand' ? b.openingG : b.opening)?.[pur]?.wt || 0) + ents.filter((e: any) => !e.void && e.purity === pur).reduce((a: number, e: any) => a + (e.dir === 'in' ? e.wt : -e.wt), 0);
+        // v2.58 edit an entry: admin any time; the person who entered it, on the same day
+        const old: any = body.id ? await s.get(`sxe/${b.id}/${T(body.id, 40)}`, { type: 'json' }) : null;
+        if (body.id && (!old || old.void)) return err('Entry not found');
+        if (old && me.role !== 'admin' && !(old.by === me.id && istDay(old.at) === istDay(now()))) return err('Only admin can change this entry (staff can fix their own entry the same day)', 403);
+        if (old && (old.side || 'yamie') !== side) return err('Entry is on the other side');
+        if (dir === 'out') { const ents = (await listJSON(s, `sxe/${b.id}/`)).filter((e: any) => (e.side || 'yamie') === side && e.id !== old?.id); const bal = ((side === 'grand' ? b.openingG : b.opening)?.[pur]?.wt || 0) + ents.filter((e: any) => !e.void && e.purity === pur).reduce((a: number, e: any) => a + (e.dir === 'in' ? e.wt : -e.wt), 0);
           if (wt > Math.round(bal * 1000) / 1000 + 1e-9) return err(`Only ${bal.toFixed(3)} g of ${pur} in the box`); }
-        const at = now(); const e = { id: `${at}-${rid().slice(0, 6)}`, boxId: b.id, ...(b.sides ? { side } : {}), dir, purity: pur, wt, date: D(body.date), party: T(body.party), smith: T(body.smith), ref: T(body.ref, 60), mode: T(body.mode, 20), note: T(body.note, 200), by: me.id, at };
+        const at = now(); const flds = { dir, purity: pur, wt, date: D(body.date), party: T(body.party), smith: T(body.smith), ref: T(body.ref, 60), mode: T(body.mode, 20), note: T(body.note, 200) };
+        if (old) { const before: any = {}; for (const k of Object.keys(flds)) if ((old as any)[k] !== (flds as any)[k]) before[k] = (old as any)[k];
+          if (!Object.keys(before).length) return J({ ok: true, entry: old, nochange: true });
+          const e = { ...old, ...flds, edits: [...(old.edits || []), { at, by: me.id, byName: me.name, before }] }; await s.setJSON(`sxe/${b.id}/${e.id}`, e);
+          await audit(s, me, 'bullion-edited', { box: b.id, id: e.id, before }); return J({ ok: true, entry: e }); }
+        const e = { id: `${at}-${rid().slice(0, 6)}`, boxId: b.id, ...(b.sides ? { side } : {}), ...flds, by: me.id, at };
         await s.setJSON(`sxe/${b.id}/${e.id}`, e); return J({ ok: true, entry: e });
       }
       if (path === 'sx/dayend' && method === 'POST') {   // v1.37 Grand staff report the Grand-side bullion balance at day end
@@ -1516,9 +1527,10 @@ const handle = async (req: Request) => {
         await s.setJSON(`sxd/gbul/${date}`, rec); return J({ ok: true, rec });
       }
       if (path === 'sx/void' && method === 'POST') {   // cancel a wrong entry (admin), kept for audit
-        if (me.role !== 'admin') return err('Only admin can cancel an entry', 403);
-        const k = `sxe/${T(body.boxId, 20)}/${T(body.id, 40)}`; const e = await s.get(k, { type: 'json' }); if (!e) return err('Entry not found');
-        e.void = { by: me.id, at: now(), reason: T(body.reason, 120) || 'Cancelled' }; await s.setJSON(k, e); return J({ ok: true });
+        const k = `sxe/${T(body.boxId, 20)}/${T(body.id, 40)}`; const e: any = await s.get(k, { type: 'json' }); if (!e) return err('Entry not found');
+        if (me.role !== 'admin' && !(e.by === me.id && istDay(e.at) === istDay(now()))) return err('Only admin can delete this entry (staff can delete their own entry the same day)', 403);   // v2.58
+        if (!T(body.reason, 120)) return err('Give a reason');
+        e.void = { by: me.id, at: now(), reason: T(body.reason, 120) }; await s.setJSON(k, e); await audit(s, me, 'bullion-deleted', { box: e.boxId, id: e.id, reason: e.void.reason }); return J({ ok: true });
       }
       if (gOnly && /^sx\/(receive|label|issue)$/.test(path)) return err('No permission', 403);
       if (path === 'sx/receive' && method === 'POST') {   // Grand-Yamie: receipt of labelled pieces
